@@ -1345,13 +1345,13 @@ function poseSalleChoix(): void {
   salleChoixIntercalaire = salleDuChoix(compteursSalleChoix)
   engagementChoix = ENGAGEMENT_NUL
 }
-// Aide au level design : ?tableau=1&choix=2,1 ouvre directement la salle du
+// Aide au level design : ?tableau=1&choix=2,1 (ou 2-1) ouvre directement la salle du
 // choix, montrée comme à 2 miroirs posés et 1 élément de capsule (le décor
 // seulement — le geste, lui, remplit les vrais compteurs de ce poste).
 {
   const q = new URLSearchParams(location.search).get('choix')
   if (q !== null) {
-    const [d, l] = q.split(',').map((v) => Math.max(0, Math.min(3, Math.floor(Number(v) || 0))))
+    const [d, l] = q.split(/[,-]/).map((v) => Math.max(0, Math.min(3, Math.floor(Number(v) || 0))))
     compteursSalleChoix = { devoir: d ?? 0, liberte: l ?? 0 }
     salleChoixIntercalaire = salleDuChoix(compteursSalleChoix)
   }

@@ -41,12 +41,12 @@ export function estSalleChoix(level: { code: string }): boolean {
 // bouche de chaque alcôve est large : le choix doit être un geste franc,
 // pas une épreuve d'adresse — c'est la fin d'une run réussie.
 
-const DEMI_L = 1800
-const DEMI_H = 900
-const LEVRE_X = 1240 // la lèvre intérieure des alcôves (|x|)
+const DEMI_L = 1500
+const DEMI_H = 950
+const LEVRE_X = 1000 // la lèvre intérieure des alcôves (|x|)
 const LEVRE_E = 60 // l'épaisseur des lèvres
 const BOUCHE = 450 // la demi-hauteur de la bouche des alcôves
-const FOND_X = 1780 // la paroi du fond, où se posent les emplacements
+const FOND_X = 1480 // la paroi du fond, où se posent les emplacements
 
 /** Où le corps doit se tenir pour que le geste compte : l'intérieur de
  *  l'alcôve, au-delà de sa lèvre. */
@@ -101,9 +101,9 @@ const NOMS_ELEMENTS: Record<(typeof ELEMENTS_CAPSULE)[number], { nom: string; fa
 function capsule(n: number): { boxes: ObstacleBox[]; labels: WorldLabel[] } {
   const boxes: ObstacleBox[] = []
   const labels: WorldLabel[] = []
-  const cx = FOND_X - 180
+  const cx = FOND_X - 140
   if (n >= 1) {
-    boxes.push({ minX: cx - 140, minY: -140, maxX: cx + 140, maxY: 140, material: MAT_WALL, skin: 9, forme: FORME_DISQUE })
+    boxes.push({ minX: cx - 110, minY: -110, maxX: cx + 110, maxY: 110, material: MAT_WALL, skin: 9, forme: FORME_DISQUE })
   }
   ELEMENTS_CAPSULE.forEach((el, i) => {
     const e = NOMS_ELEMENTS[el]
