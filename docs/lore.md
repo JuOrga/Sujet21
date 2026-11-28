@@ -117,8 +117,9 @@ avec lui — est repompé dans la cuve et s'y réveille.** C'est **le même
   **uniquement dans le hub**, **sur une paroi verticale**, en 2,5D, comme
   un grand afficheur du module.
   - **Son format** : années (à 0), mois, jours, heures, minutes, secondes.
-  - **Il avance en temps réel**, mais c'est insignifiant : le joueur ne
-    passera pas des centaines d'heures dans le jeu. Le jeu commence **vers
+  - **Il avance en temps réel, seulement quand le jeu est ouvert**, et
+    c'est insignifiant : le joueur ne passera pas des centaines d'heures
+    dans le jeu. Le jeu commence **vers
     la fin du délai**.
   - **Il saute par étapes**, avec le ciel : à chaque étape, il est
     **amputé d'une bonne partie**.
@@ -133,19 +134,18 @@ L'étape suit **le plus haut des deux compteurs de fins** (devoir ou
 liberté, §9), pas leur somme : seule une fin qui fait monter ce maximum
 fait avancer le ciel.
 
-| Étape | Quand | Le ciel | Le compte à rebours (proposition, à confirmer) |
+| Étape | Quand | Le ciel | Le compte à rebours au début de l'étape |
 | --- | --- | --- | --- |
-| **1** | au départ (aucune fin) | la nébuleuse se voit déjà, **assez loin** | environ 9 mois |
-| **2** | après la première fin réussie (maximum = 1) | la nébuleuse **plus proche** | environ 4 mois |
-| **3** | quand le maximum passe à 2 | plus proche encore | environ 19 jours |
-| **4** | l'endgame, après les crédits (maximum = 3) | **plus de nébuleuse** | arrêté à zéro |
+| **1** | au départ (aucune fin) | la nébuleuse se voit déjà, **assez loin** | **0 an 9 mois 12 jours** |
+| **2** | après la première fin réussie (maximum = 1) | la nébuleuse **plus proche** | **4 mois 3 jours** |
+| **3** | quand le maximum passe à 2 | plus proche encore | **19 jours** |
+| **4** | l'endgame, après les crédits (maximum = 3) | **plus de nébuleuse** | **arrêté à zéro**, ou éteint |
 
 Exemple du concepteur : à 2 devoir contre 1 liberté, une fin liberté
 (2 contre 2) **ne fait pas avancer** le ciel ni le compte à rebours ; le
 maximum est resté à 2.
 
-Les valeurs du compte à rebours et le nombre exact de ciels (quatre
-décrits, cinq annoncés) restent à confirmer (§13).
+Il y a **quatre ciels**, un par étape.
 
 ## 7. Le condensat laissé à la mort (règle du concepteur)
 
@@ -258,6 +258,15 @@ Le dernier niveau est **l'Observatoire**. Le volume y fait un choix entre
     est incomprise ; au fil des runs, avec plus de mémoire, on comprend
     de mieux en mieux ce qu'il fait.
 
+  **Un « élément »** est un objet de décor porteur de récit : un écriteau,
+  une vitre, un écran, un journal. **Tous ont trois paliers** :
+  1. **incompréhensible** ;
+  2. **quelques mots** (ou quelques gestes compris) ;
+  3. **presque tout**.
+
+  Les **seuils de mémoire sont communs à tout le jeu** ; leurs valeurs
+  exactes se choisiront d'après la mémoire gagnée par run.
+
   La langue des scientifiques (plaques, écrans, rapports) est le premier
   terrain de ce principe, pas le seul : gestes, scènes, objets, sons
   peuvent suivre la même montée. *(interprétation)* La mémoire étant
@@ -312,16 +321,9 @@ reste :
    *aile des endormis* (six fioles dans le hub) et un fragment qui en fait
    les sujets 12 à 20 mis en sommeil (voir l'état des lieux).
 3. **Les deuxièmes fins** (devoir et liberté) : ce qu'elles racontent.
-4. **Le nombre de ciels** : quatre étapes sont décrites (départ, après la
-   1ʳᵉ fin, après la 2ᵉ, endgame), cinq étaient annoncées. Y en a-t-il une
-   cinquième (par exemple la fin finale elle-même) ?
-5. **Les valeurs du compte à rebours** à chaque étape. Proposition : environ
-   9 mois, puis 4 mois, puis 19 jours, puis arrêté à zéro en endgame.
-6. **Les paliers de compréhension** (§10). Un « élément », c'est un objet
-   de décor porteur de récit : un écriteau, une vitre, un écran, un
-   journal. Combien de paliers par élément (trois, comme l'écriteau ?), et
-   à quels seuils de mémoire : communs à tout le jeu, ou propres à chaque
-   élément ?
-7. **L'endgame « sans nébuleuse »** : le front est passé. Le ciel est-il
+4. **Les seuils de mémoire** des deux paliers de compréhension : à
+   choisir d'après la mémoire gagnée par run, une fois le gain par run
+   mesuré.
+5. **L'endgame « sans nébuleuse »** : le front est passé. Le ciel est-il
    le même après une fin devoir (le bouclier a tenu) et après une fin
    liberté (l'humanité a disparu) ?
