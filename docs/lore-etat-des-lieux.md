@@ -1,0 +1,186 @@
+# Le jeu actuel face au lore — état des lieux
+
+> **28/11/2026.** Ce que le jeu raconte et fait aujourd'hui, confronté à la
+> [bible du lore](lore.md) (v4). Pour chaque écart : ce qui coince, où ça
+> vit, et l'effort, classé **simple / moyen / lourd** pour choisir l'ordre
+> des chantiers. Rien n'est modifié dans le jeu par ce document.
+>
+> Les **mutateurs d'endgame** et les **reflets à l'arrêt** sont reportés
+> par le concepteur : ils ne sont pas chiffrés ici.
+
+**Les trois classes d'effort**
+
+- **Simple** — du texte ou des données : l'atelier RÉCIT & FINS, la table
+  de montage, l'éditeur de tableaux, ou une chaîne dans le code. Aucune
+  règle de jeu ne change.
+- **Moyen** — un élément nouveau mais circonscrit : un décor, un écran,
+  un filtre de texte, des images à produire. Un ou deux modules touchés.
+- **Lourd** — un système : la sauvegarde, la carte, la fin de run, la
+  pioche des salles. Plusieurs modules, une migration des registres des
+  joueurs, des tests à écrire.
+
+---
+
+## 1. Ce qui a été inventorié
+
+| Source | Où | Ce qui a été lu |
+| --- | --- | --- |
+| **Le journal PUBLIÉ** (« récits & fins ») | `/api/journal`, publié par BOIZ le 29/09/2026 | **14 fragments** du récit, **1 fin**, seuils révélation 10 / dénouement 1. C'est **celui que les joueurs jouent** : il prime sur le livré. |
+| Le journal livré | `src/game/journal.ts` (`JOURNAL_LIVRE`) | 10 fragments, 1 fin — le filet hors-ligne. Les 10 sont repris tels quels dans le publié. |
+| Les cinématiques livrées | `src/game/cinematique.ts` | ESSAI (l'ouverture), DEPART, REVELATION, MIROIR |
+| Les cinématiques publiées | sauvegarde du 28/11 (`cinematiques.json`) | ESSAI-3, SONDE-CI (une sonde technique) |
+| Le scénario livré | `src/game/scenario.ts` (`SCENARIO_LIVRE`) | ouverture au premier lancement, révélation au retour au hub, départ au premier lancement de run |
+| Les journaux des tableaux | sauvegarde du 28/11 (`levels.json`, 88 tableaux) | le champ `journal` de chaque salle |
+| Les textes du hub, des marchands, des fins de run | `src/main.ts`, `hub.ts`, `economat.ts`, `marchand.ts`, `finDescente.ts`, `reparations.ts` | ce que le joueur lit à l'écran |
+| La documentation | `docs/` | ce qui sert de référence aux prochains chantiers |
+
+**À savoir :** le journal publié **n'est pas dans les sauvegardes** du dépôt
+(`ops/sauvegarde.mjs` ne couvre pas `/api/journal`). Il a été lu en ligne
+pour ce document. Le réécrire dans l'atelier écrase la seule copie.
+L'**exporter avant** de le retoucher est la première précaution.
+
+## 2. Ce qui est déjà compatible — à garder
+
+- **La fuite et le pompage** : le vaisseau qui « voit une fuite et fait son
+  travail » (document fonctionnel §2, §6), la Pompe de reprise
+  ([`boss-pompe.md`](boss-pompe.md), « ton eau est là-bas, va la
+  reprendre »), la station qui « le voit comme une fuite »
+  ([`sujet-vivant.md`](sujet-vivant.md) IV3). Le lore dit exactement cela.
+- **La station en panne** : les avaries du hub (`reparations.ts`, « l'accident
+  du télescope »), le refroidissement, le confinement. Le mode survie les
+  justifie ; seule l'étiquette « accident du télescope » gagne à devenir
+  « l'amarrage manqué » (voir S5).
+- **Le volume conçu comme miroir** : les fragments « Le cahier des charges »
+  et « Les calibrations » (les records sont des mesures de planéité) collent
+  au lore sans retouche.
+- **Les deux monnaies** : le condensat (de run) et la mémoire (durable)
+  existent déjà, avec le vocabulaire du lore.
+- **La carte** : cinq colonnes (hub · transformateurs · coursives ·
+  profondeurs · antichambre/observatoire), et l'**Observatoire** est déjà le
+  module objectif (`carteStation.json`, module `OBS`).
+- **Une piste déjà écrite** : [`routes.md`](routes.md) §5.4 proposait une
+  auréole sur le plan là où la run d'avant s'est dispersée. C'est le germe
+  du condensat de la dernière mort (L4).
+
+## 3. Les « récits & fins » — texte par texte
+
+Le journal **publié** (celui que l'on joue), dans son ordre. Verdict :
+**garder**, **retoucher** (l'idée tient, la lettre contredit), **réécrire**
+(l'idée contredit), **question** (le concepteur tranche).
+
+| # | Fragment | Verdict | Pourquoi |
+| --- | --- | --- | --- |
+| 1 | **0 l'éveil** *(publié seulement)* | retoucher | La voix du volume, à la première personne : c'est le point de vue du lore. Mais « les créateurs ont quitté les lieux » laisse croire qu'ils sont partis, alors qu'ils pompent et remettent en cuve à chaque fuite. Orthographe à reprendre. |
+| 2 | **cuve d'isolement** *(publié seulement)* | garder | « Mon berceau, ma prison, mon spawn », l'impression d'être observé : juste. Orthographe à reprendre. |
+| 3 | **module méduse** *(publié seulement)* | garder | Compatible. Orthographe à reprendre. |
+| 4 | **La livraison** | retoucher | La rupture au quai est la bonne idée : c'est **le problème d'amarrage**. Mais « le télescope orbital attendait sa pièce » en fait un télescope déjà en orbite ; dans le lore c'est **le module de repérage qui doit s'amarrer à la station**. |
+| 5 | **sas de sortie** *(publié seulement)* | garder | Compatible. Orthographe à reprendre. |
+| 6 | **Le cahier des charges** | garder | Le produit est un miroir : c'est le lore. |
+| 7 | **Note de service — Dr N. Véga** | réécrire (retirer) | Deux contradictions : Véga est supprimé depuis la v3 de `scenario.md`, et la note dit « Il LIT, je crois » — un scientifique qui **soupçonne la conscience**. Le lore l'interdit. |
+| 8 | **Les calibrations** | garder | Les records comme mesures de planéité : compatible. |
+| 9 | **Les endormis** | question | Fait des capsules les sujets 12 à 20, vivants, en sommeil. Les autres sujets sont « à voir plus tard » : le fragment tranche avant le concepteur. |
+| 10 | **Le Semblable** | réécrire | Le marchand du comptoir y est **le Sujet 12**, que « personne n'a osé rendormir » (les scientifiques le savent éveillé). Le lore : le marchand de mémoire est **l'Aîné, Sujet 1, une part ancienne du volume**, et les scientifiques ne savent rien. |
+| 11 | **Pourquoi l'alerte** | question | Un complot : l'alerte précède l'accident, le secteur 4 est « scellé contre ce qui doit partir ». Le lore n'a ni complot ni antagoniste caché ; la porte scellée renvoie à la fin actuelle dans le hub, qui doit partir à l'Observatoire (L1). À garder comme mystère, ou à retirer ? |
+| 12 | **Là-haut** | réécrire | « Le télescope orbite depuis quatre ans » et « chaque jour de retard se compte en carrières brisées » : l'enjeu est une carrière, pas la Terre. Le lore : le télescope doit donner **l'instant du tir du bouclier** avant le passage du front. |
+| 13 | **Ceux d'avant** | question | Deux « produits conformes » partis avant, jamais revenus. Peut se relire avec les trois miroirs (et l'Aîné), ou contredire « le joueur remplit les miroirs ». À trancher avec la question des sujets 2 à 20. |
+| 14 | **Le choix** | réécrire | Un seul choix binaire, « devenir l'œil du télescope — ou rester ce que vous êtes devenu », et une route par le secteur 4 et un convoyeur. Le lore : **deux fins**, le devoir (le miroir) ou la liberté (**construire sa capsule**, pas « rester »), dans **l'Observatoire**. |
+| — | **Fin : Le miroir** | réécrire | Une seule fin, révélée « dans l'ordre » à chaque expédition bouclée. Le lore a **deux fins choisies**, trois fois chacune, et deux fins finales. Le texte se réécrit en simple ; le **mécanisme** des fins est lourd (L2). |
+| — | **Les seuils** (révélation 10, dénouement 1) | question | Aujourd'hui un fragment par expédition bouclée, et le sceau du secteur 4 tombe au dixième. Avec 3 à 5 runs finies par partie, **dix expéditions ne seront jamais atteintes**. Le savoir vient-il encore des expéditions, ou de la mémoire ? (bible §13, question 14) |
+
+### Les cinématiques
+
+| Cinématique | Verdict | Ce qui coince |
+| --- | --- | --- |
+| **ESSAI** (l'ouverture, livrée) | retoucher | L'approche s'ouvre sur **une planète à anneau** (`approche-1.webp`) : la station est en orbite de la **Terre**. Aucune planche ne montre la **prémisse** (supernova, second soleil, bouclier, compte à rebours). « Personne ne reviendra chercher l'expérience ratée » contredit le **pompage**. « Vingt tentatives. Vingt échecs. Puis vous. » suppose que le joueur est le 21ᵉ : question ouverte (bible §13, q. 1). « Ils ne vous regardent pas. Ils vous relèvent. » et « Rien ne se perd » : justes, à garder. |
+| **DEPART** (livrée) | retoucher | Reprend les quatre dernières répliques d'ESSAI : même retouche sur « personne ne reviendra chercher ». |
+| **REVELATION** (livrée) | question | Le sceau du secteur 4 qui tombe, « quelqu'un avait scellé cette porte » : lié au fragment 11 et à la fin dans le hub, qui part à l'Observatoire. Probablement à retirer avec eux. |
+| **MIROIR** (livrée) | réécrire | La fin unique, jouée dans l'alcôve du hub. À remplacer par les scènes des deux fins (et des deux fins finales). |
+| **ESSAI-3** (publiée) | question | « Vingt échecs avant elle », « WTF !? » : un essai de travail ? Le garder publié, le retoucher ou le retirer. |
+
+## 4. Les autres textes qui contredisent
+
+| Où | Ce qui est écrit | Ce qui coince |
+| --- | --- | --- |
+| **Les journaux des tableaux** (88 salles publiées) | **43 entrées signées « Dr N. Véga »** ; certaines disent « ce n'est plus un échantillon, c'est un équipier », « comme s'il relisait nos plans », « je ne sais plus lequel de nous deux conçoit les essais », « ce n'est plus une fuite, c'est une démonstration » (21-D, 21-I, 21-M, 21AA-522…). **40 entrées** sont encore le texte par défaut « Entrée de journal du protocole… ». | Véga est supprimé, et ces notes **découvrent la conscience**. Le champ ne semble plus affiché en jeu (seuls l'éditeur et l'écran TEXTES le lisent), mais il ressortira dès qu'un écran le montrera. |
+| **La fin de run** (`finDescente.ts`) | « ÉCHANTILLON PERDU », « DÉFAIT PAR LA DISPERSION », « EMPORTÉ PAR LE VIDE », « RETOUR AU LABO » | Se lit comme un game over. Le lore : une **fuite**, le liquide **pompé**, le retour **à la cuve**. |
+| **Le numéro d'essai** (`main.ts`, `records.essaiNumber`) | « ÉCHANTILLON Nº X », qui compte les dispersions + 1 | Le lore : **« Fuite n° X »**, qui compte les runs. Le compteur actuel ne compte que les dispersions. |
+| **L'échantillon de secours** (les vies de la run) | « ÉCHANTILLON DE SECOURS — REPRISE À LA PREMIÈRE GOUTTE » | Un *autre* échantillon qui prend le relais ressemble à un clone ; le lore dit « même soi ». Question : changer le nom, ou le relire comme une réserve du même liquide ? |
+| **L'Économat** (`economat.ts`, `main.ts`) | « le Semblable, le Sujet 12 », « le Charon de l'espace », « le sac était vide. Le Semblable vous fixe. », la fiche « LE SEMBLABLE — le comptoir du Sujet 12 » | Le lore : **un automate** qui ne sait pas à qui il a affaire. La masse du Sujet 12 derrière la grille est aussi **dessinée** (voir M4). |
+| **Le marchand du hub** (`marchand.ts`, la régie) | « le Semblable du comptoir » | Le lore : **l'Aîné, alias Sujet 1**. |
+| **Le hub** | l'aile des endormis (six fioles, une avarie `aile-endormis`), « l'accident du télescope » | Les fioles attendent la question des sujets 2 à 20. « L'accident du télescope » se garde ou devient « l'amarrage manqué ». |
+| **La fin dans le hub** (`main.ts`, l'alcôve du secteur 4, `passerelle-4`) | entrer dans l'alcôve joue MIROIR ; avant, « ENCORE N FINS À ATTEINDRE » | Le lore place le choix **dans l'Observatoire**, dernier niveau de la run. |
+| **La purge** (`main.ts`, `purgeCondensat`) | la fin de run confisque tout le condensat | Le lore : **2/3 se récupèrent** dans la salle de la dernière mort. |
+
+### Dans la documentation
+
+| Document | Ce qui coince |
+| --- | --- |
+| [`scenario.md`](scenario.md) | Son canon (Méduse, chercheur qui crée la vie par accident, semblables sans conscience dans les fioles, douche à mutations, révélation au 10ᵉ fragment) est remplacé par la bible. **Bannière posée dans cette PR**, renvoi vers `lore.md` ; ses sections sur les outils restent valables. |
+| [`doc-fonctionnel.md`](doc-fonctionnel.md) §1, §9.3, §10 | « en train de s'échapper » (§1) ; le flacon d'origine à trois naissances (§9.3) ; « le laboratoire recommence l'expérience avec le suivant […] vous êtes la n-ième tentative » (§10), qui contredit « même soi, pas un clone ». |
+| [`routes.md`](routes.md) §5.4 | « le Sujet 20 (la run d'avant) » : même contradiction. L'idée de l'auréole, elle, sert le condensat de la mort. |
+| [`charte-visuelle.md`](charte-visuelle.md) §1 | « Un laboratoire orbital de 1970 » face à la fusion, au bouclier, au budget illimité : question d'époque (bible §13, q. 11). |
+| [`ciel.md`](ciel.md) | La Terre vue de l'ISS : compatible. Il manque le **second soleil** et le ciel qui **change de run en run**. |
+
+---
+
+## 5. Les chantiers, classés par effort
+
+### SIMPLE — du texte et des données
+
+| # | Chantier | Où | Remarques |
+| --- | --- | --- | --- |
+| **S1** | **Réécrire le journal** : retirer la note de Véga, réécrire « Le Semblable » (l'Aîné), « Là-haut » (le bouclier, le tir), « Le choix » (devoir / liberté), retoucher « La livraison » (l'amarrage) et « 0 l'éveil », corriger l'orthographe des fragments 1, 2, 3, 5 ; réécrire la fin « Le miroir » et ajouter les entrées de la capsule. | atelier **RÉCIT & FINS** — aucun code | **Exporter le publié d'abord** (§1). Règle du journal : un id ne se réattribue jamais ; on change le texte, pas l'id. Les fragments 9, 11, 13 attendent leurs réponses. |
+| **S2** | **Réécrire les répliques des cinématiques** : « personne ne reviendra chercher » → le pompage ; retirer REVELATION si le secteur 4 part. | **table de montage** — les publiées priment sur les livrées | Le texte seulement ; les nouvelles images sont M5. |
+| **S3** | **Purger les journaux des tableaux** : remplacer les 43 notes de Véga par la voix des scientifiques (qui ne voient qu'un fluide), et remplir les 40 textes par défaut. | **éditeur de tableaux** (bibliothèque partagée) | Simple par texte, mais **83 textes** : c'est le plus long des simples. Peut attendre qu'un écran les affiche à nouveau. |
+| **S4** | **Les fins de run disent « fuite »** : « ÉCHANTILLON PERDU » → « FUITE Nº X », « RETOUR AU LABO » → « RETOUR À LA CUVE », et le numéro d'essai du hub devient « FUITE Nº X ». | `finDescente.ts`, `main.ts` | Des chaînes, plus un choix : garder le compteur des dispersions, ou compter **toutes** les runs (une ligne de `records.ts` et sa migration). |
+| **S5** | **Les marchands changent de nom** : l'Économat devient l'automate, le comptoir du hub devient l'Aîné (Sujet 1) ; « l'accident du télescope » peut devenir « l'amarrage manqué ». | `main.ts`, `economat.ts`, `marchand.ts`, régie des avaries | Les textes seulement ; le dessin de l'occupant est M4. Le journal des livraisons (`src/bench/livraisons.ts`) est un historique : il ne se réécrit pas. |
+| **S6** | **Les bannières de documentation** : `doc-fonctionnel.md` §1, §9.3, §10 et `routes.md` §5.4 renvoient à la bible. | `docs/` | `scenario.md` est fait dans cette PR. |
+
+### MOYEN — des éléments nouveaux, circonscrits
+
+| # | Chantier | Où | Remarques |
+| --- | --- | --- | --- |
+| **M1** | **Le compte à rebours du hub**, figé, sur **une paroi verticale en 2,5D**. | le hub (données du tableau `HUB`), le rendu des parois | Pur décor : aucune règle, aucune horloge réelle. Dépend de la façon dont le rendu dresse une paroi (les parois verticales existent déjà en essai : `parois-hydro`, `rideaux-lamellaires`). Attend l'unité et la valeur (bible §13, q. 13). |
+| **M2** | **Le ciel du hub change de run en run.** | `renderer.ts` (le ciel), `ciel.md` | Un ciel tiré du numéro de fuite. Attend ce qui change (bible §13, q. 12). Le second soleil s'y ajoute. Mesurer sur le Steam Deck (`ciel.md`). |
+| **M3** | **La compréhension par paliers de mémoire** : un même élément se lit à plusieurs niveaux selon la mémoire possédée. L'écriteau illisible, puis quelques mots, puis beaucoup plus ; la vitre où passe un humain, scène incomprise puis de mieux en mieux comprise. Le concepteur en veut **beaucoup, et très variés**. | un **mécanisme commun** (un élément porte ses paliers et leurs seuils de mémoire ; le jeu montre le palier atteint), branché sur les plaques et les panneaux (`labels` des tableaux), les écrans, les rapports, et des **scènes** (la vitre : une silhouette animée derrière un hublot) ; une place dans l'éditeur pour écrire les paliers | Deux parts d'effort bien distinctes. **Le mécanisme** est moyen : la mémoire est déjà comptée et durable, aucune sauvegarde nouvelle. **Le contenu** est un chantier au long cours : chaque élément demande ses deux ou trois versions, et les scènes comme la vitre demandent de l'animation. Commencer par le mécanisme et deux ou trois éléments (l'écriteau, la vitre) pour régler les seuils. Attend la question 15 de la bible (combien de paliers, quels seuils). |
+| **M4** | **Les visuels des marchands** : un automate à l'Économat, l'Aîné au comptoir du hub. | le dessin de l'étal (`main.ts`, la masse du Sujet 12), les images | Des images à produire selon la charte, et le remplacement du dessin. |
+| **M5** | **La prémisse à l'écran** : la supernova, le second soleil, le bouclier, la station, le télescope à amarrer — en planches dans l'ouverture ; remplacer la planète à anneau par la Terre. | table de montage, `public/assets/cine/`, `assets-ia.md` §26 | Surtout des images à générer ; le montage, lui, est simple. |
+| **M6** | **Le rapport « Fuite n° X »** : un vrai rapport affiché au retour à la cuve (la voix des scientifiques, brouillée par M3). | la scène de fin de run | Va avec S4 et M3. |
+
+### LOURD — des systèmes
+
+| # | Chantier | Où | Remarques |
+| --- | --- | --- | --- |
+| **L1** | **L'Observatoire, dernier niveau, et son choix** : une salle finale où le volume choisit le devoir ou la liberté. La fin quitte l'alcôve du secteur 4 dans le hub. | `descenteCarte.ts` (`objectifAtteint`), `main.ts` (fin d'expédition, alcôve `sasScelle`), une salle à concevoir, deux scènes | Aujourd'hui l'expédition se « boucle » en épuisant le module objectif, puis la fin se joue au hub. Il faut un geste de choix *dans* la salle, et deux issues. |
+| **L2** | **Les compteurs de fins, les crédits, l'après-crédits** : trois miroirs, trois éléments de capsule, compteurs séparés ; trois du même côté → les crédits et la fin finale ; après, continuer, l'autre côté conservé, la fin obtenue bloquée. Ce que la part restée à l'Observatoire laisse (miroir, capsule) se voit. | `records.ts` (la sauvegarde), `journal.ts` (les fins ne se servent plus « dans l'ordre »), `scenario.ts` (la condition `denouement`), un écran de crédits (il n'en existe aucun) | **Migration** : des joueurs ont déjà `fin-miroir` et `fin-jouee` dans leurs registres. Décider ce qu'ils valent (bible §13, q. 3 à 5). Dépend de L1. |
+| **L3** | **Les nœuds de départ** : un nœud entre chaque colonne (transformateurs │ coursives │ profondeurs │ antichambre), débloqué par une vraie fin ; en partir coûte des ressources à l'arrivée. | `carteStation.json` et son éditeur, `carteStation.ts` (`verifieCarte`), `descenteCarte.ts` (le départ), le dessin, la sauvegarde | Touche la carte publiée (domaine `carte`) et son éditeur. Dépend de L2 (« vraie fin »). Le montant du coût est à régler. |
+| **L4** | **Le condensat de la dernière mort** : garder un dépôt (salle, montant) ; **forcer** cette salle dans la run suivante ; l'**indicateur sur la mini-carte** ; y passer rend 2/3 du condensat et 5 de mémoire ; la purge change. | `main.ts` (`purgeCondensat`), `records.ts` ou `coffre.ts`, `voiesModule.ts` (le tissage de la mini-carte, déterministe par graine), le dessin de la mini-carte | Le cœur du coût est de **forcer une salle dans un tissage à graine** sans casser la route, et le cas où la run suivante ne passe pas par le module de la mort (bible §13, q. 7 à 10). Indépendant des fins : peut partir en premier. |
+
+## 6. Ce qui dépend de quoi
+
+- **Tous les simples peuvent partir tout de suite**, sauf les fragments
+  9, 11, 13 et les seuils du journal, qui attendent leurs réponses.
+- **L1 → L2 → L3** : le choix dans l'Observatoire, puis les compteurs, puis
+  les nœuds qu'une vraie fin débloque.
+- **L4** ne dépend de rien d'autre.
+- **M3 → M6** : le rapport de fuite gagne à naître brouillé, et à se lire par paliers comme le reste.
+- **M5** gagne à suivre la réponse sur l'époque (charte de 1970).
+
+## 7. Les questions qui bloquent un chantier
+
+Les questions de fond sont dans la [bible, §13](lore.md#13-questions-ouvertes-pour-le-concepteur).
+Celles-ci sont propres au jeu actuel :
+
+1. **Les fragments 9 (les endormis), 11 (pourquoi l'alerte) et 13 (ceux
+   d'avant)** : garder, retoucher ou retirer ? Ils tranchent avant vous
+   la question des sujets 2 à 20, et le 11 suppose un complot.
+2. **L'aile des endormis du hub** (six fioles et une avarie à réparer) :
+   que montre-t-elle en attendant les autres sujets ?
+3. **La révélation du secteur 4** (le sceau, la cinématique REVELATION,
+   l'alcôve) : on la retire avec le passage de la fin à l'Observatoire ?
+4. **« Échantillon de secours »** : renommer les vies de la run, ou les
+   relire comme une réserve du même liquide ?
+5. **Les joueurs qui ont déjà vu « Le miroir »** : leur fin compte-t-elle
+   pour un miroir rempli, ou repart-on de zéro ?
+6. **ESSAI-3** (publiée, « WTF !? ») : un essai à retirer, ou une version
+   en cours de l'ouverture ?
