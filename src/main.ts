@@ -455,6 +455,8 @@ import {
   facteurG,
 } from './render/parallaxe'
 import { TERRE_DEFAUTS, cadreTerre, lumiereStation, type VueTerre } from './render/terre'
+import { compteursFins, coteFinal, etapeMonde, lisEtapeApercu, type ApercuEtape } from './game/etapeMonde'
+import { TERRE_NEUTRE, cadreNebuleuse, cielDeLEtape, terreDeLEtape, type CielEtape } from './render/cielEtapes'
 import { decalageStandardMin, lieuDuJoueur } from './render/lieu'
 import { PerfCollector } from './game/perf'
 import {
@@ -4411,6 +4413,31 @@ if (vueLue && VUES_TERRE.includes(vueLue)) terreReglages.vue = vueLue
 const terreCadre = new Float32Array(16)
 const terreLumiere = new Float32Array(8)
 ;(window as unknown as { __terre: typeof terreReglages }).__terre = terreReglages
+// LES QUATRE CIELS (render/cielEtapes.ts) : la nébuleuse de la supernova,
+// de plus en plus proche, puis absente à l'endgame ; la Terre qui évolue
+// avec. L'étape est celle du monde (game/etapeMonde.ts, le plus haut des
+// deux compteurs de fins), la même que le compte à rebours.
+// LA PRÉVISUALISATION : ?etape=1…4, 4d, 4l dans l'adresse, la rangée
+// « LE CIEL, ÉTAPE » des paramètres, ou __ciel.etape depuis la console.
+// Elle ne s'écrit nulle part : la sauvegarde ne la voit jamais.
+const cielApercu: { etape: ApercuEtape | null } = { etape: lisEtapeApercu(location.search) }
+;(window as unknown as { __ciel: typeof cielApercu }).__ciel = cielApercu
+const nebCadre = new Float32Array(4)
+const etapeTerre = new Float32Array(4)
+// L'étape lue des compteurs ne change qu'au retour d'une run : relue au
+// changement de tableau, pas à chaque image (L2 la lira dans la sauvegarde).
+let cielEtapeNiveau: unknown = null
+let cielEtapeLue: CielEtape = cielDeLEtape(1, null)
+function cielEtapeVu(): CielEtape {
+  const a = cielApercu.etape
+  if (a) return cielDeLEtape(a.etape, a.cote)
+  if (cielEtapeNiveau !== level) {
+    cielEtapeNiveau = level
+    const c = compteursFins()
+    cielEtapeLue = cielDeLEtape(etapeMonde(c), coteFinal(c))
+  }
+  return cielEtapeLue
+}
 // Réglés au banc, à vue : c'est en regardant le vide qu'on trouve le dosage.
 // La FORCE dose la plaque — le vide doit rester plus sombre que la cuve
 // éclairée, sans quoi la hiérarchie lumineuse s'inverse. L'ÉTENDUE dit
@@ -4764,6 +4791,44 @@ const paramsEl = document.getElementById('params') as HTMLDivElement
     }
   }
   renderVueTerre()
+
+  // LE CIEL, ÉTAPE (APERÇU) — voir cielApercu. Choisir une étape, c'est
+  // vouloir la voir : le ciel passe à la Terre, comme pour le point de vue.
+  const choixCielEtape = document.getElementById('params-ciel-etape') as HTMLDivElement | null
+  const APERCUS: readonly (readonly [ApercuEtape | null, string])[] = [
+    [null, 'SUIVRE'],
+    [{ etape: 1, cote: null }, '1'],
+    [{ etape: 2, cote: null }, '2'],
+    [{ etape: 3, cote: null }, '3'],
+    [{ etape: 4, cote: 'devoir' }, '4 DEVOIR'],
+    [{ etape: 4, cote: 'liberte' }, '4 LIBERTÉ'],
+  ]
+  const renderCielEtape = (): void => {
+    if (!choixCielEtape) return
+    choixCielEtape.innerHTML = ''
+    const actuel = cielApercu.etape
+    for (const [apercu, label] of APERCUS) {
+      const b = document.createElement('button')
+      b.type = 'button'
+      b.textContent = label
+      const choisi = actuel === null || apercu === null
+        ? actuel === apercu
+        : actuel.etape === apercu.etape && actuel.cote === apercu.cote
+      b.className = choisi ? 'actif' : ''
+      b.addEventListener('click', () => {
+        cielApercu.etape = apercu ? { ...apercu } : null
+        if (apercu) {
+          cielChoix = 'terre'
+          localStorage.setItem('sujet21-ciel', 'terre')
+          renderCiel()
+        }
+        perf.reset()
+        renderCielEtape()
+      })
+      choixCielEtape.appendChild(b)
+    }
+  }
+  renderCielEtape()
 
   const choixRelief = document.getElementById('params-relief') as HTMLDivElement
   const renderRelief = (): void => {
@@ -22637,7 +22702,15 @@ function corpsImage(now: number): boolean {
   // lactée, juste un ciel étoilé », le concepteur, 18/11). Le procédural :
   // des étoiles sur la nuit, rien à télécharger. La partie garde le ciel
   // que le joueur a choisi.
-  const cielVu: CielChoix = level.code === CODE_ACCUEIL ? 'procedural' : cielChoix
+  // LE HUB MONTRE LA TERRE ET LA NÉBULEUSE (bible §6) : son ciel est celui
+  // des étapes, quel que soit le fond choisi — sauf le PROCÉDURAL, le
+  // secours des appareils qui peinent, qu'on ne leur reprend pas.
+  const cielVu: CielChoix =
+    level.code === CODE_ACCUEIL
+      ? 'procedural'
+      : salleHub() && cielChoix !== 'procedural'
+        ? 'terre'
+        : cielChoix
   renderer.setCiel(CIEL_MODE[cielVu])
   // LA PLAQUE, cadrée à l'image : une seule Voie lactée, jamais agrandie
   // au-delà de ce que l'image rend net sur CET écran (densité native)
@@ -22663,8 +22736,17 @@ function corpsImage(now: number): boolean {
     )
     // la station sous la MÊME lumière que la Terre (render/terre.ts)
     renderer.setLumiereScene(lumiereStation(terreCadre, vw, vh, terreLumiere, terreReglages))
+    // LE CIEL DE L'ÉTAPE : la nébuleuse (chargée à la demande, une seule à
+    // la fois) et ce que l'étape fait de la Terre
+    const ce = cielEtapeVu()
+    renderer.setNebuleuse(ce.nebuleuse)
+    renderer.setEtapeCiel(cadreNebuleuse(ce, vw, vh, nebCadre), terreDeLEtape(ce, etapeTerre))
   } else {
     renderer.setLumiereScene(null)
+    // hors du ciel TERRE, la nébuleuse est rendue, comme la Terre
+    renderer.setNebuleuse(null)
+    nebCadre.fill(0)
+    renderer.setEtapeCiel(nebCadre, TERRE_NEUTRE)
   }
   // LA PROFONDEUR DES COUCHES DE FOND : posée à l'image comme le ciel, pour
   // que le banc l'entende tout de suite. Le facteur se cuisine ICI, une fois
