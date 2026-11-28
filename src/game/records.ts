@@ -120,6 +120,8 @@ const ANCIENS_JALONS = [
   'le-choix',
 ]
 const HISTORY_MAX = 40
+// la fiche et le marqueur de l'ancienne fin unique (lore du 28/11)
+const FINS_REMPLACEES = ['fin-miroir', 'fin-jouee']
 
 function blank(): RecordsData {
   return {
@@ -195,6 +197,10 @@ export class Records {
           d.decouvertes = (d.decouvertes as unknown[])
             .filter((id): id is string => typeof id === 'string')
             .map((id) => (ANCIENS_JALONS.includes(id) ? `recit-${id}` : id))
+            // L'ANCIENNE FIN UNIQUE (le miroir du secteur 4) est remplacée par
+            // le devoir et la liberté (game/fins.ts) : ses jalons s'oublient
+            // — le concepteur a tranché que ces registres pouvaient l'être
+            .filter((id) => !FINS_REMPLACEES.includes(id))
           if (!Array.isArray(d.orbes)) d.orbes = [] // avant les orbes
           if (!Array.isArray(d.ameliorations)) d.ameliorations = []
           if (!Array.isArray(d.cachesVidees)) d.cachesVidees = []

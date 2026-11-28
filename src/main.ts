@@ -45,7 +45,6 @@ import {
   type FicheAvarie,
 } from './game/avariesPartage'
 import {
-  denouementAtteint,
   fetchJournal,
   fragmentsVus,
   journalCourant,
@@ -167,7 +166,9 @@ import {
   type NoteTrait,
 } from './game/minijeux'
 import { CODE_RONDE, sansSas, tableauRonde } from './game/ronde'
-import { RegistreFins, choixOuvert, type CompteursFins, type CoteFin } from './game/fins'
+import { RegistreFins, choixOuvert, creditsAtteints, type CompteursFins, type CoteFin } from './game/fins'
+import { VoileFin } from './game/ecranFin'
+import { lignesCredits, texteDeFin } from './game/textesFins'
 import { ENGAGEMENT_NUL, avanceEngagement, coteSous, estSalleChoix, salleDuChoix } from './game/salleChoix'
 import { dureeChuteCoeur, grainsPuits, porteeVisible, rayonNoyau } from './game/puitsDessin'
 import {
@@ -1339,6 +1340,8 @@ let compteursSalleChoix: CompteursFins = { devoir: 0, liberte: 0 }
 let engagementChoix = ENGAGEMENT_NUL
 // LES FINS : devoir et liberté, deux compteurs séparés (game/fins.ts)
 const registreFins = new RegistreFins()
+// le carton des fins et les crédits (game/ecranFin.ts)
+const voileFin = new VoileFin()
 /** Entre dans la salle du choix, bâtie depuis les compteurs du moment. */
 function poseSalleChoix(): void {
   compteursSalleChoix = registreFins.compteurs()
@@ -6119,7 +6122,8 @@ function etatScenario(): EtatScenario {
     // seuls les fragments du RÉCIT comptent (les fins, les marqueurs, non)
     decouvertes: fragmentsVus(journalCourant(), records.decouvertesVues()),
     revelation: revelationAtteinte(journalCourant(), records.decouvertesVues()),
-    denouement: denouementAtteint(journalCourant(), records.decouvertesVues()),
+    // le DÉNOUEMENT : les crédits vus (trois fins d'un même côté)
+    denouement: creditsAtteints(registreFins.compteurs()),
     trophee: (id) => trophees.gagne(id),
   }
 }
@@ -16060,23 +16064,25 @@ let mbTirageGaranti = false
 let mbBilanCourant: BilanSalle | null = null
 
 /** Le sas mène à la salle suivante (raccourci éventuel compris). */
-/** LE GESTE EST FAIT : l'emplacement suivant du côté choisi se remplit,
- *  puis l'expédition se boucle. Le texte du toast est PROVISOIRE : les
- *  scènes des fins et leur voix reviennent au concepteur. */
+/** LE GESTE EST FAIT : l'emplacement suivant du côté choisi se remplit, le
+ *  carton de cette fin se lit — et, à la troisième d'un même côté, les
+ *  crédits défilent. Puis l'expédition se boucle, comme toujours. Les
+ *  textes sont PROVISOIRES (game/textesFins.ts) : la voix des fins revient
+ *  au concepteur. */
 function faitLeChoix(cote: CoteFin): void {
   const fin = registreFins.noteFin(cote)
   if (!fin) return // côté déjà plein : la salle ne le proposait pas
+  // le geste ne se refait pas : la run est close tout de suite, et sa
+  // sauvegarde effacée — fermer le jeu pendant le carton ne doit pas
+  // rouvrir la salle et remplir un deuxième emplacement
+  run.ended = true
+  effaceRun()
   bande.ponctuation('sting-record', 0.85)
-  toastFile.push(
-    cote === 'devoir'
-      ? { nom: `LE MIROIR ${fin.rang} EST POSÉ`, icone: '🪞', sur: 'LA COUPOLE DU TÉLESCOPE' }
-      : {
-          nom: ['LA COQUE DE GLACE EST FORMÉE', 'LE GAZ EST DANS LA COQUE', 'LE LIQUIDE CHASSE LE GAZ'][fin.rang - 1] ?? 'LA CAPSULE',
-          icone: '🚀',
-          sur: 'LE SAS D’ÉJECTION',
-        },
-  )
-  boucleExpedition(false)
+  const boucle = (): void => boucleExpedition(false)
+  void voileFin
+    .carton(texteDeFin(cote, fin.rang))
+    .then(() => (fin.finale ? voileFin.credits(lignesCredits(cote)) : undefined))
+    .then(boucle, boucle)
 }
 
 /** L'EXPÉDITION BOUCLÉE : le bilan, les registres, la scène de fin. Appelée
@@ -21839,6 +21845,8 @@ function corpsImage(now: number): boolean {
       plotsHubDedans[i] = dedans
     }
   }
+  // le carton d'une fin se ferme aussi au bouton A
+  if (voileFin.ouvert() && manette.connectee && manette.edge(0)) voileFin.tente()
   // ---- LA SALLE DU CHOIX : le volume coule vers la coupole ou vers le
   // sas, et s'y tient — le geste décide (game/salleChoix.ts) ----
   if (estSalleChoix(level) && !testLevel && !run.ended && !sim.dispersed) {
