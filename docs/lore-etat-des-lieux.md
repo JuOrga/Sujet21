@@ -100,7 +100,7 @@ Le journal **publié** (celui que l'on joue), dans son ordre. Verdict :
 | **DEPART** (livrée) | retoucher | Reprend les quatre dernières répliques d'ESSAI : même retouche sur « personne ne reviendra chercher ». |
 | **REVELATION** (livrée) | retirer | Le sceau du secteur 4 qui tombe, « quelqu'un avait scellé cette porte » : le complot n'existe pas, la porte et le hub vont être refaits, et la fin part à l'Observatoire (L1). |
 | **MIROIR** (livrée) | réécrire | La fin unique, jouée dans l'alcôve du hub. À remplacer par les scènes des deux fins (et des deux fins finales). |
-| **ESSAI-3** (publiée) | question | « Vingt échecs avant elle », « WTF !? » : un essai de travail ? Le garder publié, le retoucher ou le retirer. |
+| **ESSAI-3** (publiée) | retirer | Tranché : un essai de travail (« WTF !? »), à retirer des cinématiques publiées. |
 
 ## 4. Les autres textes qui contredisent
 
@@ -112,7 +112,7 @@ Le journal **publié** (celui que l'on joue), dans son ordre. Verdict :
 | **L'échantillon de secours** (les vies de la run) | « ÉCHANTILLON DE SECOURS — REPRISE À LA PREMIÈRE GOUTTE » | Tranché pour le condensat : une reprise **n'est pas une mort** et ne crée pas de dépôt. Reste le nom : un *autre* échantillon qui prend le relais ressemble à un clone, alors que le lore dit « même soi ». |
 | **L'Économat** (`economat.ts`, `main.ts`) | « le Semblable, le Sujet 12 », « le Charon de l'espace », « le sac était vide. Le Semblable vous fixe. », la fiche « LE SEMBLABLE — le comptoir du Sujet 12 » | Le lore : **un automate** qui ne sait pas à qui il a affaire. La masse du Sujet 12 derrière la grille est aussi **dessinée** (voir M4). |
 | **Le marchand du hub** (`marchand.ts`, la régie) | « le Semblable du comptoir » | Le lore : **l'Aîné, alias Sujet 1**. |
-| **Le hub** | l'aile des endormis (six fioles, une avarie `aile-endormis`), « l'accident du télescope » | Les fioles attendent les autres sujets (à la lumière du Sujet 2.1). « L'accident du télescope » se garde ou devient « l'amarrage manqué ». |
+| **Le hub** | l'aile des endormis (six fioles, une avarie `aile-endormis`), « l'accident du télescope » | L'aile des endormis est **un simple décor** pour l'instant (tranché) ; elle attendra les autres sujets et la refonte du hub. « L'accident du télescope » se garde ou devient « l'amarrage manqué ». |
 | **La fin dans le hub** (`main.ts`, l'alcôve du secteur 4, `passerelle-4`) | entrer dans l'alcôve joue MIROIR ; avant, « ENCORE N FINS À ATTEINDRE » | Le lore place le choix **dans l'Observatoire**, dernier niveau de la run. |
 | **La purge** (`main.ts`, `purgeCondensat`) | la fin de run confisque tout le condensat | Le lore : **2/3 du condensat en poche au moment de la mort** (ou de l'abandon) se récupèrent dans la salle de la dernière mort. |
 
@@ -159,7 +159,7 @@ Le journal **publié** (celui que l'on joue), dans son ordre. Verdict :
 | # | Chantier | Où | Remarques |
 | --- | --- | --- | --- |
 | **L1** | **L'Observatoire, dernier niveau, et son choix** : une salle finale où le volume choisit le devoir ou la liberté. La fin quitte l'alcôve du secteur 4 dans le hub. Toute arrivée remplit un emplacement, quel que soit le volume : pas de seuil de litres. | `descenteCarte.ts` (`objectifAtteint`), `main.ts` (fin d'expédition, alcôve `sasScelle`), une salle à concevoir, les scènes | Aujourd'hui l'expédition se « boucle » en épuisant le module objectif, puis la fin se joue au hub. Il faut un geste de choix *dans* la salle, et deux issues. Côté liberté, la capsule se construit **dans l'ordre** : la coque de glace, puis le gaz à l'intérieur, puis le liquide qui éjecte le gaz et propulse — trois scènes distinctes, qui se prêtent à des gestes jouables avec les trois états. |
-| **L2** | **Les compteurs de fins, les crédits, l'après-crédits** : trois miroirs, trois éléments de capsule, compteurs séparés ; trois du même côté → les crédits et la fin finale ; après, continuer, l'autre côté conservé, la fin obtenue bloquée. Ce qui est resté à l'Observatoire (miroir, capsule) se voit. Ces compteurs pilotent aussi les étapes du ciel et du compte à rebours (M1, M2). | `records.ts` (la sauvegarde), `journal.ts` (les fins ne se servent plus « dans l'ordre »), `scenario.ts` (la condition `denouement`), un écran de crédits (il n'en existe aucun) | **Migration** : des joueurs ont déjà `fin-miroir` et `fin-jouee` dans leurs registres. Décider ce qu'ils valent (question 5 ci-dessous). Les deuxièmes fins restent à écrire (bible §13, q. 3). Dépend de L1. |
+| **L2** | **Les compteurs de fins, les crédits, l'après-crédits** : trois miroirs, trois éléments de capsule, compteurs séparés ; trois du même côté → les crédits et la fin finale ; après, continuer, l'autre côté conservé, la fin obtenue bloquée. Ce qui est resté à l'Observatoire (miroir, capsule) se voit. Ces compteurs pilotent aussi les étapes du ciel et du compte à rebours (M1, M2). | `records.ts` (la sauvegarde), `journal.ts` (les fins ne se servent plus « dans l'ordre »), `scenario.ts` (la condition `denouement`), un écran de crédits (il n'en existe aucun) | **Migration** : des joueurs ont déjà `fin-miroir` et `fin-jouee` dans leurs registres. Décider ce qu'ils valent (question 3 ci-dessous). Les deuxièmes fins restent à écrire (bible §13, q. 3). Dépend de L1. |
 | **L3** | **Les nœuds de départ** : un nœud entre chaque colonne (transformateurs │ coursives │ profondeurs │ antichambre), débloqué par une vraie fin ; **un nœud est un tableau** ; en partir coûte des ressources à l'arrivée. | `carteStation.json` et son éditeur, `carteStation.ts` (`verifieCarte`), `descenteCarte.ts` (le départ), le dessin, la sauvegarde | Touche la carte publiée (domaine `carte`) et son éditeur : trois tableaux-nœuds à concevoir et à poser entre les colonnes. Dépend de L2 (« vraie fin »). Le montant du coût est à régler. |
 | **L4** | **Le condensat de la dernière mort** : à une mort ou un abandon (pas une reprise sur échantillon de secours), garder un dépôt (salle, 2/3 du condensat en poche) ; **injecter** cette salle dans la route de la run suivante, quel que soit le départ ou le module emprunté ; l'**indicateur sur la mini-carte** ; y passer rend le dépôt et 5 de mémoire ; une nouvelle mort le remplace, une run finie à l'Observatoire l'efface ; la purge change. | `main.ts` (`purgeCondensat`), `records.ts` ou `coffre.ts`, `voiesModule.ts` (le tissage de la mini-carte, déterministe par graine), le dessin de la mini-carte | Le cœur du coût est d'**injecter une salle dans un tissage à graine** sans casser la route, y compris dans un module d'un autre biome que celui de la mort. Toutes les règles sont tranchées : rien n'attend le concepteur. Indépendant des fins : peut partir en premier. |
 
@@ -179,13 +179,19 @@ Le journal **publié** (celui que l'on joue), dans son ordre. Verdict :
 Les questions de fond sont dans la [bible, §13](lore.md#13-questions-ouvertes-pour-le-concepteur).
 Celles-ci sont propres au jeu actuel :
 
-1. **L'aile des endormis du hub** (six fioles et une avarie à réparer) :
-   que montre-t-elle en attendant les autres sujets ? (Le hub va être
-   refait : la question peut attendre la refonte.)
-2. **« Échantillon de secours »** : le nom seulement (une reprise n'est pas
-   une mort, c'est tranché). Renommer les vies de la run, ou les relire
-   comme une réserve du même liquide ?
-3. **Les joueurs qui ont déjà vu « Le miroir »** : leur fin compte-t-elle
-   pour un miroir rempli, ou repart-on de zéro ?
-4. **ESSAI-3** (publiée, « WTF !? ») : un essai à retirer, ou une version
-   en cours de l'ouverture ?
+1. **Où se fait le choix final** une fois l'Observatoire traversé : dans
+   une salle du biome Observatoire (la dernière salle de la run), ou sur
+   la carte de la station ? Proposition : une salle finale dans le biome
+   Observatoire, pour que le choix soit un geste joué et non un menu.
+2. **Le nom des vies de la run.** Pendant une run, le joueur a des
+   « échantillons de secours » : quand il meurt, il repart de la salle
+   avec un nouvel échantillon au lieu de perdre la run. Le mot
+   « échantillon » fait penser qu'**un autre** liquide prend le relais
+   (un clone), alors que le lore dit que c'est toujours le même volume.
+   Faut-il changer ce nom (par exemple « réserve de secours ») ?
+3. **La sauvegarde des joueurs actuels.** Aujourd'hui, le jeu enregistre
+   chez certains joueurs qu'ils ont déjà débloqué la fin « Le miroir »
+   (l'ancienne fin unique, jouée dans le hub). Quand les nouvelles fins
+   arriveront, que fait-on de cette trace : la compter comme **un miroir
+   déjà rempli**, ou l'**effacer** pour que tout le monde reparte de
+   zéro ?
