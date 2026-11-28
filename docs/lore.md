@@ -213,6 +213,19 @@ Le dernier niveau est **l'Observatoire**. Le volume y fait un choix entre
 | Ce que remplit chaque fin | **un des trois miroirs** du télescope | **un des trois éléments** de la capsule |
 | Les trois emplacements | trois miroirs | les **trois états du volume**, **dans cet ordre** (ci-dessous) |
 
+### La salle du choix
+
+- **Le choix se fait dans une dernière salle du biome Observatoire**,
+  juste après le dernier tableau — **pas sur la carte de la station**.
+- **C'est un geste, pas un menu** : la **coupole du télescope** d'un côté,
+  le **sas d'éjection** de l'autre, et le volume **coule vers l'un des
+  deux**.
+- **Chaque côté montre son avancement dans le décor** : les miroirs déjà
+  posés dans la coupole, les éléments déjà là dans le sas.
+- **Après les crédits, le côté terminé est visiblement fermé.**
+
+### Les emplacements
+
 - **Toute fin atteinte remplit un emplacement.** Il n'existe **pas de fin
   incomplète**, et **aucune question de quantité** : arriver petit ou
   gros à l'Observatoire ne change rien.
