@@ -41,8 +41,9 @@ concepteur à chaque conflit.
 
 **À savoir :** le journal publié **n'est pas dans les sauvegardes** du dépôt
 (`ops/sauvegarde.mjs` ne couvre pas `/api/journal`). Il a été lu en ligne
-pour ce document. Le réécrire dans l'atelier écrase la seule copie.
-L'**exporter avant** de le retoucher est la première précaution.
+pour ce document. **Aucun export n'est à prévoir** avant de le réécrire :
+le concepteur a tranché (28/11) que ce que BOIZ y avait écrit **n'est pas
+à conserver**.
 
 ## 2. Ce qui est déjà compatible — à garder
 
@@ -70,16 +71,16 @@ L'**exporter avant** de le retoucher est la première précaution.
 ## 3. Les « récits & fins » — texte par texte
 
 Le journal **publié** (celui que l'on joue), dans son ordre. Verdict :
-**garder**, **retoucher** (l'idée tient, la lettre contredit), **réécrire**
+**garder**, **retirer**, **retoucher** (l'idée tient, la lettre contredit), **réécrire**
 (l'idée contredit), **question** (le concepteur tranche).
 
 | # | Fragment | Verdict | Pourquoi |
 | --- | --- | --- | --- |
-| 1 | **0 l'éveil** *(publié seulement)* | retoucher | La voix du volume, à la première personne : c'est le point de vue du lore. Mais « les créateurs ont quitté les lieux » laisse croire qu'ils sont partis, alors qu'ils pompent et remettent en cuve à chaque fuite. Orthographe à reprendre. |
-| 2 | **cuve d'isolement** *(publié seulement)* | garder | « Mon berceau, ma prison, mon spawn », l'impression d'être observé : juste. Le concepteur précise : **plutôt sans les reflets** (l'idée des reflets est reportée, le fragment ne doit pas s'y appuyer). Orthographe à reprendre. |
-| 3 | **module méduse** *(publié seulement)* | garder | Compatible. Orthographe à reprendre. |
+| 1 | **0 l'éveil** *(publié seulement, BOIZ)* | retirer | Tranché : ce que BOIZ a écrit n'est pas à conserver. |
+| 2 | **cuve d'isolement** *(publié seulement, BOIZ)* | retirer | Idem. |
+| 3 | **module méduse** *(publié seulement, BOIZ)* | retirer | Idem. |
 | 4 | **La livraison** | retoucher | La rupture au quai est la bonne idée : c'est **le problème d'amarrage**. Mais « le télescope orbital attendait sa pièce » en fait un télescope déjà en orbite ; dans le lore c'est **le module de repérage qui doit s'amarrer à la station**. |
-| 5 | **sas de sortie** *(publié seulement)* | garder | Compatible. Orthographe à reprendre. |
+| 5 | **sas de sortie** *(publié seulement, BOIZ)* | retirer | Idem. |
 | 6 | **Le cahier des charges** | garder | Le produit est un miroir : c'est le lore. |
 | 7 | **Note de service — Dr N. Véga** | réécrire | Véga est supprimé depuis la v3 de `scenario.md`. Le fond peut rester : un scientifique a le droit de **supposer** (le lore l'autorise), pas de conclure. « Il LIT, je crois » frôle la limite : à réécrire en étonnement (une constance, un comportement inexpliqué), sans signature Véga. |
 | 8 | **Les calibrations** | garder | Les records comme mesures de planéité : compatible. |
@@ -134,7 +135,7 @@ Le journal **publié** (celui que l'on joue), dans son ordre. Verdict :
 
 | # | Chantier | Où | Remarques |
 | --- | --- | --- | --- |
-| **S1** | **Réécrire le journal** : retirer la note de Véga, réécrire « Le Semblable » (l'Aîné), « Là-haut » (le bouclier, le tir), « Le choix » (devoir / liberté), retoucher « La livraison » (l'amarrage) et « 0 l'éveil », corriger l'orthographe des fragments 1, 2, 3, 5 ; réécrire la fin « Le miroir » et ajouter les entrées de la capsule. | atelier **RÉCIT & FINS** — aucun code | **Exporter le publié d'abord** (§1). Règle du journal : un id ne se réattribue jamais ; on change le texte, pas l'id. Les fragments 9, 11, 13 attendent leurs réponses. |
+| **S1** | **Réécrire le journal** : retirer la note de Véga, réécrire « Le Semblable » (l'Aîné), « Là-haut » (le bouclier, le tir), « Le choix » (devoir / liberté), retoucher « La livraison » (l'amarrage), retirer les quatre fragments écrits par BOIZ (1, 2, 3, 5) ; réécrire la fin « Le miroir » et ajouter les entrées de la capsule. | atelier **RÉCIT & FINS** — aucun code | Pas d'export préalable : le texte de BOIZ n'est pas à conserver (§1). Règle du journal : un id ne se réattribue jamais ; on change le texte, pas l'id. Les fragments 9, 11, 13 attendent leurs réponses. |
 | **S2** | **Réécrire les répliques des cinématiques** : « personne ne reviendra chercher » → le pompage ; retirer REVELATION si le secteur 4 part. | **table de montage** — les publiées priment sur les livrées | Le texte seulement ; les nouvelles images sont M5. |
 | **S3** | **Purger les journaux des tableaux** : remplacer les 43 notes de Véga par la voix des scientifiques (qui ne voient qu'un fluide), et remplir les 40 textes par défaut. | **éditeur de tableaux** (bibliothèque partagée) | Simple par texte, mais **83 textes** : c'est le plus long des simples. Peut attendre qu'un écran les affiche à nouveau. |
 | **S4** | **Les fins de run disent « fuite »** : « ÉCHANTILLON PERDU » → « FUITE Nº X », « RETOUR AU LABO » → « RETOUR À LA CUVE », et le numéro d'essai du hub devient « FUITE Nº X ». | `finDescente.ts`, `main.ts` | Des chaînes, plus un choix : garder le compteur des dispersions, ou compter **toutes** les runs (une ligne de `records.ts` et sa migration). |
