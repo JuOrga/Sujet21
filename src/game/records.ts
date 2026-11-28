@@ -37,7 +37,14 @@ export interface ExpeditionRecord {
 }
 
 interface RecordsData {
-  essais: number // essais terminés en dispersion (l'échantillon courant est essais + 1)
+  // LES FUITES : les runs terminées — perdues, bouclées ou abandonnées. La
+  // fuite courante est essais + 1. Le champ garde son nom (les registres
+  // existants le lisent) ; il comptait jadis les DISPERSIONS, si bien qu'une
+  // run sauvée deux fois par ses échantillons de secours avançait de trois
+  // numéros. Le lore veut un numéro par run (« Fuite n° X », docs/lore.md
+  // §5). Les registres d'avant gardent leur ancien compte : un numéro trop
+  // haut, sans autre effet — le concepteur accepte d'effacer ces sauvegardes.
+  essais: number
   operator: string // nom affiché sur les records
   tableaux: Record<string, TableauBests>
   expedition: ExpeditionRecord | null
@@ -231,7 +238,7 @@ export class Records {
     }
   }
 
-  /** N° de l'échantillon courant (le prochain à être consigné). */
+  /** N° de la fuite courante : la run en cours, ou la prochaine au hub. */
   essaiNumber(): number {
     return this.data.essais + 1
   }
@@ -580,7 +587,9 @@ export class Records {
     return { newRecord: beats }
   }
 
-  /** Dispersion : fin de l'échantillon, le laboratoire passe au suivant. */
+  /** Dispersion : consignée à l'historique sous le numéro de la fuite en
+   *  cours. Elle ne clôt PAS la fuite — un échantillon de secours peut
+   *  reprendre la même run : c'est noteFuite qui avance le numéro. */
   noteDispersion(code: string, time: number): void {
     this.pushHistory({
       no: this.essaiNumber(),
@@ -589,6 +598,12 @@ export class Records {
       liters: 0,
       time: Math.round(time * 10) / 10,
     })
+    this.save()
+  }
+
+  /** Fin de run (perdue, bouclée ou abandonnée) : les scientifiques
+   *  repompent le liquide dans la cuve, la fuite suivante prend le numéro. */
+  noteFuite(): void {
     this.data.essais++
     this.save()
   }

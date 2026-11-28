@@ -795,7 +795,7 @@ describe('la cérémonie — les fins de partie', () => {
     expect(f).toContain("mbEl('mb-fin-vue').hidden = true")
   })
   // une animation CSS portée par une classe laissée en place REJOUE quand
-  // le voile repasse de hidden à visible : « ÉCHANTILLON PERDU », chaque
+  // le voile repasse de hidden à visible : « FUITE Nº X », chaque
   // bilan, le plan de départ s'ouvraient sur un éclair blanc que personne
   // n'avait demandé (vérifié dans Chromium 151)
   it('éteint le flash en fermant : il ne rejoue pas à la réouverture du voile', () => {
