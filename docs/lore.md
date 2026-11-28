@@ -15,6 +15,12 @@
 > Rien de ce qui suit n'est encore dans le jeu. Ce qu'il faut changer, et
 > à quel prix, est dans [`lore-etat-des-lieux.md`](lore-etat-des-lieux.md).
 >
+> **La règle de préséance (concepteur, 28/11).** Une bonne partie de
+> l'ancien lore ne tient plus. **Ce qui a été fixé le 28/11 fait foi** :
+> en cas de conflit, l'ancien texte (journal, cinématiques, journaux des
+> tableaux, documentation) **cède**, sans qu'il faille reposer la
+> question au concepteur à chaque fois.
+>
 > **Comment lire ce document.** Ce qui est écrit en clair est **fixé** par
 > le concepteur. Ce qui est une lecture ou une interprétation est marqué
 > *(interprétation)* ; ce qui reste à trancher est rassemblé au §13, et
@@ -80,6 +86,9 @@ liquide « en développement ».
 
 - **Le problème d'amarrage** du module de repérage a mis la station en
   **mode survie**.
+- **Des alertes ont précédé l'accident**, et c'est normal : ce sont des
+  **signes avant-coureurs**, pas la trace d'un complot. Il n'y a **ni
+  complot ni antagoniste caché**.
 - Le miroir ne peut pas être acheminé normalement : **le volume traverse
   la station lui-même**, jusqu'à l'Observatoire. Une run, c'est cette
   traversée.
@@ -182,7 +191,13 @@ Les cas limites, tranchés par le concepteur :
   **« Sujet 1 »**. Il peut se lire comme **une part ancienne du volume
   lui-même**, ou comme un autre : l'**ambiguïté est voulue**, le jeu ne
   tranche pas.
-- Les **autres sujets (2 à 20)** sont **à définir plus tard**.
+- **Le joueur est le « Sujet 2.1 »**, et non le « Sujet 21 » : c'est une
+  **révélation tardive**, apprise **vers la fin** du jeu. Jusque-là, le
+  joueur (et le titre) lisent « 21 ».
+- Les **autres sujets** sont **à définir plus tard**. *(interprétation)*
+  La numérotation « 2.1 » laisse entendre des sujets numérotés en
+  sous-parties (2.2, 3.1…) plutôt qu'une suite de 1 à 21 ; rien n'est
+  fixé.
 
 ## 9. L'Observatoire et les fins
 
@@ -295,6 +310,7 @@ Le dernier niveau est **l'Observatoire**. Le volume y fait un choix entre
 | **le condensat** | la monnaie de run |
 | **la mémoire** | la monnaie durable ; ses paliers font comprendre de plus en plus le monde des scientifiques |
 | **l'Économat** | l'automate de la station qui échange le condensat |
+| **Sujet 2.1** | le vrai numéro du joueur, révélé vers la fin (on lit « 21 » jusque-là) |
 | **l'Aîné / Sujet 1** | la part ancienne du volume qui échange la mémoire |
 | **le devoir / la liberté** | les deux fins : devenir le miroir, ou partir en capsule |
 
@@ -314,12 +330,12 @@ Le concepteur a mis de côté ces deux idées. Elles sont notées pour ne pas
 Les questions tranchées le 28/11 au soir sont intégrées plus haut. Il
 reste :
 
-1. **Le joueur est-il le « Sujet 21 » ?** C'est le titre du jeu et le
-   texte de l'ouverture actuelle (« Vingt tentatives. Vingt échecs. Puis
-   vous. ») ; c'est une lecture, pas une décision.
-2. **Les sujets 2 à 20** : à définir plus tard. En attendant, le jeu a une
-   *aile des endormis* (six fioles dans le hub) et un fragment qui en fait
-   les sujets 12 à 20 mis en sommeil (voir l'état des lieux).
+1. **Les autres sujets** : à définir plus tard, à la lumière du « Sujet
+   2.1 » (§8). Qui sont-ils, et que montre en attendant l'*aile des
+   endormis* du hub (six fioles) ?
+2. **La révélation du « 2.1 »** : à quel moment exact, et par quel
+   élément (un écriteau au dernier palier de compréhension, un rapport,
+   l'Observatoire) ?
 3. **Les deuxièmes fins** (devoir et liberté) : ce qu'elles racontent.
 4. **Les seuils de mémoire** des deux paliers de compréhension : à
    choisir d'après la mémoire gagnée par run, une fois le gain par run

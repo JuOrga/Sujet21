@@ -8,6 +8,11 @@
 > Les **mutateurs d'endgame** et les **reflets à l'arrêt** sont reportés
 > par le concepteur : ils ne sont pas chiffrés ici.
 
+**La règle de préséance.** Ce qui a été fixé le 28/11 fait foi : partout
+où un texte du jeu contredit la bible, **le texte cède**. Les verdicts
+ci-dessous le disent texte par texte ; ils ne demandent plus l'avis du
+concepteur à chaque conflit.
+
 **Les trois classes d'effort**
 
 - **Simple** — du texte ou des données : l'atelier RÉCIT & FINS, la table
@@ -71,18 +76,18 @@ Le journal **publié** (celui que l'on joue), dans son ordre. Verdict :
 | # | Fragment | Verdict | Pourquoi |
 | --- | --- | --- | --- |
 | 1 | **0 l'éveil** *(publié seulement)* | retoucher | La voix du volume, à la première personne : c'est le point de vue du lore. Mais « les créateurs ont quitté les lieux » laisse croire qu'ils sont partis, alors qu'ils pompent et remettent en cuve à chaque fuite. Orthographe à reprendre. |
-| 2 | **cuve d'isolement** *(publié seulement)* | garder | « Mon berceau, ma prison, mon spawn », l'impression d'être observé : juste. Orthographe à reprendre. |
+| 2 | **cuve d'isolement** *(publié seulement)* | garder | « Mon berceau, ma prison, mon spawn », l'impression d'être observé : juste. Le concepteur précise : **plutôt sans les reflets** (l'idée des reflets est reportée, le fragment ne doit pas s'y appuyer). Orthographe à reprendre. |
 | 3 | **module méduse** *(publié seulement)* | garder | Compatible. Orthographe à reprendre. |
 | 4 | **La livraison** | retoucher | La rupture au quai est la bonne idée : c'est **le problème d'amarrage**. Mais « le télescope orbital attendait sa pièce » en fait un télescope déjà en orbite ; dans le lore c'est **le module de repérage qui doit s'amarrer à la station**. |
 | 5 | **sas de sortie** *(publié seulement)* | garder | Compatible. Orthographe à reprendre. |
 | 6 | **Le cahier des charges** | garder | Le produit est un miroir : c'est le lore. |
 | 7 | **Note de service — Dr N. Véga** | réécrire | Véga est supprimé depuis la v3 de `scenario.md`. Le fond peut rester : un scientifique a le droit de **supposer** (le lore l'autorise), pas de conclure. « Il LIT, je crois » frôle la limite : à réécrire en étonnement (une constance, un comportement inexpliqué), sans signature Véga. |
 | 8 | **Les calibrations** | garder | Les records comme mesures de planéité : compatible. |
-| 9 | **Les endormis** | question | Fait des capsules les sujets 12 à 20, vivants, en sommeil. Les autres sujets sont « à voir plus tard » : le fragment tranche avant le concepteur. |
+| 9 | **Les endormis** | réécrire | Fait des capsules les sujets 12 à 20, vivants, en sommeil. Or le joueur est le **Sujet 2.1** (révélé vers la fin), pas le 21 : une suite « 12 à 20 » ne tient plus. À réécrire quand les autres sujets seront définis ; d'ici là, ne rien affirmer sur leurs numéros. |
 | 10 | **Le Semblable** | réécrire | Le marchand du comptoir y est **le Sujet 12**, que « personne n'a osé rendormir » (les scientifiques le savent éveillé). Le lore : le marchand de mémoire est **l'Aîné, Sujet 1, une part ancienne du volume**, et les scientifiques ne concluent jamais qu'il est conscient. (L'Aîné peut être une part du volume ou un autre : l'ambiguïté est voulue.) |
-| 11 | **Pourquoi l'alerte** | question | Un complot : l'alerte précède l'accident, le secteur 4 est « scellé contre ce qui doit partir ». Le lore n'a ni complot ni antagoniste caché ; la porte scellée renvoie à la fin actuelle dans le hub, qui doit partir à l'Observatoire (L1). À garder comme mystère, ou à retirer ? |
+| 11 | **Pourquoi l'alerte** | retoucher | Tranché : **des alertes avant l'accident, c'est normal** (des signes avant-coureurs), mais **pas de complot**. Garder l'alerte qui précède la rupture ; retirer « scellé contre ce qui doit partir » et « quelqu'un a fermé cette porte en sachant ce qu'il faisait ». La porte du secteur 4, comme le hub, va être refaite. |
 | 12 | **Là-haut** | réécrire | « Le télescope orbite depuis quatre ans » et « chaque jour de retard se compte en carrières brisées » : l'enjeu est une carrière, pas la Terre. Le lore : le télescope doit donner **l'instant du tir du bouclier** avant le passage du front. |
-| 13 | **Ceux d'avant** | question | Deux « produits conformes » partis avant, jamais revenus. Peut se relire avec les trois miroirs (et l'Aîné), ou contredire « le joueur remplit les miroirs ». À trancher avec la question des sujets 2 à 20. |
+| 13 | **Ceux d'avant** | réécrire | Deux « produits conformes » partis avant, jamais revenus : contredit le lore, où **c'est le joueur qui remplit les trois miroirs**. Le texte cède (règle de préséance). Peut renaître plus tard avec les autres sujets. |
 | 14 | **Le choix** | réécrire | Un seul choix binaire, « devenir l'œil du télescope — ou rester ce que vous êtes devenu », et une route par le secteur 4 et un convoyeur. Le lore : **deux fins**, le devoir (le miroir) ou la liberté (**construire sa capsule**, pas « rester »), dans **l'Observatoire**. |
 | — | **Fin : Le miroir** | réécrire | Une seule fin, révélée « dans l'ordre » à chaque expédition bouclée. Le lore a **deux fins choisies**, trois fois chacune : la première fin devoir fait comprendre au volume qu'il est un miroir, la première fin liberté qu'il peut s'échapper ; les deuxièmes restent à écrire ; les troisièmes sont les fins finales. Le texte se réécrit en simple ; le **mécanisme** des fins est lourd (L2). |
 | — | **Les seuils** (révélation 10, dénouement 1) | réécrire | Tranché : les fragments se livrent **en majorité aux expéditions réussies, mais aussi dans d'autres conditions**. Avec 3 à 5 runs finies par partie, **dix expéditions ne seront jamais atteintes** : le seuil de révélation est à revoir, et le journal doit pouvoir livrer un fragment sur d'autres conditions que l'expédition bouclée (petit ajout de code, voir S7). |
@@ -91,9 +96,9 @@ Le journal **publié** (celui que l'on joue), dans son ordre. Verdict :
 
 | Cinématique | Verdict | Ce qui coince |
 | --- | --- | --- |
-| **ESSAI** (l'ouverture, livrée) | retoucher | L'approche s'ouvre sur **une planète à anneau** (`approche-1.webp`) : la station est en orbite de la **Terre**. Aucune planche ne montre la **prémisse** (supernova, second soleil, bouclier, compte à rebours) ; l'ouverture est **le seul endroit** où le second soleil apparaît. « Personne ne reviendra chercher l'expérience ratée » contredit le **pompage**. « Vingt tentatives. Vingt échecs. Puis vous. » suppose que le joueur est le 21ᵉ : question ouverte (bible §13, q. 1). « Ils ne vous regardent pas. Ils vous relèvent. » et « Rien ne se perd » : justes, à garder. |
+| **ESSAI** (l'ouverture, livrée) | retoucher | L'approche s'ouvre sur **une planète à anneau** (`approche-1.webp`) : la station est en orbite de la **Terre**. Aucune planche ne montre la **prémisse** (supernova, second soleil, bouclier, compte à rebours) ; l'ouverture est **le seul endroit** où le second soleil apparaît. « Personne ne reviendra chercher l'expérience ratée » contredit le **pompage**. « Vingt tentatives. Vingt échecs. Puis vous. » fait du joueur le 21ᵉ : c'est la lecture que la fin du jeu doit **renverser** (le joueur est le **Sujet 2.1**) ; la réplique peut rester comme fausse piste, ou céder. « Ils ne vous regardent pas. Ils vous relèvent. » et « Rien ne se perd » : justes, à garder. |
 | **DEPART** (livrée) | retoucher | Reprend les quatre dernières répliques d'ESSAI : même retouche sur « personne ne reviendra chercher ». |
-| **REVELATION** (livrée) | question | Le sceau du secteur 4 qui tombe, « quelqu'un avait scellé cette porte » : lié au fragment 11 et à la fin dans le hub, qui part à l'Observatoire. Probablement à retirer avec eux. |
+| **REVELATION** (livrée) | retirer | Le sceau du secteur 4 qui tombe, « quelqu'un avait scellé cette porte » : le complot n'existe pas, la porte et le hub vont être refaits, et la fin part à l'Observatoire (L1). |
 | **MIROIR** (livrée) | réécrire | La fin unique, jouée dans l'alcôve du hub. À remplacer par les scènes des deux fins (et des deux fins finales). |
 | **ESSAI-3** (publiée) | question | « Vingt échecs avant elle », « WTF !? » : un essai de travail ? Le garder publié, le retoucher ou le retirer. |
 
@@ -107,7 +112,7 @@ Le journal **publié** (celui que l'on joue), dans son ordre. Verdict :
 | **L'échantillon de secours** (les vies de la run) | « ÉCHANTILLON DE SECOURS — REPRISE À LA PREMIÈRE GOUTTE » | Tranché pour le condensat : une reprise **n'est pas une mort** et ne crée pas de dépôt. Reste le nom : un *autre* échantillon qui prend le relais ressemble à un clone, alors que le lore dit « même soi ». |
 | **L'Économat** (`economat.ts`, `main.ts`) | « le Semblable, le Sujet 12 », « le Charon de l'espace », « le sac était vide. Le Semblable vous fixe. », la fiche « LE SEMBLABLE — le comptoir du Sujet 12 » | Le lore : **un automate** qui ne sait pas à qui il a affaire. La masse du Sujet 12 derrière la grille est aussi **dessinée** (voir M4). |
 | **Le marchand du hub** (`marchand.ts`, la régie) | « le Semblable du comptoir » | Le lore : **l'Aîné, alias Sujet 1**. |
-| **Le hub** | l'aile des endormis (six fioles, une avarie `aile-endormis`), « l'accident du télescope » | Les fioles attendent la question des sujets 2 à 20. « L'accident du télescope » se garde ou devient « l'amarrage manqué ». |
+| **Le hub** | l'aile des endormis (six fioles, une avarie `aile-endormis`), « l'accident du télescope » | Les fioles attendent les autres sujets (à la lumière du Sujet 2.1). « L'accident du télescope » se garde ou devient « l'amarrage manqué ». |
 | **La fin dans le hub** (`main.ts`, l'alcôve du secteur 4, `passerelle-4`) | entrer dans l'alcôve joue MIROIR ; avant, « ENCORE N FINS À ATTEINDRE » | Le lore place le choix **dans l'Observatoire**, dernier niveau de la run. |
 | **La purge** (`main.ts`, `purgeCondensat`) | la fin de run confisque tout le condensat | Le lore : **2/3 du condensat en poche au moment de la mort** (ou de l'abandon) se récupèrent dans la salle de la dernière mort. |
 
@@ -160,8 +165,8 @@ Le journal **publié** (celui que l'on joue), dans son ordre. Verdict :
 
 ## 6. Ce qui dépend de quoi
 
-- **Tous les simples peuvent partir tout de suite**, sauf les fragments
-  9, 11, 13 et les seuils du journal, qui attendent leurs réponses.
+- **Tous les simples peuvent partir tout de suite.** Seul le fragment 9
+  attend la définition des autres sujets.
 - **L1 → L2 → L3** : le choix dans l'Observatoire, puis les compteurs, puis
   les nœuds qu'une vraie fin débloque.
 - **L4** ne dépend de rien d'autre.
@@ -174,17 +179,13 @@ Le journal **publié** (celui que l'on joue), dans son ordre. Verdict :
 Les questions de fond sont dans la [bible, §13](lore.md#13-questions-ouvertes-pour-le-concepteur).
 Celles-ci sont propres au jeu actuel :
 
-1. **Les fragments 9 (les endormis), 11 (pourquoi l'alerte) et 13 (ceux
-   d'avant)** : garder, retoucher ou retirer ? Ils tranchent avant vous
-   la question des sujets 2 à 20, et le 11 suppose un complot.
-2. **L'aile des endormis du hub** (six fioles et une avarie à réparer) :
-   que montre-t-elle en attendant les autres sujets ?
-3. **La révélation du secteur 4** (le sceau, la cinématique REVELATION,
-   l'alcôve) : on la retire avec le passage de la fin à l'Observatoire ?
-4. **« Échantillon de secours »** : le nom seulement (une reprise n'est pas
+1. **L'aile des endormis du hub** (six fioles et une avarie à réparer) :
+   que montre-t-elle en attendant les autres sujets ? (Le hub va être
+   refait : la question peut attendre la refonte.)
+2. **« Échantillon de secours »** : le nom seulement (une reprise n'est pas
    une mort, c'est tranché). Renommer les vies de la run, ou les relire
    comme une réserve du même liquide ?
-5. **Les joueurs qui ont déjà vu « Le miroir »** : leur fin compte-t-elle
+3. **Les joueurs qui ont déjà vu « Le miroir »** : leur fin compte-t-elle
    pour un miroir rempli, ou repart-on de zéro ?
-6. **ESSAI-3** (publiée, « WTF !? ») : un essai à retirer, ou une version
+4. **ESSAI-3** (publiée, « WTF !? ») : un essai à retirer, ou une version
    en cours de l'ouverture ?
