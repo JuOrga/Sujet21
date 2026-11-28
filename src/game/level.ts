@@ -967,7 +967,7 @@ export interface LevelDef {
   // l'ENTRÉE dans le rectangle, une fois — on ressort et on revient pour
   // le rouvrir. La forme générale du banc, posable partout et en nombre.
   pupitres?: PupitreDef[]
-  // LE MARCHAND (un Semblable en capsule) : décor-repère de boutique,
+  // LE MARCHAND (l'automate derrière sa grille) : décor-repère de boutique,
   // aucune physique — la silhouette luit derrière sa grille.
   marchand?: { x: number; y: number }
   // LES STRUCTURES DE COQUE : le terrain de jeu lui-même, en modules

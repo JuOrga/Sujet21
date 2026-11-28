@@ -1,4 +1,7 @@
-// LE MARCHAND DU HUB : le Semblable du comptoir vend ce qui DURE.
+// LE MARCHAND DU HUB : l'Aîné, alias « Sujet 1 », vend ce qui DURE.
+//
+// L'Aîné est une part ancienne du volume — ou un autre : la bible du lore
+// (§8) veut l'ambiguïté, aucun texte ne doit trancher.
 //
 // La décision du concepteur (03/09) : le condensat se perd à la fin de la
 // run ; la mémoire est la monnaie durable ; les ORBES d'essence de

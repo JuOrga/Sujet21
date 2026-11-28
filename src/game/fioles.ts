@@ -32,7 +32,7 @@ export const FIOLES: FioleDef[] = [
   {
     id: 'troc',
     nom: 'FIOLE DE TROC',
-    desc: 'les prix de l’Économat baissent de 25 % — le Semblable vous reconnaît',
+    desc: 'les prix de l’Économat baissent de 25 % — son barème se trompe en votre faveur',
     icone: '🤝',
     rare: false,
   },

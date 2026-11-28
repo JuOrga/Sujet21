@@ -24,7 +24,7 @@ export type EcranPupitre =
   | 'codex' // le manuel écrit par la partie
   | 'fioles' // la collection d'échantillons scellés
   | 'table-depart' // le récapitulatif de ce qu'on emporte
-  | 'marchand' // le Semblable du comptoir : orbes, améliorations durables, provisions
+  | 'marchand' // l'Aîné (Sujet 1), au comptoir : orbes, améliorations durables, provisions
 
 export interface FichePupitre {
   id: EcranPupitre
@@ -81,7 +81,7 @@ export const PUPITRES: readonly FichePupitre[] = [
     id: 'marchand',
     nom: 'LE MARCHAND',
     icone: '🔮',
-    note: 'Le Semblable du comptoir : les orbes d’essence de conscience, les améliorations durables et les provisions — payés en mémoire. Posé dans le hub, il remplace le contact de l’étal.',
+    note: 'L’Aîné, au comptoir : les orbes d’essence de conscience, les améliorations durables et les provisions — payés en mémoire. Posé dans le hub, il remplace le contact de l’étal.',
   },
 ]
 

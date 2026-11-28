@@ -461,7 +461,7 @@ export function cheminDePorte(
  *  l'infobulle le disent. La fiche est là parce que l'infobulle native ne
  *  paraît ni à la manette ni au doigt (revue du 25/09). */
 const NOMS_HALTE: Record<string, string> = {
-  economat: 'l’économat — le Semblable troque contre du condensat',
+  economat: 'l’économat — un automate troque contre du condensat',
   repos: 'l’alcôve de repos — un souffle, de la réserve ou du condensat',
   don: 'une bonbonne oubliée',
   coffre: 'une cache — un orbe d’essence y dort',
@@ -660,7 +660,7 @@ export const ICONES_NOEUD: Record<string, readonly TraitIcone[]> = {
     { d: 'M8.5 9a3.5 3.5 0 1 1 5.2 3.1c-1.3.8-1.7 1.5-1.7 3', ep: 2.4 },
     { d: cercle(12, 19, 1.5), plein: true },
   ],
-  // l'économat : la balance du Semblable
+  // l'économat : la balance de l'automate
   economat: [{ d: 'M12 3v17M7 20h10M4 9h16M6.5 9l-3 6h6l-3-6ZM17.5 9l-3 6h6l-3-6Z', ep: 1.8 }],
   // l'alcôve : la lune, le repos
   repos: [{ d: 'M15.5 3.5a8.5 8.5 0 1 0 5 15.5 7 7 0 0 1-5-15.5Z', ep: 1.9 }],

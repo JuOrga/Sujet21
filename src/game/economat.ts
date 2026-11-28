@@ -1,7 +1,9 @@
-// L'ÉCONOMAT : la salle-boutique de la run — le Charon de l'espace.
-// Derrière une grille, un AUTRE — un Semblable, le Sujet 12 — troque
-// contre du CONDENSAT : la matière que le laboratoire confisquera de
-// toute façon à la purge. Lui, au moins, rend quelque chose.
+// L'ÉCONOMAT : la salle-boutique de la run. Derrière une grille, un
+// AUTOMATE de la station — en mode survie, comme tout le reste — troque
+// contre du CONDENSAT, la matière que la purge reprendra de toute façon.
+// Il ne sait pas à qui il a affaire : pour lui, c'est une transaction de
+// plus (bible du lore, §8). Rien dans ses textes ne doit le faire
+// reconnaître le volume, ni le dire vivant.
 //
 // La salle S'INTERCALE une fois par run, à mi-descente, et compte comme
 // un arrêt normal — mais son sas NE COLLECTE RIEN (pas de records, pas de
@@ -99,7 +101,7 @@ export const ETAL_ECONOMAT: ArticleEconomat[] = [
   {
     id: 'sac',
     nom: 'SAC SURPRISE',
-    detail: 'le Semblable ne dit pas ce qu’il y a dedans',
+    detail: 'l’automate ne dit pas ce qu’il y a dedans',
     icone: '🎴',
     prix: 40,
     plot: plot(CX[4]),
@@ -118,7 +120,7 @@ export function articleEtal(id: string): ArticleEconomat | null {
 }
 
 // ——— LA SALLE ———————————————————————————————————————————————————————
-// Un module court : la cuve d'accueil, le comptoir du Semblable au nord
+// Un module court : la cuve d'accueil, le comptoir de l'automate au nord
 // (derrière sa grille), l'étal au sud, le sas de reprise à l'est.
 
 const GRILLE_Y = 330 // le bas de la grille du comptoir
@@ -127,22 +129,23 @@ export const TABLEAU_ECONOMAT: LevelDef = {
   name: 'L’Économat',
   code: CODE_ECONOMAT,
   journal:
-    'Annexe non cartographiée. Il y a un AUTRE ici — un semblable, derrière la grille. Il ne parle pas ; il pousse des choses à travers les barreaux et prend le condensat en échange. Le laboratoire l’aurait confisqué de toute façon. — Le sujet reviendra.',
+    'Annexe non cartographiée. Un automate d’économat y tourne encore, derrière sa grille, en régime de survie. Il pèse le condensat qu’on lui présente et pousse des provisions à travers les barreaux. Il ne demande pas qui paie.',
   par: 3,
   bounds: { minX: -1600, minY: -800, maxX: 1600, maxY: 800 },
   spawn: { x: -1340, y: 60, n: 900 },
   // le sas de REPRISE : un passage, pas un collecteur
   exit: { minX: 1400, minY: -90, maxX: 1560, maxY: 90 },
   boxes: [
-    // le COMPTOIR du Semblable : sa chambre au nord, fermée d'une grille —
+    // le COMPTOIR de l'automate : sa chambre au nord, fermée d'une grille —
     // on se voit, on se touche presque, on ne se rejoint pas
     box(-700, GRILLE_Y, -420, GRILLE_Y + 60, MAT_WALL, 6),
     box(-420, GRILLE_Y, 420, GRILLE_Y + 60, MAT_GRILLE),
     box(420, GRILLE_Y, 700, GRILLE_Y + 60, MAT_WALL, 6),
     box(-700, GRILLE_Y + 60, -640, 800, MAT_WALL, 6),
     box(640, GRILLE_Y + 60, 700, 800, MAT_WALL, 6),
-    // LE SUJET 12 : une masse captive DANS SA COLONNE, derrière les barreaux
-    // — hydrophile : ce qui aime retient. La colonne est haute et étroite,
+    // L'OCCUPANT DE LA GRILLE : une masse DANS SA COLONNE, derrière les
+    // barreaux — hydrophile : ce qui aime retient. (Son dessin reste celui
+    // de l'ancien marchand tant que l'automate n'est pas dessiné.) La colonne est haute et étroite,
     // accordée à la pièce dessinée du marchand (le décalque se pose dessus).
     {
       minX: -80,
@@ -166,7 +169,7 @@ export const TABLEAU_ECONOMAT: LevelDef = {
   ],
   sponges: [],
   // le méta EN DONNÉES : les cinq alcôves de l'étal comme plots posés, et
-  // le Sujet 12 comme marchand — le même chemin d'exécution que les plots
+  // l'automate comme marchand — le même chemin d'exécution que les plots
   // qu'on pose dans l'éditeur, et une copie de bibliothèque hérite de tout
   plots: ETAL_ECONOMAT.map((a) => ({
     ...a.plot,
@@ -182,7 +185,7 @@ export const TABLEAU_ECONOMAT: LevelDef = {
       tone: 'mur',
       rang: 'secteur',
     },
-    { x: 0, y: 240, text: 'SUJET 12|IL ÉCHANGE', tone: 'froid' },
+    { x: 0, y: 240, text: 'AUTOMATE D’ÉCHANGE|IL PÈSE, IL REND', tone: 'froid' },
     {
       x: 860,
       y: -240,

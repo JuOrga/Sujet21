@@ -792,7 +792,7 @@ const VIES_MAX = 3 // plafond, étalonnage et instruments compris
 // ---- LE CONDENSAT : la monnaie de RUN du roguelike. De la MATIÈRE — les
 // centilitres livrés au sas, les pastilles ramassées dans les tableaux et
 // les cachettes. Elle se dépense EN ROUTE (cartes payantes de la mise en
-// bonbonne, et bientôt l'Économat du Semblable) ; à la fin de la run,
+// bonbonne, et bientôt l'Économat) ; à la fin de la run,
 // réussie ou non, le laboratoire PURGE la cuve : le condensat est
 // confisqué. Seule la MÉMOIRE (records) survit — le Sujet se souvient.
 const CLE_CONDENSAT = 'sujet21-condensat-v1' // l'héritage : migré en mémoire
@@ -1170,7 +1170,7 @@ function playedLevels(): LevelDef[] {
 // sur celle du code — le laboratoire se remodèle depuis l'éditeur.
 let hubMemo: { base: LevelDef; cle: string; lv: LevelDef } | null = null
 /** Le hub JOUÉ : le hub cible (code ou bibliothèque), DÉGRADÉ pour
- * chaque réparation encore due — l'accident du télescope se lit dans les
+ * chaque réparation encore due — l'amarrage manqué se lit dans les
  * murs. Mémoïsé : même base + mêmes réparations → même référence (le
  * niveau est comparé par référence un peu partout). */
 function finOuverte(): boolean {
@@ -1325,7 +1325,7 @@ let voieRang = 0
 // dans la bibliothèque peut remplir une case tardive du plan).
 const voieVues = new Set<string>()
 
-// L'ÉCONOMAT : la salle du Semblable s'intercale UNE fois par run, à
+// L'ÉCONOMAT : la salle de l'automate s'intercale UNE fois par run, à
 // mi-descente — son sas est un passage (rien ne s'y consigne), ses achats
 // se font au contact des alcôves de l'étal.
 let economatIntercalaire: LevelDef | null = null
@@ -1335,7 +1335,7 @@ let economatVisiteCetteRun = false
 // l'intercalation automatique de mi-descente se tait. Une carte sans
 // économat (un outil, une carte d'avant les haltes) garde l'ancien réflexe.
 const carteAUnEconomat = (): boolean => carte.modules.some((m) => m.type === 'economat')
-// APPELER LE SEMBLABLE (outil de conception, banc et pupitre) : l'Économat
+// APPELER L'ÉCONOMAT (outil de conception, banc et pupitre) : l'Économat
 // s'intercale d'ordinaire tout seul, une fois par run et à mi-descente —
 // impossible à convoquer pour l'essayer. Armé ici, il prend la prochaine
 // salle quoi qu'il arrive, même déjà visité cette run. Le drapeau ne
@@ -1525,7 +1525,7 @@ void fetchReglage('textes').then((p) => {
 void fetchReglage('sequences').then((p) => {
   if (p) poseSequencesPubliees(p.document)
 })
-// ---- LES AVARIES DU MODULE : l'accident du télescope, réglable ---------
+// ---- LES AVARIES DU MODULE : l'amarrage manqué, réglable --------------
 // Le catalogue des stations (prix, plaques, pictogrammes, effets de la
 // panne, ordre du tableau) se règle dans LA RÉGIE et se publie pour tout le
 // monde. Même règle que le plan de la descente : un JOUEUR joue le publié,
@@ -3781,7 +3781,7 @@ cycleEl.addEventListener('pointerdown', (e) => {
   if (e.target === cycleEl) cycleEl.hidden = true
 })
 
-// ---- LE MARCHAND DU HUB : le Semblable du comptoir vend ce qui DURE ----
+// ---- LE MARCHAND DU HUB : l'Aîné (Sujet 1) vend ce qui DURE -----------
 // Les ORBES d'essence de conscience (contre de la mémoire ; l'écran des
 // mémoires les dépense), les AMÉLIORATIONS DURABLES (une fois pour toutes,
 // à chaque descente), et les provisions du comptoir d'à côté. Le voile
@@ -3843,7 +3843,7 @@ function renderFiolesVoile(): void {
       const equipee = eq.includes(f.id)
       html += `<div class="cdx-carte" data-fiole="${f.id}" style="cursor:pointer${equipee ? ';outline:2px solid #6dffb8' : ''}"><i>${f.icone}</i><div><b>${f.nom}${equipee ? ' · ÉQUIPÉE' : ''}</b><span>${f.desc}</span></div></div>`
     } else {
-      html += `<div class="cdx-carte cdx-verrou"><i>?</i><div><b>FIOLE À TROUVER</b><span>${f.rare ? 'Elle dort dans une cachette profonde…' : 'Cachette profonde, ou le sac du Semblable…'}</span></div></div>`
+      html += `<div class="cdx-carte cdx-verrou"><i>?</i><div><b>FIOLE À TROUVER</b><span>${f.rare ? 'Elle dort dans une cachette profonde…' : 'Cachette profonde, ou un sac surprise…'}</span></div></div>`
     }
   }
   html += '</div>'
@@ -5691,7 +5691,7 @@ interface RunSauvee {
   livreTotal: number
   condensat?: number // la bourse de la run (absente : anciennes sauvegardes)
   memoireGagnee?: number // le butin de mémoire déjà gravé cette run
-  economatVisite?: boolean // l'annexe du Semblable a-t-elle déjà servi ?
+  economatVisite?: boolean // l'annexe de l'automate a-t-elle déjà servi ?
   carte?: unknown // où l'on en est sur la carte (descenteCarte.ts)
   essence?: number // l'essence maximale rognée par les sacrifices
   confinementDu?: number // les crans promis à la prochaine salle
@@ -8308,7 +8308,7 @@ function renderDescente(): void {
     ),
     dscCran(
       'ÉCONOMATS PAR MODULE',
-      'le comptoir du Semblable, posé en nœud de la mini-carte — 0 : aucun',
+      'le comptoir de l’automate, posé en nœud de la mini-carte — 0 : aucun',
       () => voiePlan.economatsParModule,
       (v) => {
         voiePlan.economatsParModule = v
@@ -8815,7 +8815,7 @@ async function openEditeurCarte(): Promise<EditeurCarte | null> {
 }
 
 // ---- LE RÉGLAGE DES AVARIES (editor/regieAvaries.ts) --------------------
-// Le réglage de l'accident du télescope : prix, plaques, pictogrammes,
+// Le réglage de l'amarrage manqué : prix, plaques, pictogrammes,
 // effets de la panne et ordre du tableau, station par station. Il s'ouvre
 // depuis la régie et vit AU-DESSUS d'elle : la fermer ramène à la console.
 // À ne pas confondre avec le TABLEAU DES AVARIES (game/ecranAvaries.ts),
@@ -8932,7 +8932,7 @@ const regie = new Regie(regieEl, {
       id: 'avaries',
       nom: 'LES AVARIES',
       icone: '🛠️',
-      sous: 'l’accident du télescope',
+      sous: 'l’amarrage manqué',
       description:
         'Les stations du module laissées en panne par l’accident : le prix en mémoire de chacune, sa plaque, son pictogramme, la ligne de sa remise en état, les trois effets de sa panne (le module s’assombrit, les écrans du plot s’éteignent, une porte condamne l’aile) et l’ordre du TABLEAU DES AVARIES. PUBLIER POUR TOUS fait jouer ces avaries à tout le monde.',
       domaines: ['avaries'],
@@ -14861,9 +14861,9 @@ function lanceManoeuvre(quoi: string): void {
         const r = appelleEconomat()
         pupDit(
           r === 'ok'
-            ? 'Le Semblable est appelé : l’Économat prendra la prochaine salle — la salle choisie à la cérémonie attendra sa sortie. (Avec « Valider la salle en cours », il est là en deux gestes.)'
+            ? 'L’Économat est appelé : il prendra la prochaine salle — la salle choisie à la cérémonie attendra sa sortie. (Avec « Valider la salle en cours », il est là en deux gestes.)'
             : r === 'hub'
-              ? 'Le Semblable est appelé : l’Économat s’intercalera dès la première salle franchie de la descente.'
+              ? 'L’Économat est appelé : il s’intercalera dès la première salle franchie de la descente.'
               : r === 'dedans'
                 ? 'Vous y êtes déjà — c’est l’Économat.'
                 : 'Pas d’Économat dans un essai de tableau : lancez une descente.',
@@ -15684,7 +15684,7 @@ function resetLasers(): void {
 }
 
 // ---- L'ACHAT à l'Économat : le corps plonge dans une alcôve de l'étal —
-// le prix se débite, l'effet s'applique, le Semblable ne rend jamais.
+// le prix se débite, l'effet s'applique, l'automate ne rend jamais.
 function tenteAchat(a: ArticleEconomat): void {
   if (achatsEconomat.has(a.id)) {
     toastFile.push({
@@ -15695,7 +15695,8 @@ function tenteAchat(a: ArticleEconomat): void {
     })
     return
   }
-  // la fiole de TROC : le Semblable vous reconnaît, les prix baissent
+  // la fiole de TROC : le barème de l'automate se trompe, les prix baissent
+  // (il ne reconnaît personne : bible du lore, §8)
   const prix = fioleActive('troc') ? Math.round(a.prix * 0.75) : a.prix
   if (!depenseCondensat(prix)) {
     toastFile.push({
@@ -15732,13 +15733,13 @@ function tenteAchat(a: ArticleEconomat): void {
         detail = 'dedans : +100 cL de condensat'
       } else if (tirage < 0.7) {
         gagneMemoireRun(2)
-        detail = 'dedans : +2 mémoire — il vous a appris quelque chose'
+        detail = 'dedans : +2 mémoire — un fragment de registre, oublié au fond'
       } else if (tirage < 0.85 && communes.length > 0) {
         const f = communes[Math.floor(Math.random() * communes.length)]
         records.ajouteFiole(f.id)
         detail = `dedans : ${f.nom} — ${f.desc}`
       } else {
-        detail = 'le sac était vide. Le Semblable vous fixe.'
+        detail = 'le sac était vide. L’automate a déjà encaissé.'
       }
       break
     }
@@ -15752,7 +15753,7 @@ function tenteAchat(a: ArticleEconomat): void {
 }
 
 // ---- L'ACHAT au COMPTOIR du hub : payé en MÉMOIRE, livré au départ -----
-// Le Semblable détaché au module vend des PROVISIONS : elles s'appliquent
+// L'Aîné (Sujet 1) vend des PROVISIONS : elles s'appliquent
 // au lancement de la prochaine descente (le viatique ne gonfle pas une
 // bonbonne qui sera remise à zéro au départ — il attend le départ).
 // ---- LA RÉPARATION au contact : le corps se pose sur une station en
@@ -15851,7 +15852,7 @@ function tenteAchatHub(a: ArticleHub): boolean {
         majMemoireUI()
         detail = 'dedans : +2 mémoire — il vous a appris quelque chose'
       } else {
-        detail = 'dedans : rien. Le Semblable vous fixe.'
+        detail = 'dedans : rien. L’Aîné ne dit rien.'
       }
       break
     }
@@ -17455,7 +17456,7 @@ function entreModuleRun(id: string): void {
   const m = moduleEnCours()
   // LES HALTES, à la manière du marchand et du feu de camp de Slay the
   // Spire : l'ÉCONOMAT est une salle qu'on joue (la cérémonie se ferme, le
-  // Semblable s'intercale tout de suite — economatForce prend la prochaine
+  // l'Économat s'intercale tout de suite — economatForce prend la prochaine
   // salle quoi qu'il arrive), l'ALCÔVE DE REPOS pose son choix dans la
   // cérémonie même. Dans les deux cas, la carte se rouvre ensuite.
   if (m?.type === 'economat') {
@@ -18244,9 +18245,9 @@ const NOMS_NOEUD: Record<
   },
   economat: {
     etiquette: 'ÉCONOMAT',
-    titre: 'LE SEMBLABLE',
+    titre: 'L’AUTOMATE',
     court: 'Il troque contre du condensat.',
-    texte: 'Le comptoir du Sujet 12, derrière sa grille. Il troque contre du condensat.',
+    texte: 'Un automate d’économat, derrière sa grille. Il troque contre du condensat, sans demander qui paie.',
     ceremonie: 'economat',
   },
   repos: {
@@ -18337,7 +18338,7 @@ function mbPorteNoeud(
 
 /** OUVRIR UN NŒUD qui n'est pas une salle. La rencontre se tire et se
  *  joue dans la cérémonie ; l'ÉCONOMAT est une salle qu'on joue (la
- *  cérémonie se ferme, le Semblable s'intercale) ; l'alcôve, la bonbonne
+ *  cérémonie se ferme, l'Économat s'intercale) ; l'alcôve, la bonbonne
  *  et la cache posent leur choix ou leur don dans la cérémonie. Tous
  *  reprennent ensuite le module là où il en est (mbApresHalte). */
 function ouvreNoeud(nature: Exclude<NatureNoeud, 'salle'>): void {
