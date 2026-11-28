@@ -1,6 +1,7 @@
 # Sujet 21 — la bible du lore (v4)
 
-> **28/11/2026.** Le lore fixé par le concepteur (JuC137). Ce document est
+> **28/11/2026**, complété le même soir avec les réponses du concepteur
+> aux questions ouvertes. Le lore fixé par le concepteur (JuC137). Ce document est
 > la **source unique** de l'histoire du jeu : tout chantier narratif part
 > d'ici, et un texte du jeu qui le contredit est un texte à reprendre.
 >
@@ -16,7 +17,7 @@
 >
 > **Comment lire ce document.** Ce qui est écrit en clair est **fixé** par
 > le concepteur. Ce qui est une lecture ou une interprétation est marqué
-> *(interprétation)* ; ce qui reste à trancher est rassemblé au §12, et
+> *(interprétation)* ; ce qui reste à trancher est rassemblé au §13, et
 > rien n'est tranché à sa place.
 
 ---
@@ -27,7 +28,9 @@ Une **étoile massive errante** a frôlé le système solaire et a explosé en
 **supernova à environ une année-lumière** de la Terre.
 
 - L'humanité voit d'abord **le flash** : un **second soleil** dans le ciel.
-  La lumière arrive la première.
+  La lumière arrive la première. Le jeu commence **des années après le
+  flash** : le second soleil n'apparaît donc **que dans la présentation**
+  (l'ouverture), jamais dans le ciel du jeu.
 - La **matière** suit, environ **dix ans plus tard**. Quand elle
   arrivera, elle **arrachera l'atmosphère**.
 - Le danger n'est pas un nuage diffus : c'est **le front**, une **coquille
@@ -49,6 +52,9 @@ Une **étoile massive errante** a frôlé le système solaire et a explosé en
 - **Le module de repérage — le télescope** — doit être **amarré** à la
   station. C'est lui qui donnera l'instant du tir. Il lui faut un
   **miroir**.
+- **L'époque.** Le « laboratoire orbital de 1970 » de la
+  [charte visuelle](charte-visuelle.md) est **abandonné** : le monde est
+  celui de la fusion et du bouclier, sans référence aux années 70.
 
 ## 3. Le volume — le personnage joué
 
@@ -62,9 +68,11 @@ liquide « en développement ».
   expériences menées après la vague**. Le cumul des deux a éveillé le
   liquide. Le détail reste volontairement flou.
 - **Les scientifiques ignorent qu'il est conscient — et ne le découvrent
-  jamais.** C'est une règle d'écriture, pas un mystère à lever : aucun
-  texte du jeu ne doit montrer un scientifique qui comprend, soupçonne ou
-  écrit que le liquide pense. Ils voient un produit, un fluide, des fuites.
+  jamais.** Ils voient un produit, un fluide, des fuites. Ils peuvent
+  **faire des suppositions** (un comportement étrange, une constance
+  inhabituelle, une hypothèse notée en marge), mais **sans conclure** que
+  le liquide est conscient. La limite d'écriture : un scientifique peut
+  s'étonner, jamais affirmer « il pense ».
 - **Ses trois états** (eau, glace, vapeur) sont les siens ; ils comptent
   dans les fins (la capsule, §9).
 
@@ -97,22 +105,47 @@ Après une run, **le liquide éparpillé dans les niveaux — et sa conscience
 avec lui — est repompé dans la cuve et s'y réveille.** C'est **le même
 « soi »**, pas un clone, pas un « suivant ».
 
-- La **cuve a une contenance fixe** : on repart **toujours avec le même
-  litrage**.
-- Il n'y a **pas de jauge de litres** à remplir d'une run à l'autre.
+- La **cuve a une contenance fixe** et se **remplit automatiquement** : on
+  repart **toujours avec le même litrage**.
+- Il n'y a **pas de jauge de litres** à remplir d'une run à l'autre, et
+  **aucune question de quantité** dans les fins (§9).
 
 ## 6. Le hub — la cuve, le compte à rebours, le ciel
 
 - **La cuve** est le point de départ et de retour de chaque run.
 - **Le compte à rebours** jusqu'au passage du front est affiché
-  **uniquement dans le hub**. C'est **un pur décor** : il **n'avance pas
-  réellement** et montre **au moins des centaines d'heures**. Le jeu
-  commence **vers la fin du délai**.
-  - **Idée du concepteur** : le poser **sur une paroi verticale**, en
-    2,5D, comme un grand afficheur du module.
-- **Le ciel du hub change de run en run.** *(interprétation)* C'est la
-  façon de faire sentir le temps qui passe sans que le compte à rebours
-  bouge.
+  **uniquement dans le hub**, **sur une paroi verticale**, en 2,5D, comme
+  un grand afficheur du module.
+  - **Son format** : années (à 0), mois, jours, heures, minutes, secondes.
+  - **Il avance en temps réel**, mais c'est insignifiant : le joueur ne
+    passera pas des centaines d'heures dans le jeu. Le jeu commence **vers
+    la fin du délai**.
+  - **Il saute par étapes**, avec le ciel : à chaque étape, il est
+    **amputé d'une bonne partie**.
+- **Le ciel et la Terre.** Le fond du hub montre **la Terre** et **la
+  nébuleuse** de la supernova, le front qui approche. Les deux
+  **évoluent par étapes**, avec le compte à rebours (la Terre aussi, si
+  possible).
+
+### Les étapes du ciel et du compte à rebours
+
+L'étape suit **le plus haut des deux compteurs de fins** (devoir ou
+liberté, §9), pas leur somme : seule une fin qui fait monter ce maximum
+fait avancer le ciel.
+
+| Étape | Quand | Le ciel | Le compte à rebours (proposition, à confirmer) |
+| --- | --- | --- | --- |
+| **1** | au départ (aucune fin) | la nébuleuse se voit déjà, **assez loin** | environ 9 mois |
+| **2** | après la première fin réussie (maximum = 1) | la nébuleuse **plus proche** | environ 4 mois |
+| **3** | quand le maximum passe à 2 | plus proche encore | environ 19 jours |
+| **4** | l'endgame, après les crédits (maximum = 3) | **plus de nébuleuse** | arrêté à zéro |
+
+Exemple du concepteur : à 2 devoir contre 1 liberté, une fin liberté
+(2 contre 2) **ne fait pas avancer** le ciel ni le compte à rebours ; le
+maximum est resté à 2.
+
+Les valeurs du compte à rebours et le nombre exact de ciels (quatre
+décrits, cinq annoncés) restent à confirmer (§13).
 
 ## 7. Le condensat laissé à la mort (règle du concepteur)
 
@@ -127,16 +160,28 @@ manière des jeux FromSoft, avec une règle précise :
 3. **Y repasser rend 2/3 du condensat de la run précédente, plus 5 points
    de mémoire bonus.**
 
-*(interprétation)* Une nouvelle mort avant d'avoir récupéré le dépôt le
-remplace (règle 1) : l'ancien est perdu. Les cas limites sont au §12.
+Les cas limites, tranchés par le concepteur :
+
+- **2/3 du condensat en poche au moment de la mort**.
+- **Une reprise sur « échantillon de secours »** (une vie de la run)
+  **n'est pas une mort** : elle ne crée pas de dépôt.
+- **Une run abandonnée crée un dépôt**, comme une mort.
+- **Une run finie à l'Observatoire efface** le dépôt en attente.
+- **Si la run suivante ne passe pas par la salle** (départ d'un nœud plus
+  loin, autre module emprunté), **la salle est injectée** dans la route
+  traversée.
+- Une nouvelle mort avant d'avoir récupéré le dépôt le **remplace**
+  (règle 1) : l'ancien est perdu.
 
 ## 8. Les marchands
 
 - **L'Économat** est un **automate de la station**. Il échange le
   **condensat** contre des provisions **sans savoir à qui il a affaire** :
   pour lui, c'est une transaction de plus, en mode survie.
-- **Pour la mémoire**, le volume échange avec **une part ancienne de
-  lui-même** : **l'Aîné**, alias **« Sujet 1 »**.
+- **Pour la mémoire**, le volume échange avec **l'Aîné**, alias
+  **« Sujet 1 »**. Il peut se lire comme **une part ancienne du volume
+  lui-même**, ou comme un autre : l'**ambiguïté est voulue**, le jeu ne
+  tranche pas.
 - Les **autres sujets (2 à 20)** sont **à définir plus tard**.
 
 ## 9. L'Observatoire et les fins
@@ -150,9 +195,17 @@ Le dernier niveau est **l'Observatoire**. Le volume y fait un choix entre
 | | **Le devoir — le miroir** | **La liberté — la capsule** |
 | --- | --- | --- |
 | Ce que fait le volume | il **devient le miroir** du télescope | il **construit sa capsule d'éjection** |
-| Ce qu'une fin complète remplit | **un des trois miroirs** du télescope | **un des trois éléments** de la capsule |
-| Les trois emplacements | trois miroirs | les **trois états du volume** : **coque en glace**, **propulsion à la vapeur**, **cargaison liquide** (le volume lui-même) |
+| Ce que remplit chaque fin | **un des trois miroirs** du télescope | **un des trois éléments** de la capsule |
+| Les trois emplacements | trois miroirs | les **trois états du volume**, **dans cet ordre** (ci-dessous) |
 
+- **Toute fin atteinte remplit un emplacement.** Il n'existe **pas de fin
+  incomplète**, et **aucune question de quantité** : arriver petit ou
+  gros à l'Observatoire ne change rien.
+- **La capsule se construit dans un ordre imposé** :
+  1. **la coque en glace** ;
+  2. **le gaz**, inséré à l'intérieur de la coque ;
+  3. **le liquide** (le volume lui-même), qui, en entrant, **éjecte le gaz
+     et propulse** la capsule.
 - **Les compteurs sont séparés** : trois miroirs d'un côté, trois
   éléments de l'autre.
 - **Trois fins complètes du même côté → les crédits.** Une partie se
@@ -161,13 +214,21 @@ Le dernier niveau est **l'Observatoire**. Le volume y fait un choix entre
 
 ### Après une fin — le retour au hub
 
-- **La part du volume arrivée à l'Observatoire y reste** : dans le miroir,
-  ou dans la capsule.
+- **Ce qui est arrivé à l'Observatoire y reste** : dans le miroir, ou
+  dans la capsule.
 - **Le liquide éparpillé dans les niveaux** (et sa conscience) est
   **repompé** dans la cuve et s'y réveille (§5). Même soi, même litrage.
 - **Une vraie fin débloque un nœud de départ plus loin.** La carte de la
-  station gagne **un nœud entre chaque colonne de niveaux** ; partir d'un
-  nœud plus avancé a un **coût : on arrive avec moins de ressources**.
+  station gagne **un nœud entre chaque colonne de niveaux** ; **un nœud
+  est un tableau**. Partir d'un nœud plus avancé a un **coût : on arrive
+  avec moins de ressources**.
+
+### Ce que racontent les premières fins
+
+- **Première fin devoir** : le joueur et le volume **comprennent que le
+  volume est un miroir**.
+- **Première fin liberté** : on **comprend qu'on peut s'échapper**.
+- **Deuxièmes fins** : à écrire plus tard.
 
 ### Les fins finales (la troisième d'un même côté)
 
@@ -202,9 +263,12 @@ Le dernier niveau est **l'Observatoire**. Le volume y fait un choix entre
   peuvent suivre la même montée. *(interprétation)* La mémoire étant
   durable, ce qu'on a compris reste compris : un palier atteint ne se
   perd pas.
+- **Les fragments du récit** se livrent **en majorité aux expéditions
+  réussies**, mais aussi **dans d'autres conditions** (à définir chantier
+  par chantier).
 - **Les rapports « Fuite n° X »** comptent les runs (§5).
-- **Le ciel du hub change de run en run** (§6).
-- **Le compte à rebours du hub** dit l'urgence sans jamais bouger (§6).
+- **Le ciel, la Terre et le compte à rebours** avancent par étapes, au
+  rythme des fins (§6).
 - **Le condensat de la dernière mort** attend dans sa salle (§7).
 
 ## 11. Glossaire
@@ -238,60 +302,26 @@ Le concepteur a mis de côté ces deux idées. Elles sont notées pour ne pas
 
 ## 13. Questions ouvertes (pour le concepteur)
 
-Rien de ce qui suit n'est tranché. Chaque point dit ce qui coince.
+Les questions tranchées le 28/11 au soir sont intégrées plus haut. Il
+reste :
 
-**Identité**
 1. **Le joueur est-il le « Sujet 21 » ?** C'est le titre du jeu et le
    texte de l'ouverture actuelle (« Vingt tentatives. Vingt échecs. Puis
-   vous. ») ; c'est une lecture, pas une décision. Et si l'Aîné est le
-   Sujet 1 *et* une part ancienne du volume, les numéros désignent-ils des
-   *parts* d'un même liquide, ou des liquides différents ?
-2. **Les sujets 2 à 20** : à définir. En attendant, le jeu a une *aile des
-   endormis* (six fioles dans le hub) et un fragment qui en fait les
-   sujets 12 à 20 mis en sommeil (voir l'état des lieux).
-
-**Fins**
-3. **Qu'est-ce qu'une fin « complète »** ? Le lore parle de fins complètes
-   qui remplissent un miroir ou un élément : existe-t-il une fin
-   incomplète (arriver à l'Observatoire trop petit, par exemple) qui ne
-   remplit rien ?
-4. **La capsule se construit-elle dans un ordre imposé** (coque, puis
-   propulsion, puis cargaison) **ou au choix** ? La cargaison liquide
-   étant le volume lui-même, est-elle forcément la dernière ?
-5. **Les fins 1 et 2 d'un côté** racontent-elles quelque chose (un texte,
-   une cinématique), ou seule la troisième a sa scène ?
-
-**Boucle**
-6. **Le litrage fixe** : si une part du volume reste dans le miroir ou la
-   capsule, d'où vient ce qui remplit la cuve au même litrage ? (Une
-   phrase suffit peut-être : les scientifiques complètent la cuve.)
-
-**Condensat à la mort**
-7. **2/3 de quoi** : du condensat **en poche au moment de la mort**, ou de
-   **tout le condensat ramassé** pendant la run ?
-8. **Une reprise sur « échantillon de secours »** (une vie en plus,
-   aujourd'hui) compte-t-elle comme une mort qui crée un dépôt ?
-9. **Une run abandonnée** crée-t-elle un dépôt ? Et **une run finie à
-   l'Observatoire** efface-t-elle un dépôt en attente ?
-10. **« Forcément proposée »** : si la run suivante part d'un nœud plus
-    loin, ou emprunte un autre module que celui de la mort, la salle est-
-    elle injectée dans le module traversé à la même profondeur, ou la
-    route est-elle forcée vers le module de la mort ?
-
-**Monde**
-11. **L'époque.** La charte visuelle pose « un laboratoire orbital de
-    1970 » (tôle rivée, tubes cathodiques). Le lore parle de fusion, de
-    bouclier de plasma, d'une humanité unie au budget illimité. Rétro-
-    futurisme assumé (une histoire alternative), ou la charte bouge ?
-12. **Le ciel.** Que change-t-il de run en run : le second soleil qui
-    pâlit, le reste de la supernova qui grandit, le front qui approche ?
-    La Terre reste-t-elle visible ?
-13. **Le compte à rebours** : quelle unité et quelle valeur affichées
-    (heures, jours) ? « Au moins des centaines d'heures » laisse le choix.
-14. **Les révélations** : aujourd'hui un fragment du récit se livre à
-    chaque expédition bouclée. Avec le nouveau lore, le savoir vient-il
-    toujours des expéditions, ou de la mémoire (la langue qui devient
-    lisible) ?
-15. **Les paliers de compréhension** : combien de paliers par élément
-    (trois, comme l'écriteau ?), et à quels seuils de mémoire ? Des seuils
-    communs à tout le jeu, ou propres à chaque élément ?
+   vous. ») ; c'est une lecture, pas une décision.
+2. **Les sujets 2 à 20** : à définir plus tard. En attendant, le jeu a une
+   *aile des endormis* (six fioles dans le hub) et un fragment qui en fait
+   les sujets 12 à 20 mis en sommeil (voir l'état des lieux).
+3. **Les deuxièmes fins** (devoir et liberté) : ce qu'elles racontent.
+4. **Le nombre de ciels** : quatre étapes sont décrites (départ, après la
+   1ʳᵉ fin, après la 2ᵉ, endgame), cinq étaient annoncées. Y en a-t-il une
+   cinquième (par exemple la fin finale elle-même) ?
+5. **Les valeurs du compte à rebours** à chaque étape. Proposition : environ
+   9 mois, puis 4 mois, puis 19 jours, puis arrêté à zéro en endgame.
+6. **Les paliers de compréhension** (§10). Un « élément », c'est un objet
+   de décor porteur de récit : un écriteau, une vitre, un écran, un
+   journal. Combien de paliers par élément (trois, comme l'écriteau ?), et
+   à quels seuils de mémoire : communs à tout le jeu, ou propres à chaque
+   élément ?
+7. **L'endgame « sans nébuleuse »** : le front est passé. Le ciel est-il
+   le même après une fin devoir (le bouclier a tenu) et après une fin
+   liberté (l'humanité a disparu) ?
