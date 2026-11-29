@@ -5,14 +5,17 @@ import {
   ICONES_COLONNES,
   ICONES_RANGEES,
   MARCHAND_HAUTEUR,
+  PART_COLONNE_AUTOMATE,
   PART_PASSAGE_SAS,
   RAPPORT_ALCOVE,
   RAPPORT_BANC,
-  RAPPORT_MARCHAND,
+  RAPPORT_AINE,
+  RAPPORT_AUTOMATE,
   RAPPORT_SAS,
   caseIcone,
   ceremonieDeMonnaie,
   decalsDuMeta,
+  figureMarchand,
   iconeMetaHTML,
   iconeMonnaieHTML,
   vuesEclat,
@@ -21,6 +24,7 @@ import { jonctionsDesStructures } from './structures'
 import { ARTICLES_ETAL_IDS, TABLEAU_ECONOMAT, ETAL_ECONOMAT } from './economat'
 import { ARTICLES_COMPTOIR_IDS, TABLEAU_HUB } from './hub'
 import { TABLEAUX, type LevelDef } from './level'
+import { TABLEAU_HUB_ROTONDE } from './hubRotonde'
 
 const nu: LevelDef = {
   name: 'nu',
@@ -63,17 +67,22 @@ describe('les décalques du méta', () => {
 
   it('le marchand pose sa masse sur son point, le banc sur son rectangle', () => {
     const eco = decalsDuMeta(TABLEAU_ECONOMAT)
-    const m = eco.find((d) => d.kind === 'meta-marchand')
+    const m = eco.find((d) => d.kind === 'meta-automate')
     expect(m).toBeDefined()
     expect(m!.x).toBe(TABLEAU_ECONOMAT.marchand!.x)
     expect(m!.y).toBe(TABLEAU_ECONOMAT.marchand!.y)
     expect(m!.h).toBe(MARCHAND_HAUTEUR)
-    expect(m!.w / m!.h).toBeCloseTo(RAPPORT_MARCHAND, 5)
-    // la colonne DESSINÉE couvre la colonne PHYSIQUE du Sujet 12 : l'art et
-    // la salle disent la même chose
+    expect(m!.w / m!.h).toBeCloseTo(RAPPORT_AUTOMATE, 5)
+    // la colonne DESSINÉE couvre la colonne PHYSIQUE de pesée : l'art et
+    // la salle disent la même chose — en hauteur, et le tube central de
+    // l'armoire (PART_COLONNE_AUTOMATE de sa largeur) couvre la colonne
     const colonne = TABLEAU_ECONOMAT.boxes.find((b) => b.forme === 2)!
     expect(m!.y - m!.h / 2).toBeCloseTo(colonne.minY, 0)
     expect(m!.y + m!.h / 2).toBeCloseTo(colonne.maxY, 0)
+    expect(m!.w * PART_COLONNE_AUTOMATE).toBeGreaterThanOrEqual(colonne.maxX - colonne.minX - 1e-6)
+    // et l'armoire tient dans sa chambre, entre les murs derrière la grille
+    expect(m!.x - m!.w / 2).toBeGreaterThan(-640)
+    expect(m!.x + m!.w / 2).toBeLessThan(640)
 
     const hub = decalsDuMeta(TABLEAU_HUB)
     const b = hub.find((d) => d.kind === 'meta-banc')
@@ -117,10 +126,50 @@ describe('les décalques du méta', () => {
     const { parseLevel } = await import('./levelIO')
     const { level, rejets } = parseLevel({
       ...nu,
-      decals: [{ x: 0, y: 0, w: 10, h: 10, kind: 'meta-marchand' }],
+      decals: [{ x: 0, y: 0, w: 10, h: 10, kind: 'meta-automate' }],
     })
     expect(level!.decals).toBeUndefined()
     expect(rejets.length).toBe(1)
+  })
+})
+
+describe('les deux marchands (bible du lore, §8)', () => {
+  it('l’Économat est tenu par l’automate, les hubs par l’Aîné', () => {
+    expect(figureMarchand(TABLEAU_ECONOMAT)).toBe('automate')
+    expect(figureMarchand(TABLEAU_HUB)).toBe('aine')
+    expect(figureMarchand(TABLEAU_HUB_ROTONDE)).toBe('aine')
+    expect(figureMarchand(nu)).toBeNull()
+    // et chacun pose SA pièce, à SON rapport
+    for (const [lv, kind, rapport] of [
+      [TABLEAU_HUB, 'meta-aine', RAPPORT_AINE],
+      [TABLEAU_HUB_ROTONDE, 'meta-aine', RAPPORT_AINE],
+      [TABLEAU_ECONOMAT, 'meta-automate', RAPPORT_AUTOMATE],
+    ] as const) {
+      const pieces = decalsDuMeta(lv).filter((d) => d.kind === 'meta-aine' || d.kind === 'meta-automate')
+      expect(pieces.length, lv.code).toBe(1)
+      expect(pieces[0].kind).toBe(kind)
+      expect(pieces[0].w / pieces[0].h).toBeCloseTo(rapport, 5)
+    }
+  })
+
+  it('sans figure posée, la monnaie des plots décide (copies de bibliothèque d’avant)', () => {
+    // une copie de l'Économat enregistrée avant la distinction : un marchand
+    // nu, un étal en condensat — c'est l'automate, pas l'Aîné
+    const copie: LevelDef = { ...TABLEAU_ECONOMAT, marchand: { x: 0, y: 590 } }
+    expect(figureMarchand(copie)).toBe('automate')
+    // un marchand posé seul, ou devant un comptoir en mémoire : l'Aîné
+    expect(figureMarchand({ ...nu, marchand: { x: 0, y: 0 } })).toBe('aine')
+    // la figure posée l'emporte sur l'étal
+    expect(figureMarchand({ ...copie, marchand: { x: 0, y: 590, figure: 'aine' } })).toBe('aine')
+  })
+
+  it('la figure fait l’aller-retour du format, une valeur inconnue s’efface', async () => {
+    const { parseLevel, serializeLevel } = await import('./levelIO')
+    const pose = { ...nu, marchand: { x: 10, y: 20, figure: 'automate' as const } }
+    const relu = parseLevel(JSON.parse(serializeLevel(pose))).level!
+    expect(relu.marchand).toEqual({ x: 10, y: 20, figure: 'automate' })
+    const inconnue = parseLevel({ ...nu, marchand: { x: 1, y: 2, figure: 'semblable' } }).level!
+    expect(inconnue.marchand).toEqual({ x: 1, y: 2 })
   })
 })
 

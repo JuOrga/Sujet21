@@ -5,7 +5,7 @@
 // devant), ce qui INFORME le joueur reste au-dessus (dessin 2D du fx-canvas,
 // toujours lisible). Le méta se répartit donc en deux :
 //
-//  · l'alcôve d'un plot, le pupitre du banc, la masse du Sujet 12 : du décor,
+//  · l'alcôve d'un plot, le pupitre du banc, l'occupant d'un comptoir : du décor,
 //    donc des DÉCALQUES — synthétisés ici depuis les données du tableau, pas
 //    posés à la main (un plot EST son alcôve : on ne dessine pas deux fois) ;
 //  · l'éclat, les prix, les halos, « SERVI » : de l'état, donc du 2D.
@@ -16,7 +16,7 @@
 // du fx-canvas tient seul la place — on peut livrer les fichiers un par un.
 
 import { iconeCeremonieHTML, type IconeCeremonie } from './iconesStation'
-import type { DecalDef, LevelDef } from './level'
+import type { DecalDef, FigureMarchand, LevelDef } from './level'
 import { jonctionsDesStructures } from './structures'
 
 // ---- LES RAPPORTS DES PIÈCES LIVRÉES ----------------------------------
@@ -27,7 +27,18 @@ import { jonctionsDesStructures } from './structures'
 // ici la déformerait de nouveau.
 export const RAPPORT_ALCOVE = 1.337
 export const RAPPORT_BANC = 2.188
-export const RAPPORT_MARCHAND = 0.426
+/** L'AÎNÉ (le comptoir du hub) : la capsule de liquide d'avant le lore,
+ *  gardée pour lui — elle était déjà « la même matière que le joueur ». */
+export const RAPPORT_AINE = 0.426
+/** L'AUTOMATE de l'Économat : une armoire carrée, plus large que la
+ *  capsule mais de même hauteur — sa colonne de pesée centrale reste la
+ *  colonne physique de la salle (economat.ts). */
+export const RAPPORT_AUTOMATE = 1
+/** …et la part de la LARGEUR de l'image que son tube de verre occupe, au
+ *  centre : c'est lui qui doit couvrir la colonne physique (160 u sur
+ *  380). L'image livrée doit respecter cette part, comme le sas respecte
+ *  son passage (PART_PASSAGE_SAS). */
+export const PART_COLONNE_AUTOMATE = 0.44
 /** LE SAS DE RACCORD, vu de profil — la planche de référence est
  *  docs/reference/sas-raccord-reference.png : un col d'amarrage debout,
  *  deux brides boulonnées, vérins, veilleuses ambre, et AU MILIEU une
@@ -38,9 +49,29 @@ export const RAPPORT_SAS = 0.8
  *  doit tomber sur la porte percée, sinon la pièce mord sur la paroi. */
 export const PART_PASSAGE_SAS = 0.625
 
-/** La hauteur du marchand, en unités monde : la capsule du Sujet 12, calée
- *  sur sa chambre de l'Économat (400 → 780, derrière la grille). */
+/** La hauteur d'un marchand, en unités monde, l'une ou l'autre figure :
+ *  calée sur la colonne de l'Économat (400 → 780, derrière la grille). */
 export const MARCHAND_HAUTEUR = 380
+
+/** Chaque figure, sa pièce : la sorte de décalque et le rapport du fichier
+ *  livré (public/assets/<sorte>.webp). Changer une image sans changer son
+ *  rapport ici la poserait plus petite — jamais déformée. */
+export const PIECE_MARCHAND: Readonly<
+  Record<FigureMarchand, { kind: DecalDef['kind']; rapport: number }>
+> = {
+  automate: { kind: 'meta-automate', rapport: RAPPORT_AUTOMATE },
+  aine: { kind: 'meta-aine', rapport: RAPPORT_AINE },
+}
+
+/** QUI tient le comptoir d'un tableau, ou null sans marchand. La figure
+ *  posée fait foi ; absente (une copie de bibliothèque d'avant la
+ *  distinction), elle se lit dans la monnaie des plots : un étal payé en
+ *  condensat est celui de l'automate, tout le reste revient à l'Aîné. */
+export function figureMarchand(level: LevelDef): FigureMarchand | null {
+  if (!level.marchand) return null
+  if (level.marchand.figure) return level.marchand.figure
+  return (level.plots ?? []).some((p) => p.monnaie === 'condensat') ? 'automate' : 'aine'
+}
 
 /** L'opacité des pièces du méta : plus franche que le décor ordinaire
  *  (0,55), parce qu'une alcôve d'achat doit se remarquer de loin. */
@@ -143,13 +174,15 @@ export function decalsDuMeta(level: LevelDef): DecalDef[] {
       fade: FONDU_META,
     })
   }
-  if (level.marchand) {
+  const figure = figureMarchand(level)
+  if (level.marchand && figure) {
+    const piece = PIECE_MARCHAND[figure]
     out.push({
       x: level.marchand.x,
       y: level.marchand.y,
-      w: MARCHAND_HAUTEUR * RAPPORT_MARCHAND,
+      w: MARCHAND_HAUTEUR * piece.rapport,
       h: MARCHAND_HAUTEUR,
-      kind: 'meta-marchand',
+      kind: piece.kind,
       fade: FONDU_META,
     })
   }

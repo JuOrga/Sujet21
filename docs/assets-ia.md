@@ -445,7 +445,7 @@ un rendu sur fond NOIR, prenez le noir : le détourage y est plus franc.
 ## 15. LE MÉTA — commerce, banc, marchand, éclats
 
 Pour tout ce que le méta pose dans les salles : les alcôves d'achat, le pupitre
-du banc des mémoires, le Sujet 12 derrière ses barreaux, l'éclat de mémoire, et
+du banc des mémoires, les deux marchands (l’automate de l’Économat, l’Aîné du comptoir), l'éclat de mémoire, et
 la planche d'icônes qui remplacera les emoji.
 
 **Règles communes** (elles sont dans les textes, ne les retirez pas) : vue de
@@ -485,7 +485,8 @@ inscrits dans `src/game/metaAssets.ts`, à corriger en même temps que l'image.
 |---|---|---|
 | alcôve | 1,337 | `RAPPORT_ALCOVE` |
 | pupitre du banc | 2,188 | `RAPPORT_BANC` |
-| Sujet 12 | 0,426 | `RAPPORT_MARCHAND` (et la colonne de l'Économat) |
+| l'Aîné | 0,426 | `RAPPORT_AINE` |
+| l'automate | 1 (carré) | `RAPPORT_AUTOMATE`, et son tube central : `PART_COLONNE_AUTOMATE` |
 | éclat | libre | lu sur l'image |
 | planche d'icônes | 4×2 imposé | recomposée à l'intégration |
 
@@ -494,24 +495,53 @@ prémultiplié, éclaircissement ×1,30 des décalques) est refait à chaque
 livraison — inutile de le préparer soi-même, un rendu propre sur fond
 transparent suffit.
 
-### 15a. LE SUJET 12 — le marchand — `meta-marchand.webp`
-**1024×1024 · PNG/WebP transparent · décalque**
+### 15a. LES DEUX MARCHANDS — `meta-automate.webp` et `meta-aine.webp`
 
-Un SEMBLABLE : la même matière que le joueur, mais captive et lasse. Pas un
-marchand humanoïde — une masse de fluide dans sa capsule, qui pousse des choses
-à travers les barreaux.
+La bible du lore (`docs/lore.md`, §8, 28/11) sépare les deux comptoirs. Le
+« Semblable, le Sujet 12 » n'existe plus. **Les deux images en place sont
+provisoires** : la charte visuelle attend encore ses précisions (forme des
+écrans et des voyants, place de la fusion, station d'avant ou en mode
+survie). Ce qui suit fixe seulement ce que le **code** exige. Le style, lui,
+reste à décider avec le concepteur.
 
-```
-Flat orthographic 2D game sprite of a captive liquid creature held in a containment
-capsule, front view: a heavy viscous mass of pale blue-green fluid (#7fc9c2) sagging
-under its own weight inside a dull metal capsule with reinforced rings top and bottom,
-faint internal sediment and small clinging bubbles, one single dim luminous core deep
-inside the mass (#a9ffd6) reading as quiet attention, slack tired silhouette, thin cold
-rim light from above, retro-futuristic 1970s orbital laboratory, muted cold palette,
-low brightness, evenly lit, isolated on transparent background, flat 2D game asset,
-no perspective, no text
-```
-Négatif : `face, eyes, mouth, humanoid, character design, mascot, cute, anthropomorphic, arms, bright colors, warm colors, neon, perspective, ground shadow, background, text, watermark`
+**L'AUTOMATE de l'Économat** — `meta-automate.webp`
+**1024×1024 · PNG ou WebP transparent · décalque, vu de face, sans perspective**
+
+Un automate de la station qui pèse le condensat et rend des provisions,
+**sans savoir à qui il a affaire** : une machine, pas un personnage (ni
+visage, ni yeux, rien qui regarde). Deux contraintes viennent de la salle :
+
+- l'image est **carrée** et se pose sur 380 u de haut, derrière la grille ;
+- **un tube ou une colonne transparente au centre**, sur **44 % de la
+  largeur** et presque toute la hauteur : c'est la colonne de pesée physique
+  de la salle (hydrophile, 160 u de large), qui retient le liquide. Un dessin
+  sans colonne à cet endroit montrerait le liquide retenu dans le vide.
+
+Le provisoire est rendu dans Blender (`tools/images/blender/automate.py`) :
+deux tours d'acier, le tube gradué, des voyants, un cadran vierge.
+
+**Sa planche animée** (facultative) — `meta-automate-anime.webp` :
+8 vues de la même pièce côte à côte (bande 4096 × 512, chaque vue au même
+cadrage que l'image fixe), jouées à 12 par seconde. La vue 0 est l'image
+fixe. Dans le provisoire, les voyants s'allument en chenillard et l'index
+du tube monte, comme une pesée. Une vidéo courte en boucle convient aussi :
+`tools/images/planche.py meta-automate video.mp4` en tire les vues.
+
+**L'AÎNÉ, alias « Sujet 1 », au comptoir du hub** — `meta-aine.webp`
+**512 × 1203 (rapport 0,426) · PNG ou WebP transparent · décalque**
+
+Une part ancienne du volume, **ou** un autre : l'ambiguïté est voulue,
+l'image ne doit pas trancher. La même matière que le joueur, plus vieille.
+En attendant, c'est l'ancienne capsule de liquide du Sujet 12, qui disait
+déjà « la même matière que le joueur ». Une autre forme est possible : il
+suffit alors de corriger `RAPPORT_AINE` dans `src/game/metaAssets.ts`.
+Une planche animée `meta-aine-anime.webp` (8 vues) est acceptée de la même
+façon.
+
+Au-dessus du fluide, le jeu dessine lui-même la **présence** de chacun
+(`src/render/presenceMarchand.ts`) : l'automate cadence sa pesée (un trait
+ambre par crans, des équerres de lecture), l'Aîné respire (une lueur menthe
+lente). Les images n'ont donc pas à porter de halo.
 
 ### 15b. LE BANC DES MÉMOIRES — `meta-banc.webp`
 **1024×512 · PNG/WebP transparent · décalque**

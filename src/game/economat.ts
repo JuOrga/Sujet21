@@ -143,10 +143,11 @@ export const TABLEAU_ECONOMAT: LevelDef = {
     box(420, GRILLE_Y, 700, GRILLE_Y + 60, MAT_WALL, 6),
     box(-700, GRILLE_Y + 60, -640, 800, MAT_WALL, 6),
     box(640, GRILLE_Y + 60, 700, 800, MAT_WALL, 6),
-    // L'OCCUPANT DE LA GRILLE : une masse DANS SA COLONNE, derrière les
-    // barreaux — hydrophile : ce qui aime retient. (Son dessin reste celui
-    // de l'ancien marchand tant que l'automate n'est pas dessiné.) La colonne est haute et étroite,
-    // accordée à la pièce dessinée du marchand (le décalque se pose dessus).
+    // LA COLONNE DE PESÉE de l'automate, derrière les barreaux —
+    // hydrophile : elle retient ce qu'on lui présente, comme une balance
+    // garde la matière le temps de la peser. Haute et étroite, elle tombe
+    // sur le tube de verre au centre de l'armoire dessinée (le décalque
+    // meta-automate se pose dessus) : l'art et la salle disent la même chose.
     {
       minX: -80,
       minY: 400,
@@ -176,7 +177,8 @@ export const TABLEAU_ECONOMAT: LevelDef = {
     article: a.id,
     monnaie: 'condensat' as const,
   })),
-  marchand: { x: 0, y: 590 }, // au centre de la colonne (400 → 780)
+  // au centre de la colonne (400 → 780) ; la figure est dite, pas déduite
+  marchand: { x: 0, y: 590, figure: 'automate' },
   labels: [
     {
       x: 0,

@@ -43,7 +43,7 @@ import {
   type ZoneDef,
   type ZoneForce,
 } from './level'
-import { COUPELLE_R_DEFAUT, COUPELLE_SEUIL_DEFAUT, IMPULSION_VITESSE_MAX, MIRE_POINTS_DEFAUT, MIRE_R_DEFAUT, PORTE_SENS_DEFAUT, PUITS_RAYON_DEFAUT, type ChasseDef, type CoupelleDef, type MireDef, type PuitsDef } from './level'
+import { COUPELLE_R_DEFAUT, COUPELLE_SEUIL_DEFAUT, IMPULSION_VITESSE_MAX, MIRE_POINTS_DEFAUT, MIRE_R_DEFAUT, PORTE_SENS_DEFAUT, PUITS_RAYON_DEFAUT, FIGURES_MARCHAND, type ChasseDef, type CoupelleDef, type FigureMarchand, type MireDef, type PuitsDef } from './level'
 import { bornerAspiration, bornerSeuil, champCoupelle } from './coupelle'
 import { DEFAULT_PARAMS, type SimParams } from '../sim/params'
 import { MINI_JEUX, REGLES_CIBLES, REGLES_ORBITES, REGLES_PALET, REGLES_RAFALES, RYTHME_COUPERET, type MiniJeuDef, type MiniJeuId } from './minijeux'
@@ -1020,6 +1020,11 @@ export function parseLevel(input: unknown): {
   if (o.marchand && typeof o.marchand === 'object') {
     const m = o.marchand as Record<string, unknown>
     level.marchand = { x: num(m.x, 0), y: num(m.y, 0) }
+    // la figure est une liste fermée : une valeur inconnue s'efface, et la
+    // déduction par les plots reprend la main (metaAssets.figureMarchand)
+    if (FIGURES_MARCHAND.includes(m.figure as FigureMarchand)) {
+      level.marchand.figure = m.figure as FigureMarchand
+    }
   }
 
   // LES PUPITRES : un rectangle, un ÉCRAN du catalogue (liste fermée). Un
