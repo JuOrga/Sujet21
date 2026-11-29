@@ -8,23 +8,26 @@
 
 | Palier | Ce que le volume en saisit | Mémoire acquise |
 | --- | --- | --- |
-| **1** | incompréhensible | moins de 150 |
-| **2** | quelques mots, quelques gestes | de 150 à 1199 |
-| **3** | presque tout | 1200 et plus |
+| **1** | incompréhensible | moins de 300 |
+| **2** | quelques mots, quelques gestes | de 300 à 1299 |
+| **3** | presque tout | 1300 et plus |
 
 Les seuils sont **communs à tout le jeu** et vivent dans **un seul
-endroit** : `SEUILS_PALIERS` dans `src/game/paliers.ts`. Les valeurs sont
-**proposées, pas mesurées** : elles sont estimées d'après les formules de
-gain (`recolte.memoireDuSas` : 5 par sas, +5 la première fois, ×1 à ×3
-selon le confinement ; +10 à l'expédition bouclée ; trophées et fiches en
-plus) sur une route d'une trentaine de salles :
+endroit** : `SEUILS_PALIERS` dans `src/game/paliers.ts`. Les valeurs ont
+été **choisies par JuC137 le 29/11/2026**, avec une baisse des gains (PR
+« Mémoire : réduire les gains… ») : la première proposition (150 / 1200)
+tombait dès la première run. Elles restent **estimées, pas mesurées en
+partie**, d'après les formules de gain (`recolte.memoireDuSas` : 5 par sas,
++2 la première fois, +1 par record, rien de plus pour une salle générée,
+×1 à ×3 selon le confinement ; +10 à l'expédition bouclée ; trophées et
+fiches à 5) sur une route d'une trentaine de salles :
 
-- une run qui meurt tôt grave de l'ordre de 50 à 100 ;
-- la première expédition bouclée, de l'ordre de 400 ;
+- un premier échec grave de l'ordre de 80 ;
+- la première expédition bouclée, de l'ordre de 350 ;
 - les suivantes, de l'ordre de 200.
 
-D'où « quelques mots » après deux ou trois runs, et « presque tout » vers
-la deuxième ou la troisième fin, vers la fin du jeu. À reprendre quand le
+D'où « quelques mots » après deux ou trois runs, vers la première fin, et
+« presque tout » vers la deuxième ou la troisième fin. À reprendre quand le
 gain par run sera mesuré en partie (bible §13, q. 4).
 
 **La mémoire ACQUISE, pas le solde.** Le palier lit un cumul

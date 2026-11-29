@@ -37,21 +37,23 @@ export type Palier = 1 | 2 | 3
 
 /**
  * LES SEUILS, en MÉMOIRE ACQUISE (cumulée, voir `Records.memoireAcquise`) :
- * l'unique endroit où les régler. Valeurs PROPOSÉES le 29/11/2026, non
- * mesurées en partie : ESTIMÉES d'après les formules de gain
- * (`recolte.memoireDuSas` : 5 par sas, +5 la première fois, ×1 à ×3 selon
- * le confinement ; +10 à l'expédition bouclée ; trophées et fiches du codex
- * en plus). Une route complète fait une trentaine de salles :
- *   · une run qui meurt tôt grave de l'ordre de 50 à 100 ;
- *   · la première expédition bouclée, de l'ordre de 400 ;
+ * l'unique endroit où les régler. Valeurs CHOISIES par JuC137 le 29/11/2026
+ * (« réglage combiné »), avec la baisse des gains qui va avec : la première
+ * proposition (150 / 1200) tombait dès la première run, car une première
+ * traversée gravait alors 14 × le confinement. Non mesurées en partie :
+ * ESTIMÉES d'après `recolte.memoireDuSas` (5 par sas, +2 la première fois,
+ * +1 par record, rien de plus pour une salle générée, ×1 à ×3 selon le
+ * confinement ; +10 à l'expédition bouclée ; trophées et fiches à 5) sur
+ * une route d'une trentaine de salles :
+ *   · un premier échec grave de l'ordre de 80 ;
+ *   · la première expédition bouclée, de l'ordre de 350 ;
  *   · les suivantes (salles déjà vues), de l'ordre de 200.
- * D'où : « quelques mots » après deux ou trois runs (150), « presque tout »
- * vers la deuxième ou la troisième fin, c'est-à-dire vers la fin du jeu
- * (1200) — là où doit tomber la révélation du « Sujet 2.1 ».
+ * D'où : « quelques mots » après deux ou trois runs, vers la première fin
+ * (300), « presque tout » vers la deuxième ou la troisième fin (1300).
  */
 export const SEUILS_PALIERS: Readonly<{ quelquesMots: number; presqueTout: number }> = {
-  quelquesMots: 150,
-  presqueTout: 1200,
+  quelquesMots: 300,
+  presqueTout: 1300,
 }
 
 /** Le palier atteint pour une mémoire acquise donnée. */
