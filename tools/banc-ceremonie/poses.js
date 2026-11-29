@@ -693,7 +693,11 @@
     perdue: { salles: 7, total: 18, livreL: 14.2, dureeS: 581, butin: ['buse-calibree', 'oeilleres'], memoire: 38, palier: 2, vies: 1, salle: 8 },
     reprise: { salles: 5, total: 18, livreL: 9.6, dureeS: 402, butin: ['ballast'], memoire: 24, palier: 1, vies: 3, salle: 6 },
   }
-  function finDescente(issue) {
+  // « perdue-p1 » : l'issue, puis le palier de compréhension du rapport
+  // de fuite (2 par défaut : quelques mots)
+  function finDescente(arg) {
+    const [issue, pal] = arg.split('-p')
+    const palier = Number(pal) || 2
     const d = FINS[issue]
     const butin = d.butin.map((id) => F.INSTRUMENTS.find((x) => x.id === id)).filter(Boolean)
     const r = F.releveDescente({ salles: d.salles, total: d.total, livreL: d.livreL, dureeS: d.dureeS, instruments: butin.length, memoireGagnee: d.memoire, palier: d.palier })
@@ -733,6 +737,9 @@
       purgeCl: issue === 'bouclee' ? 1890 : null,
       secours: d.vies - 1,
     })
+    // main.ts : le rapport de fuite (lore M6), sauf à la reprise
+    if (issue !== 'reprise')
+      host.insertAdjacentHTML('beforeend', F.rapportFuiteHTML({ numero: 14, issue, module: 'Cryogénie', salle: d.salle, vide: false }, palier))
     const btn = document.createElement('button')
     btn.type = 'button'
     btn.className = 'mb-levier mb-fin-levier'
