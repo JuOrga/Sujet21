@@ -267,6 +267,10 @@ const STORE_KEY = 'projet21.editeur.v1'
 // C'est ce qui permet, à l'ouverture, de détecter qu'un autre appareil a
 // enregistré une version plus récente du même tableau.
 const META_KEY = 'projet21.editeur.meta.v1'
+// les plis de la colonne de droite que le concepteur a ouverts ou fermés :
+// il les retrouve tels qu'il les a laissés (la liste des tableaux, elle,
+// repart toujours repliée — on ne la déplie que pour changer de tableau)
+const PLIS_KEY = 'projet21.editeur.plis.v1'
 // les aides au placement (aimant de grille, alignement auto) : un réglage
 // de la MAIN, pas du tableau — il suit le concepteur d'une séance à l'autre
 const AIDES_KEY = 'projet21.editeur.aides.v1'
@@ -1129,6 +1133,8 @@ export class LevelEditor {
     for (const g of Array.from(droite?.querySelectorAll(':scope > .ed-group') ?? [])) {
       const garde = g.querySelector('#ed-props, #ed-check, #ed-name')
       cache(g, j && !garde)
+      // l'atelier n'a que ces trois plis : fermés, la colonne serait vide
+      if (j && garde && g instanceof HTMLDetailsElement) g.open = true
       if (!g.querySelector('#ed-name')) continue
       for (const enfant of Array.from(g.children)) {
         const utile =
@@ -5090,6 +5096,7 @@ export class LevelEditor {
 
     // Tableaux LIVRÉS : une copie s'ouvre comme brouillon — pour étudier la
     // construction des salles (miroirs, prisme, plasma…) ou en repartir.
+    this.bindPlis()
     const selLivres = this.el<HTMLSelectElement>('ed-livres')
     // LE HUB JOUÉ en tête : la ROTONDE (code HUB3 = CODE_HUB, depuis le
     // 22/11). Publiée dans la bibliothèque sous ce code, sa copie REMPLACE
@@ -5139,6 +5146,7 @@ export class LevelEditor {
       this.fitView()
       this.syncForm()
       this.renderLibrary()
+      this.replieBibliotheque()
       this.commit(
         `Copie de ${lv.code} ouverte — « Enregistrer comme… » pour la publier à votre nom.`,
       )
@@ -5398,6 +5406,7 @@ export class LevelEditor {
         this.persist()
         this.validate()
         this.majLectureCode()
+        this.peintCourant()
       })
       this.el(id).addEventListener('change', () => this.histoire())
     }
@@ -5757,6 +5766,7 @@ export class LevelEditor {
   }
 
   private renderLibrary(offline = false): void {
+    this.peintCourant()
     const host = this.el('ed-lib')
     if (offline) {
       host.innerHTML =
@@ -5862,6 +5872,107 @@ export class LevelEditor {
         () => void this.removeFromLibrary((b as HTMLElement).dataset.del ?? ''),
       )
     }
+    this.filtreBibliotheque()
+  }
+
+  /** LE BANDEAU DU TABLEAU OUVERT : le code, le rang dans la séquence et le
+   *  nom de la salle éditée. La liste étant repliée, c'est lui qui dit
+   *  « où suis-je » — et il suit la frappe du nom et du code. */
+  private peintCourant(): void {
+    const el = this.host.querySelector<HTMLElement>('#ed-lib-courant')
+    if (!el) return
+    const echappe = (t: string): string =>
+      t.replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    let rang = 0
+    let trouve = 0
+    for (const s of this.library) {
+      if (estCodeHub(s.level.code)) continue
+      rang++
+      if (s.id === this.openId) {
+        trouve = rang
+        break
+      }
+    }
+    const etat = !this.openId
+      ? '<i>brouillon</i>'
+      : trouve > 0
+        ? `<i>n° ${trouve}</i>`
+        : ''
+    el.innerHTML = `<b>${echappe(this.level.code)}</b>${etat}${echappe(this.level.name)}`
+    el.title = `${this.level.code} — ${this.level.name}`
+  }
+
+  /** La liste se replie d'elle-même une fois le tableau choisi : on ne
+   *  l'ouvre que pour changer de tableau (le concepteur, 29/11/2026). */
+  private replieBibliotheque(): void {
+    const pli = this.host.querySelector<HTMLDetailsElement>('#ed-lib-pli')
+    if (pli) pli.open = false
+  }
+
+  /** Le filtre de la liste : code, nom ou auteur, sans casse ni accents —
+   *  quatre-vingts tableaux ne se parcourent pas à la molette. */
+  private filtreBibliotheque(): void {
+    const champ = this.host.querySelector<HTMLInputElement>('#ed-lib-filtre')
+    const host = this.host.querySelector<HTMLElement>('#ed-lib')
+    if (!champ || !host) return
+    const plie = (t: string): string =>
+      t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    const q = plie(champ.value.trim())
+    let vus = 0
+    const lignes = Array.from(host.querySelectorAll<HTMLElement>('.ed-lib-row'))
+    for (const l of lignes) {
+      const garde = !q || plie(l.textContent ?? '').includes(q)
+      l.hidden = !garde
+      if (garde) vus++
+    }
+    let vide = host.querySelector<HTMLElement>('.ed-lib-vide')
+    if (q && lignes.length > 0 && vus === 0) {
+      if (!vide) {
+        vide = document.createElement('p')
+        vide.className = 'ed-lib-vide'
+        host.append(vide)
+      }
+      vide.textContent = `Aucun tableau ne répond à « ${champ.value.trim()} ».`
+    } else vide?.remove()
+  }
+
+  /** LES PLIS de la colonne de droite : chacun se souvient d'être ouvert
+   *  ou fermé (au profil concepteur — l'atelier du joueur garde les siens
+   *  ouverts) ; la liste des tableaux, elle, repart toujours repliée. */
+  private bindPlis(): void {
+    const lit = (): Record<string, boolean> => {
+      try {
+        const m = JSON.parse(localStorage.getItem(PLIS_KEY) ?? '{}') as unknown
+        return typeof m === 'object' && m !== null ? (m as Record<string, boolean>) : {}
+      } catch {
+        return {}
+      }
+    }
+    const memo = lit()
+    for (const d of Array.from(this.host.querySelectorAll<HTMLDetailsElement>('.ed-pli[data-pli]'))) {
+      const cle = d.dataset.pli ?? ''
+      if (typeof memo[cle] === 'boolean') d.open = memo[cle]
+      d.addEventListener('toggle', () => {
+        if (this.joueur) return
+        const m = lit()
+        m[cle] = d.open
+        try {
+          localStorage.setItem(PLIS_KEY, JSON.stringify(m))
+        } catch {
+          /* stockage refusé : les plis reprendront leur état par défaut */
+        }
+      })
+    }
+    const pli = this.host.querySelector<HTMLDetailsElement>('#ed-lib-pli')
+    pli?.addEventListener('toggle', () => {
+      if (!pli.open) return
+      // dépliée : le tableau ouvert se montre dans la liste, sans la
+      // faire défiler toute (block: 'nearest')
+      pli.querySelector('.ed-lib-row.open')?.scrollIntoView({ block: 'nearest' })
+    })
+    this.host
+      .querySelector('#ed-lib-filtre')
+      ?.addEventListener('input', () => this.filtreBibliotheque())
   }
 
   /** Sème les tableaux livrés absents : chaque copie s'insère À SA PLACE
@@ -5955,6 +6066,7 @@ export class LevelEditor {
     this.fitView()
     this.syncForm()
     this.renderLibrary()
+    this.replieBibliotheque()
     this.commit(`« ${entry.level.name} » ouvert.`)
   }
 
@@ -8196,6 +8308,7 @@ export class LevelEditor {
     // pour le joueur (profilJoueur.ts) — et pas de jauge de blocs
     const v = this.joueur ? verdictsJoueur(checkLevel(this.level)) : checkLevel(this.level)
     this.majJauge()
+    this.peintPastilleControle(v)
     if (v.length === 0) {
       host.innerHTML = this.joueur
         ? '<div class="ed-ok">Rien ne bloque : la salle peut être essayée.</div>'
@@ -8208,6 +8321,20 @@ export class LevelEditor {
           `<div class="ed-v ${x.niveau === 'erreur' ? 'err' : 'warn'}">${x.niveau === 'erreur' ? '✕' : '!'} ${x.message}</div>`,
       )
       .join('')
+  }
+
+  /** La pastille du pli CONTRÔLE : l'état du tableau se lit pli fermé. */
+  private peintPastilleControle(v: readonly { niveau: string }[]): void {
+    const el = this.host.querySelector<HTMLElement>('#ed-check-badge')
+    if (!el) return
+    const err = v.filter((x) => x.niveau === 'erreur').length
+    const alertes = v.length - err
+    el.className = `ed-pli-badge ${err ? 'err' : alertes ? 'warn' : 'ok'}`
+    el.textContent = err
+      ? `${err} erreur${err > 1 ? 's' : ''}`
+      : alertes
+        ? `${alertes} alerte${alertes > 1 ? 's' : ''}`
+        : 'valide'
   }
 
   /** LA JAUGE DU BUDGET : le moteur ne dessine que MAX_BOXES−1 blocs par
