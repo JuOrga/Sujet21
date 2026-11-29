@@ -40,7 +40,7 @@ function melange(graine: number): () => number {
 }
 
 /** Le point est-il FRANC : hors de toute pièce, avec une marge de corps ? */
-function pointFranc(x: number, y: number, level: LevelDef): boolean {
+export function pointFranc(x: number, y: number, level: LevelDef): boolean {
   for (const b of level.boxes) {
     const fb = b as unknown as FormeBox
     for (const [dx, dy] of [

@@ -9749,6 +9749,14 @@
       .mv-prime-anneau.mv-prime-memoire { stroke: #6dffb8; }
       .mv-prime-anneau.mv-prime-condensat { stroke: #63b7e6; }
       .mv-prime-anneau.mv-prime-tirage { stroke: #ffd977; }
+      /* LE DÉPÔT DE LA DERNIÈRE MORT : une auréole ambre qui respire autour
+         de la case, la tuile teintée : la salle se trouve au premier regard,
+         parmi les trois portes du premier rang */
+      .mv-noeud.mv-depot { color: #ffb45c; }
+      .mv-noeud.mv-depot:not(.mv-vise) .mv-tuile { fill: rgba(255, 170, 70, 0.16); stroke: #ffb45c; }
+      .mv-depot-aureole { fill: none; stroke: #ffb45c; stroke-width: 2.5; animation: mv-depot-souffle 2.4s ease-in-out infinite; }
+      @keyframes mv-depot-souffle { 0%, 100% { stroke-opacity: 0.85; } 50% { stroke-opacity: 0.25; } }
+      @media (prefers-reduced-motion: reduce) { .mv-depot-aureole { animation: none; } }
       /* LE SAS : la sortie du module */
       .mv-sas rect { fill: var(--mb-coque-claire); stroke: #8aa6bc; stroke-width: 1.5; }
       .mv-sas path { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

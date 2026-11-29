@@ -65,6 +65,8 @@ import {
   decodeCodeAtelier,
   CODE_HUB,
   estCodeHub,
+  parseLevel,
+  serializeLevel,
   type CodeAtelier,
 } from './game/levelIO'
 import { dessineMiniCarte } from './game/carte'
@@ -639,10 +641,20 @@ import {
 import {
   RAYON_PASTILLE,
   absorbePastilles,
+  pointFranc,
   semeFiole,
   semePastilles,
   type CondensatDef,
 } from './game/condensat'
+import {
+  CLE_DEPOT,
+  MEMOIRE_DEPOT,
+  clDuDepot,
+  injecteDepot,
+  litDepot,
+  pointDuDepot,
+  type DepotCondensat,
+} from './game/depotCondensat'
 import { FIOLES, FIOLES_SLOTS, fioleDef } from './game/fioles'
 import { CODE_ACCUEIL, cadreAccueil, satellitesAccueil, tableauAccueil } from './game/cuveAccueil'
 import {
@@ -812,6 +824,12 @@ const run = {
   // de la mini-carte, servie au sas (mémoire ×2, condensat ×2, tirage
   // garanti), effacée à l'entrée de la salle suivante
   primeSalle: null as PrimeNoeud | null,
+  // LE DÉPÔT DE LA DERNIÈRE MORT (game/depotCondensat.ts) : le module où
+  // cette run l'a injecté — le premier à salles qu'elle entre, une fois
+  // pour toutes : sauter la porte ne le repropose pas au module suivant —,
+  // et si la salle EN COURS est celle du dépôt (l'auréole s'y pose)
+  depotModule: null as string | null,
+  dansDepot: false,
   // LA RÉCOLTE DU MODULE EN COURS : ce qu'il a rendu depuis qu'on y est
   // entré (game/recolte.ts) — le bilan de fin de module la lit, la
   // sauvegarde l'écrit, l'entrée dans un autre module la remet à neuf
@@ -825,8 +843,10 @@ const VIES_MAX = 3 // plafond, étalonnage et instruments compris
 // centilitres livrés au sas, les pastilles ramassées dans les tableaux et
 // les cachettes. Elle se dépense EN ROUTE (cartes payantes de la mise en
 // bonbonne, et bientôt l'Économat) ; à la fin de la run,
-// réussie ou non, le laboratoire PURGE la cuve : le condensat est
-// confisqué. Seule la MÉMOIRE (records) survit — le Sujet se souvient.
+// réussie ou non, le laboratoire PURGE la cuve. Mais une run qui s'arrête
+// sans boucler (mort sur le dernier échantillon, abandon) laisse d'abord
+// un DÉPÔT des deux tiers dans la salle où elle s'est arrêtée — la run
+// suivante le propose (game/depotCondensat.ts). La MÉMOIRE survit à tout.
 const CLE_CONDENSAT = 'sujet21-condensat-v1' // l'héritage : migré en mémoire
 let condensat = 0
 function gagneCondensat(cl: number): void {
@@ -848,6 +868,101 @@ function depenseCondensat(cl: number): boolean {
  * matière. Le compteur repart à zéro — la mémoire, elle, ne bouge pas. */
 function purgeCondensat(): void {
   condensat = 0
+}
+
+// ---- LE DÉPÔT DE LA DERNIÈRE MORT, dans le coffre (il suit l'emplacement
+// de sauvegarde). Relu à chaque besoin, mis en cache sur son texte : un
+// changement d'emplacement ne laisse pas traîner le dépôt d'une autre partie.
+let depotCacheBrut: string | null = null
+let depotCache: DepotCondensat | null = null
+function depotEnAttente(): DepotCondensat | null {
+  let brut: string | null = null
+  try {
+    brut = coffre.stockage.getItem(CLE_DEPOT)
+  } catch {
+    return null
+  }
+  if (brut !== depotCacheBrut) {
+    depotCacheBrut = brut
+    try {
+      depotCache = brut ? litDepot(JSON.parse(brut)) : null
+    } catch {
+      depotCache = null
+    }
+  }
+  return depotCache
+}
+function effaceDepot(): void {
+  try {
+    coffre.stockage.removeItem(CLE_DEPOT)
+  } catch {
+    // sans gravité : le dépôt restera proposé
+  }
+}
+/** LA SALLE DU DÉPÔT, relue en tableau jouable — null sans salle, ou si
+ *  elle ne se relit plus (le format a changé) : la porte ouvrira alors la
+ *  salle que le nœud prévoyait, le dépôt posé au départ. */
+function salleDuDepot(d: DepotCondensat): LevelDef | null {
+  if (!d.salle) return null
+  try {
+    return parseLevel(d.salle).level
+  } catch {
+    return null
+  }
+}
+// LA DERNIÈRE SALLE REJOUABLE de la run (ni mini-jeu, ni économat, ni hub)
+// et le dernier point où le corps tenait : ce que le dépôt retient. Un
+// corps dispersé n'a plus de centre qui veuille dire quelque chose — le
+// point se fige à la dernière image où il tenait.
+let salleRejouable: LevelDef | null = null
+let dernierPointCorps = { x: 0, y: 0 }
+/** L'AURÉOLE DU DÉPÔT dans la salle en cours (null : aucune ici). */
+let aureoleDepot: { x: number; y: number; cl: number } | null = null
+/** REND LE DÉPÔT : le condensat gardé rentre en bourse, et la mémoire bonus
+ *  se grave — telle quelle, la fiole de souvenir ne la majore pas (la règle
+ *  dit cinq). Le dépôt s'efface : il ne se rend qu'une fois. */
+function recupereDepot(): void {
+  const d = depotEnAttente()
+  aureoleDepot = null
+  run.dansDepot = false
+  if (!d || testLevel) return
+  effaceDepot()
+  gagneCondensat(d.cl)
+  records.gagneMemoire(MEMOIRE_DEPOT)
+  run.memoireGagnee += MEMOIRE_DEPOT
+  run.recolte.memoire += MEMOIRE_DEPOT
+  majMemoireUI()
+  toastFile.push({
+    nom: `+${d.cl} cL · +${MEMOIRE_DEPOT} MÉMOIRE — ce que vous aviez laissé`,
+    icone: '💧',
+    sur: 'VOTRE DÉPÔT',
+  })
+  majBoutonsRun()
+  sauveRun() // repris, il ne se reprend pas : une reprise de partie le sait
+}
+/** POSE LE DÉPÔT : la run s'arrête sans boucler. Il REMPLACE le précédent,
+ *  atteint ou non — seule la dernière mort compte. Rien sous un outil. */
+function poseDepot(cause: 'mort' | 'abandon'): void {
+  if (testLevel) return
+  const ici = !salleHub() && !estEconomat(level) && !estMiniJeu(level) ? level : null
+  const salle = ici ?? salleRejouable
+  // hors de la salle où l'on était (mini-jeu, économat), le point du corps
+  // ne vaut rien dans l'autre salle : le dépôt revient à son départ
+  const point = ici ? dernierPointCorps : salle ? { x: salle.spawn.x, y: salle.spawn.y } : { x: 0, y: 0 }
+  const d: DepotCondensat = {
+    cl: clDuDepot(condensat),
+    salle: salle ? (JSON.parse(serializeLevel(salle)) as unknown) : null,
+    code: salle?.code ?? '',
+    x: Math.round(point.x),
+    y: Math.round(point.y),
+    module: carteRun.module,
+    cause,
+  }
+  try {
+    coffre.stockage.setItem(CLE_DEPOT, JSON.stringify(d))
+  } catch {
+    // stockage indisponible : la run suivante n'aura pas de dépôt
+  }
 }
 
 // LA LECTURE DES RÉCOMPENSES. Le jeu ne demande jamais « ai-je telle
@@ -1678,7 +1793,23 @@ function miniCarteDuModule(): MiniCarte | null {
   if (!m) return null
   // le rang de la descente à l'entrée du module : les salles déjà
   // franchies dedans se retranchent du rang courant
-  return tisseModule(m, carteRun.tissage, voieRang - carteRun.niveau)
+  const mc = tisseModule(m, carteRun.tissage, voieRang - carteRun.niveau)
+  // LE DÉPÔT s'ajoute APRÈS le tissage : la graine reste celle du module,
+  // le même plan se retisse à l'identique, le dépôt se repose par-dessus
+  return mc && avecDepot(m) ? injecteDepot(mc) : mc
+}
+/** Un module qui peut recevoir le dépôt : un module de salles, tissé en
+ *  voies (une halte de la grande carte n'a pas de porte à proposer). */
+function depotRecoit(m: ModuleCarte): boolean {
+  // les haltes de la grande carte (économat, alcôve, bonbonne) n'ont aucune salle
+  return m.niveaux > 0 && !testLevel
+}
+/** Ce module porte-t-il le dépôt ? Celui où la run l'a posé — ou, tant
+ *  qu'elle ne l'a posé nulle part, tout module qui le recevrait (le survol
+ *  de la grande carte le dit avant qu'on y entre). */
+function avecDepot(m: ModuleCarte): boolean {
+  if (!depotEnAttente()) return false
+  return run.depotModule ? run.depotModule === m.id : depotRecoit(m)
 }
 /** LE MODULE EN 2D autour de la salle (render/module2d.ts) : sa mini-carte
  *  vue d'ici — la voie jouée à chaque rang franchi, ce qui part de chaque
@@ -1915,7 +2046,7 @@ function typesDuModuleVise(m: ModuleCarte): string[] {
   if (!graine || m.niveaux <= 0) return []
   const loin = plusCourtVers(carte, carteRun.module, m.id) ?? m.niveaux
   const mc = tisseModule(m, graine, voieRang + niveauxRestants(carte, carteRun) + loin - m.niveaux)
-  return mc ? typesDuModule(mc) : []
+  return mc ? typesDuModule(avecDepot(m) ? injecteDepot(mc) : mc) : []
 }
 /** LES RÉGLAGES DU TISSAGE d'un module : ceux du plan, plus la cache si le
  *  module recèle un orbe — c'est la carte qui le dit, pas le plan. */
@@ -5738,6 +5869,8 @@ interface RunSauvee {
   primeSalle?: string // la prime de la salle en cours (voiesModule.ts)
   vues?: string[] // les tableaux déjà joués de la run, dans l'ordre des passages
   recolte?: unknown // la récolte du module en cours (game/recolte.ts, litRecolte)
+  depotModule?: string // le module où le dépôt de la dernière mort est injecté
+  dansDepot?: boolean // la salle en cours est celle du dépôt
 }
 function runSauvee(): RunSauvee | null {
   try {
@@ -5779,6 +5912,8 @@ function runSauvee(): RunSauvee | null {
       vues: Array.isArray(d.vues) ? d.vues.filter((x): x is string => typeof x === 'string') : undefined,
       // lue telle quelle : litRecolte la valide à la reprise
       recolte: d.recolte,
+      depotModule: typeof d.depotModule === 'string' ? d.depotModule : undefined,
+      dansDepot: d.dansDepot === true,
     }
   } catch {
     return null
@@ -5818,6 +5953,8 @@ function sauveRun(): void {
           vues: [...voieVues],
           primeSalle: run.primeSalle ?? undefined,
           recolte: run.recolte,
+          depotModule: run.depotModule ?? undefined,
+          dansDepot: run.dansDepot || undefined,
         }),
       )
   } catch {
@@ -5863,6 +6000,10 @@ function reprendreRun(save: RunSauvee): void {
   run.confinementDu = Math.max(0, Math.round(save.confinementDu ?? 0))
   run.evenementsVus = (save.evenementsVus ?? []).slice()
   run.primeSalle = PRIMES.includes(save.primeSalle as PrimeNoeud) ? (save.primeSalle as PrimeNoeud) : null
+  // le dépôt reste où la run l'a posé : sans cela, la reprise le
+  // reproposerait au module suivant (ou perdrait l'auréole de la salle)
+  run.depotModule = save.depotModule ?? null
+  run.dansDepot = save.dansDepot === true
   // le compte du module reprend où il en était — ou repart d'ici si la
   // sauvegarde date d'avant lui (le bilan sous-comptera, sans rien inventer)
   run.recolte = litRecolte(save.recolte, carteRun.module, run.instruments, paliersAtteints(run.xp))
@@ -11946,6 +12087,31 @@ function drawMecanismes(vw: number, vh: number, dpr: number): void {
     g.fillStyle = 'rgba(235,250,255,0.85)'
     g.fill()
   }
+  // LE DÉPÔT : une auréole ambre, plus large qu'une pastille, qui bat
+  // lentement — ce que la run d'avant a laissé ici (routes.md §5.4)
+  if (aureoleDepot) {
+    const p = S(aureoleDepot.x, aureoleDepot.y)
+    const pouls = 0.5 + 0.5 * Math.sin(nowPastilles * 1.3)
+    const r = Math.max(6, RAYON_PASTILLE * 0.8 * z)
+    for (let k = 3; k >= 1; k--) {
+      g.beginPath()
+      g.arc(p.sx, p.sy, r * (1 + k * 0.9 + pouls * 0.35), 0, Math.PI * 2)
+      g.strokeStyle = `rgba(255,180,92,${(0.34 - k * 0.08).toFixed(2)})`
+      g.lineWidth = 2
+      g.stroke()
+    }
+    g.beginPath()
+    g.arc(p.sx, p.sy, r * 2.4, 0, Math.PI * 2)
+    g.fillStyle = 'rgba(255,170,70,0.10)'
+    g.fill()
+    g.beginPath()
+    g.arc(p.sx, p.sy, r, 0, Math.PI * 2)
+    g.fillStyle = 'rgba(255,190,110,0.6)'
+    g.fill()
+    g.lineWidth = 1.5
+    g.strokeStyle = '#ffd3a0'
+    g.stroke()
+  }
   // la FIOLE scellée : un double anneau violet, plus rare que la matière
   if (
     fiolePastille &&
@@ -15909,6 +16075,15 @@ function resetLasers(): void {
   // main comprises, pourtant visibles à l'éditeur)
   pastilles = salleHub() || estEconomat(level) ? [] : semePastilles(level)
   pastillesPrises = pastilles.map(() => false)
+  // LE DÉPÔT DE LA DERNIÈRE MORT : l'auréole se pose là où le corps s'est
+  // défait (au départ si ce point ne vaut rien ici) — seulement dans la
+  // salle ouverte par la porte du dépôt, jamais sous un outil
+  dernierPointCorps = { x: level.spawn.x, y: level.spawn.y }
+  const depotIci = run.dansDepot && !testLevel && !salleHub() ? depotEnAttente() : null
+  aureoleDepot = depotIci
+    ? { ...pointDuDepot(depotIci, level, (x, y) => pointFranc(x, y, level)), cl: depotIci.cl }
+    : null
+  if (!testLevel && !salleHub() && !estEconomat(level) && !estMiniJeu(level)) salleRejouable = level
   run.pastillesCl = 0
   // la FIOLE — seulement s'il en manque encore à la collection : posée
   // main par le tableau (level.fiole), sinon le semis automatique décide
@@ -17857,6 +18032,10 @@ function entreModuleRun(id: string): void {
   // en entrant — le bilan de fin de module ne dira que ce que CE module a rendu
   run.recolte = recolteNeuve(id, run.instruments, paliersAtteints(run.xp))
   const m = moduleEnCours()
+  // LE DÉPÔT SE POSE dans le premier module À SALLES de la run — quel qu'il
+  // soit, d'un autre biome que la mort comprise : la salle doit être
+  // proposée, et au premier rang les trois voies sont des portes
+  if (m && !run.depotModule && depotRecoit(m) && depotEnAttente()) run.depotModule = m.id
   // LES HALTES, à la manière du marchand et du feu de camp de Slay the
   // Spire : l'ÉCONOMAT est une salle qu'on joue (la cérémonie se ferme, le
   // l'Économat s'intercale tout de suite — economatForce prend la prochaine
@@ -18008,6 +18187,8 @@ interface CarteVoie {
   /** le pool manquait pour cette porte : à noter au relevé quand le choix se
    *  prend (pas à chaque rendu des portes — une reprise les rebâtit) */
   manqueNote?: Omit<Manque, 'fois' | 'dernier'>
+  /** la porte du DÉPÔT de la dernière mort (game/depotCondensat.ts) */
+  depot?: boolean
 }
 
 /** LA VOIE SEMI-PROCÉDURALE : le choix du rang suivant, tiré du PLAN de
@@ -18231,6 +18412,22 @@ function propositionsVoie(seq: LevelDef[]): CarteVoie[] | null {
         })
         continue
       }
+      // LE DÉPÔT : la porte rouvre la salle où la run d'avant s'est arrêtée,
+      // telle qu'elle était — sa difficulté, son biome. Sans salle à
+      // rouvrir, le nœud garde la sienne et le dépôt s'y pose au départ
+      const depot = p.depot ? depotEnAttente() : null
+      const salleDepot = depot ? salleDuDepot(depot) : null
+      if (depot && salleDepot) {
+        cartes.push({
+          lv: salleDepot,
+          cahier: decodeCodeAtelier(salleDepot.code),
+          generee: false,
+          etiquette: `VOTRE DÉPÔT — ${depot.cl} cL ET ${MEMOIRE_DEPOT} DE MÉMOIRE VOUS ATTENDENT`,
+          voie: p.voie,
+          depot: true,
+        })
+        continue
+      }
       // LA PRIME : la salle scellée est plus dure d'un cran (borné à 9), et
       // la porte le dit avec ce qu'elle paie
       const diffPorte = p.prime ? Math.min(9, difficulte + 1) : difficulte
@@ -18258,6 +18455,7 @@ function propositionsVoie(seq: LevelDef[]): CarteVoie[] | null {
           voie: p.voie,
           ...(p.prime ? { prime: p.prime } : {}),
           ...(manqueNote ? { manqueNote } : {}),
+          ...(depot ? { depot: true } : {}),
         })
         continue
       }
@@ -18276,6 +18474,7 @@ function propositionsVoie(seq: LevelDef[]): CarteVoie[] | null {
           voie: p.voie,
           ...(p.prime ? { prime: p.prime } : {}),
           ...(manqueNote ? { manqueNote } : {}),
+          ...(depot ? { depot: true } : {}),
         })
     }
     // une porte au moins : sinon le filet historique ci-dessous
@@ -18409,6 +18608,7 @@ function mbMontreSallesVoie(cartes: CarteVoie[]): void {
           () => {
             noteLesManques()
             if (c.voie !== undefined) carteRun = choisitVoie(carteRun, c.voie)
+            run.dansDepot = false
             ouvreNoeud(c.nature!)
           },
           c.voie,
@@ -18430,6 +18630,8 @@ function mbMontreSallesVoie(cartes: CarteVoie[]): void {
             if (c.voie !== undefined) carteRun = choisitVoie(carteRun, c.voie)
             // LA PRIME DE LA PORTE : la salle scellée se jouera pour ce qu'elle paie
             run.primeSalle = c.prime ?? null
+            // la porte du dépôt : l'auréole se posera dans la salle
+            run.dansDepot = c.depot === true
             // LE CONFINEMENT PROMIS EST SERVI : les trois portes ont été
             // fabriquées avec ces crans en plus, la dette s'éteint ici —
             // sinon la station resterait fâchée pour le reste de la run
@@ -20102,6 +20304,11 @@ function newExpedition(avecCarte = false): void {
   run.confinementDu = 0
   run.evenementsVus = []
   run.primeSalle = null
+  // le dépôt de la run d'avant n'est pas encore posé : le premier module à
+  // salles qu'on entrera le recevra (entreModuleRun)
+  run.depotModule = null
+  run.dansDepot = false
+  salleRejouable = null
   // les éclats de mémoire repoussent : une nouvelle run, une nouvelle chance
   eclatsPrisRun.clear()
   purgeCondensat() // la bourse d'une run commence toujours vide
@@ -20185,7 +20392,10 @@ function retourAuLabo(): void {
   run.livreTotal = 0
   run.ended = false
   run.memoireGagnee = 0
+  run.depotModule = null
+  run.dansDepot = false
   // LA PURGE : le labo confisque la matière de la run — la mémoire reste
+  // (les deux tiers d'une run perdue sont déjà au dépôt : afficheDispersion)
   purgeCondensat()
   economatIntercalaire = null
   minijeuIntercalaire = null
@@ -20259,6 +20469,10 @@ function afficheDispersion(): void {
   // dernier échantillon : GAME OVER — la sauvegarde de la principale
   // s'efface (la run est perdue), la secondaire n'y touche pas
   ecranDispersion = 'fin'
+  // LE DÉPÔT : les deux tiers de la bourse restent dans la salle, AVANT la
+  // purge du retour (retourAuLabo) — la run suivante les proposera. Une
+  // reprise sur échantillon de secours (plus haut) n'en pose aucun
+  if (!salleHub()) poseDepot('mort')
   effaceRun()
   // LE SCÉNARIO : la cinématique de défaite joue d'abord ; la scène de fin
   // vient APRÈS elle (sans cinématique, tout de suite). Le relevé se lit
@@ -20276,6 +20490,10 @@ function afficheDispersion(): void {
  * les acquis (mémoire, liens, fioles, records) restent : ils survivent à
  * tout. Le bouton principal redira alors COMMENCER. */
 function quitteAuMenu(): void {
+  // L'ABANDON LAISSE UN DÉPÔT, comme une mort — sauf si la mort vient d'en
+  // poser un (l'écran de fin est ouvert) ou si l'expédition est bouclée
+  // (l'Observatoire a effacé le dépôt, il n'y a rien à laisser)
+  if (hasPlayed && !auHub && !testLevel && !run.ended && ecranDispersion !== 'fin') poseDepot('abandon')
   sauveEssai = null // la run d'avant l'essai n'est plus celle qu'on joue
   // une run ABANDONNÉE est une fuite comme une autre — la condition est
   // celle qui montre le bouton QUITTER (majBoutonsRun) : rien ne se
@@ -20298,6 +20516,8 @@ function quitteAuMenu(): void {
   economatVisiteCetteRun = false
   clefCachette = false
   run.ended = false
+  run.depotModule = null
+  run.dansDepot = false
   purgeCondensat()
   testLevel = null
   // ON REVIENT À L'ÉTAT DU CHARGEMENT : le hub derrière la fiche, et le
@@ -22051,6 +22271,19 @@ function corpsImage(now: number): boolean {
     }
   }
 
+  // ---- LE DÉPÔT : le point où le corps tient (ce qu'un dépôt retiendra),
+  // et l'auréole de la run d'avant, rendue au contact ----
+  if (!sim.dispersed) {
+    dernierPointCorps.x = sim.stats.centroidX
+    dernierPointCorps.y = sim.stats.centroidY
+    if (aureoleDepot) {
+      const rayon = (RAYON_PASTILLE * 2 + 14) * (fioleActive('aimant') ? 1.6 : 1)
+      if (absorbePastilles([aureoleDepot], [false], sim, rayon).length > 0) {
+        audio.collect(panDepuis(sim.stats.centroidX, aureoleDepot.x))
+        recupereDepot()
+      }
+    }
+  }
   // ---- Les pastilles de CONDENSAT : bues au contact du corps ----
   if (pastilles.length > 0 && !sim.dispersed) {
     // la fiole d'AIMANT élargit le rayon de collecte
@@ -22766,6 +22999,9 @@ function corpsImage(now: number): boolean {
     // UN SEUL CALCUL pour le crédit et pour l'écran (game/recolte.ts) : le
     // relevé annonçait le gain sans le doublement de la salle scellée —
     // 900 cL versés, « +450 cL » affichés
+    // LE DÉPÔT se rend au plus tard au sas de sa salle : « y passer » suffit,
+    // l'auréole n'est que le chemin le plus court
+    if (run.dansDepot) recupereDepot()
     const condSas = condensatDuSas({
       surplusL: surplus,
       rendement,
@@ -22887,6 +23123,9 @@ function corpsImage(now: number): boolean {
       run.ended = true
       if (!sasOutil) trophees.debloque('integrale')
       gagneMemoireRun(10) // l'expédition bouclée grave son souvenir
+      // L'OBSERVATOIRE EFFACE LE DÉPÔT en attente : une run finie ne laisse
+      // rien derrière elle, et celle d'avant n'a plus de salle à reprendre
+      if (!sasOutil) effaceDepot()
       // L'ARC DES DÉCOUVERTES ET LES FINS : une expédition BOUCLÉE livre
       // le prochain fragment du récit, puis la prochaine fin — chacun dans
       // sa file, dans l'ordre. La fiche se consigne au codex (groupes
