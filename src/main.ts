@@ -32,6 +32,7 @@ import {
 import {
   REPARATIONS,
   appliqueReparations,
+  avaries,
   poseAvaries,
   reparationDef,
   stationDebout,
@@ -67,7 +68,7 @@ import {
   type CodeAtelier,
 } from './game/levelIO'
 import { dessineMiniCarte } from './game/carte'
-import { piocheEcrite, propositionsSalles } from './game/poule'
+import { indexNonVu, piocheEcrite, propositionsSalles } from './game/poule'
 import {
   genereNiveauAtelier,
   OPTIONS_DEFAUT,
@@ -176,6 +177,7 @@ import {
   ditEffet,
   offresDe,
   resoutChoix,
+  stationVisee,
   tireEvenement,
   type ChoixEvenement,
   type EffetEvenement,
@@ -205,6 +207,7 @@ import {
   projectionDepuis,
   reveleInconnu,
   offresRepos,
+  REPOS_ESSENCE,
   type DonsHalte,
   postureDuModule,
   primeMemoire,
@@ -260,7 +263,14 @@ import {
   levier,
   paliersAtteints,
   prochainPalier,
-  tirageInstruments,
+  tirage,
+  relanceTirage,
+  remplaceBannie,
+  gestesRestants,
+  BANNISSEMENTS_PAR_RUN,
+  RELANCES_PAR_RUN,
+  type CarteTirage,
+  type ContexteTirage,
   instrumentOuvert,
 } from './game/instruments'
 import {
@@ -276,10 +286,15 @@ import {
 } from './game/leviers'
 import { FORME_COQUE, FORME_RECT, coquePieces, dansForme, formeOutline, type FormeBox } from './game/formes'
 import {
+  VOILE_DUREE,
+  VOILE_SOBRE_DUREE,
+  demiPlanDevant,
   dessineDissolutionParoi,
   dessineDissolutionParoiSobre,
   dessineVoile,
   dessineVoileSobre,
+  echellesColonne,
+  mesures,
 } from './render/voileCache'
 import {
   DOMAINE_NOMS,
@@ -466,10 +481,18 @@ import {
   type StoredLevel,
 } from './game/netLevels'
 import {
+  REPOS_VERSEMENT_S,
+  blocsBonbonne,
   bonbonneIllimitee,
+  doitSecourir,
   doitVerserAuto,
   doseVersementAuto,
+  gainVersement,
+  inviteBonbonne,
   renflouementEngage,
+  segmentsJauge,
+  type EtatDescente,
+  type InviteBonbonne,
 } from './game/bonbonne'
 import { AudioFx, loadAudioPrefs } from './game/audio'
 import type { VoixCeremonie } from './game/sonsCeremonie'
@@ -753,6 +776,11 @@ const run = {
   // Les INSTRUMENTS EMBARQUÉS : les cartes emportées aux mises en bonbonne
   // de cette run — des avantages latéraux, perdus à la fin de la run.
   instruments: [] as string[],
+  // LES CARTES BANNIES de la run : elles ne se proposent plus à aucun
+  // tirage, jusqu'à la fin de la run (instruments.ts, BANNISSEMENTS_PAR_RUN)
+  bannies: [] as string[],
+  // les RELANCES du tirage déjà faites cette run (RELANCES_PAR_RUN)
+  relancesFaites: 0,
   // L'XP D'ÉTALONNAGE : les litres versés côté instruments — chaque palier
   // franchi (PALIERS_XP) ouvre un tirage de cartes.
   xp: 0,
@@ -2267,10 +2295,15 @@ const hudViesChip = el('hud-vies-chip') as HTMLButtonElement
 const bonbonneEl = el('bonbonne') as HTMLButtonElement
 // le groupe du liquide : on le fait GLISSER dans le verre (translateY en
 // unités du viewBox) — l'intérieur est clippé, le niveau se lit tout seul
-const bbLiquide = document.getElementById('bb-liquide') as SVGGElement | null
+const bbBarre = el('bb-barre')
+// la barre telle qu'elle est dessinée : on ne touche au DOM que si elle change
+let bbBarreSig = ''
 // le niveau AFFICHÉ court après le niveau réel : la réserve monte et descend
 // à vue, jamais d'un coup — c'est là qu'est le plaisir
 let bbAffiche = 0
+const bbInviteEl = el('bb-invite')
+let bbInviteSig = ''
+const gaugeReserve = el('gauge-reserve')
 let bbPresenteA = -1 // instant de la dernière présentation (début de tableau)
 const hudBonbonne = el('hud-bonbonne')
 const hudCondChip = el('hud-cond-chip') as HTMLButtonElement
@@ -5687,6 +5720,8 @@ interface RunSauvee {
   vies: number
   conclues: number
   instruments: string[]
+  bannies?: string[] // les cartes bannies de la run (absentes : anciennes sauvegardes)
+  relancesFaites?: number // les relances du tirage déjà faites
   xp: number
   livreTotal: number
   condensat?: number // la bourse de la run (absente : anciennes sauvegardes)
@@ -5697,6 +5732,7 @@ interface RunSauvee {
   confinementDu?: number // les crans promis à la prochaine salle
   evenementsVus?: string[] // les rencontres déjà traversées
   primeSalle?: string // la prime de la salle en cours (voiesModule.ts)
+  vues?: string[] // les tableaux déjà joués de la run, dans l'ordre des passages
   recolte?: unknown // la récolte du module en cours (game/recolte.ts, litRecolte)
 }
 function runSauvee(): RunSauvee | null {
@@ -5715,6 +5751,11 @@ function runSauvee(): RunSauvee | null {
       instruments: Array.isArray(d.instruments)
         ? d.instruments.filter((x): x is string => typeof x === 'string')
         : [],
+      // un bannissement se rendrait en fermant l'onglet s'il n'était pas relu
+      bannies: Array.isArray(d.bannies)
+        ? d.bannies.filter((x): x is string => typeof x === 'string')
+        : undefined,
+      relancesFaites: typeof d.relancesFaites === 'number' ? d.relancesFaites : undefined,
       xp: Math.max(0, Number(d.xp) || 0),
       livreTotal: Math.max(0, Number(d.livreTotal) || 0),
       // ces champs s'écrivaient sans jamais être RELUS : la reprise repartait
@@ -5731,6 +5772,7 @@ function runSauvee(): RunSauvee | null {
         ? d.evenementsVus.filter((x): x is string => typeof x === 'string')
         : undefined,
       primeSalle: typeof d.primeSalle === 'string' ? d.primeSalle : undefined,
+      vues: Array.isArray(d.vues) ? d.vues.filter((x): x is string => typeof x === 'string') : undefined,
       // lue telle quelle : litRecolte la valide à la reprise
       recolte: d.recolte,
     }
@@ -5756,6 +5798,8 @@ function sauveRun(): void {
           vies: run.vies,
           conclues: run.conclues,
           instruments: run.instruments,
+          bannies: run.bannies,
+          relancesFaites: run.relancesFaites,
           xp: run.xp,
           livreTotal: run.livreTotal,
           condensat,
@@ -5765,6 +5809,9 @@ function sauveRun(): void {
           essence: run.essence,
           confinementDu: run.confinementDu,
           evenementsVus: run.evenementsVus,
+          // le registre des salles vues survit à la reprise : il ne vivait
+          // qu'en mémoire, et une run reprise reproposait tout le pool
+          vues: [...voieVues],
           primeSalle: run.primeSalle ?? undefined,
           recolte: run.recolte,
         }),
@@ -5795,6 +5842,8 @@ function reprendreRun(save: RunSauvee): void {
   run.vies = save.vies
   run.conclues = save.conclues
   run.instruments = save.instruments.slice()
+  run.bannies = (save.bannies ?? []).slice()
+  run.relancesFaites = Math.max(0, Math.floor(save.relancesFaites ?? 0))
   run.xp = save.xp
   run.livreTotal = save.livreTotal
   condensat = Math.max(0, Math.round(save.condensat ?? 0))
@@ -5813,6 +5862,11 @@ function reprendreRun(save: RunSauvee): void {
   // le compte du module reprend où il en était — ou repart d'ici si la
   // sauvegarde date d'avant lui (le bilan sous-comptera, sans rien inventer)
   run.recolte = litRecolte(save.recolte, carteRun.module, run.instruments, paliersAtteints(run.xp))
+  // LE REGISTRE DES SALLES VUES : celui de la sauvegarde ; à défaut (une
+  // sauvegarde d'avant lui), au moins les salles du module en cours, que
+  // la récolte a retenues — mieux qu'un pool qui repropose tout
+  voieVues.clear()
+  for (const code of save.vues ?? run.recolte.salles.map((x) => x.code)) voieVues.add(code)
   hasPlayed = true
   document.body.classList.add('playing')
   input.paused = false
@@ -8316,7 +8370,7 @@ function renderDescente(): void {
     ),
     dscCran(
       'ALCÔVES PAR MODULE',
-      'le repos : un souffle, de la réserve ou du condensat — 0 : aucune',
+      'le repos : de l’essence, de la réserve ou du condensat — 0 : aucune',
       () => voiePlan.reposParModule,
       (v) => {
         voiePlan.reposParModule = v
@@ -11591,6 +11645,48 @@ function drawMecanismes(vw: number, vh: number, dpr: number): void {
   }
   g.globalCompositeOperation = 'source-over'
 
+  // LES ÉMETTEURS ET LES CIBLES PASSENT SOUS LE DESSUS DES MURS, comme les
+  // faisceaux qui en partent et y arrivent. Peints à plat par-dessus le
+  // rendu WebGL, ils restaient visibles là où le sommet d'un mur, fuyant le
+  // centre de l'écran, recouvre le sol au-delà de son pied : le rayon
+  // disparaissait sous la paroi, son émetteur la traversait (« émetteur
+  // laser pas caché par la perspective », le concepteur, 27/11). Le même
+  // remède : leur calque, dont le volume des solides voisins qui arrêtent
+  // la lumière est effacé. Relief éteint, rien ne change.
+  let calquePoses: {
+    c: CanvasRenderingContext2D
+    rect: { x0: number; y0: number; x1: number; y1: number }
+    occ: Occultant[]
+  } | null = null
+  if (fMurHaut > 0 && lasers.length + cibles.length > 0) {
+    let minX = Infinity
+    let minY = Infinity
+    let maxX = -Infinity
+    let maxY = -Infinity
+    for (const q of [...lasers, ...cibles]) {
+      minX = Math.min(minX, q.x)
+      minY = Math.min(minY, q.y)
+      maxX = Math.max(maxX, q.x)
+      maxY = Math.max(maxY, q.y)
+    }
+    // le plus large de ce qui se peint autour d'un point : le fût d'un
+    // émetteur (1,7 × 16 unités, 8 px au moins), le rayon d'une cible
+    const rayon = Math.max(30, ...cibles.map((t) => t.r))
+    const rMonde = { minX: minX - rayon, minY: minY - rayon, maxX: maxX + rayon, maxY: maxY + rayon }
+    const occ = occultantsPres(rMonde, absorbeLumiere)
+    if (occ.length > 0) {
+      const a = S(rMonde.minX, rMonde.maxY)
+      const b = S(rMonde.maxX, rMonde.minY)
+      const marge = 16
+      const rect = { x0: a.sx - marge, y0: a.sy - marge, x1: b.sx + marge, y1: b.sy + marge }
+      const c = ouvreCalque(fxG, rect)
+      if (c) {
+        calquePoses = { c, rect, occ }
+        g = c
+      }
+    }
+  }
+
   // émetteurs : un fût court orienté, une bouche lumineuse
   for (const em of lasers) {
     if (dansCacheVoilee(em.x, em.y)) continue
@@ -11708,6 +11804,11 @@ function drawMecanismes(vw: number, vh: number, dpr: number): void {
       g.lineWidth = 1.5
       g.stroke()
     }
+  }
+  if (calquePoses) {
+    const { c, rect, occ } = calquePoses
+    g = fxG
+    fermeCalque(g, c, rect, (m) => effaceVolumes(m, occ, projetteRelief))
   }
 
   // les COUPELLES : une bouche d'aspiration au centre de son OUTRE. Le
@@ -12054,14 +12155,102 @@ function drawMecanismes(vw: number, vh: number, dpr: number): void {
       y: (c.minY + c.maxY) / 2,
     }
     const etat = { levee: cachesLevee[i], entreeX: entree.x, entreeY: entree.y }
-    if (voileSobre) {
-      if (c.style === 'paroi') dessineDissolutionParoiSobre(g, c, etat, elapsed, vue)
-      else dessineVoileSobre(g, c, etat, elapsed, vue, i)
-    } else if (c.style === 'paroi') {
-      dessineDissolutionParoi(g, c, etat, elapsed, vue)
-    } else {
-      dessineVoile(g, c, etat, elapsed, vue, i)
+    const dessine = (gg: CanvasRenderingContext2D): void => {
+      if (voileSobre) {
+        if (c.style === 'paroi') dessineDissolutionParoiSobre(gg, c, etat, elapsed, vue)
+        else dessineVoileSobre(gg, c, etat, elapsed, vue, i)
+      } else if (c.style === 'paroi') {
+        dessineDissolutionParoi(gg, c, etat, elapsed, vue)
+      } else {
+        dessineVoile(gg, c, etat, elapsed, vue, i)
+      }
     }
+    // relief éteint : la nappe au sol, telle qu'avant
+    if (fMurHaut <= 0) {
+      dessine(g)
+      continue
+    }
+    // rien à peindre — la paroi factice encore voilée (le moteur la rend,
+    // en relief), un voile levé depuis longtemps : ni sonde ni calque
+    if (c.style === 'paroi' && etat.levee === Infinity) continue
+    if (etat.levee !== Infinity && elapsed - etat.levee > Math.max(VOILE_DUREE, VOILE_SOBRE_DUREE)) continue
+    // LA COLONNE (voileCache.ts) : à la hauteur du plus haut solide caché,
+    // posée en couches du pied au dessus ; puis le volume des solides
+    // DEVANT elle s'en efface, comme d'une porte. Sans rien de dressé
+    // dedans, elle reste au sol — mais un mur devant la couvre tout de même.
+    const contour = formeOutline(c, 32)
+    let bx0 = Infinity
+    let by0 = Infinity
+    let bx1 = -Infinity
+    let by1 = -Infinity
+    for (const q of contour) {
+      bx0 = Math.min(bx0, q.x)
+      by0 = Math.min(by0, q.y)
+      bx1 = Math.max(bx1, q.x)
+      by1 = Math.max(by1, q.y)
+    }
+    const emprise = { minX: bx0, minY: by0, maxX: bx1, maxY: by1 }
+    const cache = (box: ObstacleBox): boolean =>
+      dansForme(c, (box.minX + box.maxX) / 2, (box.minY + box.maxY) / 2)
+    let hCachee = 0
+    for (const { box, hauteur } of renderer.solidesPres(bx0, by0, bx1, by1, 0))
+      if (cache(box)) hCachee = Math.max(hCachee, hauteur)
+    // la paroi factice a quitté le décor à la révélation : sa dissolution
+    // prend la hauteur du mur que le moteur rendait l'instant d'avant
+    if (c.style === 'paroi') hCachee = Math.max(hCachee, HAUTEUR_BLOCS)
+    const sHaut = hCachee > 0 ? 1 / (1 - fractionSommet(RELIEF_K[reliefChoix], z, hCachee)) : 1
+    const cxE = vw * 0.5
+    const cyE = vh * 0.5
+    let ecart = 0
+    for (const q of contour) {
+      const e = S(q.x, q.y)
+      ecart = Math.max(ecart, Math.hypot(e.sx - cxE, e.sy - cyE) * (sHaut - 1))
+    }
+    const { lisiere } = mesures(z)
+    const couches = echellesColonne(sHaut, ecart, lisiere)
+    const colonne = (gg: CanvasRenderingContext2D): void => {
+      for (const s of couches) {
+        gg.save()
+        gg.translate(cxE, cyE)
+        gg.scale(s, s)
+        gg.translate(-cxE, -cyE)
+        dessine(gg)
+        gg.restore()
+      }
+    }
+    const devant = demiPlanDevant(contour, camera.x, camera.y)
+    // les solides du dehors seulement : ce que la colonne cache, elle le couvre
+    const occ = devant ? occultantsPres(emprise, (box) => absorbeLumiere(box) && !cache(box)) : []
+    if (occ.length === 0) {
+      colonne(g)
+      continue
+    }
+    // l'emprise à l'écran : le contour au pied et au dessus, et la lisière
+    // du brouillard qui déborde des deux
+    const rect = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity }
+    for (const q of contour) {
+      const e = S(q.x, q.y)
+      for (const sc of [1, sHaut]) {
+        const x = cxE + (e.sx - cxE) * sc
+        const y = cyE + (e.sy - cyE) * sc
+        rect.x0 = Math.min(rect.x0, x)
+        rect.y0 = Math.min(rect.y0, y)
+        rect.x1 = Math.max(rect.x1, x)
+        rect.y1 = Math.max(rect.y1, y)
+      }
+    }
+    const bord = lisiere * sHaut + 4
+    rect.x0 -= bord
+    rect.y0 -= bord
+    rect.x1 += bord
+    rect.y1 += bord
+    const cq = ouvreCalque(g, rect)
+    if (!cq) {
+      colonne(g)
+      continue
+    }
+    colonne(cq)
+    fermeCalque(g, cq, rect, (m) => effaceVolumes(m, occ, projetteRelief, devant!))
   }
 }
 
@@ -12523,6 +12712,23 @@ let dernierVersementAuto = -99
 // plein. Sans cette mémoire, la première dose repasserait le seuil et le
 // corps vivrait collé à 30 %, à un souffle de l'alerte.
 let renflouementHub = false
+// ---- LA BONBONNE EN DESCENTE : l'invite et le secours (game/bonbonne.ts)
+// où en est l'invite à cette image, et ce que le geste rendrait — la fiole,
+// la jauge et la bannière d'alarme lisent les deux
+let bbInvite: InviteBonbonne = 'aucune'
+let bbGainL = 0
+// le dernier secours tenté (temps de tableau) : même repos qu'au hub, pour
+// qu'un corps qui n'absorbe pas ne relance pas le versement à chaque image
+let dernierSecours = -99
+// jusqu'à quand la bannière DIT que le secours vient de servir, et combien
+// il a rendu : un sauvetage muet n'apprendrait pas que la bonbonne existe
+let bbSecoursJusqua = -1
+let bbSecoursL = 0
+// ce que le dernier versement a réellement posé, en litres (le mot le dit)
+let bbDernierVerseL = 0
+// le joueur a-t-il déjà versé DE LUI-MÊME dans cette run ? Tant que non,
+// la fiole redit son geste à chaque salle où elle arrive chargée.
+let bbGesteConnu = false
 // rails dont le champ est engagé : allumés par un arc, ils ne se relâchent
 // qu'une fois leur bande vidée (le nuage porté jusqu'à l'arrivée)
 const railsEngages = new Set<number>()
@@ -13432,7 +13638,8 @@ instrPanel?.addEventListener('click', () => {
 })
 
 /** VERSER LA BONBONNE : la réserve se reverse dans le corps, en jeu — même
- * non pleine. Le corps se regonfle jusqu'à son volume de départ ; l'état
+ * non pleine. Le corps se regonfle d'un coup jusqu'à son volume de
+ * départ ; ce que la réserve tient en plus y reste. L'état
  * liquide est requis (la glace n'absorbe pas, le nuage disperserait). */
 function verserBonbonne(
   o: { dose?: number; discret?: boolean } = {},
@@ -13455,12 +13662,15 @@ function verserBonbonne(
   // trait — c'est une décision du joueur, elle a le droit d'être franche.
   const plafond =
     o.dose === undefined ? manque : Math.max(0, Math.floor(o.dose))
+  // LE CORPS REVIENT À SON VOLUME DE DÉPART, pas au-delà : le surplus
+  // RESTE EN RÉSERVE (décision du concepteur, 28/11). Tout verser portait
+  // un corps de 4,5 L à 12,5 L, et le recul se divise par le volume.
   const nParts = Math.min(
     manque,
     plafond,
     illimitee
       ? Number.POSITIVE_INFINITY
-      : Math.floor(run.bonbonneLiters / params.litersPerParticle),
+      : Math.floor(run.bonbonneLiters / params.litersPerParticle + 1e-6),
   )
   if (nParts < 1) return 'rien'
   // le versement s'installe dans les CREUX autour du corps (jamais sur les
@@ -13473,6 +13683,7 @@ function verserBonbonne(
     KIND_PLAYER,
   )
   if (poses < 1) return 'rien'
+  bbDernierVerseL = poses * params.litersPerParticle
   // une réserve infinie ne se débite pas — sinon la jauge du hub tomberait
   // à zéro en montrant « ∞ »
   if (!illimitee)
@@ -13504,14 +13715,56 @@ function manetteFait(id: string): boolean {
   return b !== null && manette.edge(b)
 }
 
+/** L'ÉTAT QUE LA RÈGLE LIT (game/bonbonne.ts), relevé sur le jeu. « Actif »
+ *  = une salle de run se joue là, maintenant : partout ailleurs, ni invite
+ *  ni secours — et quand le SAS BOIT, le volume fond parce qu'il est
+ *  collecté ; y verser la réserve serait la livrer sans l'avoir décidée. */
+function etatDescente(): EtatDescente {
+  return {
+    actif:
+      !auHub &&
+      !testLevel &&
+      !miseEnBonbonne &&
+      !sim.dispersed &&
+      !input.paused &&
+      !run.ended &&
+      run.exitTimer <= 0 &&
+      !endgame.spent &&
+      !endgame.enCollecte &&
+      !vide.prise,
+    litres: sim.liters(),
+    litresPleins: volumeDepart() * params.litersPerParticle,
+    reserveL: run.bonbonneLiters,
+    litreParticule: params.litersPerParticle,
+    alerteL: params.lastCallLiters,
+    critiqueL: params.criticalVolumeLiters,
+    liquide: !input.freezeIntent && !input.gasIntent,
+    // la SOUPAPE DE SECOURS, achat durable du marchand (game/marchand.ts)
+    secoursAcquis: records.aAmelioration('secours'),
+  }
+}
+/** LE GESTE, NOMMÉ PAR CE QUE LE JOUEUR A EN MAIN : la touche (redéfinie ou
+ *  d'origine), le bouton de la manette si c'est elle qui a parlé en dernier,
+ *  le doigt au tactile. Une invite qui dit « V » à qui tient une manette
+ *  n'invite personne. Vide quand la manœuvre n'a pas de commande. */
+function gesteVerser(): string {
+  if (manette.lastActivity > input.lastPointerAt) {
+    const b = boutonDe('verser')
+    if (b !== null) return nomBouton(b)
+  }
+  if (obTactile()) return 'TOUCHER'
+  const t = toucheDe('verser')
+  return t ? nomTouche(t) : ''
+}
 function verseEtDis(): void {
   const r = verserBonbonne()
+  if (r === 'ok') bbGesteConnu = true
   bbMot(
     r === 'ok'
-      ? 'réserve versée'
+      ? `bonbonne versée · +${bbDernierVerseL.toFixed(2)} L`
       : r === 'rien'
         ? run.bonbonneLiters < params.litersPerParticle
-          ? 'réserve vide'
+          ? 'bonbonne vide'
           : 'le corps est déjà plein'
         : r === 'etat'
           ? 'seulement en LIQUIDE'
@@ -13522,15 +13775,15 @@ function verseEtDis(): void {
   )
 }
 let bbMotTimer = 0
-/** Le mot sous la fiole : deux secondes, puis il s'efface. */
-function bbMot(texte: string, bon: boolean): void {
+/** Le mot sous la fiole : deux secondes (ou la durée dite), puis il s'efface. */
+function bbMot(texte: string, bon: boolean, dureeMs = 2200): void {
   const e = document.getElementById('bb-mot')
   if (!e) return
   e.textContent = texte
   e.classList.toggle('bb-non', !bon)
   e.classList.add('visible')
   window.clearTimeout(bbMotTimer)
-  bbMotTimer = window.setTimeout(() => e.classList.remove('visible'), 2200)
+  bbMotTimer = window.setTimeout(() => e.classList.remove('visible'), dureeMs)
 }
 // le toucher sur la fiole : le même geste — et il ne file JAMAIS au jeu
 // derrière (un clic à côté coûtait une goutte : la cible s'est élargie)
@@ -13540,6 +13793,15 @@ bonbonneEl?.addEventListener('click', (e) => {
   verseEtDis()
 })
 input.onVerser = verseEtDis
+// LA BANNIÈRE D'ALARME PORTE LE GESTE quand la bonbonne peut répondre
+// (classe « action », posée à l'affichage) : la toucher verse. Hors de ce
+// cas elle reste transparente aux pointeurs, comme avant — ces écouteurs ne
+// reçoivent alors rien.
+hudDanger.addEventListener('pointerdown', (e) => e.stopPropagation())
+hudDanger.addEventListener('click', (e) => {
+  e.stopPropagation()
+  if (hudDanger.classList.contains('action')) verseEtDis()
+})
 // LES MANŒUVRES D'ÉCRAN : la table des commandes les nomme, le jeu les
 // exécute — c'est le même chemin pour la touche d'origine et pour celle
 // que le joueur a redéfinie.
@@ -16100,7 +16362,11 @@ function avanceSalle(): void {
   // Ce qui interdit la boucle n'est plus la direction mais le REGISTRE des
   // salles vues — un tableau déjà joué n'est jamais repioché de la run.
   const elue = salleChoisie
-  const choix = elue ? playedLevels().indexOf(elue) : -1
+  // par le CODE, pas par la référence : la bibliothèque peut se recharger
+  // entre la porte et le sas (sequenceCache se rebâtit), et l'élue n'était
+  // alors plus « dans » la séquence — l'enchaînement retombait sur
+  // `levelIndex + 1`, un tableau que personne n'avait choisi
+  const choix = elue ? playedLevels().findIndex((t) => t.code === elue.code) : -1
   salleChoisie = null
   const sautLibre = choix >= 0 && elue !== null && !voieVues.has(elue.code)
   levelIndex =
@@ -16114,6 +16380,13 @@ function avanceSalle(): void {
   // garde-fou : séquence écrite épuisée sans salle élue — on ne REboucle
   // jamais sur la salle 1 en pleine descente (la dernière écrite tient)
   levelIndex = Math.min(levelIndex, Math.max(0, playedLevels().length - 1))
+  // … mais ni la case suivante ni ce garde-fou ne savaient ce qui avait
+  // déjà été joué : la dernière écrite « tenait » en se rejouant, et le
+  // joueur reprenait le tableau qu'il venait de finir. Le registre des
+  // salles vues tranche : un tableau joué ne revient pas de la run, sauf
+  // pool à sec (voir indexNonVu). La salle ÉLUE passe telle quelle.
+  if (!sautLibre && choix !== levelIndex)
+    levelIndex = indexNonVu(playedLevels(), levelIndex, voieVues)
   restart()
 }
 
@@ -16886,8 +17159,11 @@ function mbVerseXp(avantXp: number): void {
  * l'étape précédente — ni disposition, ni mise en scène en cours. */
 function mbCartes(): HTMLElement {
   const h = mbEl('mb-cartes')
-  h.classList.remove('mb-draft', 'mb-isole', 'mb-elu', 'mb-station', 'mb-trio')
+  h.classList.remove('mb-draft', 'mb-isole', 'mb-elu', 'mb-station', 'mb-trio', 'mb-bannir')
   h.style.removeProperty('--n')
+  // les gestes du tirage (relancer, bannir) n'appartiennent qu'au tirage
+  mbEl('mb-outils').hidden = true
+  mbModeBannir = false
   mbScene.classList.remove('mb-question')
   return h
 }
@@ -16916,7 +17192,6 @@ function etatsOuverts(): EtatsOuverts {
  * une — certaines payantes en condensat, jamais toutes. */
 function mbMontreDraft(): void {
   mbEtape = 'draft'
-  mbDraftOuvertA = performance.now()
   // LA COLONNE ET SON TAMPON S'EN VONT : en grand au-dessus des cartes, ils
   // poussaient le tirage sous le bas d'un écran de 720 px, sous un tampon
   // « TIRAGE OUVERT » qui n'apprenait plus rien. Le palier les retire déjà
@@ -16928,6 +17203,40 @@ function mbMontreDraft(): void {
   // se juge sur ce qu'on a
   mbEl('mb-choix-titre').textContent =
     `${titreDuTirage(paliersAtteints(run.xp), mbDraftsRestants, mbTirageGaranti)} · EN BOURSE : ${condensat} cL`
+  mbReleveHors()
+  // le CARNET DU SEMBLABLE ouvre une quatrième carte ; une carte d'un état
+  // pas encore tissé ne se propose pas, une carte bannie de la run non plus
+  mbPoseTirage(tirage(Math.random, mbContexteTirage()))
+}
+
+/** Ce que le tirage lit de la run : relu à chaque relance et chaque
+ *  bannissement (une vie prise entre-temps, une bannie de plus). */
+function mbContexteTirage(): ContexteTirage {
+  return {
+    tenus: run.instruments,
+    vies: run.vies,
+    viesMax: VIES_MAX,
+    nbCartes: 3 + lev('cartes'),
+    catalogue: catalogueRecompenses(),
+    ouverts: etatsOuverts(),
+    bannies: run.bannies,
+  }
+}
+
+/** LE MODE BANNIR : armé par son bouton, le prochain clic sur une carte la
+ *  BANNIT au lieu de l'emporter. Un mode plutôt qu'un bouton par carte :
+ *  la carte est déjà un bouton (on n'en niche pas un second dedans), et la
+ *  manette, le clavier et le doigt gardent le même geste sur la même cible. */
+let mbModeBannir = false
+
+/** LA TABLE DU TIRAGE : posée à l'ouverture du palier, reposée à chaque
+ *  relance et à chaque bannissement — le palier, lui, n'est consommé que
+ *  par la carte emportée. */
+function mbPoseTirage(cartes: CarteTirage[]): void {
+  // la garde du geste vaut aussi pour une table reposée : le second clic
+  // d'un double clic sur RELANCER ne doit pas emporter une carte neuve
+  mbDraftOuvertA = performance.now()
+  mbModeBannir = false
   const host = mbCartes()
   host.innerHTML = ''
   // LA QUESTION, EN GRAND, ET RIEN D'AUTRE AU-DESSUS DES CARTES. L'écran
@@ -16939,18 +17248,6 @@ function mbMontreDraft(): void {
   // consigne « en plus visible / grand » (le concepteur, 21/11) : elle
   // devient la question de l'étape, comme celle des salles
   mbQuestion('CHOISISSEZ VOTRE INSTRUMENT')
-  mbReleveHors()
-  // le CARNET DU SEMBLABLE ouvre une quatrième carte ; une carte d'un état
-  // pas encore tissé ne se propose pas
-  const cartes = tirageInstruments(
-    Math.random,
-    run.instruments,
-    run.vies,
-    VIES_MAX,
-    3 + lev('cartes'),
-    catalogueRecompenses(),
-    etatsOuverts(),
-  )
   const suite = (): void => {
     mbDraftsRestants -= 1
     if (mbDraftsRestants > 0) mbMontreDraft()
@@ -16995,6 +17292,15 @@ function mbMontreDraft(): void {
   // une carte trop chère reste hors d'atteinte. Écoutées sur chaque carte,
   // neuves à chaque tirage : le porte-cartes, lui, sert à toutes les étapes
   const fleches = (e: KeyboardEvent): void => {
+    if (e.key === 'ArrowDown' && !elu) {
+      // sous les cartes, les deux gestes de la table (relancer, bannir)
+      const outil = mbEl('mb-outils').querySelector<HTMLButtonElement>('button:not(:disabled)')
+      if (outil) {
+        e.preventDefault()
+        outil.focus({ preventScroll: true })
+      }
+      return
+    }
     const pas = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0
     if (!pas || elu) return
     const offertes = [...host.querySelectorAll<HTMLButtonElement>('.crt-draft:not(:disabled)')]
@@ -17048,8 +17354,14 @@ function mbMontreDraft(): void {
       // précédent) ne choisit pas : le second clic d'un double clic, le A
       // suivant d'une rafale tombent ici
       if (gesteTropTot(performance.now(), mbDraftOuvertA)) return
+      if (mbModeBannir) {
+        mbBannit(cartes, carte.id)
+        return
+      }
       if (!depenseCondensat(carte.prix)) return
       elu = true
+      // la carte est prise : la table ne se relance ni ne se bannit plus
+      for (const b of mbEl('mb-outils').querySelectorAll('button')) b.disabled = true
       // LA CARTE ÉLUE s'embrase, les autres se retirent — puis la suite
       // l'eau se tait d'un coup : l'élan de l'élue est une animation, et le
       // contour qui ondulait encore ne doit rien ajouter à la sienne
@@ -17083,6 +17395,7 @@ function mbMontreDraft(): void {
     })
     host.appendChild(pli)
   })
+  mbPoseOutils(cartes)
   // le levier du palier, qui avait le focus, vient de disparaître : le
   // focus passe à la première carte offerte — Entrée, Espace et la manette
   // trouvent une cible, sans que le geste qui a ouvert ne la presse, et
@@ -17090,6 +17403,99 @@ function mbMontreDraft(): void {
   mbFocusOuverture = true
   host.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus({ preventScroll: true })
   mbFocusOuverture = false
+}
+
+/** LES DEUX GESTES DE LA TABLE, sous les cartes : RELANCER et BANNIR, chacun
+ *  avec ce qu'il en reste pour la run. Sourds (ce ne sont pas des leviers :
+ *  le verbe de l'écran reste la carte qu'on emporte), éteints une fois
+ *  épuisés plutôt que retirés — le joueur voit qu'il en a eu. */
+function mbPoseOutils(cartes: CarteTirage[]): void {
+  const barre = mbEl('mb-outils')
+  barre.innerHTML = ''
+  barre.hidden = false
+  const relances = gestesRestants(RELANCES_PAR_RUN, run.relancesFaites)
+  const bans = gestesRestants(BANNISSEMENTS_PAR_RUN, run.bannies.length)
+  const outil = (cls: string, texte: string, titre: string, reste: number): HTMLButtonElement => {
+    const b = document.createElement('button')
+    b.type = 'button'
+    b.className = `mb-outil ${cls}`
+    b.textContent = texte
+    b.title = titre
+    b.disabled = reste === 0
+    barre.appendChild(b)
+    return b
+  }
+  const relancer = outil(
+    'mb-outil-relance',
+    `↻ RELANCER · ${relances}`,
+    'Une table neuve pour ce palier — les cartes refusées ne reviennent pas tant qu’il en reste d’autres',
+    relances,
+  )
+  const bannir = outil(
+    'mb-outil-bannir',
+    `⊘ BANNIR · ${bans}`,
+    'Bannir une carte : elle ne se proposera plus de la run, une autre prend sa place',
+    bans,
+  )
+  bannir.setAttribute('aria-pressed', 'false')
+  relancer.addEventListener('click', () => {
+    if (gesteTropTot(performance.now(), mbDraftOuvertA) || mbEtape !== 'draft') return
+    if (gestesRestants(RELANCES_PAR_RUN, run.relancesFaites) === 0) return
+    run.relancesFaites += 1
+    sonCeremonie('cartouche', 0.8)
+    mbPoseTirage(relanceTirage(Math.random, mbContexteTirage(), cartes.map((c) => c.id)))
+  })
+  bannir.addEventListener('click', () => {
+    if (gesteTropTot(performance.now(), mbDraftOuvertA) || mbEtape !== 'draft') return
+    mbBasculeBannir(!mbModeBannir)
+  })
+  // les flèches entre les deux gestes ; HAUT rend la main aux cartes
+  barre.onkeydown = (e: KeyboardEvent): void => {
+    const boutons = [...barre.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')]
+    const ici = boutons.indexOf(e.target as HTMLButtonElement)
+    if (ici < 0) return
+    if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      mbEl('mb-cartes').querySelector<HTMLButtonElement>('.crt-draft:not(:disabled)')?.focus({ preventScroll: true })
+      return
+    }
+    const pas = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0
+    if (!pas) return
+    e.preventDefault()
+    boutons[Math.max(0, Math.min(boutons.length - 1, ici + pas))]?.focus({ preventScroll: true })
+  }
+}
+
+/** Arme ou désarme le mode BANNIR. Armé, la question change (le joueur sait
+ *  ce que son clic va faire), les cartes prennent le liseré du refus, et
+ *  les cartes trop chères redeviennent cliquables : on peut bannir ce
+ *  qu'on ne peut pas s'offrir. */
+function mbBasculeBannir(on: boolean): void {
+  mbModeBannir = on
+  const host = mbEl('mb-cartes')
+  host.classList.toggle('mb-bannir', on)
+  mbQuestion(on ? 'QUELLE CARTE BANNIR DE LA RUN ?' : 'CHOISISSEZ VOTRE INSTRUMENT')
+  for (const b of host.querySelectorAll<HTMLButtonElement>('.crt-draft.mb-pauvre')) b.disabled = !on
+  const bouton = mbEl('mb-outils').querySelector<HTMLButtonElement>('.mb-outil-bannir')
+  if (bouton) {
+    bouton.setAttribute('aria-pressed', String(on))
+    bouton.textContent = on
+      ? '✕ NE PAS BANNIR'
+      : `⊘ BANNIR · ${gestesRestants(BANNISSEMENTS_PAR_RUN, run.bannies.length)}`
+  }
+  if (on) host.querySelector<HTMLButtonElement>('.crt-draft:not(:disabled)')?.focus({ preventScroll: true })
+}
+
+/** LE BANNISSEMENT : la carte quitte le bassin pour la run (la sauvegarde
+ *  l'écrit avec le reste de la run, à l'entrée de la salle suivante), et une
+ *  carte neuve prend sa place sur la table. */
+function mbBannit(cartes: CarteTirage[], id: string): void {
+  if (gestesRestants(BANNISSEMENTS_PAR_RUN, run.bannies.length) === 0) return
+  if (!run.bannies.includes(id)) run.bannies.push(id)
+  mbModeBannir = false
+  mbSecousse(0.3)
+  sonCeremonie('cartouche', 0.8)
+  mbPoseTirage(remplaceBannie(Math.random, mbContexteTirage(), cartes, id))
 }
 
 // ---- Le POOL de salles : le choix de la prochaine, après la récompense --
@@ -17147,7 +17553,7 @@ function mbMontreSallesDuModule(): void {
       return
     }
   }
-  const props = propositionsSalles(seq, levelIndex + (premiereSalleDeLaRun ? 1 : 2), seq.length)
+  const props = propositionsSalles(seq, levelIndex + (premiereSalleDeLaRun ? 1 : 2), seq.length, voieVues)
   if (props.length === 2) mbMontreSalles(props)
   else mbMontreFin()
 }
@@ -17485,8 +17891,8 @@ function entreModuleRun(id: string): void {
 }
 
 /** L'ALCÔVE DE REPOS : trois offres, une seule se prend — un second
- *  souffle (une vie), de la réserve (la bonbonne), du condensat (la
- *  bourse). Le choix se juge sur ce qu'on possède : une offre qui ne
+ *  repos profond (de l'essence maximale), de la réserve (la bonbonne), du
+ *  condensat (la bourse). Le choix se juge sur ce qu'on possède : une offre qui ne
  *  donnerait rien reste visible mais grisée. Puis la carte se rouvre.
  *  L'alcôve rendue en héros, les offres en cartouches (le glyphe de la
  *  donnée traduit par ICONE_DE_GLYPHE) ; prendre claque comme tout choix. */
@@ -17504,8 +17910,7 @@ function mbMontreRepos(m: ModuleCarte, suite: () => void = () => mbMontreCarte('
   mbQuestion('REPOS')
   const offres = offresRepos(
     {
-      vies: run.vies,
-      viesMax: VIES_MAX,
+      essence: run.essence,
       bonbonne: run.bonbonneLiters,
       cap: capBonbonne(),
     },
@@ -17529,7 +17934,7 @@ function mbMontreRepos(m: ModuleCarte, suite: () => void = () => mbMontreCarte('
     btn.addEventListener('click', () => {
       if (elu || gesteTropTot(performance.now(), ouvertA)) return
       elu = true
-      if (o.id === 'souffle') run.vies = Math.min(VIES_MAX, run.vies + 1)
+      if (o.id === 'profond') run.essence = Math.max(essencePlancher(), Math.min(1, run.essence + REPOS_ESSENCE))
       else if (o.id === 'reserve')
         run.bonbonneLiters = Math.min(capBonbonne(), run.bonbonneLiters + donsHalte().reserveL)
       else gagneCondensat(donsHalte().condensatCl)
@@ -17655,12 +18060,18 @@ function propositionsVoie(seq: LevelDef[]): CarteVoie[] | null {
   const biomeCourant = moduleEnCours()?.biome ?? ''
   const marqueBiome = (lv: LevelDef): LevelDef =>
     biomeCourant ? { ...lv, biome: biomeCourant } : lv
+  const prisIci = new Set<string>()
   // un tableau qui EXIGE un état non tissé n'est pas jouable
   const jouable = (lv: LevelDef): boolean =>
     (!lv.biome || !biomeCourant || biomeEffectif(carte, lv.biome) === biomeCourant) &&
     (lv.exige ?? []).every((e) => (e === 'glace' ? solidTenue : vapoTenue))
-  const pioche = (): LevelDef | null =>
-    piocheEcrite(seq, { moment, mecanique: 3, difficulte }, voieVues, jouable, alea, jouee, voiePlan.poids)
+  // les portes d'un même rang s'excluent entre elles (prisIci, plus bas) :
+  // deux nœuds « écrits » pouvaient sinon montrer le même tableau
+  const pioche = (): LevelDef | null => {
+    const lv = piocheEcrite(seq, { moment, mecanique: 3, difficulte }, new Set([...voieVues, ...prisIci]), jouable, alea, jouee, voiePlan.poids)
+    if (lv) prisIci.add(lv.code)
+    return lv
+  }
   // SANS SALLES GÉNÉRÉES (le réglage du plan coupé) : la mini-carte est la
   // même — mêmes nœuds, mêmes mécaniques, mêmes figures —, seule la SOURCE
   // change : derrière chaque porte, un tableau DÉJÀ ÉCRIT de la mécanique
@@ -17672,7 +18083,6 @@ function propositionsVoie(seq: LevelDef[]): CarteVoie[] | null {
   // « générer si le pool manque », la porte se génère et LE MANQUE SE NOTE
   // (le relevé de l'écran LA DESCENTE dit au concepteur quoi écrire) ;
   // sinon elle pioche une autre mécanique, et ne se génère que le pool à sec.
-  const prisIci = new Set<string>()
   const piocheDuPool = (
     mec: CodeAtelier['mecanique'],
     diff = difficulte,
@@ -18253,8 +18663,8 @@ const NOMS_NOEUD: Record<
   repos: {
     etiquette: 'ALCÔVE',
     titre: 'REPOS',
-    court: 'Un souffle, de la réserve ou du condensat.',
-    texte: 'Une alcôve tiède. Un second souffle, de la réserve ou du condensat — un seul des trois.',
+    court: 'De l’essence, de la réserve ou du condensat.',
+    texte: 'Une alcôve tiède. Un repos profond, de la réserve ou du condensat — un seul des trois.',
     ceremonie: 'repos',
   },
   don: {
@@ -18534,8 +18944,24 @@ function etatJoueurEvenement(): EtatJoueur {
     inconnuALire: carte.modules.some(
       (m) => m.type === 'inconnu' && !carteRun.revelations[m.id],
     ),
+    stationsEnPanne: stationsEnPanne(),
   }
 }
+
+/** Les stations du hub encore en panne, dans l'ordre du catalogue qui joue
+ *  (la régie peut en retirer : une station retirée est debout d'office). */
+function stationsEnPanne(): string[] {
+  return avaries()
+    .map((r) => r.id)
+    .filter((id) => !stationDebout(id, records.estRepare(id)))
+}
+
+/** LES STATIONS RALLUMÉES DEPUIS LA DESCENTE, à annoncer au retour : la
+ *  réparation est gravée sur-le-champ (records), le hub reconstruit les
+ *  verra de lui-même ; cette liste ne sert qu'à DIRE au joueur, en rentrant,
+ *  que c'est lui. Perdue au rechargement de l'onglet — le hub, lui, reste
+ *  rallumé, et c'est l'essentiel. */
+let stationsRallumeesEnRoute: string[] = []
 
 /** APPLIQUER UNE ISSUE : chaque effet du vocabulaire d'evenements.ts tire
  *  sur un levier réel de la run. Rend les lignes à afficher — ce qu'on a
@@ -18625,6 +19051,20 @@ function appliqueEffets(effets: readonly EffetEvenement[]): string[] {
         run.confinementDu += Math.max(0, Math.round(e.crans))
         lignes.push(`⚠️ confinement +${e.crans} à la prochaine salle`)
         break
+      case 'station': {
+        // la réparation est GRATUITE en mémoire (l'offre a fait payer
+        // autrement) et gravée tout de suite : une run perdue ensuite ne
+        // rééteint pas le hub — c'est tout l'intérêt de l'effet
+        const id = stationVisee(e, stationsEnPanne())
+        const r = id ? reparationDef(id) : null
+        if (!id || !r || !records.repare(id, 0)) {
+          lignes.push('🛠️ le hub n’avait plus rien à rallumer')
+          break
+        }
+        stationsRallumeesEnRoute.push(id)
+        lignes.push(`🛠️ ${r.nom} — rétabli au hub : ${r.detail}`)
+        break
+      }
       case 'rien':
         break
     }
@@ -19434,6 +19874,8 @@ function restart(): void {
   // s'affichait au hub, précisément ce que la mécanique promet d'éviter
   dernierVersementAuto = -99
   renflouementHub = false
+  dernierSecours = -99
+  bbSecoursJusqua = -1
   // la BONBONNE se présente : le niveau repart de zéro et remonte à vue,
   // l'éclat balaie le verre — un rappel discret de ce qu'on a en réserve
   bbAffiche = 0
@@ -19441,6 +19883,14 @@ function restart(): void {
   bonbonneEl.classList.remove('presente')
   void bonbonneEl.offsetWidth // relancer l'animation, même deux fois de suite
   if (run.bonbonneLiters > 0) bonbonneEl.classList.add('presente')
+  // ET ELLE DIT SON GESTE, tant que le joueur ne l'a jamais fait de lui-même
+  // dans cette run : la fiole arrivait chargée sans qu'on sache quoi en
+  // faire (signalé : « très peu indiqué »). Dès le premier versement
+  // décidé, elle se tait — on ne répète pas ce qui est su.
+  if (run.bonbonneLiters > 0 && !bbGesteConnu) {
+    const g = gesteVerser()
+    bbMot(`${g ? g + ' · ' : ''}verser la bonbonne dans le corps`, true, 5200)
+  }
   run.ended = false
   ecranDispersion = 'aucun'
   dispersionDelai = 0
@@ -19635,11 +20085,15 @@ function newExpedition(avecCarte = false): void {
   voieRang = 0 // une descente neuve repart du premier rang du plan
   voieVues.clear()
   run.bonbonneLiters = 0
+  bbGesteConnu = false
   run.runTime = 0
   // la fiole de SECOND SOUFFLE ajoute son échantillon de secours au départ
   run.vies = Math.min(VIES_MAX, 1 + (fioleActive('second-souffle') ? 1 : 0))
   run.conclues = 0
   run.instruments = []
+  // les bannissements et les relances valent pour UNE run
+  run.bannies = []
+  run.relancesFaites = 0
   run.xp = 0
   run.livreTotal = 0
   run.memoireGagnee = 0
@@ -19700,6 +20154,18 @@ function retourAuLabo(): void {
       sur: 'LE DISTILLATEUR',
     })
   }
+  // LES STATIONS RALLUMÉES EN DESCENTE (salles événement) : le hub les
+  // montre déjà rallumées — on dit au joueur que c'est son œuvre
+  for (const id of stationsRallumeesEnRoute) {
+    const r = reparationDef(id)
+    if (r)
+      toastFile.push({
+        nom: `${r.nom} — ${r.detail}`,
+        icone: r.icone,
+        sur: 'RALLUMÉ PENDANT VOTRE DESCENTE',
+      })
+  }
+  stationsRallumeesEnRoute = []
   voieIntercalaire = null
   voieGenereeChoisie = null
   voieDuJourForcee = false // la descente du jour forcée valait UNE run
@@ -19711,6 +20177,8 @@ function retourAuLabo(): void {
   run.vies = 1
   run.conclues = 0
   run.instruments = []
+  run.bannies = []
+  run.relancesFaites = 0
   run.xp = 0
   run.livreTotal = 0
   run.ended = false
@@ -22393,7 +22861,11 @@ function corpsImage(now: number): boolean {
     // la salle s'inscrit à la récolte du module : son code, sa part, ses litres
     const partLivree = surplus / Math.max(0.01, volumeDepart() * params.litersPerParticle)
     run.recolte.salles.push({ code: level.code, pct: partLivree, litres: surplus })
-    voieVues.add(level.code) // la pioche ne la reproposera pas de la run
+    // la pioche ne la reproposera pas de la run ; retirée puis remise, une
+    // salle rejouée (pool à sec) passe en QUEUE du registre — indexNonVu
+    // rejoue d'abord le passage le plus ancien
+    voieVues.delete(level.code)
+    voieVues.add(level.code)
     if (!sasOutil) {
       const p = chargePalmaresVoie()
       if (voieRang === 1) p.descentes += 1
@@ -22849,36 +23321,53 @@ function corpsImage(now: number): boolean {
   hudBonbonne.textContent = bbInfinie
     ? '∞'
     : `${run.bonbonneLiters.toFixed(2)} / ${capBonbonne()} L`
-  // LE NIVEAU DANS LE VERRE : la part de réserve, poursuivie en douceur.
-  // L'intérieur utile va de y = 8,5 (plein) à y = 57,5 (vide) dans le
-  // viewBox — soit 49 unités de descente pour un verre vide.
+  // LA BARRE (game/bonbonne.ts) : la réserve en BLOCS, de gauche à droite.
+  // Elle MONTE en douceur (un gain se regarde arriver) et PERD d'un coup
+  // ce qu'on en verse (le versement est un événement, pas une fuite) : la poursuite ne joue
+  // donc qu'à la hausse.
   const bbCible = bbInfinie
     ? 1
     : Math.max(0, Math.min(1, run.bonbonneLiters / capBonbonne()))
-  bbAffiche += (bbCible - bbAffiche) * Math.min(1, dtReal * 5)
+  if (bbCible < bbAffiche) bbAffiche = bbCible
+  else bbAffiche += (bbCible - bbAffiche) * Math.min(1, dtReal * 5)
   if (Math.abs(bbCible - bbAffiche) < 0.002) bbAffiche = bbCible
-  if (bbLiquide)
-    bbLiquide.setAttribute(
-      'transform',
-      `translate(0 ${((1 - bbAffiche) * 49).toFixed(2)})`,
-    )
+  const blocs = blocsBonbonne(bbAffiche * capBonbonne(), capBonbonne())
+  const sigBarre = blocs.map((b) => Math.round(b * 50)).join(',')
+  if (sigBarre !== bbBarreSig) {
+    bbBarreSig = sigBarre
+    if (bbBarre.childElementCount !== blocs.length)
+      bbBarre.innerHTML = blocs.map(() => '<i><b></b></i>').join('')
+    blocs.forEach((b, i) => {
+      const plein = bbBarre.children[i].firstElementChild as HTMLElement
+      plein.style.width = `${(b * 100).toFixed(0)}%`
+      bbBarre.children[i].classList.toggle('plein', b >= 1)
+    })
+  }
   // le versement est possible : le verre s'ourle de vert pour inviter au geste
   const peutVerser =
     run.bonbonneLiters >= params.litersPerParticle &&
-    sim.playerCount < volumeDepart() &&
+    sim.aliveCount() < volumeDepart() &&
     !input.freezeIntent &&
     !input.gasIntent
   bonbonneEl.classList.toggle('verse-ok', peutVerser)
-  // RAPPEL : le corps touche à sa dernière goutte (il approche du seuil
-  // critique) et la réserve peut le renflouer — la fiole bat doucement.
-  // On ne bat pas pour rien : sans réserve utile, elle reste immobile.
-  bonbonneEl.classList.toggle(
-    'rappel',
-    peutVerser &&
-      !tableauDone &&
-      !sim.dispersed &&
-      sim.liters() < params.criticalVolumeLiters * 1.7,
-  )
+  // L'INVITE (game/bonbonne.ts) : sous la moitié du volume, la fiole se
+  // DÉPLIE en bouton qui nomme le geste et ce qu'il rend ; à l'alerte, elle
+  // bat — et la bannière d'alarme, plus bas, porte le même geste. La fiole
+  // seule (12 px, dans un coin) ne se faisait pas remarquer : elle battait
+  // déjà à la dernière goutte, et personne ne versait (signalé).
+  const eDesc = etatDescente()
+  bbInvite = inviteBonbonne(eDesc)
+  bbGainL = gainVersement(eDesc)
+  bonbonneEl.classList.toggle('invite', bbInvite !== 'aucune')
+  bonbonneEl.classList.toggle('rappel', bbInvite === 'pressante')
+  if (bbInvite !== 'aucune') {
+    const g = gesteVerser()
+    const sig = `${g}|${bbGainL.toFixed(2)}`
+    if (sig !== bbInviteSig) {
+      bbInviteSig = sig
+      bbInviteEl.innerHTML = `${g ? `<kbd>${g}</kbd>` : ''}<span>VERSER</span><b>+${bbGainL.toFixed(2)} L</b>`
+    }
+  }
   // PRÉSENTATION : au début du tableau, la fiole se pose et son éclat
   // balaie le verre — le niveau remonte de zéro sous les yeux du joueur
   if (bbPresenteA >= 0 && run.tableauTime - bbPresenteA > 1) {
@@ -22897,6 +23386,17 @@ function corpsImage(now: number): boolean {
   hudVolume.innerHTML = `${sim.liters().toFixed(2)} <small>L</small>`
   hudVolume.title = `${sim.aliveCount()} particules`
   gaugeFill.style.width = `${Math.min(100, fraction * 100).toFixed(1)}%`
+  // CE QUE LA BONBONNE RENDRAIT, en hachures à la suite du corps : la jauge
+  // est l'endroit qu'on regarde quand le volume inquiète — c'est là que la
+  // réserve doit se rappeler, pas dans un coin. Visible dès que le geste
+  // rendrait quelque chose, invite ou non : on sait toujours ce qu'on a.
+  const seg = segmentsJauge(
+    sim.playerCount * params.litersPerParticle,
+    sim.baseVolume * params.litersPerParticle,
+    eDesc.actif ? bbGainL : 0,
+  )
+  gaugeReserve.style.left = `${(seg.corps * 100).toFixed(1)}%`
+  gaugeReserve.style.width = `${(seg.reserve * 100).toFixed(1)}%`
   // Le seuil est un volume ABSOLU : sa position sur la jauge (graduée en % du
   // volume de départ) dépend donc du volume de base de ce tableau.
   const baseLiters = sim.baseVolume * params.litersPerParticle
@@ -23003,6 +23503,31 @@ function corpsImage(now: number): boolean {
   if (vide.prise) endgame.lastCall = false
   const alive = !sim.dispersed && !tableauDone && !run.ended
   if (alive && !endgame.spent && !endgame.enCollecte && !vide.prise) {
+    // LE SECOURS : au seuil de la dernière impulsion, la bonbonne se verse
+    // TOUTE SEULE pour qui a acheté la SOUPAPE au marchand du hub
+    // (game/bonbonne.ts, game/marchand.ts) — AVANT que le seuil ne soit constaté,
+    // pour que la dernière impulsion ne soit jamais déclarée sur un corps
+    // qui avait de quoi tenir. On mourait à sec, la réserve intacte.
+    // Le secours n'est PAS muet, au contraire du hub : c'est un événement,
+    // et c'est lui qui apprend que la bonbonne existe.
+    if (
+      doitSecourir(etatDescente()) &&
+      (run.tableauTime - dernierSecours < 0 ||
+        run.tableauTime - dernierSecours >= REPOS_VERSEMENT_S)
+    ) {
+      // l'horodatage sur TOUTE tentative, comme au hub : un corps qui
+      // n'absorbe pas renvoie 'rien', et le secours repartirait chaque image
+      dernierSecours = run.tableauTime
+      if (verserBonbonne() === 'ok') {
+        bbSecoursL = bbDernierVerseL
+        bbSecoursJusqua = run.tableauTime + 3.2
+        bbMot(`secours · +${bbSecoursL.toFixed(2)} L`, true, 3200)
+        manette.rumble(0.6, 180) // le sauvetage se sent, moins fort que la fin
+        const apres = etatDescente()
+        bbInvite = inviteBonbonne(apres)
+        bbGainL = gainVersement(apres)
+      }
+    }
     endgame.lastCall = sim.liters() <= params.criticalVolumeLiters
     // se rassembler ne dépense rien : ce maintien-là n'est pas une impulsion,
     // il ne consomme pas la dernière
@@ -23057,6 +23582,8 @@ function corpsImage(now: number): boolean {
   // LE VIDE prime sur toute autre alarme : c'est la seule qui laisse un
   // délai, et c'est maintenant qu'il faut le lire
   const menaceDuVide = alive ? menaceVide(vide) : 0
+  // le secours vient-il de servir ? (l'alarme, si elle a encore à dire, prime)
+  const secoursDit = alive && run.tableauTime < bbSecoursJusqua
   const inDanger =
     menaceDuVide > 0 ||
     (alive && !aspireAssez && (endgame.spent || endgame.lastCall || nearLast))
@@ -23067,19 +23594,49 @@ function corpsImage(now: number): boolean {
         : `⚠ AU-DESSUS DU VIDE — QUITTEZ LA BRÈCHE (${Math.ceil(VIDE_DELAI * (1 - menaceDuVide))} s)`,
     )
   } else if (inDanger) {
+    // LA BONBONNE PEUT RÉPONDRE : l'alarme ne se contente plus de constater,
+    // elle PORTE LE GESTE — et se touche. « Réserve basse » parlait du
+    // corps alors que « la réserve » est aussi le nom de la bonbonne : avec
+    // de quoi verser au dos, on lisait une alarme sans issue.
+    const g = gesteVerser()
+    const gain = `+${bbGainL.toFixed(2)} L`
+    const versable = !input.freezeIntent && !input.gasIntent
+    const offre = !versable
+      ? 'LA BONBONNE SE VERSE EN LIQUIDE'
+      : g === 'TOUCHER'
+        ? `TOUCHEZ ICI : VERSER LA BONBONNE <b>${gain}</b>`
+        : `${g ? `<kbd>${g}</kbd> ` : ''}VERSER LA BONBONNE <b>${gain}</b>`
     // la dérive gelée porte l'icône peinte de la glace (l'emoji en repli)
     ecritAlarme(
       endgame.spent
         ? `${iconeEtatHTML('solide')} DERNIÈRE IMPULSION DONNÉE — L’ÉCHANTILLON DÉRIVE`
-        : endgame.lastCall
-          ? '⚠ RÉSERVE À SEC — LA PROCHAINE IMPULSION EST LA DERNIÈRE'
-          : '⚠ RÉSERVE BASSE — LA DERNIÈRE IMPULSION APPROCHE',
+        : bbInvite === 'pressante'
+          ? endgame.lastCall
+            ? `⚠ DERNIÈRE IMPULSION — ${offre}`
+            : `⚠ VOLUME BAS — ${offre}`
+          : endgame.lastCall
+            ? '⚠ RÉSERVE À SEC — LA PROCHAINE IMPULSION EST LA DERNIÈRE'
+            : '⚠ RÉSERVE BASSE — LA DERNIÈRE IMPULSION APPROCHE',
     )
+  } else if (secoursDit) {
+    ecritAlarme(`✚ BONBONNE DE SECOURS VERSÉE <b>+${bbSecoursL.toFixed(2)} L</b>`)
   }
+  const alarmeVisible =
+    (inDanger || secoursDit) && document.body.classList.contains('playing') && !input.paused
+  hudDanger.classList.toggle('visible', alarmeVisible)
+  // la bannière se TOUCHE quand elle offre le versement — et seulement là
   hudDanger.classList.toggle(
-    'visible',
-    inDanger && document.body.classList.contains('playing') && !input.paused,
+    'action',
+    alarmeVisible &&
+      menaceDuVide <= 0 &&
+      inDanger &&
+      !endgame.spent &&
+      bbInvite === 'pressante' &&
+      !input.freezeIntent &&
+      !input.gasIntent,
   )
+  // le secours vient de servir : la bannière le DIT, en vert, trois secondes
+  hudDanger.classList.toggle('secours', alarmeVisible && !inDanger && secoursDit)
   hudDanger.classList.toggle('spent', endgame.spent)
   gaugeFill.classList.toggle(
     'danger',
