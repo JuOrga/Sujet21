@@ -168,7 +168,11 @@ describe('traceLien — la règle des coursives du hub', () => {
   it('un module plus large que haut part de son centre', () => {
     const t = traceLien(CARTE_LIVREE, lien('T1', 'N1'))!
     expect(t.y1).toBe(210)
-    expect(t.y2).toBe(402)
+    // le NŒUD, lui, est plus haut que large — un collecteur dressé entre
+    // deux colonnes : la coursive l'aborde à hauteur du module, bornée à
+    // h/2 − 36 (402 − 174 = 228). Partie de son centre, elle coupait les
+    // étiquettes des modules en diagonale (capture du 29/11)
+    expect(t.y2).toBe(228)
   })
 
   it('rend null quand un bout manque', () => {

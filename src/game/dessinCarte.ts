@@ -755,7 +755,10 @@ function module(c: CarteStation, m0: ModuleCarte, k: number, o: OptionsDessin, j
     s += `<text class="cs-cran" x="${n1(l + m.w - 12)}" y="${n1(t + m.h - 10)}" fill="${P.chaud}">+${m.cran}</text>`
 
   // l'étiquette : le nom sous le fût, puis la température
-  const etiquette = !jonction || sel || estCourant || edition
+  // UN NŒUD NE PORTE PAS SON NOM SUR LE PLAN, même quand on s'y tient : coincé
+  // entre deux colonnes, il chevauchait leurs étiquettes (capture du 29/11) ;
+  // la plaque (« vous êtes ici », « départ ») et la fiche le disent
+  const etiquette = edition || (!jonction || sel || estCourant) && !(jonction && m.depart)
   if (etiquette) {
     const y0 = t + m.h + NOM_BASE
     const lignes = lignesNom(m.nom)
