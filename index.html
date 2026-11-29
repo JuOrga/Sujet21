@@ -7219,6 +7219,161 @@
       .pe-source { margin-left: auto; font-style: normal; font-size: calc(9.5px * var(--ui)); letter-spacing: 0.16em; color: var(--dim); }
       #cycle-solde small { display: block; font-size: calc(9.5px * var(--ui)); letter-spacing: 0.06em; color: var(--dim); text-transform: none; }
 
+      /* ---- Les éditeurs sur le Steam Deck (1280 × 800, tactile, manette) ----
+         Trois gênes relevées le 29/11/2026 : la barre de l'éditeur tenait sur
+         trois lignes (125 px pris à la cuve sur 800), le zoom n'avait que la
+         roulette ou deux boutons perdus dans la barre, et les listes
+         déroulantes natives s'ouvrent mal en mode Jeu. */
+
+      /* LE MENU « PLUS » : sur grand écran il s'efface (display: contents) et
+         ses gestes restent dans la barre ; à 1640 px et moins, il se replie
+         derrière un bouton et la barre tient sur une ligne. */
+      #editor .ed-plus,
+      #editor .ed-plus-menu { display: contents; }
+      #editor #ed-plus { display: none; }
+      @media (max-width: 1640px) {
+        #editor .ed-plus { display: block; position: relative; }
+        #editor #ed-plus { display: inline-block; }
+        #editor .ed-plus.ouvert #ed-plus { border-color: var(--specimen); background: rgba(99, 183, 230, 0.16); }
+        #editor .ed-plus-menu {
+          display: none;
+          position: absolute;
+          top: calc(100% + 6px);
+          left: 0;
+          z-index: 60;
+          flex-direction: column;
+          align-items: stretch;
+          gap: 6px;
+          min-width: 260px;
+          max-height: calc(100vh - 80px);
+          overflow-y: auto;
+          overscroll-behavior: contain;
+          padding: 8px;
+          background: rgba(9, 18, 30, 0.98);
+          border: 1px solid var(--specimen);
+          box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+        }
+        #editor .ed-plus.ouvert .ed-plus-menu { display: flex; }
+        #editor .ed-plus-menu > button { text-align: left; min-height: 40px; }
+        #editor .ed-plus-menu > .ed-f { min-height: 36px; padding: 0 4px; }
+      }
+      /* une ligne : l'espaceur pousse de nouveau ESSAYER et ↩ ACCUEIL à droite
+         (la règle à 1320 px l'avait éteint, pour une barre qui s'enroulait) */
+      @media (min-width: 1180px) and (max-width: 1640px) {
+        #editor .ed-bar .sp { flex: 1; }
+      }
+
+      /* LE ZOOM DANS LA SCÈNE : une rangée dans le coin haut droit de la
+         cuve, à portée du pouce — le recadrage laisse une marge autour du
+         tableau, le coin reste libre (au milieu du bord droit, la colonne
+         couvrait le sas de sortie). Boutons de 44 px : le doigt sur l'écran
+         du Deck, le pavé tactile qui vise moins juste qu'une souris. */
+      #editor .ed-zoom {
+        position: absolute;
+        right: 8px;
+        top: 8px;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 4px;
+        background: rgba(3, 7, 16, 0.78);
+        border: 1px solid var(--line);
+      }
+      /* l'aide de l'atelier, posée en haut à droite, passe sous le zoom */
+      #editor.ed-joueur #ed-stage #ed-hint { top: 64px; }
+      #editor .ed-zoom button {
+        min-width: 44px;
+        min-height: 44px;
+        padding: 0 6px;
+        font-size: calc(20px * var(--ui));
+        letter-spacing: 0;
+        line-height: 1;
+      }
+      #editor .ed-zoom #ed-fit {
+        font-size: calc(9.5px * var(--ui));
+        letter-spacing: 0.04em;
+      }
+      #ed-zoom-val {
+        min-width: 4.5em;
+        font-size: calc(11px * var(--ui));
+        color: var(--dim);
+        text-align: center;
+        padding: 0 2px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* LES LISTES DÉROULANTES DESSINÉES (editor/listeDeroulante.ts) : le
+         select reste dans la page, masqué ; un bouton frère l'imite, et sa
+         liste s'ouvre dans la page, à lignes de 40 px. */
+      #editor select.ld-natif,
+      #carte-editeur select.ld-natif { display: none !important; }
+      #editor .ld-bouton,
+      #carte-editeur .ld-bouton {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+        max-width: 100%;
+        min-height: 34px;
+        padding: 4px 8px;
+        text-align: left;
+        font-family: var(--font-mono);
+        font-size: calc(12.5px * var(--ui));
+        letter-spacing: 0;
+        text-transform: none;
+        color: var(--ink);
+        background: rgba(3, 7, 16, 0.7);
+        border: 1px solid var(--line);
+        cursor: pointer;
+      }
+      .ld-bouton > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .ld-bouton::after { content: '▾'; flex: none; color: var(--specimen); }
+      .ld-bouton[aria-expanded='true'] { border-color: var(--specimen) !important; }
+      .ld-bouton:disabled { opacity: 0.5; cursor: default; }
+      /* la largeur de la liste native, là où elle en avait une */
+      .ed-f .ld-bouton { width: calc(128px * var(--ui)); }
+      .ce-ligne .ld-bouton { flex: 1; }
+      .ce-f .ld-bouton { width: 100%; }
+      .ld-liste {
+        position: fixed;
+        z-index: 400;
+        display: flex;
+        flex-direction: column;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding: 4px;
+        background: #0a121c;
+        border: 1px solid var(--specimen);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+        font-family: var(--font-mono);
+        box-sizing: border-box;
+      }
+      .ld-ligne {
+        flex: none;
+        min-height: 40px;
+        padding: 8px 12px;
+        text-align: left;
+        font: inherit;
+        font-size: calc(13px * var(--ui));
+        line-height: 1.3;
+        color: var(--ink);
+        background: transparent;
+        border: 0;
+        cursor: pointer;
+      }
+      .ld-ligne:hover,
+      .ld-ligne:focus-visible { background: rgba(99, 183, 230, 0.16); outline: none; }
+      .ld-ligne[aria-selected='true'] { color: var(--specimen); box-shadow: inset 3px 0 0 var(--specimen); font-weight: 600; }
+      .ld-ligne:disabled { opacity: 0.4; cursor: default; }
+      .ld-groupe {
+        padding: 10px 12px 4px;
+        font-size: calc(10.5px * var(--ui));
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--dim);
+      }
+
       /* ---- Éditeur de tableaux : plan de travail, pas vitrine ---- */
       #editor {
         position: fixed;
@@ -7484,6 +7639,195 @@
         text-transform: uppercase;
         color: var(--dim);
         padding-bottom: 2px;
+      }
+      /* ---- LES PLIS DE LA COLONNE DE DROITE (29/11/2026) ----
+         Chaque famille de réglages se replie : la colonne ne montre que ce
+         qu'on y cherche. Un pli = une tôle d'acier (#0a1420) bordée du
+         liseré commun ; ouvert, son titre passe au cyan et un filet d'accent
+         court à gauche — on voit d'un coup d'œil ce qui est déplié. Pas de
+         display: flex sur <details> : les navigateurs qui ne l'honorent pas
+         (Chrome d'avant 2024, certaines coquilles du Deck) l'ignorent, d'où
+         des marges plutôt qu'un gap. Le titre fait 40 px de haut : une
+         cible au doigt sur l'écran tactile du Steam Deck. */
+      .ed-side--right {
+        gap: 8px;
+        padding: 10px;
+      }
+      #editor .ed-pli {
+        display: block;
+        border: 1px solid var(--line);
+        border-radius: 3px;
+        background: rgba(10, 20, 32, 0.6);
+      }
+      #editor .ed-pli[open] {
+        padding-bottom: 10px;
+        border-color: rgba(99, 183, 230, 0.32);
+      }
+      #editor .ed-pli > summary {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 40px;
+        padding: 0 12px;
+        cursor: pointer;
+        list-style: none;
+        user-select: none;
+      }
+      #editor .ed-pli > summary::-webkit-details-marker {
+        display: none;
+      }
+      /* le chevron : couché fermé, debout ouvert */
+      #editor .ed-pli > summary::after {
+        content: '';
+        flex: none;
+        width: 6px;
+        height: 6px;
+        margin-left: auto;
+        border-right: 1.5px solid currentColor;
+        border-bottom: 1.5px solid currentColor;
+        transform: rotate(-45deg);
+        transition: transform 0.15s;
+        opacity: 0.8;
+      }
+      #editor .ed-pli[open] > summary::after {
+        transform: rotate(45deg) translate(-2px, -2px);
+      }
+      #editor .ed-pli > summary:hover,
+      #editor .ed-pli > summary:focus-visible {
+        color: var(--ink);
+        background: rgba(99, 183, 230, 0.06);
+      }
+      #editor .ed-pli[open] > summary {
+        color: var(--specimen);
+        border-bottom: 1px solid var(--line);
+        box-shadow: inset 2px 0 0 var(--glow);
+      }
+      #editor .ed-pli > :not(summary) {
+        margin: 7px 12px 0;
+      }
+      #editor .ed-pli > summary + * {
+        margin-top: 10px;
+      }
+      /* la zone de texte fait 100 % de large : avec les marges du pli,
+         elle sortait de 24 px et faisait défiler la colonne de côté */
+      #editor .ed-pli > textarea {
+        width: calc(100% - 24px);
+      }
+      /* la pastille du contrôle : l'état du tableau lisible pli fermé */
+      .ed-pli-badge {
+        font-size: calc(10.5px * var(--ui));
+        letter-spacing: 0.08em;
+        padding: 1px 6px;
+        border: 1px solid currentColor;
+        border-radius: 8px;
+        text-transform: none;
+      }
+      .ed-pli-badge:empty { display: none; }
+      .ed-pli-badge.ok { color: var(--valid); }
+      .ed-pli-badge.warn { color: #e8b34a; }
+      .ed-pli-badge.err { color: var(--alert); }
+      /* les aides longues : une ligne qui se déplie, pas un paragraphe
+         de six lignes posé entre deux champs */
+      .ed-aide > summary {
+        font-size: calc(11px * var(--ui));
+        color: var(--dim);
+        cursor: pointer;
+        list-style: none;
+      }
+      .ed-aide > summary::-webkit-details-marker { display: none; }
+      .ed-aide > summary::before { content: '? '; color: var(--specimen); }
+      .ed-aide .ed-astuce { margin-top: 6px; }
+      /* LE BANDEAU DU TABLEAU OUVERT : le nom de la salle qu'on édite,
+         toujours sous les yeux, et la liste repliée dessous — elle ne se
+         déplie qu'à la main, pour changer de tableau, et se replie seule
+         une fois le tableau choisi. */
+      #editor .ed-pli-lib {
+        background: rgba(99, 183, 230, 0.07);
+        border-color: rgba(99, 183, 230, 0.32);
+      }
+      #editor .ed-pli-lib > summary {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: 'k changer' 'nom changer';
+        row-gap: 2px;
+        min-height: 52px;
+        padding: 8px 10px 8px 12px;
+      }
+      #editor .ed-pli-lib > summary::after { display: none; }
+      #editor .ed-pli-lib[open] > summary { color: inherit; }
+      .ed-lib-tete-k {
+        grid-area: k;
+        font-size: calc(10px * var(--ui));
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--dim);
+      }
+      .ed-lib-courant {
+        grid-area: nom;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: calc(13px * var(--ui));
+        color: var(--ink);
+      }
+      .ed-lib-courant b {
+        color: var(--specimen);
+        font-weight: 600;
+        margin-right: 6px;
+      }
+      .ed-lib-courant i {
+        font-style: normal;
+        color: var(--dim);
+        margin-right: 6px;
+      }
+      .ed-lib-changer {
+        grid-area: changer;
+        align-self: center;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 32px;
+        padding: 0 10px;
+        border: 1px solid var(--line);
+        border-radius: 3px;
+        font-size: calc(11px * var(--ui));
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--specimen);
+        background: rgba(3, 7, 16, 0.5);
+      }
+      .ed-lib-ouvert { display: none; }
+      .ed-pli-lib[open] .ed-lib-ouvert { display: inline; }
+      .ed-pli-lib[open] .ed-lib-ferme { display: none; }
+      .ed-pli-lib[open] .ed-lib-changer { border-color: var(--glow); }
+      #editor .ed-lib-filtre {
+        display: block;
+        width: 100%;
+        box-sizing: border-box;
+        min-height: 34px;
+        margin-bottom: 6px;
+        padding: 4px 8px;
+        background: rgba(3, 7, 16, 0.7);
+        border: 1px solid var(--line);
+        color: var(--ink);
+        font-family: var(--font-mono);
+        font-size: calc(12.5px * var(--ui));
+      }
+      .ed-lib-livres > summary {
+        font-size: calc(11px * var(--ui));
+        letter-spacing: 0.1em;
+        color: var(--dim);
+      }
+      .ed-lib-livres > summary::before { content: '+ '; color: var(--specimen); }
+      .ed-lib-livres[open] > summary::before { content: '− '; }
+      /* le filtre cache les lignes par l'attribut hidden — que le
+         display: flex des lignes écrasait sans cela */
+      .ed-lib-row[hidden] { display: none; }
+      .ed-lib-vide {
+        font-size: calc(12px * var(--ui));
+        color: var(--dim);
+        margin: 4px 0;
       }
       .ed-tool {
         text-align: left !important;
@@ -7942,9 +8286,10 @@
         display: flex;
         flex-direction: column;
         gap: 3px;
-        /* le SÉLECTEUR de tableau mérite de la place : presque la moitié de
-           l'écran, et jamais d'ascenseur horizontal (les noms replient) */
-        max-height: min(46vh, 460px);
+        /* le SÉLECTEUR de tableau, une fois déplié, a la place de choisir :
+           la moitié de l'écran, jamais d'ascenseur horizontal (les noms
+           replient). Replié, il ne coûte que son bandeau. */
+        max-height: min(52vh, 480px);
         overflow-y: auto;
         overflow-x: hidden;
       }
@@ -7986,6 +8331,12 @@
       }
       #ed-lib-maj {
         border-color: var(--vert, #3fd69b);
+      }
+      /* « METTRE À JOUR 22 LIVRÉ(S) DÉPASSÉ(S) » sortait du pli, coupé :
+         ces boutons-là passent à la ligne */
+      #editor #ed-lib-semer,
+      #editor #ed-lib-maj {
+        white-space: normal;
       }
       .ed-lib-open {
         flex: 1 1 auto;
@@ -10701,25 +11052,31 @@
         <button type="button" id="ed-undo" title="Annuler (Ctrl+Z)" disabled>↶</button>
         <button type="button" id="ed-redo" title="Rétablir (Ctrl+Y ou Ctrl+Maj+Z)" disabled>↷</button>
         <button type="button" id="ed-save" class="primary">Enregistrer</button>
-        <button type="button" id="ed-save-as">Enregistrer comme…</button>
-        <button type="button" id="ed-fit">Recadrer</button>
-        <button type="button" id="ed-zout" title="Dézoomer">−</button>
-        <button type="button" id="ed-zin" title="Zoomer">+</button>
-        <button type="button" id="ed-import">Fichier / JSON</button>
-        <button type="button" id="ed-copy">Copier</button>
-        <button type="button" id="ed-export">Exporter</button>
-        <button type="button" id="ed-montage" title="La table de montage des cinématiques — leurs codes se branchent ici : champs CINÉ du tableau, ou champ Cinématique d'une zone">▤ Montage</button>
-        <button type="button" id="ed-images" title="La bibliothèque d'images partagée : importez vos visuels (recompressés WebP), copiez leur lien, servez-vous-en dans les planches du montage">🖼 Images</button>
-        <button type="button" id="ed-fiches" title="Les fiches de la bulle savante réécrites par les concepteurs : l'écart face au texte d'origine, pour corriger le système ensuite">🗒 Fiches</button>
-        <button type="button" id="ed-planche" title="La planche d'ordonnancement : les salles de la bibliothèque en cartes visuelles — l'ordre y est LA séquence de l'expédition, la même que l'ordonnancement de l'éditeur">▧ Planche</button>
+        <!-- LE MENU « PLUS » : sur un écran de 1280 px (Steam Deck), la barre
+             tenait sur TROIS lignes — 125 px de hauteur pris à la cuve sur
+             800. Les gestes rares y passent ; sur grand écran, le menu
+             s'efface (display: contents) et la barre reste à plat. -->
+        <div class="ed-plus">
+          <button type="button" id="ed-plus" aria-haspopup="true" aria-expanded="false" title="Les autres gestes : fichiers, montage, images, planche, grille…">⋯ Plus</button>
+          <div class="ed-plus-menu">
+            <button type="button" id="ed-save-as">Enregistrer comme…</button>
+            <button type="button" id="ed-import">Fichier / JSON</button>
+            <button type="button" id="ed-copy">Copier</button>
+            <button type="button" id="ed-export">Exporter</button>
+            <button type="button" id="ed-montage" title="La table de montage des cinématiques — leurs codes se branchent ici : champs CINÉ du tableau, ou champ Cinématique d'une zone">▤ Montage</button>
+            <button type="button" id="ed-images" title="La bibliothèque d'images partagée : importez vos visuels (recompressés WebP), copiez leur lien, servez-vous-en dans les planches du montage">🖼 Images</button>
+            <button type="button" id="ed-fiches" title="Les fiches de la bulle savante réécrites par les concepteurs : l'écart face au texte d'origine, pour corriger le système ensuite">🗒 Fiches</button>
+            <button type="button" id="ed-planche" title="La planche d'ordonnancement : les salles de la bibliothèque en cartes visuelles — l'ordre y est LA séquence de l'expédition, la même que l'ordonnancement de l'éditeur">▧ Planche</button>
+            <label class="ed-f" style="width:auto"><span>Grille</span>
+              <input type="number" id="ed-grid" value="20" min="1" step="5" style="width:56px" /></label>
+            <label class="ed-f" style="width:auto" title="AIMANT DE GRILLE : les positions s'arrondissent au pas de la grille ci-contre."><span>Aimant</span>
+              <input type="checkbox" id="ed-snap" checked style="width:auto" /></label>
+            <label class="ed-f" style="width:auto" title="ALIGNEMENT AUTOMATIQUE : en déplaçant une pièce, elle se colle aux bords, aux centres et aux écarts égaux de ses voisines (traits pointillés). Décochez pour poser exactement où vous lâchez — ou tenez ALT le temps d'un geste. Le réglage est retenu d'une séance à l'autre."><span>Alignement</span>
+              <input type="checkbox" id="ed-align" checked style="width:auto" /></label>
+            <button type="button" id="ed-prevision" title="LA PRÉVISION EXACTE : le vrai solveur court sur ce tableau, sans écran — le corps né au départ, lancé par l'impulsion, sous les puits — et écrit en trait plein la trajectoire de son centre sur douze secondes. Quelques secondes de calcul, par tranches ; la ligne pointillée, elle, est un point-masse. Seuls les puits et les parois jouent : ni sas, ni chasses, ni vortex.">Prévision exacte</button>
+          </div>
+        </div>
         <span class="sp"></span>
-        <label class="ed-f" style="width:auto"><span>Grille</span>
-          <input type="number" id="ed-grid" value="20" min="1" step="5" style="width:56px" /></label>
-        <label class="ed-f" style="width:auto" title="AIMANT DE GRILLE : les positions s'arrondissent au pas de la grille ci-contre."><span>Aimant</span>
-          <input type="checkbox" id="ed-snap" checked style="width:auto" /></label>
-        <label class="ed-f" style="width:auto" title="ALIGNEMENT AUTOMATIQUE : en déplaçant une pièce, elle se colle aux bords, aux centres et aux écarts égaux de ses voisines (traits pointillés). Décochez pour poser exactement où vous lâchez — ou tenez ALT le temps d'un geste. Le réglage est retenu d'une séance à l'autre."><span>Alignement</span>
-          <input type="checkbox" id="ed-align" checked style="width:auto" /></label>
-        <button type="button" id="ed-prevision" title="LA PRÉVISION EXACTE : le vrai solveur court sur ce tableau, sans écran — le corps né au départ, lancé par l'impulsion, sous les puits — et écrit en trait plein la trajectoire de son centre sur douze secondes. Quelques secondes de calcul, par tranches ; la ligne pointillée, elle, est un point-masse. Seuls les puits et les parois jouent : ni sas, ni chasses, ni vortex.">Prévision exacte</button>
         <!-- L'ATELIER (profil joueur) : essayer SANS publier — masqué au
              profil concepteur, où « Essayer » suffit -->
         <button type="button" id="ed-essai-seul" data-hors-profil>Essayer</button>
@@ -10820,6 +11177,15 @@
         <canvas id="ed-canvas"></canvas>
         <div id="ed-coords">x 0 · y 0</div>
         <div id="ed-hint"></div>
+        <!-- LE ZOOM, dans la scène et à portée du pouce : la roulette manque
+             sur le Steam Deck (pavés tactiles, écran tactile qui ne pince pas
+             en mode Jeu). À la manette : RT zoome, LT dézoome, L3 recadre. -->
+        <div class="ed-zoom" aria-label="Zoom de la carte">
+          <button type="button" id="ed-zout" title="Dézoomer (LT à la manette)">−</button>
+          <span id="ed-zoom-val" aria-live="off">—</span>
+          <button type="button" id="ed-zin" title="Zoomer (RT à la manette)">+</button>
+          <button type="button" id="ed-fit" title="Recadrer : tout le tableau dans la vue (L3 à la manette)">Recadrer</button>
+        </div>
         <!-- LA BARRE DE L'ATELIER (profil joueur) : les familles en onglets,
              et les seuls outils de la famille choisie — au lieu de la grande
              palette latérale à faire défiler. Peinte par editor.ts. -->
@@ -10937,22 +11303,46 @@
         </div>
       </div>
 
+      <!-- LA COLONNE DE DROITE, refaite le 29/11/2026. Avant : sept groupes
+           à plat, la bibliothèque dépliée en tête (près de la moitié de
+           l'écran) et la SÉLECTION, l'outil qu'on touche à chaque geste,
+           reléguée sous trente champs de réglage. Le concepteur : « ce n'est
+           vraiment pas beau ni ergonomique ; la liste des tableaux doit se
+           replier, on la déplie à la main quand on veut changer de niveau ».
+           Désormais : le tableau ouvert en bandeau (la liste repliée
+           dedans), puis la sélection et le contrôle, puis les réglages du
+           tableau en plis thématiques. Chaque pli est un .ed-group : le
+           profil joueur (appliqueProfilDom) les masque comme avant. -->
       <aside class="ed-side ed-side--right">
-        <div class="ed-group">
-          <details class="ed-details">
-            <summary class="k" title="Les tableaux GRAVÉS dans le jeu (hub, école, expédition) — rien à voir avec votre bibliothèque partagée ci-dessous. Charger ouvre une COPIE, à étudier ou à republier sous votre nom.">Modèles gravés dans le jeu — ouvrir une copie ▾</summary>
-            <div class="ed-f" style="flex-direction: row; gap: 6px; margin-top: 6px">
-              <select id="ed-livres" style="flex: 1"></select>
-              <button type="button" id="ed-livre-charger">Charger</button>
-            </div>
-          </details>
-        </div>
-        <div class="ed-group">
-          <span class="k">Bibliothèque — cliquer pour changer de tableau (l’ordre se règle dans LA PLANCHE)</span>
-          <div id="ed-lib"></div>
-        </div>
-        <div class="ed-group">
-          <span class="k">Tableau</span>
+        <details class="ed-group ed-pli ed-pli-lib" id="ed-lib-pli">
+          <summary class="ed-lib-tete" title="Déplier pour changer de tableau">
+            <span class="ed-lib-tete-k">Tableau ouvert</span>
+            <span class="ed-lib-courant" id="ed-lib-courant"><b>—</b></span>
+            <span class="ed-lib-changer" aria-hidden="true"><span class="ed-lib-ferme">Changer ▾</span><span class="ed-lib-ouvert">Replier ▴</span></span>
+          </summary>
+          <div class="ed-pli-corps">
+            <input type="search" id="ed-lib-filtre" class="ed-lib-filtre" placeholder="filtrer : code, nom, auteur…" aria-label="Filtrer les tableaux" />
+            <div id="ed-lib"></div>
+            <details class="ed-details ed-lib-livres">
+              <summary class="k" title="Les tableaux GRAVÉS dans le jeu (hub, école, expédition) — rien à voir avec votre bibliothèque partagée ci-dessus. Charger ouvre une COPIE, à étudier ou à republier sous votre nom.">Modèles gravés dans le jeu — ouvrir une copie</summary>
+              <div class="ed-f" style="flex-direction: row; gap: 6px; margin-top: 6px">
+                <select id="ed-livres" style="flex: 1"></select>
+                <button type="button" id="ed-livre-charger">Charger</button>
+              </div>
+            </details>
+          </div>
+        </details>
+        <details class="ed-group ed-pli" data-pli="selection" open>
+          <summary class="k">Sélection</summary>
+          <div id="ed-props"></div>
+        </details>
+        <details class="ed-group ed-pli" data-pli="controle" open>
+          <summary class="k">Contrôle <span class="ed-pli-badge" id="ed-check-badge"></span></summary>
+          <div id="ed-budget" class="ed-jauge"></div>
+          <div id="ed-check"></div>
+        </details>
+        <details class="ed-group ed-pli" data-pli="tableau" open>
+          <summary class="k">Tableau</summary>
           <!-- l'atelier du joueur : où en est sa salle (enregistrée, partagée) -->
           <div id="ed-etat-salle" class="ed-etat-salle" role="status"></div>
           <!-- l'atelier : toutes les salles de ce poste (editor/sallesAtelier.ts) -->
@@ -10960,9 +11350,16 @@
           <label class="ed-f"><span>Nom</span><input id="ed-name" /></label>
           <label class="ed-f"><span>Code</span><input id="ed-code" /></label>
           <p class="ed-code-lecture" id="ed-code-lecture"></p>
+          <details class="ed-aide">
+            <summary>La convention des codes</summary>
+            <p class="ed-astuce">Le code DÉCRIT la salle — la convention ATELIER tient en trois chiffres, « 111 » : le MOMENT de la run (1 début · 2 milieu · 3 fin), la MÉCANIQUE requise (0 aucune · 1 glace · 2 vapeur · 3 toutes), la DIFFICULTÉ. Plusieurs salles peuvent porter le même code : c'est le NUMÉRO du tableau, en tête du NOM (« 12 … », lettre pour départager : « 12a … »), qui donne l'ordre de jeu. Un seul code est réservé : <b>HUB</b> — le tableau qui le porte devient le LABORATOIRE (le hub), remplace celui du jeu et sort de la séquence de l'expédition.</p>
+          </details>
           <label class="ed-f" title="Le BIOME : le module de la carte de la station qui peut proposer ce tableau. Universel : tout module le pioche. La liste vient de carteStation.json."><span>Biome</span><select id="ed-biome"><option value="">— universel (tout module) —</option></select></label>
-          <p class="ed-astuce">Le code DÉCRIT la salle — la convention ATELIER tient en trois chiffres, « 111 » : le MOMENT de la run (1 début · 2 milieu · 3 fin), la MÉCANIQUE requise (0 aucune · 1 glace · 2 vapeur · 3 toutes), la DIFFICULTÉ. Plusieurs salles peuvent porter le même code : c'est le NUMÉRO du tableau, en tête du NOM (« 12 … », lettre pour départager : « 12a … »), qui donne l'ordre de jeu. Un seul code est réservé : <b>HUB</b> — le tableau qui le porte devient le LABORATOIRE (le hub), remplace celui du jeu et sort de la séquence de l'expédition.</p>
           <label class="ed-f"><span>Par (impulsions)</span><input type="number" id="ed-par" min="1" step="1" /></label>
+          <textarea id="ed-journal" placeholder="Entrée du journal de bord…"></textarea>
+        </details>
+        <details class="ed-group ed-pli" data-pli="regles">
+          <summary class="k">Règles du jeu</summary>
           <label class="ed-f"><span>Dashs vapeur / écran</span><input type="number" id="ed-dashs" min="0" step="1" placeholder="banc" /></label>
           <label class="ed-f" title="LA PHYSIQUE DU TABLEAU : un preset du banc, COPIÉ dans le tableau — le fichier reste autonome. Les mini-jeux portent les leurs par-dessus. « Celle du banc » : rien n'est recouvert."><span>Physique (preset)</span><select id="ed-preset"><option value="">— celle du banc —</option></select></label>
           <details class="ed-cartes" id="ed-cartes-bloc" title="LES CARTES IMPOSÉES : des cartes du catalogue des récompenses que la salle donne au joueur le temps du tableau, comme s'il les tenait. Le preset fixe les nombres de la physique ; les cartes tirent leurs leviers par-dessus (un facteur multiplie, un ajout s'ajoute), elles n'écrivent jamais dans le preset. Une carte déjà en poche ne compte qu'une fois.">
@@ -10974,7 +11371,7 @@
               <option value="cycle">Suivant les mémoires (cycle)</option>
               <option value="libres">Libres — tout au bouton</option>
             </select></label>
-          <label class="ed-f"><span>Exige au bouton</span>
+          <label class="ed-f" title="« Exige au bouton » prévient la VOIE : tant que le lien manuel (solidification, vaporisation) n’est pas tissé aux mémoires, la descente n’offre pas ce tableau en suite écrite."><span>Exige au bouton</span>
             <span style="display:flex;gap:10px">
               <label style="display:flex;gap:4px;align-items:center"><input type="checkbox" id="ed-exige-glace" /> glace</label>
               <label style="display:flex;gap:4px;align-items:center"><input type="checkbox" id="ed-exige-vapeur" /> vapeur</label>
@@ -10986,9 +11383,9 @@
             <label class="ed-f"><span>Palier TOUCHÉ</span><input type="number" id="ed-mj-p2" min="1" step="1" /></label>
             <label class="ed-f"><span>Palier EFFLEURÉ</span><input type="number" id="ed-mj-p3" min="1" step="1" /></label>
           </div>
-          <p class="edg-note">« Exige au bouton » prévient la VOIE : tant que le lien manuel
-            (solidification, vaporisation) n’est pas tissé aux mémoires, la descente
-            n’offre pas ce tableau en suite écrite.</p>
+        </details>
+        <details class="ed-group ed-pli" data-pli="ambiance">
+          <summary class="k">Ambiance</summary>
           <label class="ed-f"><span>Musique</span><select id="ed-ambiance"></select></label>
           <label class="ed-f" title="La part de lumière que la pièce garde LÀ OÙ AUCUNE LAMPE ne porte. 52 % = niveau historique ; 0 % = noir total hors des lampes — elles deviennent la seule source. ATTENTION : sans lampe posée, la cuve garde sa LAMPE PAR DÉFAUT (invisible, au centre) — à 0 % elle éclaire donc toujours. Pour le noir complet : posez une lampe et mettez son intensité à 0."><span>Lumière générale (%)</span><input type="number" id="ed-lum-generale" min="0" max="100" step="5" placeholder="52" /></label>
           <label class="ed-f" title="Des nappes de brume qui dérivent lentement dans la pièce — elles ne se voient que dans la lumière, et voilent aussi le corps. 0 % = aucune (défaut)."><span>Brume (%)</span><input type="number" id="ed-brume" min="0" max="100" step="5" placeholder="0" /></label>
@@ -10996,31 +11393,24 @@
           <datalist id="ed-plafonds"></datalist>
           <label class="ed-f" title="LE SOL DES MODULES. Décoché (défaut) : le fond de cuve couvre toute la toile, et la coque du vaisseau borde ses quatre côtés — c'est la salle historique. Coché : le fond ne se peint QU'À L'INTÉRIEUR des coques posées, la bordure de la toile disparaît, et le dehors devient le vide spatial. À cocher dès qu'un tableau est bâti en STRUCTURES."><span>Sol dans les modules</span><input type="checkbox" id="ed-sol-modules" /></label>
           <label class="ed-f" title="LES SAS DE RACCORD. Coché (défaut) : à chaque jonction de couloir, un col d'amarrage peint masque la couture entre les deux coques. Décoché : les jonctions restent nues."><span>Sas de raccord</span><input type="checkbox" id="ed-raccords" /></label>
+        </details>
+        <details class="ed-group ed-pli" data-pli="scene">
+          <summary class="k">Mise en scène</summary>
           <label class="ed-f" title="Le code d'une cinématique (table de montage) jouée à l'ENTRÉE dans le tableau — pas au simple recommencer. Vide : aucune."><span>Ciné à l'entrée</span><select id="ed-cine-avant"></select></label>
           <label class="ed-f" title="Le code d'une cinématique (table de montage) jouée à la CONCLUSION du tableau, par-dessus le bilan. Pour un déclencheur EN COURS de tableau : posez une zone (libre) et donnez-lui un code. Vide : aucune."><span>Ciné en sortie</span><select id="ed-cine-apres"></select></label>
           <label class="ed-f" title="Le code d'une SÉQUENCE in-map (onglet SÉQUENCES du montage) : la mise en scène qui agit sur le tableau lui-même — lampes qui virent, sirène, secousse, brèche qui s'ouvre. Elle démarre à chaque essai du tableau. Vide : aucune."><span>Séquence in-map</span><select id="ed-sequence"></select></label>
-          <textarea id="ed-journal" placeholder="Entrée du journal de bord…"></textarea>
-        </div>
-        <div class="ed-group">
-          <span class="k">Dimensions de la cuve — les GRANDES cartes se règlent ici</span>
+        </details>
+        <details class="ed-group ed-pli" data-pli="dimensions">
+          <summary class="k">Dimensions de la cuve</summary>
           <label class="ed-f"><span>X min</span><input type="number" id="ed-bxmin" step="10" /></label>
           <label class="ed-f"><span>X max</span><input type="number" id="ed-bxmax" step="10" /></label>
           <label class="ed-f"><span>Y min</span><input type="number" id="ed-bymin" step="10" /></label>
           <label class="ed-f"><span>Y max</span><input type="number" id="ed-bymax" step="10" /></label>
-          <p class="ed-empty">Le tableau standard fait 2400 × 1500 (−1200..1200 × −750..750).
+          <p class="ed-astuce">Le tableau standard fait 2400 × 1500 (−1200..1200 × −750..750).
           Élargissez X pour un diptyque (~4800) ou un triptyque (~7200) : dézoom
           total puis zoom salle par salle en jeu. Budgets : 159 blocs dessinés (le sas
           garde sa place), 16 zones.</p>
-        </div>
-        <div class="ed-group">
-          <span class="k">Sélection</span>
-          <div id="ed-props"></div>
-        </div>
-        <div class="ed-group">
-          <span class="k">Contrôle</span>
-          <div id="ed-budget" class="ed-jauge"></div>
-          <div id="ed-check"></div>
-        </div>
+        </details>
         <div class="ed-group" id="ed-io">
           <span class="k">Échange</span>
           <input type="file" id="ed-file" accept="application/json,.json" />
