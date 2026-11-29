@@ -3521,6 +3521,33 @@ void main() {
     float d = boxSdf(wb, uBoxes[bi]);
     vec4 dec = decodeAux(uBoxAux[bi].x);
     float mat = dec.x;
+#ifdef COMPO_LEGERE
+    // LA COMPOSITION LÉGÈRE (29/11) — celle qui montre le jeu pendant que
+    // Direct3D compile la vraie (voir COMPOSE_FS_LEGER). Chaque boîte en
+    // aplat de sa matière, éclairé, avec son arête : on voit contre quoi
+    // on va buter, et où est la sortie. Rien d'autre — c'est ce « rien »
+    // qui se compile en secondes au lieu de minutes.
+    if (dec.y > 0.5) d = formeSdf(wb, uBoxes[bi], dec.y, dec.z, dec.w);
+    if (d > edgeW + 3.0 * pxMonde) continue;
+    float fillL = 1.0 - smoothstep(-edgeW, 0.0, d);
+    float areteL = (1.0 - smoothstep(0.0, 2.0 * pxMonde, abs(d + pxMonde))) * fillL;
+    vec3 cL = mat < 0.5 ? vec3(0.30, 0.33, 0.38)   // paroi
+            : mat < 1.5 ? vec3(0.20, 0.42, 0.52)   // hydrophile
+            : mat < 2.5 ? vec3(0.45, 0.40, 0.30)   // hydrophobe
+            : mat < 3.5 ? vec3(0.25, 0.78, 0.62)   // le sas
+            : mat < 4.5 ? vec3(0.55, 0.80, 0.95)   // plaque froide
+            : mat < 5.5 ? vec3(0.35, 0.38, 0.40)   // évent
+            : mat < 6.5 ? vec3(0.85, 0.40, 0.12)   // chaudière
+            : mat < 7.5 ? vec3(0.25, 0.55, 0.75)   // membrane
+            : mat < 8.5 ? vec3(0.50, 0.52, 0.55)   // rideau
+            : mat < 9.5 ? vec3(0.95, 0.70, 0.35)   // surchauffeur
+            : mat < 10.5 ? vec3(0.75, 0.80, 0.85)  // miroir
+            : mat < 11.5 ? vec3(0.02, 0.03, 0.06)  // le vide
+                         : vec3(0.10, 0.16, 0.26); // la baie
+    // le sas n'a pas de corps : son contour seul, qui luit
+    if (mat > 2.5 && mat < 3.5) col += cL * areteL * 0.9;
+    else col = mix(col, cL * eclSolide, fillL) + cL * areteL * 0.25;
+#else
     // Plaque froide, chaudière et surchauffeur ÉMETTENT : ils ne prennent
     // qu'une part de l'éclairage de la pièce. Tout le reste est de la
     // matière, et la matière obéit à la lumière.
@@ -4618,6 +4645,7 @@ void main() {
         }
       }
     }
+#endif
   }
 
   // L'OMBRE COURTE SUR LES TOITS : celle qu'un solide jette sur le dessus
@@ -5318,6 +5346,44 @@ void main() {
   else
     outColor = vec4(col, 1.0);
 }`
+
+/** Faut-il compiler la composition légère à côté de la vraie ? Oui sous
+ *  Direct3D (ANGLE sous Windows : le nom du rendu le dit, « Direct3D11 »,
+ *  « D3D11 ») ET avec la compilation parallèle. Sans le nom du rendu (un
+ *  navigateur qui le masque), non : c'est l'ancien chemin, sûr partout. */
+export function compositionDeSecours(
+  gl: Pick<WebGL2RenderingContext, 'getExtension' | 'getParameter'>,
+): boolean {
+  if (!gl.getExtension('KHR_parallel_shader_compile')) return false
+  const info = gl.getExtension('WEBGL_debug_renderer_info') as {
+    UNMASKED_RENDERER_WEBGL: number
+  } | null
+  if (!info) return false
+  const rendu = String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL) ?? '')
+  return /Direct3D|D3D1[01]/i.test(rendu)
+}
+
+// LA COMPOSITION LÉGÈRE : la même, boîtes en aplat (COMPO_LEGERE, dans la
+// boucle des boîtes). POURQUOI. Le 29/11, sur le PC du concepteur (Chrome,
+// RTX 4060 Ti, Windows), le premier chargement prenait 5 min 18 s — contre
+// une dizaine de secondes sur Steam Deck et téléphone. Le temps passe tout
+// entier dans le compilateur Direct3D (fxc, derrière ANGLE), qui n'existe
+// que sous Windows, et tout entier sur la boucle des boîtes de COMPOSE_FS :
+// mesuré sur ce PC, la composition sans le corps de cette boucle se compile
+// en 13 s, celle-ci aussi. Ni la boucle elle-même (une seule boîte, sans
+// boucle), ni les copies des formes à pièces (dédoublonnées : 5 min 26 s,
+// rien de gagné), ni le relief (éteint) n'expliquent seuls le prix — chacun
+// laissait plusieurs minutes, compilées à côté d'autres essais : c'est la
+// masse des matières. Chrome garde ensuite le résultat dans
+// son cache — 4 s au chargement suivant —, mais chaque livraison qui touche
+// au shader, et chaque nouveau joueur sous Windows, repaie les cinq minutes.
+// Le Renderer compile donc les deux en parallèle (Direct3D seulement, voir
+// son constructeur), joue sur la légère dès qu'elle est prête, et passe à la
+// vraie à l'image où elle l'est à son tour.
+export const COMPOSE_FS_LEGER = COMPOSE_FS.replace(
+  '#version 300 es\n',
+  '#version 300 es\n#define COMPO_LEGERE\n',
+)
 
 // Carte de lumière de la pièce : cuite en espace MONDE, à basse résolution,
 // seulement quand le décor change (les obstacles d'un tableau sont figés).
@@ -6607,7 +6673,10 @@ export class Renderer {
   private readonly gl: WebGL2RenderingContext
   private readonly canvas: HTMLCanvasElement
   private readonly splatProgram: WebGLProgram
-  private readonly composeProgram: WebGLProgram
+  private composeProgram: WebGLProgram
+  // la composition LÉGÈRE dessine encore (voir COMPOSE_FS_LEGER) : la vraie
+  // compile, `pret()` la guette à chaque image
+  private composeEnSecours = false
   private readonly spongeProgram: WebGLProgram
   private readonly hullProgram: WebGLProgram
   private readonly recopieProgram: WebGLProgram
@@ -6875,9 +6944,17 @@ export class Renderer {
     // Lancés, pas attendus : le shader de composition pèse plus de cent
     // kilo-octets et son édition de liens prenait des secondes de fil
     // principal. Le verdict et les uniformes viennent dans `pret()`.
+    // LE SECOURS DE LA COMPOSITION (voir COMPOSE_FS_LEGER) : sous Direct3D
+    // seulement — ailleurs la vraie se compile en secondes, et une seconde
+    // compilation n'y serait qu'un surcoût —, et avec la compilation
+    // parallèle seulement : sans elle, le verdict fige le fil sur tout.
+    const secours = compositionDeSecours(gl)
     this.programmes = new Programmes(gl, [
       { nom: 'splat', vs: SPLAT_VS, fs: SPLAT_FS },
       { nom: 'compose', vs: COMPOSE_VS, fs: COMPOSE_FS },
+      ...(secours
+        ? [{ nom: 'composeLeger', vs: COMPOSE_VS, fs: COMPOSE_FS_LEGER, secoursDe: 'compose' }]
+        : []),
       { nom: 'sponge', vs: SPONGE_VS, fs: SPONGE_FS },
       { nom: 'hull', vs: HULL_VS, fs: HULL_FS },
       { nom: 'decal', vs: DECAL_VS, fs: DECAL_FS },
@@ -7205,12 +7282,26 @@ export class Renderer {
    * refusé se dit ici, en exception, comme il se disait au constructeur.
    */
   pret(): boolean {
-    if (this.programmesPrets) return true
+    if (this.programmesPrets && !this.composeEnSecours) return true
     if (!this.programmes.pret()) return false
-    for (const nom of ['splat', 'compose', 'sponge', 'hull', 'decal', 'light', 'vie', 'recopie', 'module2d'])
-      this.uniforms[nom] = this.programmes.uniformes(nom)
-    this.programmesPrets = true
+    if (!this.programmesPrets) {
+      for (const nom of ['splat', 'sponge', 'hull', 'decal', 'light', 'vie', 'recopie', 'module2d'])
+        this.uniforms[nom] = this.programmes.uniformes(nom)
+      this.programmesPrets = true
+    }
+    // la composition : la vraie dès qu'elle est liée, la légère en
+    // attendant. Ses uniformes se posent tous à chaque image (render) : le
+    // changement de programme n'a rien d'autre à reprendre.
+    const nom = this.programmes.lie('compose') ? 'compose' : 'composeLeger'
+    this.composeProgram = this.programmes.programme(nom)
+    this.uniforms['compose'] = this.programmes.uniformes(nom)
+    this.composeEnSecours = nom !== 'compose'
     return true
+  }
+
+  /** La composition légère dessine-t-elle encore ? (rapport de perf) */
+  get compositionEnSecours(): boolean {
+    return this.composeEnSecours
   }
 
   /** L'extension de compilation parallèle est-elle là ? (rapport de perf) */

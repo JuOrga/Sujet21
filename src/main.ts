@@ -22102,7 +22102,11 @@ let amorceSignalee = false
 // ordinaires, sans pouvoir le mesurer d'ici) et la date de la première
 // image depuis l'ouverture de la page. Un chiffre mesuré sur la machine du
 // joueur vaut mieux qu'une estimation.
-const amorce = { compileRenduMs: -1, premiereImageMs: -1 }
+// compositionCompleteMs : sous Direct3D, la première image vient de la
+// composition LÉGÈRE (renderer.ts, COMPOSE_FS_LEGER) ; ce chiffre date celle
+// où la vraie prend la main, depuis l'ouverture de la page (-1 : pas
+// encore ; sans secours, c'est la première image)
+const amorce = { compileRenduMs: -1, premiereImageMs: -1, compositionCompleteMs: -1 }
 let attenteRenduDite = false
 
 // LE CORPS DE L'IMAGE. Il ne réarme rien : c'est `frame`, l'enveloppe
@@ -22132,6 +22136,9 @@ function corpsImage(now: number): boolean {
     amorce.premiereImageMs = Math.round(performance.now())
     const w = window as unknown as { __sujet21Demarre?: () => void }
     w.__sujet21Demarre?.()
+  }
+  if (amorce.compositionCompleteMs < 0 && !renderer.compositionEnSecours) {
+    amorce.compositionCompleteMs = Math.round(performance.now())
   }
   // chaque rappel rAF, rendu OU sauté, date l'horloge de l'écran : le
   // collecteur en tire le Hz réel du panneau (adaptatif sur mobile)
