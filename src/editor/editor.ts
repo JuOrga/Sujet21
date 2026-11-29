@@ -341,7 +341,7 @@ export const DECAL_NOMS: Record<DecalDef['kind'], string> = {
   // dictionnaire les nomme quand même, la table doit être complète
   'meta-alcove': 'Méta — alcôve d’étal',
   'meta-banc': 'Méta — pupitre du banc',
-  'meta-marchand': 'Méta — le Sujet 12',
+  'meta-marchand': 'Méta — l’occupant de l’Économat',
   'sas-raccord': 'Sas de raccord',
   'sas-raccord-v': 'Sas de raccord (quart de tour)',
   // la trappe d'une porte ouverte : synthétisée depuis les portes posées

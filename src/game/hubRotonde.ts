@@ -43,7 +43,7 @@
 //     records : chacun est une console au fond d'une baie, d'un bras ou au
 //     dos de la cuve, hors des lignes qui relient la cuve aux quatre bras.
 //  3. UNE FONCTION, UNE CONSOLE. Le comptoir n'a plus quatre alcôves où
-//     plonger : un pupitre « marchand » ouvre le Semblable (pupitres.ts).
+//     plonger : un pupitre « marchand » ouvre l'Aîné (pupitres.ts).
 //     Le banc est une console comme les autres. Sept coques au lieu de
 //     dix-sept, dix-neuf blocs au lieu de trente-huit.
 //
@@ -531,7 +531,7 @@ export const TABLEAU_HUB_ROTONDE: LevelDef = {
     { x: 130, y: -1040, text: 'ÉVENT|LE SOUFFLE TRAVERSE', tone: 'grille' },
     { x: 130, y: -1200, text: 'SURCHAUFFEUR|UN DASH EN VAPEUR', tone: 'chaud' },
   ],
-  // LE MARCHAND : le Semblable, au fond du comptoir, à côté de sa console
+  // LE MARCHAND : l'Aîné, au fond du comptoir, à côté de sa console
   marchand: { x: 140, y: 1240 },
   // UNE FONCTION, UNE CONSOLE. Le pupitre « marchand » remplace le contact
   // de l'étal : pas de plots, donc pas d'achat en frôlant une alcôve.

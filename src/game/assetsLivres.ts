@@ -94,7 +94,7 @@ const NOMS: Record<string, string> = {
   // docs/assets-ia.md ; déposer le fichier sous ce nom suffit
   'meta-alcove.webp': 'Méta — alcôve d’étal',
   'meta-banc.webp': 'Méta — pupitre du banc des mémoires',
-  'meta-marchand.webp': 'Méta — le Sujet 12 (marchand)',
+  'meta-marchand.webp': 'Méta — l’occupant de l’Économat (marchand)',
   'sas-raccord.webp': 'Sas de raccord (col vertical)',
   'sas-raccord-v.webp': 'Sas de raccord (quart de tour)',
   // LES PORTES de l'éditeur — rendues dans Blender (tools/images/blender/porte_blindee.py)

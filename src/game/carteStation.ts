@@ -61,7 +61,7 @@ export interface ZoneCarte {
  *  (descenteCarte.ts, postureDuModule) — un combat place ses dangers, une
  *  énigme ses faisceaux, une cache sa cachette. Deux natures sont des
  *  HALTES sans salle, à la manière du feu de camp et du marchand d'un
- *  Slay the Spire : l'ÉCONOMAT (la salle du Semblable, intercalée à
+ *  Slay the Spire : l'ÉCONOMAT (la salle de l'automate, intercalée à
  *  l'entrée) et le REPOS (un choix, puis la carte se rouvre). Placées sur
  *  une branche et pas sur l'autre, elles font la route : « par là je
  *  passe par l'économat, par ici j'ai la cache ». */

@@ -1,4 +1,4 @@
-// L'Économat : la salle du Semblable est saine — l'étal complet, les
+// L'Économat : la salle de l'automate est saine — l'étal complet, les
 // alcôves franches, le départ dégagé, le sas accessible.
 import { describe, expect, it } from 'vitest'
 import {
@@ -15,7 +15,7 @@ const libre = (x: number, y: number): boolean =>
     (b) => !dansForme(b as unknown as FormeBox, x, y),
   )
 
-describe('l’Économat — la salle du Semblable', () => {
+describe('l’Économat — la salle de l’automate', () => {
   it('se reconnaît à son code, et lui seul', () => {
     expect(TABLEAU_ECONOMAT.code).toBe(CODE_ECONOMAT)
     expect(estEconomat(TABLEAU_ECONOMAT)).toBe(true)
@@ -77,11 +77,11 @@ describe('l’Économat — la salle du Semblable', () => {
     expect(e.maxX).toBeLessThanOrEqual(b.maxX)
   })
 
-  it('le Semblable vit derrière une GRILLE — on se voit, on ne se rejoint pas', () => {
+  it('l’automate vit derrière une GRILLE — on se voit, on ne se rejoint pas', () => {
     // une grille sépare bien la chambre nord du reste
     const grille = TABLEAU_ECONOMAT.boxes.find((b) => b.material === 5)
     expect(grille).toBeDefined()
-    // et la masse du Sujet 12 est bien derrière (plus haut que la grille)
+    // et la masse de l'occupant est bien derrière (plus haut que la grille)
     const masse = TABLEAU_ECONOMAT.boxes.find((b) => b.forme === 2)
     expect(masse).toBeDefined()
     expect(masse!.minY).toBeGreaterThan(grille!.maxY)
@@ -97,7 +97,7 @@ describe('le méta EN DONNÉES — l’étal devient des plots posés', () => {
         monnaie: 'condensat',
       })),
     )
-    // le Sujet 12 : le point du marchand, derrière sa grille
+    // l'automate : le point du marchand, derrière sa grille
     expect(TABLEAU_ECONOMAT.marchand).toBeDefined()
     expect(TABLEAU_ECONOMAT.marchand!.y).toBeGreaterThan(330)
   })

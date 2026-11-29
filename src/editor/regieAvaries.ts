@@ -1,5 +1,5 @@
-// L'ÉCRAN DES AVARIES — la console du concepteur pour l'accident du
-// télescope : une ligne par station du module, son prix en mémoire, sa
+// L'ÉCRAN DES AVARIES — la console du concepteur pour l'amarrage
+// manqué : une ligne par station du module, son prix en mémoire, sa
 // plaque, le pictogramme, la ligne du toast à la remise en état, et les
 // trois effets que sa panne inflige au module. L'ordre des lignes est
 // l'ordre du TABLEAU DES AVARIES que le joueur lit au centre de contrôle.
