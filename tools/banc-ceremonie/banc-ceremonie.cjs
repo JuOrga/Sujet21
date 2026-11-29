@@ -75,6 +75,8 @@ const PRISES = [
   ['18-fin-bouclee', 'finDescente', 'bouclee', null, 3000],
   ['18b-fin-bouclee-sceau-t900ms', 'finDescente', 'bouclee', 'finSceau', 0],
   ['19-fin-perdue', 'finDescente', 'perdue', null, 3000],
+  ['19b-fin-perdue-rapport-palier1', 'finDescente', 'perdue-p1', null, 3000],
+  ['19c-fin-perdue-rapport-palier3', 'finDescente', 'perdue-p3', null, 3000],
   ['20-fin-reprise', 'finDescente', 'reprise', null, 2000],
 ]
 

@@ -620,6 +620,7 @@ import {
   textePalier,
   type Palier,
 } from './game/paliers'
+import { rapportFuiteHTML } from './game/rapportFuite'
 import { Records } from './game/records'
 import { coffre } from './game/coffre'
 import {
@@ -19384,6 +19385,24 @@ function mbMontreFinDescente(issue: IssueDescente, r: ReleveDescente, suite: () 
     purgeCl: issue === 'bouclee' ? condensat : null,
     secours: run.vies - 1,
   })
+  // LE RAPPORT DE FUITE (lore M6, rapportFuite.ts) : la voix des
+  // scientifiques, lue à travers les paliers de compréhension — illisible
+  // au début, presque tout vers la fin du jeu. Une reprise n'est pas une
+  // fuite : la run continue, rien ne se pompe.
+  if (issue !== 'reprise')
+    host.insertAdjacentHTML(
+      'beforeend',
+      rapportFuiteHTML(
+        {
+          numero: records.essaiNumber(),
+          issue,
+          module: moduleEnCours()?.nom,
+          salle: levelIndex + 1,
+          vide: vide.prise,
+        },
+        palierCourant(),
+      ),
+    )
   const btn = document.createElement('button')
   btn.type = 'button'
   btn.className = 'mb-levier mb-fin-levier'

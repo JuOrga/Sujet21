@@ -10118,6 +10118,24 @@
       /* le verbe paraît à 1,2 s (LEVIER_FIN_MS, finDescente.ts), pendant que
          les cartouches claquent ; il a le focus dès l'ouverture mais ne
          répond qu'une fois paru (levierFinPret) */
+      /* LE RAPPORT DE FUITE (lore M6, game/rapportFuite.ts) : la fiche des
+         scientifiques, à plat sous le relevé. Le brouillage est dans le
+         texte (des glyphes) ; au palier 1 la fiche s'éteint un peu, pour
+         qu'on y voie une écriture qu'on ne sait pas lire. */
+      .mb-rapport {
+        grid-column: 1 / -1; justify-self: center; width: min(620px, 100%); box-sizing: border-box;
+        padding: 10px 16px 11px; border-radius: 3px;
+        background: linear-gradient(180deg, rgba(226, 232, 226, 0.09), rgba(226, 232, 226, 0.04));
+        border: 1px solid rgba(214, 226, 220, 0.22); border-left: 3px solid rgba(214, 226, 220, 0.45);
+        font-family: var(--font-mono); font-size: calc(11.5px * var(--ui)); line-height: 1.5; color: #d9e4e0;
+        text-align: left; overflow-wrap: anywhere;
+        animation: mb-monte 0.5s 1.4s ease-out backwards;
+      }
+      .mb-rapport h3 { margin: 0 0 4px; font-family: var(--font-display); font-size: calc(10px * var(--ui)); letter-spacing: 0.22em; font-weight: normal; color: #eef4f1; }
+      .mb-rapport p { margin: 0; }
+      .mb-rapport p:last-child { margin-top: 4px; opacity: 0.7; }
+      .mb-rapport-p1 { opacity: 0.6; }
+      .mb-rapport-p2 { opacity: 0.85; }
       .mb-fin-levier { position: relative; grid-column: 1 / -1; justify-self: center; min-width: min(360px, 100%); animation-delay: 1.2s; }
       @media (max-width: 760px) {
         /* un téléphone debout : la bande 16:9 remonte au-dessus du relevé,
@@ -10142,7 +10160,7 @@
       }
       @media (prefers-reduced-motion: reduce) {
         /* l'image, le butin et le tampon sont d'emblée posés */
-        .mb-fin-vue, .mb-fin-butin, .mb-fin-tampon { animation: none; }
+        .mb-fin-vue, .mb-fin-butin, .mb-fin-tampon, .mb-rapport { animation: none; }
       }
       /* ---- MOINS D'ANIMATIONS : le jeu reste le même, sans le spectacle.
          Chaque mise en scène retombe sur son état final. ---- */
