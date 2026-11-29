@@ -396,6 +396,16 @@ n'être qu'un milieu.
 
 ### 5.4 Le protocole s'affine — la carte se souvient des Semblables
 
+> **⚠ Le récit de cette piste est remplacé (28/11/2026).** Dans la
+> [bible du lore](lore.md) (§5), chaque run est **le même « soi »**
+> repompé dans la cuve, pas une « n-ième tentative » : il n'y a ni
+> « Sujet 20 » ni « vingt tentatives précédentes ». Ce qui survit de
+> l'idée, c'est **l'auréole sur le plan** : elle devient le **condensat de
+> la dernière mort** (bible §7) — seule la dernière mort laisse un dépôt,
+> sa salle est forcément proposée dans la run suivante, signalée sur la
+> mini-carte, et y repasser rend 2/3 du condensat en poche à la mort plus
+> 5 de mémoire. Le texte ci-dessous reste comme archive de la piste.
+
 Le §10 : chaque run est la n-ième tentative, le protocole s'affine. Piste :
 **les vingt tentatives précédentes ont laissé des traces sur la carte** —
 et ce sont les runs précédentes du joueur. Là où le Sujet 20 (la run
@@ -414,6 +424,11 @@ de la run pour un joueur bruyant, s'ouvre pour un joueur discret. Le
 choix de route devient aussi un choix de bruit.
 
 ### 5.6 Naître ailleurs — la carte lue à l'envers
+
+> **⚠ Remplacé pour le récit (28/11/2026)**, avec le §9.3 du document
+> fonctionnel : on part toujours de la cuve. Les départs ailleurs sont
+> les **nœuds de départ** de la [bible du lore](lore.md) (§9) : un nœud
+> par tableau, débloqué par une vraie fin, payé en ressources.
 
 Le §9.3 : sortir hors protocole (en glace, en vapeur) ne raccourcit pas le
 parcours, il le **déplace** — autres modules, autres routes, distance

@@ -56,6 +56,12 @@ BOUCLES = [
     ('zone-chambre-v2.mp3', 'zone-chambre-v2.mp3', 15.0, 30.0, -24.0, 48),
     ('temps-suspendu-v2.mp3', 'temps-suspendu-v2.mp3', 23.0, 30.0, -22.0, 48),
     ('hub.mp3', 'hub.mp3', 62.0, 40.0, -23.0, 56),
+    # Deux musiques de plus pour l'accueil (29/11/2026), livrées par le
+    # concepteur et tirées au sort avec les autres au lancement. Même coupe
+    # que les candidates : la fenêtre de 40 s la plus plate du master
+    # (écart-type de l'enveloppe 0,74 dB et 1,21 dB) — mesuré, pas choisi.
+    ('sauve-la-terre.mp3', 'sauve-la-terre.mp3', 100.0, 40.0, -22.0, 56),
+    ('laboratorio-en-silencio.mp3', 'laboratorio-en-silencio.mp3', 85.0, 40.0, -22.0, 56),
     # La nappe de vapeur : la seule boucle pilotée à la frame par le jeu
     # (setGasLevel). Tout son contenu tient sous 800 Hz — pas un souffle
     # d'aigu — donc 48 kbps suffisent largement. Elle est livrée déjà bouclée

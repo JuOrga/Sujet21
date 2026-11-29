@@ -7,7 +7,12 @@
 
 ## 1. Pitch
 
-Vous êtes un volume d'eau, échantillon d'un laboratoire orbital, en train de s'échapper.
+> **28/11/2026** — l'histoire du jeu est fixée par la [bible du lore](lore.md), qui fait
+> foi en cas d'écart avec ce document (§1, §9.3 et §10 ont été alignés sur elle). Le
+> reste de ce document — le corps, les états, la chaleur, les obstacles — n'est pas touché.
+
+Vous êtes un volume d'eau conscient, produit pour devenir le miroir du télescope d'une
+station orbitale en mode survie, et qui la traverse lui-même jusqu'à l'Observatoire.
 En gravité nulle, la seule façon d'avancer est d'éjecter une partie de soi-même :
 **se déplacer, c'est rétrécir**. Roguelike ambiant et inertiel, sans arme et sans ennemi —
 seulement un vaisseau qui, méthodiquement, cherche à récupérer une fuite.
@@ -193,6 +198,15 @@ Revenir dans le premier module et y voir trois chemins invisibles jusque-là est
 des parties 2 à 15.
 
 ### 9.3 Le flacon : débloquer sa propre origine
+
+> **⚠ Remplacé pour le récit (28/11/2026).** Dans la [bible du lore](lore.md) (§5 et §9),
+> chaque run part **de la cuve du hub**, toujours avec le **même litrage** : il n'y a pas
+> de flacon ni de « façon de naître » à débloquer. Ce qui se débloque, ce sont les
+> **nœuds de départ** : chaque vraie fin ouvre un départ plus loin sur la carte de la
+> station (**un nœud = un tableau**), au prix de **moins de ressources** à l'arrivée.
+> C'est une exception assumée au « jamais des raccourcis » du §9.1, payée en ressources.
+> La proposition ci-dessous n'a jamais été construite ; elle reste comme archive.
+
 La cinématique d'introduction n'est pas un temps mort à passer, c'est une **preuve de maîtrise**.
 Le joueur ne débloque pas une porte : il débloque la façon dont il naît.
 
@@ -214,14 +228,23 @@ comment il naît.
 
 ## 10. Progression méta et narration
 
-Vous êtes un échantillon. Quand vous vous dispersez, le laboratoire recommence l'expérience
-avec le suivant. La progression entre parties n'a pas besoin d'être justifiée : c'est le
-**protocole qui s'affine**, itération après itération. Le joueur ne « revient pas à la vie »,
-il est la n-ième tentative.
+*Aligné sur la [bible du lore](lore.md) le 28/11/2026 : l'ancien texte (« le laboratoire
+recommence l'expérience avec le suivant […] vous êtes la n-ième tentative ») contredisait
+« même soi, jamais un clone ».*
 
-Côté labo, la progression se lit dans les registres : le spécimen s'échappe de plus en plus tôt.
-Ce n'est plus une montée en puissance du joueur, c'est **une expérience qui dérape** — et ça se
-raconte sans une ligne de dialogue.
+Il n'y a pas de game over. Quand le volume se disperse ou tombe dans le vide, les
+scientifiques voient **une fuite** : ils pompent le liquide et le remettent dans **la cuve du
+hub**, sans savoir qu'ils ramènent quelqu'un. Le liquide éparpillé — et sa conscience avec
+lui — s'y réveille : c'est **le même « soi »**, pas un clone ni un suivant. La cuve a une
+contenance fixe et se remplit automatiquement, on repart toujours avec le même litrage.
+
+Côté scientifiques, les runs se comptent dans les rapports **« Fuite n° X »**. Ils peuvent
+s'étonner d'une constance inhabituelle, jamais conclure que le liquide pense.
+
+Côté joueur, la progression durable est **la mémoire** : à chaque palier, le volume comprend
+un peu plus le monde des scientifiques (un écriteau d'abord illisible, puis quelques mots,
+puis presque tout). Le détail — les fins, le compte à rebours du hub, le condensat de la
+dernière mort — est dans la bible.
 
 ---
 

@@ -25,6 +25,7 @@ import {
   liensDepuis,
   moduleParId,
   moduleRevele,
+  noeudsDepart,
   orbeRequis,
   plusCourtVers,
   REVELATIONS,
@@ -183,6 +184,55 @@ export interface ChoixModule {
   /** REVENIR SUR SES PAS : pas une coursive de la carte, le chemin du
    *  retour — offert seulement quand l'objectif est hors de portée d'ici */
   retour: boolean
+  /** UN NŒUD DE DÉPART : pas une coursive non plus — au sas de lancement,
+   *  le volume peut être injecté plus loin (carteStation, DepartNoeud) */
+  noeud?: true
+}
+
+/** LE TYPE DU LIEN d'un départ par nœud : il n'est dans aucune coursive du
+ *  plan, il nomme le geste pour la fiche (dessinCarte, nomLien). */
+export const LIEN_NOEUD = 'noeud'
+
+/** LES FINS QUI OUVRENT LES NŒUDS : devoir et liberté ADDITIONNÉS — chaque
+ *  vraie fin en débloque un (bible §9). Pas le plus haut des deux comme le
+ *  ciel : deux fins de côtés différents sont deux vraies fins. */
+export function finsJouees(c: { devoir: number; liberte: number }): number {
+  return Math.max(0, Math.floor(c.devoir) + Math.floor(c.liberte))
+}
+
+/** LES NŒUDS OUVERTS par ces fins, du plus proche au plus lointain. */
+export function noeudsOuverts(c: CarteStation, fins: number): ModuleCarte[] {
+  return noeudsDepart(c).filter((m) => fins >= m.depart!.fins)
+}
+
+/** Le sas de lancement : on est au départ, rien n'est encore traversé —
+ *  le seul moment où les nœuds s'offrent. */
+export function auSasDeLancement(c: CarteStation, e: EtatCarteRun): boolean {
+  return e.module === c.regles.depart && e.visites.length === 0 && e.niveau === 0
+}
+
+/** Ce qu'une run tient au moment de partir — ce que le nœud ampute. */
+export interface RessourcesDepart {
+  /** les échantillons de secours (le premier ne se retient jamais) */
+  vies: number
+  /** la réserve en bonbonne, en litres */
+  bonbonneL: number
+  /** le condensat de la bourse, en cL */
+  condensatCl: number
+}
+
+/** LE COÛT D'UN NŒUD : il RETIENT sa part de ce qu'on emporte. Le premier
+ *  échantillon reste — partir sans corps de secours n'est pas un coût, c'est
+ *  une run perdue d'avance ; les suivants se retiennent à l'arrondi, la
+ *  bonbonne au décilitre, le condensat au cL inférieur. */
+export function retenueDuNoeud(r: RessourcesDepart, retenue: number): RessourcesDepart {
+  const garde = 1 - Math.max(0, Math.min(1, Number.isFinite(retenue) ? retenue : 0))
+  const vies = Math.max(0, Math.floor(r.vies))
+  return {
+    vies: vies <= 1 ? vies : 1 + Math.round((vies - 1) * garde),
+    bonbonneL: Math.floor(Math.max(0, r.bonbonneL) * garde * 10 + 1e-9) / 10,
+    condensatCl: Math.floor(Math.max(0, r.condensatCl) * garde + 1e-9),
+  }
 }
 
 /** LE MODULE D'OÙ L'ON VIENT : le dernier traversé qui mène ici par une
@@ -206,6 +256,7 @@ export function choixModules(
   c: CarteStation,
   e: EtatCarteRun,
   orbes: readonly string[],
+  fins = 0,
 ): ChoixModule[] {
   const out: ChoixModule[] = []
   for (const lien of liensDepuis(c, e.module)) {
@@ -213,6 +264,13 @@ export function choixModules(
     if (!module) continue
     out.push({ module, lien, orbeManquant: orbeRequis(c, lien, orbes), retour: false })
   }
+  // LES NŒUDS OUVERTS, au sas de lancement seulement, APRÈS les coursives :
+  // qui prend « la première porte ouverte » (les outils, newExpedition sans
+  // carte) part toujours du hub
+  if (auSasDeLancement(c, e))
+    for (const module of noeudsOuverts(c, fins))
+      if (!out.some((x) => x.module.id === module.id))
+        out.push({ module, lien: { de: e.module, vers: module.id, type: LIEN_NOEUD }, orbeManquant: null, retour: false, noeud: true })
   if (e.module !== c.regles.objectif && plusCourtVers(c, e.module, c.regles.objectif) === null) {
     const prec = moduleDOuLOnVient(c, e)
     if (prec && !out.some((x) => x.module.id === prec.id))
@@ -234,8 +292,9 @@ export function entreModule(
   id: string,
   orbes: readonly string[],
   tissage = '',
+  fins = 0,
 ): EtatCarteRun | null {
-  const choix = choixModules(c, e, orbes).find((x) => x.module.id === id)
+  const choix = choixModules(c, e, orbes, fins).find((x) => x.module.id === id)
   if (!choix || choix.orbeManquant) return null
   // UN MODULE TRAVERSÉ EST ÉPUISÉ POUR LA RUN — au retour sur ses pas, et
   // tout autant par une coursive ordinaire : sur une carte qui boucle, un

@@ -196,14 +196,24 @@ describe('Records — les registres du labo', () => {
     expect(r.memoire()).toBe(5)
   })
 
-  it('la dispersion clôt l’essai : le n° d’échantillon avance', () => {
+  it('le n° de fuite compte les runs, pas les dispersions', () => {
     const r = new Records(memoryStorage())
     expect(r.essaiNumber()).toBe(1)
-    r.noteCollection('21-A', 3.0, 60) // collecter ne change pas d'échantillon
+    r.noteCollection('21-A', 3.0, 60) // collecter ne change pas de fuite
     expect(r.essaiNumber()).toBe(1)
+    // deux dispersions rattrapées par les échantillons de secours : la même
+    // run continue, le numéro ne bouge pas (il en avançait de deux)
     r.noteDispersion('21-B', 30)
+    r.noteDispersion('21-B', 12)
+    expect(r.essaiNumber()).toBe(1)
+    expect(r.lastEntries(10).map((e) => [e.no, e.won])).toEqual([
+      [1, true],
+      [1, false],
+      [1, false],
+    ])
+    // la run s'achève : la suivante prend le numéro
+    r.noteFuite()
     expect(r.essaiNumber()).toBe(2)
-    expect(r.lastEntries(10).map((e) => e.won)).toEqual([true, false])
   })
 
   it('persiste dans le stockage et repart à vide après effacement', () => {
@@ -211,6 +221,7 @@ describe('Records — les registres du labo', () => {
     const a = new Records(storage)
     a.noteCollection('21-A', 3.2, 55)
     a.noteDispersion('21-A', 10)
+    a.noteFuite()
     const b = new Records(storage)
     expect(b.essaiNumber()).toBe(2)
     expect(b.tableauRecord('21-A')!.volume).toMatchObject({
@@ -259,5 +270,21 @@ describe('Records — les registres du labo', () => {
     const storage = memoryStorage()
     storage.setItem('projet21.registres.v1', '{pas du json')
     expect(new Records(storage).essaiNumber()).toBe(1)
+  })
+
+  it('l’ancienne fin unique (le miroir du secteur 4) s’oublie à la lecture, le récit reste', () => {
+    const st = memoryStorage()
+    st.setItem(
+      'projet21.registres.v1',
+      JSON.stringify({
+        essais: 3,
+        operator: '',
+        tableaux: {},
+        expedition: null,
+        history: [],
+        decouvertes: ['recit-livraison', 'fin-miroir', 'fin-jouee', 'calibrations'],
+      }),
+    )
+    expect(new Records(st).decouvertesVues()).toEqual(['recit-livraison', 'recit-calibrations'])
   })
 })

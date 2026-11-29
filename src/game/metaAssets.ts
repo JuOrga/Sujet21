@@ -5,7 +5,7 @@
 // devant), ce qui INFORME le joueur reste au-dessus (dessin 2D du fx-canvas,
 // toujours lisible). Le méta se répartit donc en deux :
 //
-//  · l'alcôve d'un plot, le pupitre du banc, la masse du Sujet 12 : du décor,
+//  · l'alcôve d'un plot, le pupitre du banc, l'occupant d'un comptoir : du décor,
 //    donc des DÉCALQUES — synthétisés ici depuis les données du tableau, pas
 //    posés à la main (un plot EST son alcôve : on ne dessine pas deux fois) ;
 //  · l'éclat, les prix, les halos, « SERVI » : de l'état, donc du 2D.
@@ -16,7 +16,7 @@
 // du fx-canvas tient seul la place — on peut livrer les fichiers un par un.
 
 import { iconeCeremonieHTML, type IconeCeremonie } from './iconesStation'
-import type { DecalDef, LevelDef } from './level'
+import type { DecalDef, FigureMarchand, LevelDef } from './level'
 import { jonctionsDesStructures } from './structures'
 
 // ---- LES RAPPORTS DES PIÈCES LIVRÉES ----------------------------------
@@ -27,7 +27,18 @@ import { jonctionsDesStructures } from './structures'
 // ici la déformerait de nouveau.
 export const RAPPORT_ALCOVE = 1.337
 export const RAPPORT_BANC = 2.188
-export const RAPPORT_MARCHAND = 0.426
+/** L'AÎNÉ (le comptoir du hub) : la capsule de liquide d'avant le lore,
+ *  gardée pour lui — elle était déjà « la même matière que le joueur ». */
+export const RAPPORT_AINE = 0.426
+/** L'AUTOMATE de l'Économat : l'armoire livrée par le concepteur le 29/11
+ *  (624 × 879 une fois détourée et recadrée). */
+export const RAPPORT_AUTOMATE = 624 / 879
+/** …et son TUBE DE VERRE, en fractions de l'image (x de gauche à droite,
+ *  y de HAUT en bas, comme on le lit sur le fichier) : relevé sur l'image
+ *  livrée, du bord intérieur des bagues au bord intérieur des bagues. La
+ *  colonne physique de la salle se tire de lui (tubeAutomate) : l'art et
+ *  la salle disent la même chose. Une nouvelle image change ces chiffres. */
+export const TUBE_AUTOMATE = { x0: 219 / 624, x1: 409 / 624, y0: 214 / 879, y1: 684 / 879 } as const
 /** LE SAS DE RACCORD, vu de profil — la planche de référence est
  *  docs/reference/sas-raccord-reference.png : un col d'amarrage debout,
  *  deux brides boulonnées, vérins, veilleuses ambre, et AU MILIEU une
@@ -38,9 +49,43 @@ export const RAPPORT_SAS = 0.8
  *  doit tomber sur la porte percée, sinon la pièce mord sur la paroi. */
 export const PART_PASSAGE_SAS = 0.625
 
-/** La hauteur du marchand, en unités monde : la capsule du Sujet 12, calée
- *  sur sa chambre de l'Économat (400 → 780, derrière la grille). */
+/** La hauteur d'un marchand, en unités monde, l'une ou l'autre figure :
+ *  calée sur la colonne de l'Économat (400 → 780, derrière la grille). */
 export const MARCHAND_HAUTEUR = 380
+
+/** Chaque figure, sa pièce : la sorte de décalque et le rapport du fichier
+ *  livré (public/assets/<sorte>.webp). Changer une image sans changer son
+ *  rapport ici la poserait plus petite — jamais déformée. */
+export const PIECE_MARCHAND: Readonly<
+  Record<FigureMarchand, { kind: DecalDef['kind']; rapport: number }>
+> = {
+  automate: { kind: 'meta-automate', rapport: RAPPORT_AUTOMATE },
+  aine: { kind: 'meta-aine', rapport: RAPPORT_AINE },
+}
+
+/** Le tube de l'automate posé en (x, y), en unités MONDE (y vers le haut) :
+ *  là où l'Économat met sa colonne de pesée hydrophile. */
+export function tubeAutomate(x: number, y: number): Rect {
+  const h = MARCHAND_HAUTEUR
+  const w = h * RAPPORT_AUTOMATE
+  return {
+    minX: x - w / 2 + TUBE_AUTOMATE.x0 * w,
+    maxX: x - w / 2 + TUBE_AUTOMATE.x1 * w,
+    // l'image se lit de haut en bas, le monde de bas en haut
+    minY: y + h / 2 - TUBE_AUTOMATE.y1 * h,
+    maxY: y + h / 2 - TUBE_AUTOMATE.y0 * h,
+  }
+}
+
+/** QUI tient le comptoir d'un tableau, ou null sans marchand. La figure
+ *  posée fait foi ; absente (une copie de bibliothèque d'avant la
+ *  distinction), elle se lit dans la monnaie des plots : un étal payé en
+ *  condensat est celui de l'automate, tout le reste revient à l'Aîné. */
+export function figureMarchand(level: LevelDef): FigureMarchand | null {
+  if (!level.marchand) return null
+  if (level.marchand.figure) return level.marchand.figure
+  return (level.plots ?? []).some((p) => p.monnaie === 'condensat') ? 'automate' : 'aine'
+}
 
 /** L'opacité des pièces du méta : plus franche que le décor ordinaire
  *  (0,55), parce qu'une alcôve d'achat doit se remarquer de loin. */
@@ -143,13 +188,15 @@ export function decalsDuMeta(level: LevelDef): DecalDef[] {
       fade: FONDU_META,
     })
   }
-  if (level.marchand) {
+  const figure = figureMarchand(level)
+  if (level.marchand && figure) {
+    const piece = PIECE_MARCHAND[figure]
     out.push({
       x: level.marchand.x,
       y: level.marchand.y,
-      w: MARCHAND_HAUTEUR * RAPPORT_MARCHAND,
+      w: MARCHAND_HAUTEUR * piece.rapport,
       h: MARCHAND_HAUTEUR,
-      kind: 'meta-marchand',
+      kind: piece.kind,
       fade: FONDU_META,
     })
   }

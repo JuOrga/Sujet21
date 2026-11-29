@@ -213,7 +213,7 @@ export const INSTRUMENTS: InstrumentDef[] = [
   {
     id: 'ration-de-survie',
     nom: 'Ration de survie',
-    desc: 'Un échantillon de secours de plus — le Semblable prélève sa dîme : un cinquième du condensat.',
+    desc: 'Un échantillon de secours de plus — la ration se paie : un cinquième du condensat.',
     icone: '🥫',
     effets: [
       { levier: 'vies', valeur: 1 },

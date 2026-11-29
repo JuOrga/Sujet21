@@ -12,7 +12,7 @@
 // réparée (une réparation, pas un compte de runs).
 
 import type { JournalDef } from './journal'
-import { denouementAtteint, fragmentsVus, finsVues, prochainFragment, prochaineFin, revelationAtteinte } from './journal'
+import { denouementAtteint, fragmentAuMoment, fragmentsVus, finsVues, prochaineFin, revelationAtteinte } from './journal'
 import { choisitRegle, type EtatScenario, type MomentScenario, type ScenarioDef } from './scenario'
 
 export interface CineTiree {
@@ -63,7 +63,9 @@ export function tirABlanc(journal: JournalDef, scenario: ScenarioDef, n: number)
   joue('lancement-run', etatDe(journal, vues, 0), avant)
   out.push({ run: 0, fragment: null, fin: null, fragmentsVus: 0, finsVues: 0, revelation: revelationAtteinte(journal, vues), denouement: denouementAtteint(journal, vues), cines: avant })
   for (let run = 1; run <= combien; run++) {
-    const fragment = prochainFragment(journal, vues)
+    // le tir ne déroule que des expéditions bouclées : seuls les fragments
+    // livrés à l'expédition y tombent (les fuites, le hub, il ne les joue pas)
+    const fragment = fragmentAuMoment(journal, vues, 'expedition-achevee', etatDe(journal, vues, run - 1))
     if (fragment) vues.push(fragment)
     const fin = prochaineFin(journal, vues)
     if (fin) vues.push(fin)
@@ -94,7 +96,7 @@ export function reperesTirABlanc(rangs: RangTirABlanc[]): string[] {
   const den = premiere((r) => r.denouement)
   out.push(den ? `Le dénouement est atteint à la run ${den.run}.` : `Le dénouement n’est pas atteint en ${rangs.length - 1} runs.`)
   const dernierFragment = [...rangs].reverse().find((r) => r.fragment)
-  if (dernierFragment) out.push(`Le récit est entièrement raconté à la run ${dernierFragment.run}.`)
+  if (dernierFragment) out.push(`Le dernier fragment livré à l’expédition tombe à la run ${dernierFragment.run} (les fuites et le hub livrent les autres).`)
   const derniereFin = [...rangs].reverse().find((r) => r.fin)
   if (derniereFin) out.push(`Toutes les fins sont atteintes à la run ${derniereFin.run}.`)
   const cines = rangs.flatMap((r) => r.cines.map((c) => `${c.cine} (run ${r.run}, ${c.moment})`))

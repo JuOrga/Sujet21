@@ -1,8 +1,11 @@
 // LE JOURNAL — le RÉCIT et les FINS, en DONNÉES.
 //
 // Contrairement aux fiches d'expérience, un fragment du récit ou une fin
-// n'a pas de détecteur dans le code : il se sert DANS UN ORDRE, à chaque
-// expédition bouclée. Rien n'oblige donc à le figer dans le code — et le
+// n'a pas de détecteur dans le code : il se sert DANS UN ORDRE. Un
+// fragment porte en plus SA LIVRAISON — le moment (l'expédition bouclée,
+// une fuite, l'arrivée au hub, le lancement d'une run) et une condition
+// reprise du scénario : avec 3 à 5 expéditions finies par partie, un récit
+// qui ne se livrait qu'à elles ne se racontait jamais en entier. Rien n'oblige donc à le figer dans le code — et le
 // concepteur demandait de tenir lui-même le nombre de fins, leur ordre, et
 // le nombre de fragments ou de fins qui ouvrent la suite. Ce module porte
 // ce modèle : le journal LIVRÉ (celui du code, le filet), le journal
@@ -20,6 +23,50 @@
 import type { CodexDef } from './codex'
 import { liensBrises } from './codexLiens'
 import { appelle } from './reseau'
+import {
+  CONDITION_NOMS,
+  MOMENT_NOMS,
+  conditionAValeur,
+  conditionTenue,
+  type ConditionScenario,
+  type EtatScenario,
+  type MomentScenario,
+} from './scenario'
+
+/** Les moments où un fragment peut tomber — pas le tout premier
+ *  lancement : avant l'acte 0, le récit ne se livre pas. */
+export type MomentFragment = Exclude<MomentScenario, 'premier-lancement'>
+export const MOMENTS_FRAGMENT: MomentFragment[] = ['expedition-achevee', 'run-perdue', 'avant-hub', 'lancement-run']
+/** Les conditions du scénario qu'un fragment peut porter — pas le
+ *  trophée : il demanderait un champ de plus pour un usage que personne
+ *  n'a demandé. */
+export const CONDITIONS_FRAGMENT: ConditionScenario[] = [
+  'toujours',
+  'premiere-partie',
+  'runs-min',
+  'salle-min',
+  'condensat-min',
+  'decouvertes-min',
+  'revelation',
+  'denouement',
+]
+
+/** QUAND un fragment se livre : à ce moment, si la condition tient. */
+export interface LivraisonFragment {
+  moment: MomentFragment
+  condition: ConditionScenario
+  /** le N des conditions « ≥ N » (ignoré par les autres) */
+  valeur: number
+}
+
+/** La livraison d'avant : l'expédition bouclée, sans condition. Un
+ *  journal publié avant les livraisons se relit avec elle — il se joue
+ *  exactement comme avant. */
+export const LIVRAISON_DEFAUT: Readonly<LivraisonFragment> = {
+  moment: 'expedition-achevee',
+  condition: 'toujours',
+  valeur: 0,
+}
 
 export interface EntreeJournal {
   /** `recit-…` ou `fin-…` : c'est l'id de la fiche du codex */
@@ -27,6 +74,8 @@ export interface EntreeJournal {
   icone: string
   titre: string
   texte: string
+  /** les fragments du récit seulement — les fins se choisissent ailleurs */
+  livraison?: LivraisonFragment
 }
 
 export interface JournalDef {
@@ -47,16 +96,68 @@ export const MAX_TITRE = 80
 export const MAX_TEXTE = 1200
 export const MAX_ICONE = 8
 
-/** Le journal LIVRÉ : le récit en dix fragments (« la livraison » ouvre,
- *  « le choix » ferme) et la fin de l'arc. Le filet sous le magasin. */
+/** Le journal LIVRÉ : le récit en onze fragments, réécrit sur la bible du
+ *  lore du 28/11 (docs/lore.md), et la fin de l'arc. Le filet sous le
+ *  magasin. Chaque moment sert SA file, dans l'ordre du tableau : la
+ *  cuve à la première fuite, le choix à la première expédition bouclée.
+ *  Les ids d'avant sont gardés même quand le titre change (« Note en
+ *  marge » reste `recit-note-vega`) : les registres des joueurs s'en
+ *  souviennent. Pas de crochets simples dans les textes : les paliers de
+ *  mémoire (game/paliers.ts) les liraient un jour comme des mots à
+ *  révéler. */
 export const JOURNAL_LIVRE: Readonly<JournalDef> = {
   recit: [
     {
+      // le seul fragment du journal publié de septembre qui reste : le
+      // concepteur l'a gardé (28/11), sans les reflets, reportés
+      id: 'recit-sas-d-isolement',
+      icone: '🫧',
+      titre: 'La cuve d’isolement',
+      texte:
+        'Mon berceau, ma prison, mon point de départ. Chaque fuite me ramène ici, à la même hauteur, dans la même cuve. J’ai toujours l’impression d’être observé.',
+      livraison: { moment: 'run-perdue', condition: 'toujours', valeur: 0 },
+    },
+    {
       id: 'recit-livraison',
       icone: '🛰️',
-      titre: 'La livraison',
+      titre: 'L’amarrage manqué',
       texte:
-        'Fragment de registre de quai : « Réception du miroir de rechange, 14 h 02. Rupture du portique, 14 h 03. » Le module Méduse a pris le choc — les pannes du hub datent de cette minute-là. Le télescope orbital attendait sa pièce ; la station attendait autre chose.',
+        'Registre de quai : « Approche du module de repérage, 14 h 02 GMT. Contact, 14 h 03 GMT. Amarrage non confirmé. » La station a encaissé le choc : les pannes du hub datent de cette minute-là, le mode survie aussi. Le télescope est resté au bout de son bras, aveugle. Il lui manque toujours son miroir.',
+      livraison: { moment: 'run-perdue', condition: 'runs-min', valeur: 2 },
+    },
+    {
+      id: 'recit-semblable',
+      icone: '🧿',
+      titre: 'L’Aîné',
+      texte:
+        'Fiche d’inventaire, aile du comptoir : « SUJET 1. Premier lot. Conservé pour référence. Aucune réaction aux mesures depuis l’accident. » Pourtant, derrière la grille, quelque chose prend la mémoire en paiement et en rend un peu. Ça vous ressemble, ou vous lui ressemblez. Ça se souvient de choses que vous avez oubliées — ou que vous n’avez jamais sues.',
+      livraison: { moment: 'avant-hub', condition: 'runs-min', valeur: 3 },
+    },
+    {
+      id: 'recit-alerte',
+      icone: '🚨',
+      titre: 'Pourquoi l’alerte',
+      texte:
+        'L’alerte n’a pas suivi la rupture du portique : elle l’a précédée de neuf secondes. Rien d’anormal, disent les registres. Le portique vibrait depuis des jours, les capteurs l’avaient signalé, la procédure suivait son cours. Des signes avant-coureurs, notés, classés — et l’accident est arrivé quand même. Le secteur 4 s’est fermé comme se ferment toutes les portes en mode survie.',
+      livraison: { moment: 'run-perdue', condition: 'runs-min', valeur: 4 },
+    },
+    {
+      id: 'recit-endormis',
+      icone: '🫙',
+      titre: 'Les endormis',
+      texte:
+        'L’aile des endormis compte six fioles et une seule consigne : « NE PAS RÉVEILLER ». Les étiquettes ne portent pas de nom, seulement des cotes de lot à demi effacées. La page du registre qui devait les décrire est celle du jour de l’accident. Elle est restée blanche.',
+      livraison: { moment: 'avant-hub', condition: 'runs-min', valeur: 6 },
+    },
+    {
+      // l'ancienne note de Véga : Véga n'existe plus, la supposition reste
+      // — un scientifique s'étonne, il ne conclut jamais (bible §3)
+      id: 'recit-note-vega',
+      icone: '📄',
+      titre: 'Note en marge',
+      texte:
+        'Au crayon, en marge d’un relevé de pompage : « Lot repompé intégralement, encore. Le produit revient à la cuve par le même chemin, et plus vite à chaque fois. Mémoire de forme du fluide ? Effet résiduel des radiations ? Aucune hypothèse ne tient. À surveiller. » La phrase suivante a été commencée, puis rayée.',
+      livraison: { moment: 'run-perdue', condition: 'runs-min', valeur: 7 },
     },
     {
       id: 'recit-cahier-charges',
@@ -64,13 +165,23 @@ export const JOURNAL_LIVRE: Readonly<JournalDef> = {
       titre: 'Le cahier des charges',
       texte:
         'Note technique, en-tête arrachée : « Le produit n’est pas un sujet d’étude. Le produit est un MIROIR : un fluide capable de tenir une surface parfaite, à toute température, sous toute contrainte. » Vous n’avez pas été conçu pour apprendre. Vous avez appris quand même.',
+      livraison: { moment: 'run-perdue', condition: 'runs-min', valeur: 10 },
     },
     {
-      id: 'recit-note-vega',
-      icone: '📄',
-      titre: 'Note de service — Dr N. Véga',
+      id: 'recit-le-choix',
+      icone: '🚪',
+      titre: 'Le choix',
       texte:
-        '« On me demande de cesser de consigner le comportement du produit. Je consigne donc ceci : le produit prend les chicanes du conduit sans jamais se tromper. Il s’attarde devant le placard. Il LIT, je crois. Je ne cesserai pas de consigner. — N.V. »',
+        'Au bout de l’Observatoire, deux issues. La coupole du télescope, où un miroir attend sa surface. Le sas d’éjection, où une capsule peut se construire : la glace, puis le gaz, puis le liquide. Ni l’une ni l’autre n’est une faute. Ce que vous laissez d’un côté y reste ; le reste de vous revient à la cuve.',
+      livraison: { moment: 'expedition-achevee', condition: 'toujours', valeur: 0 },
+    },
+    {
+      id: 'recit-la-haut',
+      icone: '🔭',
+      titre: 'Là-haut',
+      texte:
+        'Le front passera en quelques minutes. Le bouclier de plasma ne tire qu’une fois et ne tient que quelques instants : trop tôt ou trop tard, il ne protège rien. Seul le télescope peut donner l’instant exact, et il ne voit rien sans son miroir. Toute la station n’existe que pour ce tir-là.',
+      livraison: { moment: 'expedition-achevee', condition: 'toujours', valeur: 0 },
     },
     {
       id: 'recit-calibrations',
@@ -78,48 +189,17 @@ export const JOURNAL_LIVRE: Readonly<JournalDef> = {
       titre: 'Les calibrations',
       texte:
         'Vos « records » portent un autre nom dans les registres du labo : mesures de planéité. Chaque descente chronométrée était un banc d’essai optique — le mur des records est un banc de calibration. On ne mesurait pas vos exploits. On mesurait si vous feriez un bon miroir.',
+      livraison: { moment: 'expedition-achevee', condition: 'toujours', valeur: 0 },
     },
     {
-      id: 'recit-endormis',
-      icone: '🫙',
-      titre: 'Les endormis',
-      texte:
-        'Les capsules de la cuve ne sont pas des réserves. Ce sont les essais d’avant vous — sujets 12 à 20 — mis en sommeil quand leur surface a été jugée « insuffisante ». Vivants. La consigne « NE PAS RÉVEILLER » n’est pas une précaution d’hygiène.',
-    },
-    {
-      id: 'recit-semblable',
-      icone: '🧿',
-      titre: 'Le Semblable',
-      texte:
-        'Le marchand du comptoir en était un. Le sujet 12 — le premier à tenir une surface plus de dix secondes. Un matin, il a cessé de dormir, et personne n’a osé le rendormir. Alors on lui a donné une grille, un étal, et un registre. Il prend la mémoire en paiement : il sait ce qu’elle vaut.',
-    },
-    {
-      id: 'recit-alerte',
-      icone: '🚨',
-      titre: 'Pourquoi l’alerte',
-      texte:
-        'L’alerte n’a pas été déclenchée par la rupture du portique — elle l’a PRÉCÉDÉE de neuf secondes. Le secteur 4 n’est pas scellé contre l’accident. Il est scellé contre ce qui doit partir. Quelqu’un a fermé cette porte en sachant ce qu’il faisait.',
-    },
-    {
-      id: 'recit-la-haut',
-      icone: '🔭',
-      titre: 'Là-haut',
-      texte:
-        'Le télescope orbite depuis quatre ans, achevé à un miroir près. Sans son œil, il ne voit rien — et la station n’existe QUE pour le lui fournir. Chaque jour de retard se compte en carrières brisées, là-haut comme ici. N’importe quel miroir fera l’affaire. N’importe lequel.',
-    },
-    {
+      // les autres sujets sont à définir plus tard (bible §13, q. 1) : ce
+      // fragment ne dit ni leur nombre, ni leurs numéros, ni leur sort
       id: 'recit-precurseurs',
       icone: '🕳️',
       titre: 'Ceux d’avant',
       texte:
-        'Deux « produits conformes » ont déjà pris la route du secteur 4. Les registres notent le départ, le vide des capsules, la mise sous tension du convoyeur. Puis plus rien. Aucun message n’est jamais redescendu — mais le télescope, lui, ne voit toujours pas.',
-    },
-    {
-      id: 'recit-le-choix',
-      icone: '🚪',
-      titre: 'Le choix',
-      texte:
-        'Tout est raconté. Le sceau du secteur 4 n’a plus de raison de tenir : la route du plasma mène au convoyeur, le convoyeur mène là-haut. Devenir l’œil du télescope — ou rester ce que vous êtes devenu. Personne n’a jamais eu ce choix avant vous. Le sas s’ouvre.',
+        'Le registre des lots ne commence pas avec vous. Avant votre ligne, il y en a d’autres : des cotes, des dates, des mesures de planéité, puis un trait. Personne n’a écrit ce que ces lots sont devenus. En marge, d’une autre main : « même protocole, autre lot ».',
+      livraison: { moment: 'expedition-achevee', condition: 'toujours', valeur: 0 },
     },
   ],
   fins: [
@@ -131,7 +211,7 @@ export const JOURNAL_LIVRE: Readonly<JournalDef> = {
         'La route du plasma mène au convoyeur, le convoyeur mène là-haut. Un télescope achevé à un miroir près attend son œil. Devenir l’œil qui regarde l’univers — ou rester ce que vous êtes devenu. Le sas s’ouvre : cette fois, c’est vous qui décidez.',
     },
   ],
-  revelationApres: 10,
+  revelationApres: 11,
   denouementApres: 1,
 }
 
@@ -177,21 +257,74 @@ export function denouementAtteint(j: JournalDef, vues: readonly string[]): boole
   return finsVues(j, vues) >= j.denouementApres
 }
 
+/** La livraison d'une entrée — celle d'avant quand elle n'en dit rien. */
+export function livraisonDe(e: EntreeJournal): LivraisonFragment {
+  return e.livraison ?? { ...LIVRAISON_DEFAUT }
+}
+
+/**
+ * Le fragment que CE moment livre — null : aucun. Le premier non-vu, dans
+ * l'ordre du journal, dont la livraison nomme ce moment et dont la
+ * condition tient. Un seul par moment : deux fragments qui tombent le
+ * même soir se liraient mal, le second attend la fois suivante.
+ */
+export function fragmentAuMoment(
+  j: JournalDef,
+  vues: readonly string[],
+  moment: MomentFragment,
+  etat: EtatScenario,
+): string | null {
+  for (const e of j.recit) {
+    if (vues.includes(e.id)) continue
+    const l = livraisonDe(e)
+    if (l.moment === moment && conditionTenue(l.condition, l.valeur, '', etat)) return e.id
+  }
+  return null
+}
+
+/** La livraison en clair, pour l'atelier : « Quand la run est perdue —
+ *  runs finies ≥ 4 ». */
+export function libelleLivraison(l: LivraisonFragment): string {
+  const cond = CONDITION_NOMS[l.condition].replace(/\bN\b/, String(l.valeur))
+  return l.condition === 'toujours' ? MOMENT_NOMS[l.moment] : `${MOMENT_NOMS[l.moment]} — ${cond}`
+}
+
 // ---- LA LECTURE (magasin, brouillon) ------------------------------------------
 
 const ID_OK = /^[a-z0-9-]{3,48}$/
+
+export const MAX_VALEUR_LIVRAISON = 999
+
+/** Une livraison telle qu'elle arrive — ce qui ne se lit pas reprend la
+ *  livraison d'avant (l'expédition bouclée), champ par champ. */
+export function litLivraison(brut: unknown): LivraisonFragment {
+  const p = (typeof brut === 'object' && brut !== null ? brut : {}) as Record<string, unknown>
+  const moment = (MOMENTS_FRAGMENT as unknown[]).includes(p.moment)
+    ? (p.moment as MomentFragment)
+    : LIVRAISON_DEFAUT.moment
+  const condition = (CONDITIONS_FRAGMENT as unknown[]).includes(p.condition)
+    ? (p.condition as ConditionScenario)
+    : LIVRAISON_DEFAUT.condition
+  const n = Number(p.valeur)
+  const valeur = Number.isFinite(n) ? Math.max(0, Math.min(MAX_VALEUR_LIVRAISON, Math.round(n))) : 0
+  return { moment, condition, valeur }
+}
 
 function litEntree(brut: unknown, groupe: GroupeJournal): EntreeJournal | null {
   if (typeof brut !== 'object' || brut === null) return null
   const p = brut as Record<string, unknown>
   if (typeof p.id !== 'string' || !ID_OK.test(p.id) || !p.id.startsWith(PREFIXE[groupe])) return null
   if (p.id === ID_RESERVE) return null
-  return {
+  const e: EntreeJournal = {
     id: p.id,
     icone: typeof p.icone === 'string' ? p.icone.trim().slice(0, MAX_ICONE) : '',
     titre: typeof p.titre === 'string' ? p.titre.trim().slice(0, MAX_TITRE) : '',
     texte: typeof p.texte === 'string' ? p.texte.trim().slice(0, MAX_TEXTE) : '',
   }
+  // un fragment porte TOUJOURS sa livraison une fois relu : l'atelier et
+  // le jeu n'ont plus à se demander s'il en a une
+  if (groupe === 'recit') e.livraison = litLivraison(p.livraison)
+  return e
 }
 
 function litSeuil(brut: unknown, max: number, defaut: number): number {
@@ -228,10 +361,14 @@ export function litJournal(brut: unknown): JournalDef | null {
   }
 }
 
+function cloneEntree(e: EntreeJournal): EntreeJournal {
+  return e.livraison ? { ...e, livraison: { ...e.livraison } } : { ...e }
+}
+
 export function cloneJournal(j: JournalDef): JournalDef {
   return {
-    recit: j.recit.map((e) => ({ ...e })),
-    fins: j.fins.map((e) => ({ ...e })),
+    recit: j.recit.map(cloneEntree),
+    fins: j.fins.map(cloneEntree),
     revelationApres: j.revelationApres,
     denouementApres: j.denouementApres,
   }
@@ -264,6 +401,8 @@ export function verifieJournal(j: JournalDef, autreFiche: (id: string) => boolea
       ids.add(e.id)
       if (!e.titre.trim()) v.push(`${ou} : titre vide`)
       if (!e.texte.trim()) v.push(`${ou} : texte vide`)
+      if (g === 'recit' && livraisonDe(e).condition === 'revelation' && j.revelationApres >= j.recit.length)
+        v.push(`ATTENTION : ${ou} : livré « à la révélation », qui ne tombe qu'une fois tous les fragments servis — il ne se livrera jamais`)
       for (const id of liensBrises(e.texte, existe))
         v.push(`ATTENTION : ${ou} : le lien [[${id}]] ne mène à aucune fiche — il se lira en texte nu`)
     })
@@ -275,6 +414,8 @@ export function verifieJournal(j: JournalDef, autreFiche: (id: string) => boolea
   if (j.recit.length === 0) v.push('ATTENTION : aucun fragment — le journal ne racontera rien')
   if (j.fins.length === 0) v.push('ATTENTION : aucune fin — les expéditions bouclées n’en révéleront aucune')
   if (j.revelationApres === 0) v.push('ATTENTION : révélation après 0 fragment — le sceau tombe dès la première visite')
+  if (j.recit.length > 0 && !j.recit.some((e) => livraisonDe(e).moment === 'expedition-achevee'))
+    v.push('ATTENTION : aucun fragment ne se livre à l’expédition bouclée — elle ne racontera rien')
   return v
 }
 
@@ -307,7 +448,9 @@ export function idLibreJournal(j: JournalDef, groupe: GroupeJournal, titre: stri
 
 export function ajouteEntree(j: JournalDef, groupe: GroupeJournal, titre: string): JournalDef {
   const c = cloneJournal(j)
-  c[groupe].push({ id: idLibreJournal(j, groupe, titre), icone: groupe === 'fins' ? '🚪' : '📄', titre, texte: '' })
+  const e: EntreeJournal = { id: idLibreJournal(j, groupe, titre), icone: groupe === 'fins' ? '🚪' : '📄', titre, texte: '' }
+  if (groupe === 'recit') e.livraison = { ...LIVRAISON_DEFAUT }
+  c[groupe].push(e)
   return c
 }
 
@@ -343,6 +486,22 @@ export function modifieEntree(
   if (e) e[champ] = valeur.slice(0, champ === 'icone' ? MAX_ICONE : champ === 'titre' ? MAX_TITRE : MAX_TEXTE)
   return c
 }
+
+/** Change un champ de la livraison d'un fragment — lu comme au magasin :
+ *  un moment ou une condition inconnus reprennent la livraison d'avant. */
+export function modifieLivraison(
+  j: JournalDef,
+  id: string,
+  champ: keyof LivraisonFragment,
+  valeur: string | number,
+): JournalDef {
+  const c = cloneJournal(j)
+  const e = c.recit.find((x) => x.id === id)
+  if (e) e.livraison = litLivraison({ ...livraisonDe(e), [champ]: valeur })
+  return c
+}
+
+export { conditionAValeur }
 
 export function poseSeuil(j: JournalDef, quoi: 'revelationApres' | 'denouementApres', n: number): JournalDef {
   const c = cloneJournal(j)

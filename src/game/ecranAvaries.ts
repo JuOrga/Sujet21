@@ -346,7 +346,7 @@ function gabarit(): string {
     `<header class="av-tete">` +
     `<div class="av-identite"><span class="av-avatar"><i>⚠</i></span>` +
     `<div class="av-titres"><div class="av-titre-ligne"><h2>TABLEAU DES AVARIES</h2><span>L’ÉTAT DU MODULE MÉDUSE</span></div>` +
-    `<p>« L’accident du télescope a laissé le module en panne. Ce tableau ne répare rien : chaque station se remet en état au contact de son plot. »</p></div></div>` +
+    `<p>« L’amarrage manqué a laissé le module en panne. Ce tableau ne répare rien : chaque station se remet en état au contact de son plot. »</p></div></div>` +
     `<div class="av-progression" id="av-progression"><div class="av-compte"><b id="av-faites">0</b><small id="av-total">/ 0</small></div>` +
     `<div class="av-barre"><i id="av-barre-plein"></i></div><span class="av-progression-txt">STATIONS RÉTABLIES</span></div>` +
     `<div class="av-bourse"><i>◈</i><div><span>MÉMOIRE</span><b id="av-memoire">0</b></div></div>` +

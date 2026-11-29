@@ -72,7 +72,7 @@ export const CONDITION_NOMS: Record<ConditionScenario, string> = {
   // les deux seuils vivent dans le JOURNAL (atelier RÉCIT & FINS) : la
   // règle n'a pas de N à tenir en double
   revelation: 'la révélation est atteinte (seuil de fragments du journal)',
-  denouement: 'le dénouement est atteint (seuil de fins du journal)',
+  denouement: 'les crédits sont vus (trois fins d’un même côté)',
 }
 
 /** La condition a-t-elle besoin du seuil N ? (l'éditeur masque le reste) */
@@ -108,7 +108,7 @@ export interface EtatScenario {
   condensat: number
   decouvertes: number // fragments du récit déjà servis
   revelation: boolean // le seuil de fragments du journal est atteint
-  denouement: boolean // le seuil de fins du journal est atteint
+  denouement: boolean // les crédits sont vus : trois fins d'un même côté (game/fins.ts)
   trophee: (id: string) => boolean
 }
 
@@ -139,6 +139,19 @@ export function idLibre(s: ScenarioDef): string {
 }
 
 function conditionRemplie(r: RegleScenario, etat: EtatScenario): boolean {
+  return conditionTenue(r.condition, r.valeur, r.trophee, etat)
+}
+
+/** Une condition, hors de toute règle : le journal s'en sert pour livrer
+ *  ses fragments (game/journal.ts) — les mêmes mots, la même lecture,
+ *  rien à tenir en double. */
+export function conditionTenue(
+  condition: ConditionScenario,
+  valeur: number,
+  trophee: string,
+  etat: EtatScenario,
+): boolean {
+  const r = { condition, valeur, trophee }
   switch (r.condition) {
     case 'toujours':
       return true
@@ -255,16 +268,9 @@ export const SCENARIO_LIVRE: ScenarioDef = {
       uneFois: true,
       actif: true,
     },
-    {
-      id: 'livre-revelation',
-      moment: 'avant-hub',
-      condition: 'revelation', // le seuil de fragments est celui du journal
-      valeur: 0,
-      trophee: '',
-      cine: 'REVELATION', // le sceau tombe : la route du télescope
-      uneFois: true,
-      actif: true,
-    },
+    // « livre-revelation » (la cinématique REVELATION au dixième fragment)
+    // est retirée avec elle : le sceau du secteur 4 racontait un complot
+    // que le lore exclut. Son id ne se réattribue pas.
     {
       id: 'livre-depart',
       moment: 'lancement-run',

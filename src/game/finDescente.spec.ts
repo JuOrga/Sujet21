@@ -160,15 +160,25 @@ describe('la scène de fin de descente', () => {
 describe('les mots de la fin', () => {
   it('garde au levier le libellé du bouton de l’overlay', () => {
     expect(levierFin('reprise', 6)).toBe('REPRENDRE — SALLE 6')
-    expect(levierFin('bouclee', 18)).toBe('RETOUR AU LABO')
-    expect(levierFin('perdue', 7)).toBe('RETOUR AU LABO')
+    expect(levierFin('bouclee', 18)).toBe('RETOUR À LA CUVE')
+    expect(levierFin('perdue', 7)).toBe('RETOUR À LA CUVE')
+  })
+  it('la run perdue est une fuite numérotée, pas un game over', () => {
+    expect(titresFin('perdue', false, 12).titre).toBe('FUITE Nº 12')
+    // un numéro abîmé ne s'affiche pas tel quel
+    expect(titresFin('perdue', true, Number.NaN).titre).toBe('FUITE Nº 0')
+    for (const issue of ['bouclee', 'perdue', 'reprise'] as const)
+      for (const vide of [false, true]) {
+        const t = titresFin(issue, vide, 3)
+        expect(`${t.sur} ${t.titre}`).not.toContain('PERDU')
+      }
   })
   it('dit ce qui a emporté l’échantillon : la dispersion ou le vide', () => {
-    expect(titresFin('perdue', false).contexte).toContain('DISPERSION')
-    expect(titresFin('perdue', true).contexte).toContain('VIDE')
-    expect(titresFin('reprise', true).titre).toBe('ÉCHANTILLON ASPIRÉ PAR LE VIDE')
-    expect(titresFin('reprise', false).titre).toBe('ÉCHANTILLON DISPERSÉ')
-    expect(titresFin('bouclee', false).titre).toBe('LA DESCENTE EST BOUCLÉE')
+    expect(titresFin('perdue', false, 1).contexte).toContain('DISPERSION')
+    expect(titresFin('perdue', true, 1).contexte).toContain('VIDE')
+    expect(titresFin('reprise', true, 1).titre).toBe('ÉCHANTILLON ASPIRÉ PAR LE VIDE')
+    expect(titresFin('reprise', false, 1).titre).toBe('ÉCHANTILLON DISPERSÉ')
+    expect(titresFin('bouclee', false, 1).titre).toBe('LA DESCENTE EST BOUCLÉE')
   })
 })
 
@@ -198,8 +208,8 @@ describe('le levier de la fin', () => {
 describe('les lignes de contexte', () => {
   it('disent quelques mots, pas une phrase', () => {
     for (const issue of ['bouclee', 'perdue', 'reprise'] as const)
-      for (const vide of [false, true]) expect(titresFin(issue, vide).contexte.length, `${issue} ${vide}`).toBeLessThanOrEqual(32)
+      for (const vide of [false, true]) expect(titresFin(issue, vide, 1).contexte.length, `${issue} ${vide}`).toBeLessThanOrEqual(32)
     // la bouclée n'en a pas : l'image et le titre suffisent
-    expect(titresFin('bouclee', false).contexte).toBe('')
+    expect(titresFin('bouclee', false, 1).contexte).toBe('')
   })
 })

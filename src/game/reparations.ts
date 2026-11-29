@@ -1,4 +1,4 @@
-// LES RÉPARATIONS DU HUB — l'accident du télescope a laissé le module
+// LES RÉPARATIONS DU HUB — l'amarrage manqué a laissé le module
 // Méduse en panne : chaque station se remet en état AU CONTACT, payée en
 // MÉMOIRE (records.repare). Le hub défini dans hub.ts (ou l'instantané de
 // la bibliothèque) est le hub CIBLE, réparé : ce module DÉGRADE ce qui ne

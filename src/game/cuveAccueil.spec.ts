@@ -126,7 +126,8 @@ describe('la cuve de l’accueil — une vitrine, pas une salle', () => {
 
   it('montre un ciel étoilé derrière la vitre — ni la Terre, ni la Voie lactée — quel que soit le ciel de la partie', () => {
     const MAIN = readFileSync(new URL('../main.ts', import.meta.url), 'utf-8')
-    expect(MAIN).toContain("const cielVu: CielChoix = level.code === CODE_ACCUEIL ? 'procedural' : cielChoix")
+    // le hub impose ensuite la Terre (les quatre ciels) : l'accueil passe AVANT
+    expect(MAIN).toMatch(/const cielVu: CielChoix =\s+level\.code === CODE_ACCUEIL\s+\? 'procedural'/)
     expect(MAIN).toContain('renderer.setCiel(CIEL_MODE[cielVu])')
     expect(MAIN).toContain("if (cielVu === 'terre') {")
   })

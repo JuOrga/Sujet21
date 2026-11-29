@@ -24,12 +24,33 @@ const MAX_ICONE = 8
 const ID_OK = /^[a-z0-9-]{3,48}$/
 const PREFIXE: Record<string, string> = { recit: 'recit-', fins: 'fin-' }
 const ID_RESERVE = 'fin-jouee'
+// la LIVRAISON d'un fragment (src/game/journal.ts) : la même liste qu'au
+// client. Sans elle ici, le magasin la jetait à la publication — et chaque
+// fragment retombait à l'expédition bouclée pour tout le monde.
+const MOMENTS = ['expedition-achevee', 'run-perdue', 'avant-hub', 'lancement-run']
+const CONDITIONS = [
+  'toujours',
+  'premiere-partie',
+  'runs-min',
+  'salle-min',
+  'condensat-min',
+  'decouvertes-min',
+  'revelation',
+  'denouement',
+]
+
+interface Livraison {
+  moment: string
+  condition: string
+  valeur: number
+}
 
 interface Entree {
   id: string
   icone: string
   titre: string
   texte: string
+  livraison?: Livraison
 }
 
 interface Journal {
@@ -50,11 +71,23 @@ function litEntree(brut: unknown, groupe: string): Entree | null {
   const p = brut as Record<string, unknown>
   if (typeof p.id !== 'string' || !ID_OK.test(p.id) || !p.id.startsWith(PREFIXE[groupe])) return null
   if (p.id === ID_RESERVE) return null
-  return {
+  const e: Entree = {
     id: p.id,
     icone: typeof p.icone === 'string' ? p.icone.trim().slice(0, MAX_ICONE) : '',
     titre: typeof p.titre === 'string' ? p.titre.trim().slice(0, MAX_TITRE) : '',
     texte: typeof p.texte === 'string' ? p.texte.trim().slice(0, MAX_TEXTE) : '',
+  }
+  if (groupe === 'recit') e.livraison = litLivraison(p.livraison)
+  return e
+}
+
+function litLivraison(brut: unknown): Livraison {
+  const p = (typeof brut === 'object' && brut !== null ? brut : {}) as Record<string, unknown>
+  const n = Number(p.valeur)
+  return {
+    moment: typeof p.moment === 'string' && MOMENTS.includes(p.moment) ? p.moment : 'expedition-achevee',
+    condition: typeof p.condition === 'string' && CONDITIONS.includes(p.condition) ? p.condition : 'toujours',
+    valeur: Number.isFinite(n) ? Math.max(0, Math.min(999, Math.round(n))) : 0,
   }
 }
 

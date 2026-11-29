@@ -43,7 +43,7 @@
 //     records : chacun est une console au fond d'une baie, d'un bras ou au
 //     dos de la cuve, hors des lignes qui relient la cuve aux quatre bras.
 //  3. UNE FONCTION, UNE CONSOLE. Le comptoir n'a plus quatre alcôves où
-//     plonger : un pupitre « marchand » ouvre le Semblable (pupitres.ts).
+//     plonger : un pupitre « marchand » ouvre l'Aîné (pupitres.ts).
 //     Le banc est une console comme les autres. Sept coques au lieu de
 //     dix-sept, dix-neuf blocs au lieu de trente-huit.
 //
@@ -242,6 +242,17 @@ export const STRUCTURES_ROTONDE: StructureDef[] = [
   ),
 ]
 
+/** LE COMPTE À REBOURS (lore, M1) : un panneau dressé sur la face nord du
+ *  hall, en travers de la bouche du comptoir — la paroi qu'on voit en
+ *  face en naissant dans la cuve, au plus haut du module à l'écran. Sa base
+ *  suit la face intérieure du hall ; il ne déborde pas les deux pans de mur
+ *  qui encadrent la bouche (la face plate fait ±437 u à l'intérieur, les
+ *  chanfreins à 460 u moins l'épaisseur). Pur décor : aucune boîte, aucun
+ *  contact — le corps passe dessous et le panneau s'efface alors
+ *  (compteAReboursVue.ts : opacitePanneau). Le hub sera refait : le panneau
+ *  suivra, il ne tient qu'à ces quatre nombres. */
+export const PAROI_REBOURS = { x: 0, y: HALL_INT, largeur: 840, hauteur: 300 }
+
 // ─── LES RENDEZ-VOUS ──────────────────────────────────────────────────────
 
 const carre = (cx: number, cy: number, demiX: number, demiY = demiX): Rect => ({
@@ -357,7 +368,7 @@ export const TABLEAU_HUB_ROTONDE: LevelDef = {
   name: 'Le module Méduse — rotonde',
   code: 'HUB3',
   journal:
-    'Module d’accueil, configuration en rotonde. La cuve au centre, le hall autour, quatre bras : le comptoir, le bac, l’aile, le départ. Le sujet n’y cherche plus rien — il voit tout d’où il naît. — Dr N. Véga',
+    'Module d’accueil, configuration en rotonde. La [cuve] au centre, le hall autour, quatre bras : le comptoir, le bac, l’aile, le départ. Tout ce qui fuit dans la station est [repompé] ici, au même litrage. — Maintenance, mode survie',
   par: 3,
   ambiante: 0.5,
   plafond: 'hub',
@@ -505,6 +516,57 @@ export const TABLEAU_HUB_ROTONDE: LevelDef = {
       cle: 'hub.table-depart',
       tone: 'sas',
     },
+    // ─── LES PALIERS DE COMPRÉHENSION (lore M3, game/paliers.ts) : des
+    // écrits des humains que le volume lit de mieux en mieux, run après
+    // run. Textes PROVISOIRES : la voix finale revient au concepteur.
+    {
+      x: 0,
+      y: -420,
+      // le « 21 » mal lu au palier 2, le « 2.1 » au 3 : PROPOSITION pour la
+      // révélation (bible §13, q. 2), à confirmer par le concepteur
+      text:
+        '§2 [CUVE] DE RÉCUPÉRATION|[SUJET 21] — CONTENANCE FIXE\n' +
+        '§3 CUVE DE RÉCUPÉRATION|SUJET 2.1 — CONTENANCE FIXE',
+      cle: 'hub.palier-cuve',
+      tone: 'mur',
+    },
+    {
+      x: 420,
+      y: 360,
+      text:
+        'RELEVÉ DE CUVE · FUITE 14\n' +
+        'Niveau [constant]\n' +
+        'après chaque [fuite].\n' +
+        'Le liquide revient [toujours]\n' +
+        'au même point.\n' +
+        'Mémoire de forme ? À vérifier.',
+      cle: 'hub.palier-releve',
+      tone: 'froid',
+    },
+    {
+      x: 1300,
+      y: 150,
+      text:
+        'MODULE DE [REPÉRAGE]\n' +
+        'Amarrage [manqué].\n' +
+        'Station en [mode survie].\n' +
+        'Acheminement du [miroir]\n' +
+        'vers l’Observatoire interrompu.',
+      cle: 'hub.palier-reperage',
+      tone: 'sas',
+    },
+    {
+      x: -660,
+      y: -110,
+      // la scène se comprend en GESTES : chaque palier écrit à la main
+      text:
+        '§1 Une forme passe derrière le verre. Elle s’arrête, puis repart.\n' +
+        '§2 Un humain. Il regarde la cuve, il trace des signes.\n' +
+        '§3 Une technicienne relève le niveau de la cuve. Elle note un mot, hésite, puis le raye.',
+      cle: 'hub.palier-vitre',
+      tone: 'froid',
+      scene: 'vitre',
+    },
     // ─── le bout de l'aile : l'après-accident
     {
       x: -1830,
@@ -531,7 +593,7 @@ export const TABLEAU_HUB_ROTONDE: LevelDef = {
     { x: 130, y: -1040, text: 'ÉVENT|LE SOUFFLE TRAVERSE', tone: 'grille' },
     { x: 130, y: -1200, text: 'SURCHAUFFEUR|UN DASH EN VAPEUR', tone: 'chaud' },
   ],
-  // LE MARCHAND : le Semblable, au fond du comptoir, à côté de sa console
+  // LE MARCHAND : l'Aîné, au fond du comptoir, à côté de sa console
   marchand: { x: 140, y: 1240 },
   // UNE FONCTION, UNE CONSOLE. Le pupitre « marchand » remplace le contact
   // de l'étal : pas de plots, donc pas d'achat en frôlant une alcôve.

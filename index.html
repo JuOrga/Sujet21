@@ -1302,6 +1302,11 @@
       .aj-ligne button:hover:not(:disabled) { color: #eaf6ff; background: rgba(99, 183, 230, 0.15); }
       .aj-ligne button:disabled { opacity: 0.3; cursor: default; }
       .aj-id { font-size: calc(9px * var(--ui)); letter-spacing: 0.08em; color: var(--dim); }
+      /* QUAND le fragment se livre : moment, condition, N — sur une ligne */
+      .aj-livraison { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: calc(10px * var(--ui)); letter-spacing: 0.14em; color: var(--dim); }
+      .aj-livraison select { flex: 1 1 10em; min-width: 0; font: inherit; font-size: calc(11px * var(--ui)); letter-spacing: 0; color: #eaf6ff; background: rgba(10, 18, 28, 0.85); border: 1px solid var(--line); border-radius: 5px; padding: 4px 6px; }
+      .aj-livraison input { width: 4.5em; color: #ffd24a; }
+      .aj-livraison input:disabled { opacity: 0.35; }
       .aj-ajout { display: flex; gap: 6px; margin-top: 8px; }
       .aj-ajout input { flex: 1 1 auto; min-width: 0; font: inherit; font-size: calc(12px * var(--ui)); color: #eaf6ff; background: rgba(10, 18, 28, 0.85); border: 1px dashed var(--line); border-radius: 5px; padding: 5px 7px; }
       .aj-verdicts { flex: 0 0 auto; margin: 0; padding: 8px 12px 6px 28px; font-size: calc(11px * var(--ui)); line-height: 1.5; border-top: 1px solid var(--line); max-height: 18vh; overflow-y: auto; }
@@ -6159,6 +6164,93 @@
         box-shadow: inset 0 0 0 1px currentColor;
         opacity: 0.35;
       }
+      /* LES PALIERS DE COMPRÉHENSION (lore M3, game/paliers.ts) : un texte
+         des humains que le volume ne sait pas encore lire. Le brouillage
+         est dans le texte même (des glyphes) ; le style n'ajoute qu'une
+         teinte plus éteinte, pour qu'on sente une écriture, pas un défaut. */
+      .world-label.wl-palier-1 { opacity: 0.62; letter-spacing: 0.04em; font-size: calc(10px * var(--ui)); }
+      .world-label.wl-palier-2 { opacity: 0.8; letter-spacing: 0.12em; }
+      .world-label.wl-vitre.wl-palier-1, .world-label.wl-vitre.wl-palier-2 { letter-spacing: 0.06em; font-size: inherit; }
+      /* LA VITRE : un hublot où passe un humain (silhouette PROVISOIRE, en
+         attendant l'image du concepteur). Floue au palier 1, nette au 3 ;
+         la légende dit ce que le volume comprend de la scène. */
+      .world-label.wl-vitre {
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        white-space: normal;
+        width: 190px;
+        letter-spacing: 0.06em;
+        opacity: 0.95;
+      }
+      .wl-vitre .vitre-cadre {
+        position: relative;
+        display: block;
+        width: 170px;
+        height: 96px;
+        overflow: hidden;
+        border-radius: 46px / 40px;
+        border: 5px solid #3a4c5e;
+        box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.6), inset 0 0 24px rgba(120, 190, 235, 0.25), 0 3px 14px rgba(0, 0, 0, 0.6);
+        background: linear-gradient(180deg, rgba(64, 98, 122, 0.85), rgba(22, 38, 52, 0.95));
+      }
+      .wl-vitre .vitre-cadre::after {
+        /* le reflet du verre, par-dessus la scène */
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.14) 38%, transparent 46%);
+      }
+      .wl-vitre .vitre-silhouette {
+        /* une tête et un buste, une main qui tient un carnet */
+        position: absolute;
+        bottom: -6px;
+        left: 0;
+        width: 34px;
+        height: 78px;
+        background:
+          radial-gradient(circle at 50% 13px, #0b131b 0 10px, transparent 11px),
+          radial-gradient(ellipse 17px 34px at 50% 62px, #0b131b 0 99%, transparent 100%);
+        animation: vitre-passe 14s linear infinite;
+      }
+      .wl-vitre .vitre-silhouette::after {
+        content: '';
+        position: absolute;
+        left: 24px;
+        top: 38px;
+        width: 12px;
+        height: 9px;
+        border-radius: 1px;
+        background: #d8e4ea;
+        opacity: 0;
+        animation: vitre-carnet 14s linear infinite;
+      }
+      @keyframes vitre-passe {
+        0% { transform: translateX(-40px); }
+        38% { transform: translateX(66px); }
+        62% { transform: translateX(66px); }
+        100% { transform: translateX(190px); }
+      }
+      @keyframes vitre-carnet {
+        0%, 40% { opacity: 0; }
+        44%, 58% { opacity: 1; }
+        62%, 100% { opacity: 0; }
+      }
+      .wl-vitre.wl-palier-1 .vitre-silhouette { filter: blur(7px); opacity: 0.75; }
+      .wl-vitre.wl-palier-2 .vitre-silhouette { filter: blur(2.5px); }
+      .wl-vitre em {
+        font-family: var(--font-body, inherit);
+        font-style: italic;
+        font-size: calc(10.5px * var(--ui));
+        line-height: 1.4;
+        color: #cfe3f0;
+      }
+      .wl-vitre.wl-palier-1 em { color: #7f97a8; }
+      @media (prefers-reduced-motion: reduce) {
+        .wl-vitre .vitre-silhouette { animation: none; transform: translateX(66px); }
+        .wl-vitre .vitre-silhouette::after { animation: none; opacity: 1; }
+      }
       /* la pancarte à qui la place a été refusée (une autre l'occupait) :
          elle s'efface en fondu, et revient dès qu'on zoome. Sélecteur
          plus précis que .plaque : c'est un ÉTAT, il prime sur le style. */
@@ -9749,6 +9841,14 @@
       .mv-prime-anneau.mv-prime-memoire { stroke: #6dffb8; }
       .mv-prime-anneau.mv-prime-condensat { stroke: #63b7e6; }
       .mv-prime-anneau.mv-prime-tirage { stroke: #ffd977; }
+      /* LE DÉPÔT DE LA DERNIÈRE MORT : une auréole ambre qui respire autour
+         de la case, la tuile teintée : la salle se trouve au premier regard,
+         parmi les trois portes du premier rang */
+      .mv-noeud.mv-depot { color: #ffb45c; }
+      .mv-noeud.mv-depot:not(.mv-vise) .mv-tuile { fill: rgba(255, 170, 70, 0.16); stroke: #ffb45c; }
+      .mv-depot-aureole { fill: none; stroke: #ffb45c; stroke-width: 2.5; animation: mv-depot-souffle 2.4s ease-in-out infinite; }
+      @keyframes mv-depot-souffle { 0%, 100% { stroke-opacity: 0.85; } 50% { stroke-opacity: 0.25; } }
+      @media (prefers-reduced-motion: reduce) { .mv-depot-aureole { animation: none; } }
       /* LE SAS : la sortie du module */
       .mv-sas rect { fill: var(--mb-coque-claire); stroke: #8aa6bc; stroke-width: 1.5; }
       .mv-sas path { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -10031,6 +10131,36 @@
       /* le verbe paraît à 1,2 s (LEVIER_FIN_MS, finDescente.ts), pendant que
          les cartouches claquent ; il a le focus dès l'ouverture mais ne
          répond qu'une fois paru (levierFinPret) */
+      /* LE RAPPORT DE FUITE (lore M6, game/rapportFuite.ts) : la fiche des
+         scientifiques, à plat sous le relevé. Le brouillage est dans le
+         texte (des glyphes) ; au palier 1 la fiche s'éteint un peu, pour
+         qu'on y voie une écriture qu'on ne sait pas lire. */
+      .mb-rapport {
+        grid-column: 1 / -1; justify-self: center; width: min(620px, 100%); box-sizing: border-box;
+        padding: 10px 16px 11px; border-radius: 3px;
+        background: linear-gradient(180deg, rgba(226, 232, 226, 0.09), rgba(226, 232, 226, 0.04));
+        border: 1px solid rgba(214, 226, 220, 0.22); border-left: 3px solid rgba(214, 226, 220, 0.45);
+        font-family: var(--font-mono); font-size: calc(11.5px * var(--ui)); line-height: 1.5; color: #d9e4e0;
+        text-align: left; overflow-wrap: anywhere;
+        animation: mb-monte 0.5s 1.4s ease-out backwards;
+      }
+      .mb-rapport h3 { margin: 0 0 4px; font-family: var(--font-display); font-size: calc(10px * var(--ui)); letter-spacing: 0.22em; font-weight: normal; color: #eef4f1; }
+      .mb-rapport p { margin: 0; }
+      .mb-rapport p:last-child { margin-top: 4px; opacity: 0.7; }
+      /* Sous le relevé, la fiche poussait le relevé jusqu'à mi-écran, sur
+         l'image (banc, 1280 × 720 : 45 % au lieu du tiers bas). Sur un
+         écran large, elle se pose donc À CÔTÉ de l'image, en haut à droite,
+         comme une fiche épinglée ; sur un écran étroit, elle reste dans le
+         fil, sous le relevé. */
+      @media (min-width: 900px) {
+        .mb-fin-descente .mb-rapport {
+          position: absolute; z-index: 2; top: calc(118px * var(--ui)); right: 28px;
+          width: min(400px, 34vw); font-size: calc(10.5px * var(--ui));
+          background: rgba(6, 12, 20, 0.82); backdrop-filter: blur(2px);
+        }
+      }
+      .mb-rapport-p1 { opacity: 0.6; }
+      .mb-rapport-p2 { opacity: 0.85; }
       .mb-fin-levier { position: relative; grid-column: 1 / -1; justify-self: center; min-width: min(360px, 100%); animation-delay: 1.2s; }
       @media (max-width: 760px) {
         /* un téléphone debout : la bande 16:9 remonte au-dessus du relevé,
@@ -10055,7 +10185,7 @@
       }
       @media (prefers-reduced-motion: reduce) {
         /* l'image, le butin et le tampon sont d'emblée posés */
-        .mb-fin-vue, .mb-fin-butin, .mb-fin-tampon { animation: none; }
+        .mb-fin-vue, .mb-fin-butin, .mb-fin-tampon, .mb-rapport { animation: none; }
       }
       /* ---- MOINS D'ANIMATIONS : le jeu reste le même, sans le spectacle.
          Chaque mise en scène retombe sur son état final. ---- */
@@ -11629,6 +11759,16 @@
             pleine, qui tourne sur elle-même au fil de la journée.
           </div>
           <div id="params-terre-vue" class="params-choix" role="group" aria-label="La Terre, vue de"></div>
+          <div class="params-nom" style="margin-top: 16px">LE CIEL, ÉTAPE (APERÇU)</div>
+          <div class="params-desc">
+            Le ciel TERRE change avec les fins : la nébuleuse de la supernova
+            approche (étapes 1 à 3), puis disparaît une fois le front passé
+            (4). SUIVRE (défaut) montre l'étape où vous en êtes. Les autres
+            boutons montrent une étape pour la voir, le temps de la session,
+            sans toucher à la sauvegarde. Dans le hub, le ciel est toujours la
+            Terre.
+          </div>
+          <div id="params-ciel-etape" class="params-choix" role="group" aria-label="Le ciel, étape"></div>
           <div class="params-nom" style="margin-top: 16px">RELIEF DES PAROIS</div>
           <div class="params-desc">
             Fort (défaut) : les parois ont une hauteur — leur sommet fuit le

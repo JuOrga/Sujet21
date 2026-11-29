@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { PICTOS, picto } from './athPictos'
-import { CARTE_LIVREE, cloneCarte, parseCarte } from './carteStation'
+import { cloneCarte, parseCarte } from './carteStation'
+import { CARTE_AVANT_NOEUDS } from './carteAvantNoeuds.fixture'
 import { iconeEtatHTML } from './iconesPeintes'
 import {
   ETATS_DITS,
@@ -26,11 +27,11 @@ const base: OptionsDessin = {
   grille: 8,
 }
 const compte = (s: string, re: RegExp): number => (s.match(re) ?? []).length
-const telescope = CARTE_LIVREE.decor.find((d) => d.type === 'telescope-hubble')!
+const telescope = CARTE_AVANT_NOEUDS.decor.find((d) => d.type === 'telescope-hubble')!
 
 describe('dessinCarteSVG — le plan, depuis les données', () => {
   it('dessine chaque module et chaque coursive, dans un seul SVG', () => {
-    const svg = dessinCarteSVG(CARTE_LIVREE, base)
+    const svg = dessinCarteSVG(CARTE_AVANT_NOEUDS, base)
     expect(svg.startsWith('<svg')).toBe(true)
     expect(svg).toContain('viewBox="0 0 2100 804"')
     expect(compte(svg, /class="cs-mod /g)).toBe(12)
@@ -44,7 +45,7 @@ describe('dessinCarteSVG — le plan, depuis les données', () => {
   it('reprend la maquette : octogone 22/78/28/72, rond pour la jonction, dôme pour le terminal', () => {
     expect(octogone(0, 0, 100, 50)).toBe('22,0 78,0 100,14 100,36 78,50 22,50 0,36 0,14')
     // la carte livrée n'a plus de nœud : on en pose un pour le dessin
-    const c = cloneCarte(CARTE_LIVREE)
+    const c = cloneCarte(CARTE_AVANT_NOEUDS)
     c.modules.push({ ...c.modules[1], id: 'NOEUD', type: 'jonction', forme: 'rond', x: 650, y: 402, w: 60, h: 60, niveaux: 0, biome: '' })
     const svg = dessinCarteSVG(c, base)
     expect(svg).toMatch(/data-mod="NOEUD"[^>]*>.*?<circle cx="650" cy="402"/s)
@@ -52,7 +53,7 @@ describe('dessinCarteSVG — le plan, depuis les données', () => {
   })
 
   it('pose les badges des transfos, et les coursives en trois traits', () => {
-    const svg = dessinCarteSVG(CARTE_LIVREE, base)
+    const svg = dessinCarteSVG(CARTE_AVANT_NOEUDS, base)
     // le glyphe de la donnée devient l'icône peinte de l'état (l'emoji en
     // repli, à la même place) ; le mot reste écrit
     expect(svg).toMatch(/<text x="10\.5" y="4\.5" fill="#a7ddf5">GLACE<\/text>/)
@@ -69,13 +70,13 @@ describe('dessinCarteSVG — le plan, depuis les données', () => {
   })
 
   it('applique la règle du hub au tracé (sortie bornée à ±110)', () => {
-    const svg = dessinCarteSVG(CARTE_LIVREE, base)
+    const svg = dessinCarteSVG(CARTE_AVANT_NOEUDS, base)
     expect(svg).toContain('d="M263 292 L500 210"')
     expect(svg).toContain('d="M263 512 L500 594"')
   })
 
   it('en mode jeu : le courant pulse, les cibles s’allument, le verrou se voit', () => {
-    const svg = dessinCarteSVG(CARTE_LIVREE, { ...base, mode: 'jeu', courant: 'HUB', selection: 'T2' })
+    const svg = dessinCarteSVG(CARTE_AVANT_NOEUDS, { ...base, mode: 'jeu', courant: 'HUB', selection: 'T2' })
     expect(svg).toMatch(/data-mod="HUB"[^>]*class=|class="cs-mod cs-sas cs-courant/)
     expect(svg).toContain('class="cs-mod cs-sas cs-courant"')
     // T2 (voie libre) est une cible ; T1 (glace) et T3 (vapeur) sont verrouillés en état eau
@@ -95,7 +96,7 @@ describe('dessinCarteSVG — le plan, depuis les données', () => {
   it('un module éteint ne laisse pas voir les coursives qui passent dessous', () => {
     // les coursives vont de centre à centre : sous un groupe à 60 %, elles se
     // croisaient à travers le fût. Le socle est plein, seul le corps s'éteint
-    const svg = dessinCarteSVG(CARTE_LIVREE, { ...base, mode: 'jeu', courant: 'HUB' })
+    const svg = dessinCarteSVG(CARTE_AVANT_NOEUDS, { ...base, mode: 'jeu', courant: 'HUB' })
     const p1 = /<g class="cs-mod[^"]*" data-mod="P1"[^>]*>(.*?)<text class="cs-nom"/s.exec(svg)
     expect(p1).not.toBeNull()
     // le groupe du module n'est plus transparent
@@ -105,22 +106,22 @@ describe('dessinCarteSVG — le plan, depuis les données', () => {
   })
 
   it('avec l’orbe de solidification, la transfo glace s’ouvre et la transfo gaz reste close', () => {
-    const svg = dessinCarteSVG(CARTE_LIVREE, { ...base, mode: 'jeu', courant: 'HUB', orbes: ['solidification'] })
+    const svg = dessinCarteSVG(CARTE_AVANT_NOEUDS, { ...base, mode: 'jeu', courant: 'HUB', orbes: ['solidification'] })
     expect(svg).toMatch(/cs-cible" data-mod="T1"/)
     expect(svg).toMatch(/cs-verrou" data-mod="T3"/)
   })
 
   it('une coursive parcourue s’efface à 35 %', () => {
-    const svg = dessinCarteSVG(CARTE_LIVREE, { ...base, mode: 'jeu', courant: 'N', visites: ['HUB', 'T2'] })
+    const svg = dessinCarteSVG(CARTE_AVANT_NOEUDS, { ...base, mode: 'jeu', courant: 'N', visites: ['HUB', 'T2'] })
     expect(svg).toMatch(/cs-parcourue" data-lien="1" d="M263 402 L500 402"[^>]*opacity="0.35"/)
   })
 
   it('le mode éditeur ajoute grille, flèches de sens et poignées du module choisi', () => {
-    const svg = dessinCarteSVG(CARTE_LIVREE, { ...base, selection: 'T2' })
+    const svg = dessinCarteSVG(CARTE_AVANT_NOEUDS, { ...base, selection: 'T2' })
     expect(svg).toContain('id="cs-grille"')
     expect(compte(svg, /class="cs-sens"/g)).toBe(21)
     expect(compte(svg, /data-poignee="/g)).toBe(4)
-    const jeu = dessinCarteSVG(CARTE_LIVREE, { ...base, mode: 'jeu', courant: 'HUB' })
+    const jeu = dessinCarteSVG(CARTE_AVANT_NOEUDS, { ...base, mode: 'jeu', courant: 'HUB' })
     expect(jeu).not.toContain('cs-grille')
     expect(jeu).not.toContain('cs-sens')
     // les niveaux du biome ne se lisent qu'en édition
@@ -130,25 +131,25 @@ describe('dessinCarteSVG — le plan, depuis les données', () => {
   })
 
   it('dessine le décor depuis les données : l’arc, le télescope et son tube', () => {
-    const svg = dessinCarteSVG(CARTE_LIVREE, base)
+    const svg = dessinCarteSVG(CARTE_AVANT_NOEUDS, base)
     expect(svg).toContain('data-decor="arc"')
     expect(svg).toContain('data-decor="telescope"')
-    const a = amarrageTelescope(CARTE_LIVREE, telescope)!
+    const a = amarrageTelescope(CARTE_AVANT_NOEUDS, telescope)!
     expect(svg).toContain(`rotate(${a.rotation}) scale(${a.echelle})`)
     expect(svg).toContain(`d="${a.tube}"`)
-    const sans = cloneCarte(CARTE_LIVREE)
+    const sans = cloneCarte(CARTE_AVANT_NOEUDS)
     sans.decor = []
     expect(dessinCarteSVG(sans, base)).not.toContain('data-decor')
   })
 
   describe('le télescope s’amarre de lui-même à son module', () => {
-    const obs = CARTE_LIVREE.modules.find((m) => m.id === 'OBS')!
-    const a = amarrageTelescope(CARTE_LIVREE, telescope)!
+    const obs = CARTE_AVANT_NOEUDS.modules.find((m) => m.id === 'OBS')!
+    const a = amarrageTelescope(CARTE_AVANT_NOEUDS, telescope)!
 
     it('EN JEU IL SE VOIT ENTIER : tout le télescope, son nom compris, tient dans le cadre du plan', () => {
       // le défaut du 10/11 : posé à droite de l'observatoire à pleine taille,
       // il sortait du cadre serré du jeu — on n'en voyait que le tube
-      const cadre = cadreCarte(CARTE_LIVREE, 'jeu')
+      const cadre = cadreCarte(CARTE_AVANT_NOEUDS, 'jeu')
       expect(a.boite.x0).toBeGreaterThanOrEqual(cadre.x)
       expect(a.boite.y0).toBeGreaterThanOrEqual(cadre.y)
       expect(a.boite.x1).toBeLessThanOrEqual(cadre.x + cadre.w)
@@ -159,7 +160,7 @@ describe('dessinCarteSVG — le plan, depuis les données', () => {
       expect(a.echelle).toBeLessThan(0.6)
       // sous lui, la place de la plaque « objectif » (30 au-dessus du fût)
       expect(a.boite.y1).toBeLessThanOrEqual(obs.y - obs.h / 2 - 30)
-      for (const m of CARTE_LIVREE.modules) {
+      for (const m of CARTE_AVANT_NOEUDS.modules) {
         const touche = a.boite.x1 > m.x - m.w / 2 && a.boite.x0 < m.x + m.w / 2 && a.boite.y1 > m.y - m.h / 2 - 30 && a.boite.y0 < m.y + m.h / 2 + 60
         expect(touche, m.id).toBe(false)
       }
@@ -175,7 +176,7 @@ describe('dessinCarteSVG — le plan, depuis les données', () => {
     })
 
     it('il SUIT son module : déplacé dans l’éditeur, l’observatoire emmène le télescope', () => {
-      const c = cloneCarte(CARTE_LIVREE)
+      const c = cloneCarte(CARTE_AVANT_NOEUDS)
       const m = c.modules.find((x) => x.id === 'OBS')!
       m.x -= 300
       m.y += 60
@@ -186,7 +187,7 @@ describe('dessinCarteSVG — le plan, depuis les données', () => {
     })
 
     it('sans place au-dessus (un module contre le haut de la scène), il s’amarre dessous', () => {
-      const c = cloneCarte(CARTE_LIVREE)
+      const c = cloneCarte(CARTE_AVANT_NOEUDS)
       const m = c.modules.find((x) => x.id === 'OBS')!
       m.y = m.h / 2 + 20
       const b = amarrageTelescope(c, telescope)!
@@ -195,20 +196,20 @@ describe('dessinCarteSVG — le plan, depuis les données', () => {
     })
 
     it('une carte d’avant, qui portait ses coordonnées, se lit et les oublie ; un ancrage inconnu ne dessine rien', () => {
-      const ancienne = JSON.parse(JSON.stringify(CARTE_LIVREE)) as { decor: Record<string, unknown>[] }
+      const ancienne = JSON.parse(JSON.stringify(CARTE_AVANT_NOEUDS)) as { decor: Record<string, unknown>[] }
       Object.assign(ancienne.decor.find((d) => d.type === 'telescope-hubble')!, { x: 1714, y: 443, rotation: -33, tube: 'M1597 402 H1652' })
       const { carte, erreurs } = parseCarte(ancienne)
       expect(erreurs).toEqual([])
       expect(amarrageTelescope(carte!, carte!.decor.find((d) => d.type === 'telescope-hubble')!)).toEqual(a)
-      expect(amarrageTelescope(CARTE_LIVREE, { ...telescope, ancrage: 'NULLE-PART' })).toBeNull()
-      const c = cloneCarte(CARTE_LIVREE)
+      expect(amarrageTelescope(CARTE_AVANT_NOEUDS, { ...telescope, ancrage: 'NULLE-PART' })).toBeNull()
+      const c = cloneCarte(CARTE_AVANT_NOEUDS)
       c.decor = [{ ...telescope, ancrage: 'NULLE-PART' }]
       expect(dessinCarteSVG(c, base)).not.toContain('data-decor="telescope"')
     })
   })
 
   it('échappe les noms : un « < » dans un nom ne casse pas le SVG', () => {
-    const c = cloneCarte(CARTE_LIVREE)
+    const c = cloneCarte(CARTE_AVANT_NOEUDS)
     c.modules[1].nom = 'A <B> & "C"'
     const svg = dessinCarteSVG(c, base)
     expect(svg).toContain('A &lt;B&gt; &amp; &quot;C&quot;')
@@ -219,7 +220,7 @@ describe('dessinCarteSVG — le plan, depuis les données', () => {
 describe('le « ? » sur le plan', () => {
   it('se dessine en point d’interrogation, puis sous sa nature révélée', () => {
     // la carte livrée n'a plus de « ? » : on en pose un pour le dessin
-    const c = cloneCarte(CARTE_LIVREE)
+    const c = cloneCarte(CARTE_AVANT_NOEUDS)
     c.modules.push({ ...c.modules[5], id: 'INC', nom: '?', type: 'inconnu', niveaux: 1, cran: 0, x: 630, y: 402 })
     const avant = dessinCarteSVG(c, base)
     expect(avant).toContain('aria-label="? — INCONNU"')
@@ -235,7 +236,7 @@ describe('l’état d’un module — où suis-je, où puis-je aller, pourquoi p
   const milieu: OptionsDessin = { ...jeu, courant: 'C2', visites: ['HUB', 'T2'], orbes: ['solidification'] }
 
   it('distingue ce qui reste sur la route de ce qu’on ne pourra plus atteindre', () => {
-    const e = (id: string) => etatModule(CARTE_LIVREE, milieu, id)
+    const e = (id: string) => etatModule(CARTE_AVANT_NOEUDS, milieu, id)
     expect(e('C2')).toBe('ici')
     expect(['P1', 'P2', 'P3'].map(e)).toEqual(['joignable', 'joignable', 'joignable'])
     expect(['HUB', 'T2'].map(e)).toEqual(['traverse', 'traverse'])
@@ -243,14 +244,14 @@ describe('l’état d’un module — où suis-je, où puis-je aller, pourquoi p
     // derrière le joueur : aucune coursive n'y mène plus
     expect(['T1', 'T3', 'C1', 'C3'].map(e)).toEqual(['ferme', 'ferme', 'ferme', 'ferme'])
     // au hub, sans orbe : les deux transfos sont verrouillées, pas fermées
-    expect(etatModule(CARTE_LIVREE, { ...jeu, courant: 'HUB' }, 'T1')).toBe('verrou')
-    expect(etatModule(CARTE_LIVREE, { ...jeu, courant: 'HUB' }, 'P1')).toBe('plus-loin')
+    expect(etatModule(CARTE_AVANT_NOEUDS, { ...jeu, courant: 'HUB' }, 'T1')).toBe('verrou')
+    expect(etatModule(CARTE_AVANT_NOEUDS, { ...jeu, courant: 'HUB' }, 'P1')).toBe('plus-loin')
     // sans joueur (l'éditeur), aucun état
-    expect(etatModule(CARTE_LIVREE, base, 'T1')).toBe('neutre')
+    expect(etatModule(CARTE_AVANT_NOEUDS, base, 'T1')).toBe('neutre')
   })
 
   it('depuis un cul-de-sac, ce que rouvre le retour n’est pas fermé', () => {
-    const c = cloneCarte(CARTE_LIVREE)
+    const c = cloneCarte(CARTE_AVANT_NOEUDS)
     c.liens = c.liens.filter((l) => l.de !== 'P1')
     const o: OptionsDessin = { ...jeu, courant: 'P1', visites: ['HUB', 'T2', 'C2'], retour: 'C2' }
     expect(etatModule(c, o, 'C2')).toBe('retour')
@@ -259,20 +260,20 @@ describe('l’état d’un module — où suis-je, où puis-je aller, pourquoi p
   })
 
   it('écrit « VOUS ÊTES ICI » et « OBJECTIF » en toutes lettres, et borde le courant de blanc', () => {
-    const svg = dessinCarteSVG(CARTE_LIVREE, milieu)
+    const svg = dessinCarteSVG(CARTE_AVANT_NOEUDS, milieu)
     expect(compte(svg, /class="cs-plaque /g)).toBe(2)
     expect(svg).toMatch(/data-mod="C2".*?class="cs-bord" fill="#eef8ff".*?cs-plaque-ici.*?VOUS ÊTES ICI/s)
     expect(svg).toMatch(/data-mod="OBS".*?cs-plaque-objectif.*?OBJECTIF/s)
     // arrivé à l'objectif, une seule plaque : on y est
-    const fin = dessinCarteSVG(CARTE_LIVREE, { ...jeu, courant: 'OBS', visites: ['HUB'] })
+    const fin = dessinCarteSVG(CARTE_AVANT_NOEUDS, { ...jeu, courant: 'OBS', visites: ['HUB'] })
     expect(compte(fin, /class="cs-plaque /g)).toBe(1)
     expect(fin).not.toContain('cs-plaque-objectif')
     // l'éditeur n'a pas de joueur : pas de plaque
-    expect(dessinCarteSVG(CARTE_LIVREE, base)).not.toContain('class="cs-plaque ')
+    expect(dessinCarteSVG(CARTE_AVANT_NOEUDS, base)).not.toContain('class="cs-plaque ')
   })
 
   it('met le chemin parcouru en retrait et éteint ce qui est fermé', () => {
-    const svg = dessinCarteSVG(CARTE_LIVREE, milieu)
+    const svg = dessinCarteSVG(CARTE_AVANT_NOEUDS, milieu)
     const corps = (id: string) => new RegExp(`data-mod="${id}".*?<g class="cs-corps" opacity="([\\d.]+)"`, 's').exec(svg)![1]
     expect(corps('C2')).toBe('1')
     expect(corps('P1')).toBe('1')
@@ -284,7 +285,7 @@ describe('l’état d’un module — où suis-je, où puis-je aller, pourquoi p
   })
 
   it('dit l’état dans l’étiquette d’accessibilité', () => {
-    const svg = dessinCarteSVG(CARTE_LIVREE, milieu)
+    const svg = dessinCarteSVG(CARTE_AVANT_NOEUDS, milieu)
     expect(svg).toContain(`aria-label="CONDUITS — ÉNIGME — ${ETATS_DITS.ici}"`)
     expect(svg).toContain(`aria-label="PUITS FROID — COMBAT — ${ETATS_DITS.joignable}"`)
     expect(svg).toContain(`aria-label="CRYOSTAT — COMBAT — confinement +1 — ${ETATS_DITS.ferme}"`)
@@ -292,7 +293,7 @@ describe('l’état d’un module — où suis-je, où puis-je aller, pourquoi p
   })
 
   it('range les coursives : l’ouverte s’épaissit, la morte s’efface', () => {
-    const svg = dessinCarteSVG(CARTE_LIVREE, milieu)
+    const svg = dessinCarteSVG(CARTE_AVANT_NOEUDS, milieu)
     // C2 → P1 (une « alt » ouverte d'ici) : 2,5 + 1,5 d'épaisseur, pleine
     expect(svg).toMatch(/class="cs-route cs-active" data-lien="12"[^>]*stroke-width="4"[^>]*opacity="1"/)
     // T1 → C1 part d'un module hors de portée
@@ -300,22 +301,22 @@ describe('l’état d’un module — où suis-je, où puis-je aller, pourquoi p
     // la voie principale, devant : C2 → P2 active, P2 → ANTI à venir
     expect(svg).toMatch(/class="cs-route cs-principale" data-lien="18"[^>]*opacity="0.9"/)
     // aucune coursive morte sans joueur
-    expect(dessinCarteSVG(CARTE_LIVREE, base)).not.toContain('cs-morte')
+    expect(dessinCarteSVG(CARTE_AVANT_NOEUDS, base)).not.toContain('cs-morte')
   })
 })
 
 describe('le cadre du plan — ce qui se joue, pas toute la scène', () => {
   it('l’éditeur voit la scène entière, le jeu cadre les modules', () => {
-    expect(cadreCarte(CARTE_LIVREE, 'editeur')).toEqual({ x: 0, y: 0, w: 2100, h: 804 })
+    expect(cadreCarte(CARTE_AVANT_NOEUDS, 'editeur')).toEqual({ x: 0, y: 0, w: 2100, h: 804 })
     // HUB (bord gauche 207) à OBSERVATOIRE (bord droit 1603), 110 de marge ;
     // de la plaque au-dessus de T1 à la température sous T3, 14 de marge
-    expect(cadreCarte(CARTE_LIVREE, 'jeu')).toEqual({ x: 97, y: 102, w: 1616, h: 616 })
-    const svg = dessinCarteSVG(CARTE_LIVREE, { ...base, mode: 'jeu', courant: 'HUB' })
+    expect(cadreCarte(CARTE_AVANT_NOEUDS, 'jeu')).toEqual({ x: 97, y: 102, w: 1616, h: 616 })
+    const svg = dessinCarteSVG(CARTE_AVANT_NOEUDS, { ...base, mode: 'jeu', courant: 'HUB' })
     expect(svg).toContain('viewBox="97 102 1616 616"')
   })
 
   it('tient chaque module, son étiquette et sa plaque dans le cadre, sans sortir de la scène', () => {
-    const c = cloneCarte(CARTE_LIVREE)
+    const c = cloneCarte(CARTE_AVANT_NOEUDS)
     // un nom sur deux lignes tout en bas, un module à cheval sur le bord droit
     c.modules.find((m) => m.id === 'T3')!.nom = 'TRANSFORMATEUR À GAZ'
     c.modules.find((m) => m.id === 'OBS')!.x = 2040
@@ -334,7 +335,7 @@ describe('le cadre du plan — ce qui se joue, pas toute la scène', () => {
   })
 
   it('une carte sans module garde la scène', () => {
-    const c = cloneCarte(CARTE_LIVREE)
+    const c = cloneCarte(CARTE_AVANT_NOEUDS)
     c.modules = []
     c.liens = []
     expect(cadreCarte(c, 'jeu')).toEqual({ x: 0, y: 0, w: 2100, h: 804 })
@@ -343,17 +344,17 @@ describe('le cadre du plan — ce qui se joue, pas toute la scène', () => {
 
 describe('la légende — ce que le plan montre sans le dire', () => {
   it('nomme les coursives pour le joueur, jamais par leur clé de données', () => {
-    expect(nomLien(CARTE_LIVREE, 'main')).toBe('voie principale')
-    expect(nomLien(CARTE_LIVREE, 'alt')).toBe('voie secondaire')
+    expect(nomLien(CARTE_AVANT_NOEUDS, 'main')).toBe('voie principale')
+    expect(nomLien(CARTE_AVANT_NOEUDS, 'alt')).toBe('voie secondaire')
     // une coursive conditionnelle porte le nom de son badge, celui du plan
-    expect(nomLien(CARTE_LIVREE, 'glace')).toBe('❄ glace')
-    expect(nomLien(CARTE_LIVREE, 'retour')).toBe('retour sur ses pas')
+    expect(nomLien(CARTE_AVANT_NOEUDS, 'glace')).toBe('❄ glace')
+    expect(nomLien(CARTE_AVANT_NOEUDS, 'retour')).toBe('retour sur ses pas')
     // une clé inconnue se montre telle quelle plutôt que rien
-    expect(nomLien(CARTE_LIVREE, 'tunnel')).toBe('tunnel')
+    expect(nomLien(CARTE_AVANT_NOEUDS, 'tunnel')).toBe('tunnel')
   })
 
   it('suit la carte livrée : états, natures présentes, coursives utilisées', () => {
-    const l = legendeCarte(CARTE_LIVREE)
+    const l = legendeCarte(CARTE_AVANT_NOEUDS)
     expect(l.filter((e) => e.genre === 'etat').map((e) => e.cle)).toEqual(['allume', 'eteint', 'traverse', 'verrou', 'cran'])
     // les natures dans l'ordre de la carte ; ni halte ni « ? » : il n'y en a pas
     expect(l.filter((e) => e.genre === 'nature').map((e) => `${e.signe} ${e.texte}`)).toEqual(['⊕ hub', '▦ énigme', '⚔ combat', '⬢ terminal'])
@@ -367,7 +368,7 @@ describe('la légende — ce que le plan montre sans le dire', () => {
   })
 
   it('ne montre ni cadenas ni cran ni type de coursive que la carte n’a pas', () => {
-    const c = cloneCarte(CARTE_LIVREE)
+    const c = cloneCarte(CARTE_AVANT_NOEUDS)
     c.liens = c.liens.map((l) => ({ ...l, type: 'main' }))
     c.modules.forEach((m) => (m.cran = 0))
     c.modules.find((m) => m.id === 'C1')!.type = 'inconnu'
@@ -379,7 +380,7 @@ describe('la légende — ce que le plan montre sans le dire', () => {
   })
 
   it('se rend en éléments de liste, textes échappés', () => {
-    const c = cloneCarte(CARTE_LIVREE)
+    const c = cloneCarte(CARTE_AVANT_NOEUDS)
     c.types.combat = 'COMBAT <DUR>'
     const html = legendeCarteHTML(c)
     expect((html.match(/<li class="cs-lg /g) ?? []).length).toBe(13)
