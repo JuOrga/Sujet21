@@ -430,6 +430,13 @@ export class EditeurCarte {
       ORBES.map((o) => `<option value="${esc(o.id)}"${m.orbe === o.id ? ' selected' : ''}>${esc(o.id)} · ${esc(o.nom)}</option>`).join('') +
       `</select></label>` +
       `<label class="ce-f"><span>Description</span><textarea data-chemin="${P}desc" rows="3">${esc(m.desc)}</textarea></label>` +
+      // LE NŒUD DE DÉPART : ses deux réglages, ou le bouton qui en fait un
+      (m.depart
+        ? `<div class="ce-grille2">` +
+          this.champ(P + 'depart.fins', 'Nœud : fins requises', m.depart.fins, 'type="number" step="1" min="1" title="Les vraies fins jouées, devoir et liberté additionnés, qu’il faut pour que ce nœud s’offre au sas de lancement"') +
+          this.champ(P + 'depart.retenue', 'Nœud : part retenue', m.depart.retenue, 'type="number" step="0.05" min="0" max="1" title="Le coût : la part des ressources du départ que le nœud retient — échantillons au-delà du premier, bonbonne, condensat. 0 : rien, 1 : tout"') +
+          `</div>`
+        : '') +
       `</div>` +
       `<div class="ce-group"><span class="k">Coursives depuis ${esc(m.id)}</span>` +
       (liensDepuis(c, m.id)
@@ -449,6 +456,7 @@ export class EditeurCarte {
       `<div class="ce-group">` +
       `<button type="button" id="ce-depart" ${c.regles.depart === m.id ? 'disabled' : ''}>⌂ En faire le départ</button>` +
       `<button type="button" id="ce-objectif" ${c.regles.objectif === m.id ? 'disabled' : ''}>⚑ En faire l’objectif</button>` +
+      `<button type="button" id="ce-noeud" title="Un nœud de départ : un point d’entrée de la run, offert au sas de lancement quand assez de vraies fins sont jouées">${m.depart ? '⤳ Ne plus être un nœud de départ' : '⤳ En faire un nœud de départ'}</button>` +
       `<button type="button" id="ce-dupliquer">⧉ Dupliquer</button>` +
       `<button type="button" id="ce-supprimer" class="ce-danger">✕ Supprimer le module</button>` +
       `</div>`
@@ -1075,6 +1083,15 @@ export class EditeurCarte {
           niveaux: m.niveaux, biome: m.biome, cran: m.cran, desc: m.desc, ...(m.orbe ? { orbe: m.orbe } : {}),
         })
         this.selection = n.id
+        this.change()
+        return
+      }
+      case 'ce-noeud': {
+        const m = sel !== null ? moduleParId(c, sel) : undefined
+        if (!m) return
+        this.memorise()
+        if (m.depart) delete m.depart
+        else m.depart = { fins: 1, retenue: 0.25 }
         this.change()
         return
       }

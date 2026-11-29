@@ -61,6 +61,9 @@ export interface OptionsDessin {
   retour?: string | null
   /** les « ? » révélés de la run : le plan les dessine sous leur nature */
   revelations?: Record<string, TypeModule>
+  /** LES VRAIES FINS JOUÉES (devoir + liberté) : elles décident quels nœuds
+   *  de départ le plan montre au sas de lancement — 0 : aucun */
+  fins?: number
 }
 
 /** Les glyphes des natures de module — le dessin, pas la donnée : un
@@ -110,7 +113,24 @@ export type EtatModule =
   /** pas de joueur (l'éditeur) */
   | 'neutre'
 
-type Lecture = Pick<OptionsDessin, 'courant' | 'visites' | 'orbes' | 'retour'>
+type Lecture = Pick<OptionsDessin, 'courant' | 'visites' | 'orbes' | 'retour' | 'fins'>
+
+/** UN NŒUD DE DÉPART SE MONTRE-T-IL ? La carte « gagne un nœud » à chaque
+ *  vraie fin (bible §9) : avant, il n'est pas là. Ouvert, il s'offre au sas
+ *  de lancement — et, la run partie du hub, il s'efface : posé au milieu
+ *  d'une coursive, il se lisait comme une étape de la route alors qu'aucune
+ *  coursive n'y mène. Celui d'où l'on est parti reste, comme tout chemin
+ *  parcouru. L'éditeur, lui, voit tout. */
+export function noeudMontre(c: CarteStation, o: Pick<OptionsDessin, 'courant' | 'visites' | 'fins' | 'mode'>, m: ModuleCarte): boolean {
+  if (!m.depart || o.mode === 'editeur' || o.courant === null) return true
+  if (m.id === o.courant || o.visites.includes(m.id)) return true
+  return noeudOffert(c, o, m)
+}
+
+/** Le nœud s'offre ICI : on est au sas de lancement et les fins l'ouvrent. */
+function noeudOffert(c: CarteStation, o: Pick<OptionsDessin, 'courant' | 'visites' | 'fins'>, m: ModuleCarte): boolean {
+  return !!m.depart && o.courant === c.regles.depart && o.visites.length === 0 && (o.fins ?? 0) >= m.depart.fins
+}
 
 /** Ce qu'on peut encore atteindre d'ici — et, depuis un cul-de-sac, ce que
  *  rouvre le module par où l'on repart. */
@@ -124,6 +144,8 @@ function encoreJoignables(c: CarteStation, o: Lecture): Set<string> {
 export function etatModule(c: CarteStation, o: Lecture, id: string, joignables?: ReadonlySet<string>): EtatModule {
   if (o.courant === null) return 'neutre'
   if (id === o.courant) return 'ici'
+  const noeud = moduleParId(c, id)
+  if (noeud?.depart && noeudOffert(c, o, noeud)) return 'joignable'
   const arete = liensDepuis(c, o.courant).find((l) => l.vers === id)
   if (arete) return orbeRequis(c, arete, o.orbes) !== null ? 'verrou' : 'joignable'
   if (o.retour === id) return 'retour'
@@ -185,6 +207,7 @@ const NOMS_LIENS: Record<string, string> = {
   main: 'voie principale',
   alt: 'voie secondaire',
   retour: 'retour sur ses pas',
+  noeud: 'injection plus loin',
 }
 export function nomLien(c: CarteStation, type: string): string {
   return NOMS_LIENS[type] ?? (c.typesLiens[type]?.badge ?? type).toLowerCase()
@@ -516,7 +539,10 @@ interface LienDessine {
 function liensDessines(c: CarteStation, o: OptionsDessin): LienDessine[] {
   const out: LienDessine[] = []
   const joignables = encoreJoignables(c, o)
+  const caches = new Set(c.modules.filter((m) => !noeudMontre(c, o, m)).map((m) => m.id))
   c.liens.forEach((l, i) => {
+    // la coursive d'un nœud qui ne se montre pas s'efface avec lui
+    if (caches.has(l.de) || caches.has(l.vers)) return
     const t = traceLien(c, l)
     const st = c.typesLiens[l.type]
     if (!t || !st) return
@@ -779,6 +805,11 @@ function module(c: CarteStation, m0: ModuleCarte, k: number, o: OptionsDessin, j
   }
   if (estCourant) s += plaque('VOUS ÊTES ICI', ICI, 'cs-plaque-ici')
   else if (objectif) s += plaque('OBJECTIF', zc, 'cs-plaque-objectif')
+  // UN NŒUD OFFERT SE SIGNALE d'un mot court : un rond muet au milieu du plan
+  // ne disait pas qu'on pouvait y être injecté. Son nom, lui, attend le
+  // survol (la fiche) : entre deux colonnes, il chevauchait leurs étiquettes
+  // (capture du 29/11) — tout comme « PARTIR D'ICI », trop large pour l'écart
+  else if (m.depart && cliquable) s += plaque('DÉPART', zc, 'cs-plaque-noeud')
   if (edition && sel) {
     // les poignées de redimensionnement, aux quatre coins
     const poignees: [string, number, number][] = [
@@ -839,7 +870,7 @@ export function dessinCarteSVG(c: CarteStation, o: OptionsDessin): string {
     coursives(c, L) +
     routes(L, o) +
     badges(c, L) +
-    `<g class="cs-modules">${c.modules.map((m, k) => module(c, m, k, o, joignables)).join('')}</g>` +
+    `<g class="cs-modules">${c.modules.map((m, k) => (noeudMontre(c, o, m) ? module(c, m, k, o, joignables) : '')).join('')}</g>` +
     brouillon +
     `</svg>`
   )

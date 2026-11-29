@@ -71,7 +71,7 @@ describe('ajouter, dupliquer, supprimer, renommer', () => {
     expect(m.id).toBe('M1')
     expect(m.zone).toBe(4) // à côté de l'observatoire
     expect(m.cran).toBe(0) // l'ordinaire, jamais un confinement par mégarde
-    expect(c.modules).toHaveLength(13)
+    expect(c.modules).toHaveLength(16)
     expect(ajouteModule(c, 0, 0, 8).id).toBe('M2')
   })
 
@@ -80,7 +80,7 @@ describe('ajouter, dupliquer, supprimer, renommer', () => {
     expect(supprimeModule(c, 'C2')).toBe(true)
     expect(c.modules.some((m) => m.id === 'C2')).toBe(false)
     expect(c.liens.some((l) => l.de === 'C2' || l.vers === 'C2')).toBe(false)
-    expect(c.liens).toHaveLength(15) // 21 moins trois entrantes et trois sortantes
+    expect(c.liens).toHaveLength(21) // 28 moins quatre entrantes (dont le nœud N1) et trois sortantes
     expect(supprimeModule(c, 'C2')).toBe(false)
   })
 
@@ -106,9 +106,9 @@ describe('ajouter, dupliquer, supprimer, renommer', () => {
 describe('les coursives', () => {
   it('trace, refuse le doublon, le lien sur soi et le bout inconnu', () => {
     const c = carte()
-    expect(ajouteLien(c, 'P1', 'C1', 'alt')).toBe(21)
+    expect(ajouteLien(c, 'P1', 'C1', 'alt')).toBe(28)
     expect(ajouteLien(c, 'P1', 'C1', 'main')).toBe(-1) // même départ, même arrivée
-    expect(ajouteLien(c, 'C1', 'P3', 'alt')).toBe(22) // un autre couple
+    expect(ajouteLien(c, 'C1', 'P3', 'alt')).toBe(29) // un autre couple
     expect(ajouteLien(c, 'OBS', 'OBS', 'main')).toBe(-1)
     expect(ajouteLien(c, 'OBS', 'X', 'main')).toBe(-1)
     expect(ajouteLien(c, 'OBS', 'P3', 'teleport')).toBe(-1)
@@ -128,7 +128,7 @@ describe('les coursives', () => {
     expect(modifieLien(c, 3, { vers: 'T1' })).toBe(false) // sur soi
     expect(modifieLien(c, 3, { de: 'T2' })).toBe(false) // T2 → C1 existe
     expect(supprimeLien(c, 3)).toBe(true)
-    expect(c.liens).toHaveLength(20)
+    expect(c.liens).toHaveLength(27)
     expect(supprimeLien(c, 40)).toBe(false)
   })
 })

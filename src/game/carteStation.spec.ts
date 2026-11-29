@@ -47,9 +47,10 @@ describe('carteStation.json — la source de vérité', () => {
     expect(carte).not.toBeNull()
   })
 
-  it('est la carte à cinq biomes, rien que des biomes : 12 modules, 21 coursives, 5 zones', () => {
-    expect(CARTE_LIVREE.modules).toHaveLength(12)
-    expect(CARTE_LIVREE.liens).toHaveLength(21)
+  it('est la carte à cinq biomes : 12 modules, 3 nœuds de départ, 28 coursives, 5 zones', () => {
+    expect(CARTE_LIVREE.modules).toHaveLength(15)
+    expect(CARTE_LIVREE.modules.filter((m) => m.depart).map((m) => m.id)).toEqual(['N1', 'N2', 'N3'])
+    expect(CARTE_LIVREE.liens).toHaveLength(28)
     expect(CARTE_LIVREE.zones).toHaveLength(5)
     // les haltes vivent dans la mini-carte : aucune sur la grande carte
     expect(CARTE_LIVREE.modules.some((m) => estHalte(m) || m.type === 'inconnu' || m.type === 'coffre')).toBe(false)

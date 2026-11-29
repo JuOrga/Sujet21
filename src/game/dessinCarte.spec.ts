@@ -33,17 +33,17 @@ describe('dessinCarteSVG — le plan, depuis les données', () => {
     const svg = dessinCarteSVG(CARTE_LIVREE, base)
     expect(svg.startsWith('<svg')).toBe(true)
     expect(svg).toContain('viewBox="0 0 2100 804"')
-    expect(compte(svg, /class="cs-mod /g)).toBe(12)
+    expect(compte(svg, /class="cs-mod /g)).toBe(15)
     // le cran se marque sur les deux secteurs du bord, et nulle part ailleurs
     expect(compte(svg, /class="cs-cran"/g)).toBe(3)
     // la ligne de route colorée : une par coursive (les prises en plus en édition)
-    expect(compte(svg, /class="cs-route[ "]/g)).toBe(21)
-    expect(compte(svg, /class="cs-lien-prise"/g)).toBe(21)
+    expect(compte(svg, /class="cs-route[ "]/g)).toBe(28)
+    expect(compte(svg, /class="cs-lien-prise"/g)).toBe(28)
   })
 
   it('reprend la maquette : octogone 22/78/28/72, rond pour la jonction, dôme pour le terminal', () => {
     expect(octogone(0, 0, 100, 50)).toBe('22,0 78,0 100,14 100,36 78,50 22,50 0,36 0,14')
-    // la carte livrée n'a plus de nœud : on en pose un pour le dessin
+    // un nœud sans salle, à côté de ceux de départ : on en pose un pour le dessin
     const c = cloneCarte(CARTE_LIVREE)
     c.modules.push({ ...c.modules[1], id: 'NOEUD', type: 'jonction', forme: 'rond', x: 650, y: 402, w: 60, h: 60, niveaux: 0, biome: '' })
     const svg = dessinCarteSVG(c, base)
@@ -64,8 +64,8 @@ describe('dessinCarteSVG — le plan, depuis les données', () => {
     expect(svg).toMatch(/<text class="ico-cycle-repli"[^>]* fill="#f2c98e">💨<\/text>/)
     expect(svg).not.toContain('❄ GLACE')
     expect(svg).not.toContain('💨 GAZ')
-    // paroi, sol, anneaux « 4 44 » — pour les 12 coursives
-    expect(compte(svg, /stroke-dasharray="4 44"/g)).toBe(21)
+    // paroi, sol, anneaux « 4 44 » — pour les 28 coursives (celles des nœuds comprises)
+    expect(compte(svg, /stroke-dasharray="4 44"/g)).toBe(28)
   })
 
   it('applique la règle du hub au tracé (sortie bornée à ±110)', () => {
@@ -118,7 +118,7 @@ describe('dessinCarteSVG — le plan, depuis les données', () => {
   it('le mode éditeur ajoute grille, flèches de sens et poignées du module choisi', () => {
     const svg = dessinCarteSVG(CARTE_LIVREE, { ...base, selection: 'T2' })
     expect(svg).toContain('id="cs-grille"')
-    expect(compte(svg, /class="cs-sens"/g)).toBe(21)
+    expect(compte(svg, /class="cs-sens"/g)).toBe(28)
     expect(compte(svg, /data-poignee="/g)).toBe(4)
     const jeu = dessinCarteSVG(CARTE_LIVREE, { ...base, mode: 'jeu', courant: 'HUB' })
     expect(jeu).not.toContain('cs-grille')

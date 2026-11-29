@@ -254,6 +254,63 @@
       "biome": "observatoire",
       "cran": 1,
       "desc": "Module terminal, sous confinement supérieur : plus dur d’un cran, la mémoire y vaut double — pour tout le monde. Un télescope spatial y est amarré, et le sas du dehors est derrière."
+    },
+    {
+      "id": "N1",
+      "nom": "NŒUD DES COURSIVES",
+      "type": "jonction",
+      "zone": 2,
+      "x": 632,
+      "y": 402,
+      "w": 56,
+      "h": 56,
+      "temp": 15,
+      "forme": "rond",
+      "niveaux": 1,
+      "biome": "tempere",
+      "depart": {
+        "fins": 1,
+        "retenue": 0.25
+      },
+      "desc": "Vanne d’injection entre les transformateurs et les coursives : la cuve peut y pousser le volume sans passer par le hub. Un tableau, puis les coursives. On y arrive avec moins de ressources."
+    },
+    {
+      "id": "N2",
+      "nom": "NŒUD DES PROFONDEURS",
+      "type": "jonction",
+      "zone": 3,
+      "x": 888,
+      "y": 402,
+      "w": 56,
+      "h": 56,
+      "temp": 15,
+      "forme": "rond",
+      "niveaux": 1,
+      "biome": "tempere",
+      "depart": {
+        "fins": 2,
+        "retenue": 0.5
+      },
+      "desc": "Vanne d’injection entre les coursives et les profondeurs. Un tableau, puis les profondeurs. On y arrive avec moins de ressources."
+    },
+    {
+      "id": "N3",
+      "nom": "NŒUD DE L’ANTICHAMBRE",
+      "type": "jonction",
+      "zone": 4,
+      "x": 1150,
+      "y": 402,
+      "w": 56,
+      "h": 56,
+      "temp": 15,
+      "forme": "rond",
+      "niveaux": 1,
+      "biome": "tempere",
+      "depart": {
+        "fins": 3,
+        "retenue": 0.75
+      },
+      "desc": "Dernière vanne d’injection avant l’antichambre. Un tableau, puis l’antichambre et l’observatoire. On y arrive avec bien moins de ressources."
     }
   ],
   "liens": [
@@ -360,6 +417,41 @@
     {
       "de": "ANTI",
       "vers": "OBS",
+      "type": "main"
+    },
+    {
+      "de": "N1",
+      "vers": "C1",
+      "type": "alt"
+    },
+    {
+      "de": "N1",
+      "vers": "C2",
+      "type": "main"
+    },
+    {
+      "de": "N1",
+      "vers": "C3",
+      "type": "alt"
+    },
+    {
+      "de": "N2",
+      "vers": "P1",
+      "type": "alt"
+    },
+    {
+      "de": "N2",
+      "vers": "P2",
+      "type": "main"
+    },
+    {
+      "de": "N2",
+      "vers": "P3",
+      "type": "alt"
+    },
+    {
+      "de": "N3",
+      "vers": "ANTI",
       "type": "main"
     }
   ],

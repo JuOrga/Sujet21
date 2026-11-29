@@ -154,7 +154,25 @@ export interface ModuleCarte {
    *  monte la difficulté des salles du module d'un cran de rampe et
    *  multiplie la mémoire gravée à leur sas. 0 : l'ordinaire. */
   cran: number
+  /** UN NŒUD DE DÉPART (bible du lore, §9 : « une vraie fin débloque un
+   *  nœud de départ plus loin ») : présent, le module est un point d'entrée
+   *  de la run, proposé au sas de lancement à côté des coursives du hub dès
+   *  que les fins jouées suffisent. Absent : un module ordinaire. */
+  depart?: DepartNoeud
   desc: string
+}
+
+/** CE QU'UN NŒUD DE DÉPART DEMANDE ET CE QU'IL COÛTE — deux nombres, dans la
+ *  carte et non dans le code : le concepteur les règle dans l'éditeur (ou le
+ *  JSON) sans toucher au TypeScript, comme les niveaux d'un module. */
+export interface DepartNoeud {
+  /** les VRAIES FINS qu'il faut avoir jouées pour qu'il s'ouvre — devoir et
+   *  liberté additionnés (chaque fin en débloque un : 1, 2, 3) */
+  fins: number
+  /** LE COÛT : la part des ressources du départ que le nœud RETIENT, de 0
+   *  (rien) à 1 (tout) — échantillons de secours au-delà du premier, réserve
+   *  de la bonbonne, condensat de la bourse (descenteCarte, retenueDuNoeud) */
+  retenue: number
 }
 
 /** Une coursive, ORIENTÉE : le joueur avance de `de` vers `vers`. */
@@ -313,10 +331,19 @@ export function parseCarte(entree: unknown): {
       if (!FORMES_MODULE.includes(m.forme as FormeModule)) erreurs.push(`${ou} : forme inconnue « ${String(m.forme)} »`)
       if (m.orbe !== undefined && m.orbe !== null && !estChaine(m.orbe)) erreurs.push(`${ou} : orbe doit être une chaîne`)
       if (m.cran !== undefined && !estNombre(m.cran)) erreurs.push(`${ou} : cran doit être un nombre`)
+      if (m.depart !== undefined && (!estObjet(m.depart) || !estNombre(m.depart.fins) || !estNombre(m.depart.retenue)))
+        erreurs.push(`${ou} : depart doit être { fins, retenue } (deux nombres)`)
       if (erreurs.some((e) => e.startsWith(ou))) return
       const orbe = estChaine(m.orbe) && m.orbe.trim() !== '' ? m.orbe.trim() : undefined
       // le cran est né après les premières cartes : absent, c'est l'ordinaire
       const cran = estNombre(m.cran) ? Math.max(0, Math.min(CRAN_MAX, Math.round(m.cran))) : 0
+      // le nœud de départ est né le 29/11 : absent, le module n'en est pas un
+      const depart = estObjet(m.depart)
+        ? {
+            fins: Math.max(1, Math.round(m.depart.fins as number)),
+            retenue: Math.max(0, Math.min(1, m.depart.retenue as number)),
+          }
+        : undefined
       modules.push({
         id: (m.id as string).trim(),
         nom: m.nom as string,
@@ -332,6 +359,7 @@ export function parseCarte(entree: unknown): {
         biome: estChaine(m.biome) ? m.biome.trim() : '',
         ...(orbe ? { orbe } : {}),
         cran,
+        ...(depart ? { depart } : {}),
         desc: estChaine(m.desc) ? m.desc : '',
       })
     })
@@ -438,7 +466,8 @@ export function serialiseCarte(c: CarteStation): string {
     modules: c.modules.map((m) => ({
       id: m.id, nom: m.nom, type: m.type, zone: m.zone, x: m.x, y: m.y, w: m.w, h: m.h,
       temp: m.temp, forme: m.forme, niveaux: m.niveaux, biome: m.biome,
-      ...(m.orbe ? { orbe: m.orbe } : {}), ...(m.cran > 0 ? { cran: m.cran } : {}), desc: m.desc,
+      ...(m.orbe ? { orbe: m.orbe } : {}), ...(m.cran > 0 ? { cran: m.cran } : {}),
+      ...(m.depart ? { depart: { fins: m.depart.fins, retenue: m.depart.retenue } } : {}), desc: m.desc,
     })) as ModuleCarte[],
     liens: c.liens.map((l) => ({ de: l.de, vers: l.vers, type: l.type })),
     typesLiens: Object.fromEntries(
@@ -805,14 +834,84 @@ export function verifieCarte(c: CarteStation): VerdictCarte[] {
     if (ids.has(c.regles.objectif) && !vus.has(c.regles.objectif))
       v.push({ niveau: 'erreur', message: `l’objectif ${c.regles.objectif} est inatteignable depuis ${c.regles.depart}` })
     for (const m of c.modules)
-      if (!vus.has(m.id)) v.push({ niveau: 'attention', message: `${m.id} n’est atteignable par aucune route depuis ${c.regles.depart}`, module: m.id })
+      // UN NŒUD DE DÉPART n'est atteignable par aucune coursive, et c'est
+      // voulu : on y entre par le sas de lancement, pas en marchant
+      if (m.depart) continue
+      else if (!vus.has(m.id)) v.push({ niveau: 'attention', message: `${m.id} n’est atteignable par aucune route depuis ${c.regles.depart}`, module: m.id })
       else if (m.id !== c.regles.objectif && plusCourtVers(c, m.id, c.regles.objectif) === null)
         v.push({ niveau: 'attention', message: `depuis ${m.id}, l’objectif ${c.regles.objectif} est hors de portée — le joueur devra revenir sur ses pas`, module: m.id })
   }
+  v.push(...verifieNoeuds(c))
   for (const d of c.decor)
     if (!ids.has(d.ancrage)) v.push({ niveau: 'attention', message: `décor ${d.id} : ancrage « ${d.ancrage} » inconnu` })
   v.push(...verifieRoutes(c))
   return v
+}
+
+/** LES NŒUDS DE DÉPART, vérifiés : un nœud doit MENER à l'objectif (sinon la
+ *  run qui en part ne finit jamais), être UN tableau (bible §9 : « un nœud
+ *  est un tableau »), et rester un point d'entrée — une coursive qui y
+ *  entre le ferait traverser par les runs parties du hub. */
+function verifieNoeuds(c: CarteStation): VerdictCarte[] {
+  const v: VerdictCarte[] = []
+  for (const m of c.modules) {
+    if (!m.depart) continue
+    if (m.id === c.regles.depart || m.id === c.regles.objectif)
+      v.push({ niveau: 'erreur', message: `${m.id} : le départ et l’objectif ne peuvent pas être des nœuds de départ`, module: m.id })
+    else if (plusCourtVers(c, m.id, c.regles.objectif) === null)
+      v.push({ niveau: 'erreur', message: `${m.id} : nœud de départ d’où l’objectif ${c.regles.objectif} est inatteignable — la run qui en partirait ne finirait pas`, module: m.id })
+    if (!Number.isInteger(m.depart.fins) || m.depart.fins < 1)
+      v.push({ niveau: 'erreur', message: `${m.id} : les fins requises d’un nœud sont un entier, 1 ou plus (${m.depart.fins})`, module: m.id })
+    if (!(m.depart.retenue >= 0 && m.depart.retenue <= 1))
+      v.push({ niveau: 'erreur', message: `${m.id} : la part retenue d’un nœud va de 0 à 1 (${m.depart.retenue})`, module: m.id })
+    if (m.niveaux !== 1)
+      v.push({ niveau: 'attention', message: `${m.id} : un nœud de départ est un tableau — niveaux vaut ${m.niveaux}, attendu 1`, module: m.id })
+    const entrees = c.liens.filter((l) => l.vers === m.id).map((l) => l.de)
+    if (entrees.length > 0)
+      v.push({ niveau: 'attention', message: `${m.id} : nœud de départ où mène une coursive (${entrees.join(', ')}) — les runs parties du hub le traverseront aussi`, module: m.id })
+  }
+  return v
+}
+
+/** LES NŒUDS DE DÉPART de la carte, du plus proche au plus lointain : par
+ *  fins demandées, puis de gauche à droite. */
+export function noeudsDepart(c: CarteStation): ModuleCarte[] {
+  return c.modules.filter((m) => !!m.depart).sort((a, b) => a.depart!.fins - b.depart!.fins || a.x - b.x)
+}
+
+/** LE RANG D'OÙ PART UN NŒUD : les salles qu'il fait sauter. La run garde
+ *  sa longueur (celle du plus court chemin depuis le hub) : le nœud tient la
+ *  place des salles qu'il saute, et la rampe de difficulté reprend là où une
+ *  run partie du hub en serait — partir plus loin, c'est arriver où c'est
+ *  plus dur, pas raccourcir la descente. 0 : carte bancale (l'objectif hors
+ *  de portée d'un des deux bouts). */
+export function rangDuNoeud(c: CarteStation, id: string): number {
+  const m = moduleParId(c, id)
+  const tout = plusCourtVers(c, c.regles.depart, c.regles.objectif)
+  const reste = plusCourtVers(c, id, c.regles.objectif)
+  if (!m || tout === null || reste === null) return 0
+  return Math.max(0, tout - reste - Math.max(0, m.niveaux))
+}
+
+/** LES NŒUDS DE LA CARTE LIVRÉE, greffés sur une carte PUBLIÉE qui n'en a
+ *  aucun. Pourquoi : la carte jouée est celle que le concepteur a publiée,
+ *  et elle date d'avant les nœuds — sans greffe, la règle « une vraie fin
+ *  débloque un nœud » n'aurait rien à débloquer tant qu'il n'a pas republié.
+ *  Dès que la carte publiée porte UN nœud, elle seule fait foi. Un nœud
+ *  dont une coursive vise un module absent de la publiée ne se greffe pas. */
+export function greffeNoeuds(publiee: CarteStation, livree: CarteStation): CarteStation {
+  if (publiee.modules.some((m) => m.depart)) return publiee
+  const ids = new Set(publiee.modules.map((m) => m.id))
+  const modules = [...publiee.modules]
+  const liens = [...publiee.liens]
+  for (const n of noeudsDepart(livree)) {
+    const sorties = liensDepuis(livree, n.id)
+    if (ids.has(n.id) || sorties.length === 0 || !sorties.every((l) => ids.has(l.vers) && publiee.typesLiens[l.type])) continue
+    modules.push({ ...n, depart: { ...n.depart! } })
+    liens.push(...sorties.map((l) => ({ ...l })))
+    ids.add(n.id)
+  }
+  return modules.length === publiee.modules.length ? publiee : { ...publiee, modules, liens }
 }
 
 /** LES RÈGLES DE ROUTE — ce que le générateur de carte de Slay the Spire
