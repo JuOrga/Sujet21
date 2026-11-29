@@ -45,6 +45,11 @@ export const PISTES_ECOUTE: readonly PisteEcoute[] = [
   { fichier: 'zone-chambre-v2', titre: 'Warm Dark Rest — chambre pressurisée, candidate', famille: 'ambiance', enJeu: false },
   { fichier: 'temps-suspendu-v2', titre: 'Tension Held — temps suspendu, candidate', famille: 'ambiance', enJeu: false },
   { fichier: 'hub', titre: 'Quiet Resting Atmosphere — lit du hub, candidate', famille: 'lit', enJeu: false },
+  // deux musiques d'accueil (29/11/2026) : elles ne remplacent aucun lit, elles
+  // jouent telles quelles quand le tirage de l'ouverture tombe sur elles —
+  // d'où `enJeu`, qui leur évite la mention « (candidate) »
+  { fichier: 'sauve-la-terre', titre: 'Sauve la Terre', famille: 'lit', enJeu: true },
+  { fichier: 'laboratorio-en-silencio', titre: 'Laboratorio en Silencio', famille: 'lit', enJeu: true },
 ]
 
 export class Jukebox {

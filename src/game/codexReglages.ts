@@ -36,7 +36,8 @@ export interface ReglageFiche {
 
 export type ReglagesCodex = Record<string, ReglageFiche>
 
-export const MEMOIRE_DEFAUT = 10
+// 5 depuis le 29/11/2026 (10 jusque-là), comme les trophées : voir main.ts
+export const MEMOIRE_DEFAUT = 5
 export const MEMOIRE_MAX = 500
 export const REGLAGE_DEFAUT: Readonly<ReglageFiche> = {
   memoire: MEMOIRE_DEFAUT,

@@ -2,6 +2,7 @@
 // C'est le format que produit l'éditeur et que relit le jeu — il doit rester
 // simple à écrire à la main et impossible à charger cassé.
 
+import { aDesPaliers } from './paliers'
 import {
   dansBoite,
   MAT_CHAUD,
@@ -43,7 +44,7 @@ import {
   type ZoneDef,
   type ZoneForce,
 } from './level'
-import { COUPELLE_R_DEFAUT, COUPELLE_SEUIL_DEFAUT, IMPULSION_VITESSE_MAX, MIRE_POINTS_DEFAUT, MIRE_R_DEFAUT, PORTE_SENS_DEFAUT, PUITS_RAYON_DEFAUT, type ChasseDef, type CoupelleDef, type MireDef, type PuitsDef } from './level'
+import { COUPELLE_R_DEFAUT, COUPELLE_SEUIL_DEFAUT, IMPULSION_VITESSE_MAX, MIRE_POINTS_DEFAUT, MIRE_R_DEFAUT, PORTE_SENS_DEFAUT, PUITS_RAYON_DEFAUT, FIGURES_MARCHAND, type ChasseDef, type CoupelleDef, type FigureMarchand, type MireDef, type PuitsDef } from './level'
 import { bornerAspiration, bornerSeuil, champCoupelle } from './coupelle'
 import { DEFAULT_PARAMS, type SimParams } from '../sim/params'
 import { MINI_JEUX, REGLES_CIBLES, REGLES_ORBITES, REGLES_PALET, REGLES_RAFALES, RYTHME_COUPERET, type MiniJeuDef, type MiniJeuId } from './minijeux'
@@ -378,7 +379,9 @@ function readLabel(o: Record<string, unknown>): WorldLabel | null {
   const text = str(o.text)
     .replace(/\r\n?/g, '\n')
     .replace(/[\u0000-\u0009\u000B-\u001F\u007F]/g, '')
-    .slice(0, 120)
+    // 120 signes suffisent à une pancarte ; un texte À PALIERS (paliers.ts)
+    // porte ses trois versions, il a droit à plus
+    .slice(0, aDesPaliers(str(o.text)) ? 600 : 120)
     .trim()
   // Pictogramme d'état (bible v3.1) : sans texte, mais jamais sans rien —
   // une étiquette est soit un texte, soit un pictogramme, soit les deux
@@ -408,6 +411,7 @@ function readLabel(o: Record<string, unknown>): WorldLabel | null {
     tone: TONES.includes(tone) ? tone : 'mur',
     rang: str(o.rang) === 'secteur' ? 'secteur' : undefined,
     picto,
+    scene: str(o.scene) === 'vitre' ? 'vitre' : undefined,
   }
 }
 
@@ -1020,6 +1024,11 @@ export function parseLevel(input: unknown): {
   if (o.marchand && typeof o.marchand === 'object') {
     const m = o.marchand as Record<string, unknown>
     level.marchand = { x: num(m.x, 0), y: num(m.y, 0) }
+    // la figure est une liste fermée : une valeur inconnue s'efface, et la
+    // déduction par les plots reprend la main (metaAssets.figureMarchand)
+    if (FIGURES_MARCHAND.includes(m.figure as FigureMarchand)) {
+      level.marchand.figure = m.figure as FigureMarchand
+    }
   }
 
   // LES PUPITRES : un rectangle, un ÉCRAN du catalogue (liste fermée). Un

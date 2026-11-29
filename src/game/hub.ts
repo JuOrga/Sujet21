@@ -65,8 +65,8 @@ const CLOISON = 90 // épaisseur des cloisons de l'étage
 
 // ——— LE MÉTA AU HUB (v4) ————————————————————————————————————————————
 // La salle d'étalonnage cesse d'être « hors service » : elle devient le
-// lieu du méta. LE COMPTOIR (un Semblable détaché au module — le cousin
-// du Sujet 12) vend des PROVISIONS pour la prochaine descente, payées en
+// lieu du méta. LE COMPTOIR (l'Aîné, alias Sujet 1 — une part ancienne
+// du volume, ou un autre : on ne tranche pas) vend des PROVISIONS pour la prochaine descente, payées en
 // MÉMOIRE — la monnaie qui survit à la purge : dépenser ce qu'on gagne,
 // c'est ici. LE BANC DES MÉMOIRES ouvre l'écran du cycle des états au
 // CONTACT : les transformations s'y tissent. Et le conduit gagne DEUX
@@ -106,7 +106,7 @@ export const ARTICLES_COMPTOIR = [
   {
     id: 'sac' as const,
     nom: 'SAC SURPRISE',
-    detail: 'le Semblable ne dit pas ce qu’il y a dedans',
+    detail: 'l’Aîné ne dit pas ce qu’il y a dedans',
     icone: '🎴',
     prix: 3,
   },
@@ -324,7 +324,7 @@ export const TABLEAU_HUB: LevelDef = {
   name: 'Le module Méduse',
   code: 'HUB',
   journal:
-    'Module d’accueil. Depuis l’accident, l’étage tient sur une file de chambres reliées par des couloirs : la cuve, l’aile des endormis, le bac d’essai, les consoles, le carrefour et ses trois routes. Le sujet le parcourt sans jamais hésiter. — Dr N. Véga',
+    'Module d’accueil. Depuis l’[accident], l’étage tient sur une file de chambres reliées par des couloirs : la [cuve], l’aile des endormis, le bac d’essai, les consoles, le carrefour et ses trois routes. Les fuites reviennent toutes à la cuve. [Pompage] nominal. — Maintenance, mode survie',
   par: 3,
   ambiante: 0.5,
   bounds: { minX: -4500, minY: -1200, maxX: 4500, maxY: 1200 },
@@ -507,7 +507,7 @@ export const TABLEAU_HUB: LevelDef = {
     { x: -300, y: 200, text: '', tone: 'froid', picto: { couleur: '#8fc8ee', eau: 3, glace: 1, vapeur: 2 } },
     { x: -180, y: 200, text: '', tone: 'chaud', picto: { couleur: '#e8843c', eau: 2, glace: 3, vapeur: 0 } },
   ],
-  // LE MARCHAND : le Semblable, derrière son étal
+  // LE MARCHAND : l'Aîné, derrière son étal
   marchand: { x: 1640, y: -60 },
   // LES CONSOLES DU MODULE : des surfaces de contact qui ouvrent un écran
   // (pupitres.ts). Elles sont posées EN DONNÉES, comme tout le reste du

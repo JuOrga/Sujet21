@@ -205,34 +205,52 @@ export function sauveCinematiques(cines: CinematiqueDef[]): void {
   }
 }
 
-// ---- L'OUVERTURE : la cinématique livrée, sur les TREIZE planches générées
-// par le concepteur — l'acte 0 d'une traite. D'abord l'APPROCHE, six planches
-// muettes, dehors : la planète à anneau, la station de plus en plus près,
-// le module Méduse, son hublot — et la coupe sur la cuve (docs/assets-ia.md
-// §26). Puis les onze temps de l'intérieur : naissance, regard, alerte,
-// fuite, brèche, module vide, couloir, seuil du sas. La même planche sert
-// souvent DEUX battements (nouveau cadrage, nouvelle réplique) : c'est du
-// montage, pas du gaspillage d'images.
-// L'approche est muette parce que la première réplique doit tomber sur la
-// cuve, juste après le hublot : c'est là qu'elle porte. Six zooms enchaînés
-// font un seul travelling ; seule la planche 3 panote, pour lire la
-// station d'un bout à l'autre. Côté son : le lit glacial dès la planète
-// (la bande-son n'a aucun son d'espace, et le silence y est juste), la
-// condensation sur la vitre du hublot, puis le lit tiède avec la cuve.
-// Les SVG essai-*.svg restent en place : ils servent de planches
-// provisoires aux cinématiques qui attendent leurs images.
+// ---- L'OUVERTURE : la cinématique livrée, jouée une seule fois, au tout
+// premier lancement. Elle porte la PRÉMISSE du lore (docs/lore.md §1 à §4,
+// chantier M5) avant de couper sur la cuve, en trois mouvements :
+//
+// 1. LA SUPERNOVA — la Terre, le flash, le front. C'est le SEUL endroit du
+//    jeu où le second soleil apparaît (bible §1) : le jeu se passe des
+//    années après, son ciel n'en garde rien. D'où « il y a neuf ans » : le
+//    compte à rebours du hub part de 0 an 9 mois 12 jours, et le front
+//    arrive environ dix ans après le flash.
+// 2. LA RÉPONSE — la fusion, le bouclier à tir unique, la station qui en
+//    est le cœur, et le télescope à qui il manque un miroir. La dernière
+//    réplique de ce mouvement (« un miroir ») est la passerelle : la
+//    planche suivante est le module où on le fabrique.
+// 3. LE VOLUME — le module Méduse et son hublot (les deux dernières
+//    planches de l'ancienne approche, §26 d'assets-ia), puis l'intérieur.
+//    L'alerte n'est plus une fuite des Créateurs : c'est l'amarrage raté
+//    qui met la station en mode survie (bible §4), et les alertes qui le
+//    précèdent sont des signes avant-coureurs, pas un complot.
+//
+// Ce qui est parti, et pourquoi (bible, préséance du 28/11) :
+// - la planète à anneau (approche-1 à 4) : la station orbite la Terre ;
+// - « Vingt tentatives. Vingt échecs. Puis vous. » : le volume est le même
+//   soi d'une fuite à l'autre, jamais le suivant d'une série ;
+// - « Personne ne reviendra chercher l'expérience ratée » : les fuites sont
+//   pompées et rendues à la cuve, on revient toujours chercher le liquide.
+//
+// Les planches premisse-1 à 5 sont celles du concepteur (29/11) ; seule
+// premisse-6 (la station et le télescope) est encore PROVISOIRE, dessinée
+// au calcul (tools/cine/premisse-provisoire.py). docs/ouverture.md dit ce
+// qui manque. Déposer la vraie sous le même nom suffit. La même planche sert souvent DEUX battements
+// (nouveau cadrage, nouvelle réplique) : c'est du montage, pas du
+// gaspillage d'images.
+// Côté son : le lit glacial dès la Terre (la bande-son n'a aucun son
+// d'espace, et le silence y est juste), la condensation sur la vitre du
+// hublot, le lit tiède avec la cuve, puis le glacial quand le module se
+// vide — le module s'est refroidi.
 
 export const CINEMATIQUE_ESSAI: CinematiqueDef = {
   code: 'ESSAI',
-  titre: "L'ouverture — la planète, la station, la cuve, l'alerte, la brèche, le sas",
+  titre: "L'ouverture — la supernova, le bouclier, la station, la cuve, l'amarrage manqué",
   planches: [
+    // ——— 1. LA SUPERNOVA ———
     {
-      // la planète à anneau, seule : le vide avant tout — et le lit glacial
-      // dès la première image : dehors, c'est froid ; la cuve, tiède, ne
-      // vient qu'après le hublot (le miroir de la bascule tiède → glacial
-      // du module vide, plus loin)
-      image: '/assets/cine/approche-1.webp',
-      texte: '',
+      // la Terre, calme : le monde d'avant, une seule fois
+      image: '/assets/cine/premisse-1.webp',
+      texte: 'Il y a neuf ans, une étoile errante a frôlé le système solaire.',
       duree: 6,
       effet: 'zoom-avant',
       fondu: 'noir',
@@ -241,31 +259,81 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
       piste: 'cuve-glaciale',
     },
     {
-      // le limbe, et un point brillant : la station, trop loin pour une forme
-      image: '/assets/cine/approche-2.webp',
-      texte: '',
+      // le flash : on y entre par le blanc — le second soleil
+      image: '/assets/cine/premisse-2.webp',
+      texte: 'À une année-lumière d’ici, elle a explosé.',
+      duree: 4.5,
+      effet: 'tremblement',
+      fondu: 'blanc',
+      bruitage: '',
+      ponctuation: 'sting-derniere-impulsion',
+      piste: '',
+    },
+    {
+      image: '/assets/cine/premisse-2.webp',
+      texte: 'Pendant un temps, le ciel a eu deux soleils.',
       duree: 5,
-      effet: 'zoom-avant',
+      effet: 'pan-haut',
       fondu: 'aucun',
       bruitage: '',
       ponctuation: '',
       piste: '',
     },
     {
-      // la station entière, lisible comme la carte : le panoramique la parcourt
-      image: '/assets/cine/approche-3.webp',
-      texte: '',
-      duree: 6,
+      // le front, immense ; la Terre, un point
+      image: '/assets/cine/premisse-3.webp',
+      texte: 'La lumière arrive la première. La matière suit.',
+      duree: 5,
       effet: 'pan-droite',
+      fondu: 'noir',
+      bruitage: '',
+      ponctuation: '',
+      piste: '',
+    },
+    {
+      image: '/assets/cine/premisse-3.webp',
+      texte: 'Dix ans après le flash, un front mince et dense passera en quelques minutes.',
+      duree: 5.5,
+      effet: 'zoom-avant',
       fondu: 'aucun',
       bruitage: '',
       ponctuation: '',
       piste: '',
     },
     {
-      // l'arc et le hub au premier plan, l'observatoire et le mât au fond
-      image: '/assets/cine/approche-4.webp',
-      texte: '',
+      image: '/assets/cine/premisse-3.webp',
+      texte: 'Il arrachera l’atmosphère.',
+      duree: 4,
+      effet: 'zoom-avant',
+      fondu: 'aucun',
+      bruitage: 'souffle-vapeur',
+      ponctuation: '',
+      piste: '',
+    },
+    // ——— 2. LA RÉPONSE ———
+    {
+      image: '/assets/cine/premisse-4.webp',
+      texte: 'L’humanité s’est unie. Un budget sans limite, et tout sur la fusion.',
+      duree: 5.5,
+      effet: 'zoom-avant',
+      fondu: 'noir',
+      bruitage: '',
+      ponctuation: '',
+      piste: '',
+    },
+    {
+      image: '/assets/cine/premisse-5.webp',
+      texte: 'Autour de la Terre, un bouclier de plasma.',
+      duree: 4.5,
+      effet: 'zoom-arriere',
+      fondu: 'noir',
+      bruitage: '',
+      ponctuation: '',
+      piste: '',
+    },
+    {
+      image: '/assets/cine/premisse-5.webp',
+      texte: 'Il ne tirera qu’une fois, et ne tiendra que quelques instants.',
       duree: 5,
       effet: 'zoom-avant',
       fondu: 'aucun',
@@ -274,19 +342,41 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
       piste: '',
     },
     {
-      // le module Méduse seul, son hublot allumé
+      // la station, cœur du bouclier — et le télescope, à l'écart
+      image: '/assets/cine/premisse-6.webp',
+      texte: 'Son cœur est en orbite : la station.',
+      duree: 4.5,
+      effet: 'pan-droite',
+      fondu: 'noir',
+      bruitage: '',
+      ponctuation: '',
+      piste: '',
+    },
+    {
+      image: '/assets/cine/premisse-6.webp',
+      texte: 'Pour savoir quand tirer, il lui faut un télescope. Et au télescope, un miroir.',
+      duree: 6,
+      effet: 'zoom-avant',
+      fondu: 'aucun',
+      bruitage: '',
+      ponctuation: '',
+      piste: '',
+    },
+    // ——— 3. LE VOLUME ———
+    {
+      // le module Méduse seul, son hublot allumé — muet : la réplique
+      // suivante doit tomber sur la cuve
       image: '/assets/cine/approche-5.webp',
       texte: '',
       duree: 4.5,
       effet: 'zoom-avant',
-      fondu: 'aucun',
+      fondu: 'noir',
       bruitage: '',
       ponctuation: '',
       piste: '',
     },
     {
-      // le hublot plein cadre, la lueur de la cuve derrière la vitre :
-      // la planche suivante est l'intérieur de ce qu'on vient de voir
+      // le hublot plein cadre, la lueur de la cuve derrière la vitre
       image: '/assets/cine/approche-6.webp',
       texte: '',
       duree: 4,
@@ -299,8 +389,8 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
     {
       // la coupe du hublot à la cuve passe par le noir
       image: '/assets/cine/ouverture-1.webp',
-      texte: 'Module Méduse. Une cuve, une substance.',
-      duree: 6,
+      texte: 'Module Méduse. Dans la cuve, le miroir.',
+      duree: 5,
       effet: 'zoom-avant',
       fondu: 'noir',
       bruitage: '',
@@ -308,10 +398,11 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
       piste: 'cuve-tiede',
     },
     {
-      // le même plan, resserré : vingt échecs avant elle, et puis elle
+      // l'origine de la conscience : la vague de lumière, puis les
+      // expériences — le détail reste flou exprès (bible §3)
       image: '/assets/cine/ouverture-1.webp',
-      texte: 'Vingt tentatives. Vingt échecs. Puis vous.',
-      duree: 4.5,
+      texte: 'La lumière de l’étoile a traversé ce liquide. Les expériences ont fait le reste.',
+      duree: 5.5,
       effet: 'pan-haut',
       fondu: 'aucun',
       bruitage: 'goutte-rosee',
@@ -329,7 +420,7 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
       piste: '',
     },
     {
-      // le regard s'attarde : ils ne vous regardent pas, ils vous relèvent
+      // les scientifiques ne savent pas : ils mesurent un produit (bible §3)
       image: '/assets/cine/ouverture-2.webp',
       texte: 'Ils ne vous regardent pas. Ils vous relèvent.',
       duree: 4,
@@ -340,9 +431,10 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
       piste: '',
     },
     {
+      // l'alerte : l'amarrage du télescope tourne mal
       image: '/assets/cine/ouverture-3.webp',
-      texte: 'Pas le temps de philosopher.',
-      duree: 4,
+      texte: 'Les alertes se succèdent. Le télescope n’est pas amarré.',
+      duree: 4.5,
       effet: 'battement-rouge',
       fondu: 'aucun',
       bruitage: 'souffle-vapeur',
@@ -350,10 +442,9 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
       piste: '',
     },
     {
-      // ils partent — et personne ne vient chercher l'expérience ratée
       image: '/assets/cine/ouverture-3.webp',
-      texte: 'Ils partent. Personne ne vient vous chercher.',
-      duree: 4,
+      texte: 'L’amarrage a manqué. La station passe en mode survie.',
+      duree: 4.5,
       effet: 'pan-gauche',
       fondu: 'aucun',
       bruitage: '',
@@ -371,10 +462,10 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
       piste: '',
     },
     {
-      // le module après eux : la coupure au noir sépare les deux moitiés,
-      // et la piste bascule du tiède au glacial — le module s'est refroidi
+      // le module après l'alerte : la coupure au noir sépare les deux
+      // moitiés, et la piste bascule du tiède au glacial
       image: '/assets/cine/depart-1.webp',
-      texte: 'Le module est vide. Les portes ne se rouvriront pas.',
+      texte: 'Le module est vide. Le télescope attend son miroir, au bout de la station.',
       duree: 5.5,
       effet: 'zoom-arriere',
       fondu: 'noir',
@@ -383,10 +474,11 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
       piste: 'cuve-glaciale',
     },
     {
-      // le même plan, glissé sur la cuve crevée : ce qu'on laisse derrière soi
+      // le miroir ne peut plus être acheminé : le volume traverse lui-même
+      // (bible §4)
       image: '/assets/cine/depart-1.webp',
-      texte: 'Personne ne reviendra chercher l’expérience ratée.',
-      duree: 4,
+      texte: 'Personne ne peut plus l’y porter. Il faudra y aller vous-même.',
+      duree: 4.5,
       effet: 'pan-droite',
       fondu: 'aucun',
       bruitage: 'goutte-rosee',
@@ -429,7 +521,7 @@ export const CINEMATIQUE_DEPART: CinematiqueDef = {
   planches: [
     {
       image: '/assets/cine/depart-1.webp',
-      texte: 'Le module est vide. Les portes ne se rouvriront pas.',
+      texte: 'Le module est vide. Les lumières baissent, une à une.',
       duree: 5.5,
       effet: 'zoom-arriere',
       fondu: 'noir',
@@ -438,9 +530,9 @@ export const CINEMATIQUE_DEPART: CinematiqueDef = {
       piste: 'cuve-glaciale',
     },
     {
-      // la cuve crevée au premier plan : ce qu'on laisse derrière soi
+      // la cuve crevée au premier plan : la même règle que l'ouverture
       image: '/assets/cine/depart-1.webp',
-      texte: 'Personne ne reviendra chercher l’expérience ratée.',
+      texte: 'Une fuite, ça se pompe. Tout revient à la cuve.',
       duree: 4,
       effet: 'pan-droite',
       fondu: 'aucun',
@@ -471,100 +563,17 @@ export const CINEMATIQUE_DEPART: CinematiqueDef = {
   ],
 }
 
-// ─── LA RÉVÉLATION : tout est raconté — le sceau du secteur 4 tombe.
-// Jouée par la règle « livre-revelation » au retour au module, quand le
-// dixième jalon du récit est servi. (Planches sur les images existantes :
-// le montage peut publier les siennes, les règles publiées priment.)
-export const CINEMATIQUE_REVELATION: CinematiqueDef = {
-  code: 'REVELATION',
-  titre: 'La révélation — le sceau tombe',
-  planches: [
-    {
-      image: '/assets/cine/ouverture-2.webp',
-      texte: 'Tout est consigné. Tout est lu. Il ne reste rien à cacher.',
-      duree: 5,
-      effet: 'zoom-avant',
-      fondu: 'noir',
-      bruitage: '',
-      ponctuation: '',
-      piste: 'cuve-glaciale',
-    },
-    {
-      image: '/assets/cine/ouverture-3.webp',
-      texte: 'Quelqu’un avait scellé cette porte en sachant ce qu’il faisait.',
-      duree: 4.5,
-      effet: 'tremblement',
-      fondu: 'aucun',
-      bruitage: 'impact-glace',
-      ponctuation: '',
-      piste: '',
-    },
-    {
-      image: '/assets/cine/depart-2.webp',
-      texte: 'Le sceau n’a plus de raison de tenir. Le secteur 4 s’ouvre.',
-      duree: 5.5,
-      effet: 'zoom-avant',
-      fondu: 'aucun',
-      bruitage: 'vortex-sas',
-      ponctuation: 'sting-collecte',
-      piste: '',
-    },
-  ],
-}
-
-// ─── LE MIROIR : la fin de l'arc — franchir le sas du secteur 4. Le
-// convoyeur, la montée, et le choix que personne n'a eu avant vous.
-export const CINEMATIQUE_MIROIR: CinematiqueDef = {
-  code: 'MIROIR',
-  titre: 'Le miroir — la fin de l’arc',
-  planches: [
-    {
-      image: '/assets/cine/depart-3.webp',
-      texte: 'La route du plasma mène au convoyeur. Le convoyeur mène là-haut.',
-      duree: 5.5,
-      effet: 'zoom-avant',
-      fondu: 'noir',
-      bruitage: 'vortex-sas',
-      ponctuation: '',
-      piste: 'cuve-glaciale',
-    },
-    {
-      image: '/assets/cine/ouverture-4.webp',
-      texte: 'Là-haut, un télescope achevé à un miroir près attend son œil.',
-      duree: 5,
-      effet: 'pan-haut',
-      fondu: 'aucun',
-      bruitage: '',
-      ponctuation: '',
-      piste: '',
-    },
-    {
-      image: '/assets/cine/ouverture-2.webp',
-      texte: 'Devenir l’œil qui regarde l’univers — ou rester ce que vous êtes devenu.',
-      duree: 6,
-      effet: 'zoom-arriere',
-      fondu: 'aucun',
-      bruitage: '',
-      ponctuation: '',
-      piste: '',
-    },
-    {
-      image: '/assets/cine/ouverture-1.webp',
-      texte: 'Personne n’a jamais eu ce choix avant vous. Personne ne vous le prendra.',
-      duree: 6,
-      effet: 'fixe',
-      fondu: 'blanc',
-      bruitage: '',
-      ponctuation: 'sting-collecte',
-      piste: '',
-    },
-  ],
-}
+// ─── LA RÉVÉLATION et LE MIROIR, retirées (docs/lore.md, 28/11/2026).
+// La première faisait tomber le sceau du secteur 4 sur « quelqu'un avait
+// scellé cette porte en sachant ce qu'il faisait » : il n'y a pas de
+// complot, et la porte comme le hub seront refaits. La seconde jouait
+// l'unique fin dans l'alcôve du secteur 4 ; les fins se choisissent
+// désormais dans la dernière salle de l'Observatoire, et chacune a son
+// carton. Un code publié sous l'un de ces noms à la table de montage
+// continuerait de se jouer : c'est là qu'il faudrait le retirer.
 
 /** Les cinématiques livrées avec le jeu (lecture seule à la table). */
 export const CINEMATIQUES_LIVREES: CinematiqueDef[] = [
   CINEMATIQUE_ESSAI,
-  CINEMATIQUE_REVELATION,
-  CINEMATIQUE_MIROIR,
   CINEMATIQUE_DEPART,
 ]

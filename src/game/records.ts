@@ -37,7 +37,14 @@ export interface ExpeditionRecord {
 }
 
 interface RecordsData {
-  essais: number // essais terminés en dispersion (l'échantillon courant est essais + 1)
+  // LES FUITES : les runs terminées — perdues, bouclées ou abandonnées. La
+  // fuite courante est essais + 1. Le champ garde son nom (les registres
+  // existants le lisent) ; il comptait jadis les DISPERSIONS, si bien qu'une
+  // run sauvée deux fois par ses échantillons de secours avançait de trois
+  // numéros. Le lore veut un numéro par run (« Fuite n° X », docs/lore.md
+  // §5). Les registres d'avant gardent leur ancien compte : un numéro trop
+  // haut, sans autre effet — le concepteur accepte d'effacer ces sauvegardes.
+  essais: number
   operator: string // nom affiché sur les records
   tableaux: Record<string, TableauBests>
   expedition: ExpeditionRecord | null
@@ -46,6 +53,11 @@ interface RecordsData {
   // de la matière — la purge de fin de run confisque le condensat, jamais
   // la mémoire : le Sujet se souvient, même d'une run échouée.
   memoire: number
+  // LA MÉMOIRE ACQUISE : tout ce qui a jamais été gravé, dépenses NON
+  // déduites. Les paliers de compréhension (paliers.ts) la lisent, pas le
+  // solde : acheter une réparation ne doit pas rendre l'écriteau illisible
+  // — ce qu'on a compris reste compris (bible §10).
+  memoireAcquise: number
   // LES FIOLES : la collection persistante (ids), et celles ÉQUIPÉES pour
   // la run (deux logements) — l'équipement survit lui aussi : on prépare
   // sa descente une fois, elle vaut jusqu'au prochain changement.
@@ -120,6 +132,8 @@ const ANCIENS_JALONS = [
   'le-choix',
 ]
 const HISTORY_MAX = 40
+// la fiche et le marqueur de l'ancienne fin unique (lore du 28/11)
+const FINS_REMPLACEES = ['fin-miroir', 'fin-jouee']
 
 function blank(): RecordsData {
   return {
@@ -129,6 +143,7 @@ function blank(): RecordsData {
     expedition: null,
     history: [],
     memoire: 0,
+    memoireAcquise: 0,
     fioles: [],
     fiolesEquipees: [],
     eveil: [],
@@ -186,6 +201,10 @@ export class Records {
           if (d.expedition === undefined) d.expedition = null // registres d'avant la boucle
           if (typeof d.memoire !== 'number' || !Number.isFinite(d.memoire))
             d.memoire = 0 // registres d'avant l'Éveil
+          // registres d'avant les paliers : on ne sait plus ce qui a été
+          // dépensé, le solde est le plancher le plus honnête
+          if (typeof d.memoireAcquise !== 'number' || !Number.isFinite(d.memoireAcquise))
+            d.memoireAcquise = d.memoire
           if (!Array.isArray(d.fioles)) d.fioles = [] // avant les fioles
           if (!Array.isArray(d.fiolesEquipees)) d.fiolesEquipees = []
           if (!Array.isArray(d.eveil)) d.eveil = [] // avant l'arbre
@@ -195,6 +214,10 @@ export class Records {
           d.decouvertes = (d.decouvertes as unknown[])
             .filter((id): id is string => typeof id === 'string')
             .map((id) => (ANCIENS_JALONS.includes(id) ? `recit-${id}` : id))
+            // L'ANCIENNE FIN UNIQUE (le miroir du secteur 4) est remplacée par
+            // le devoir et la liberté (game/fins.ts) : ses jalons s'oublient
+            // — le concepteur a tranché que ces registres pouvaient l'être
+            .filter((id) => !FINS_REMPLACEES.includes(id))
           if (!Array.isArray(d.orbes)) d.orbes = [] // avant les orbes
           if (!Array.isArray(d.ameliorations)) d.ameliorations = []
           if (!Array.isArray(d.cachesVidees)) d.cachesVidees = []
@@ -231,7 +254,7 @@ export class Records {
     }
   }
 
-  /** N° de l'échantillon courant (le prochain à être consigné). */
+  /** N° de la fuite courante : la run en cours, ou la prochaine au hub. */
   essaiNumber(): number {
     return this.data.essais + 1
   }
@@ -255,10 +278,17 @@ export class Records {
     return this.data.memoire
   }
 
+  /** La MÉMOIRE ACQUISE, cumulée : ce que lisent les paliers de
+   *  compréhension (paliers.ts). Ne baisse jamais. */
+  memoireAcquise(): number {
+    return this.data.memoireAcquise
+  }
+
   /** Crédite la mémoire (l'information survit à la purge). Rend le solde. */
   gagneMemoire(n: number): number {
     if (n > 0) {
       this.data.memoire += Math.round(n)
+      this.data.memoireAcquise += Math.round(n)
       this.save()
     }
     return this.data.memoire
@@ -580,7 +610,9 @@ export class Records {
     return { newRecord: beats }
   }
 
-  /** Dispersion : fin de l'échantillon, le laboratoire passe au suivant. */
+  /** Dispersion : consignée à l'historique sous le numéro de la fuite en
+   *  cours. Elle ne clôt PAS la fuite — un échantillon de secours peut
+   *  reprendre la même run : c'est noteFuite qui avance le numéro. */
   noteDispersion(code: string, time: number): void {
     this.pushHistory({
       no: this.essaiNumber(),
@@ -589,6 +621,12 @@ export class Records {
       liters: 0,
       time: Math.round(time * 10) / 10,
     })
+    this.save()
+  }
+
+  /** Fin de run (perdue, bouclée ou abandonnée) : les scientifiques
+   *  repompent le liquide dans la cuve, la fuite suivante prend le numéro. */
+  noteFuite(): void {
     this.data.essais++
     this.save()
   }

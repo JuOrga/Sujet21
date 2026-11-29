@@ -61,11 +61,14 @@ export function releveDescente(e: {
  *  et quelques mots sous la poutre (vides à la bouclée : l'image et le titre
  *  suffisent). Les phrases de l'overlay d'avant dépassaient 80 caractères ;
  *  la cause de la perte (le vide ou la dispersion) tient en quatre mots.
- *  `vide` : l'échantillon a été aspiré par le vide plutôt que dispersé. */
-export function titresFin(issue: IssueDescente, vide: boolean): { sur: string; titre: string; contexte: string } {
+ *  `vide` : l'échantillon a été aspiré par le vide plutôt que dispersé.
+ *  `fuite` : le numéro de la run qui s'achève (records.essaiNumber). La
+ *  perte n'est pas un game over : pour les scientifiques, c'est une FUITE,
+ *  qu'ils pompent et reversent dans la cuve (docs/lore.md §5). */
+export function titresFin(issue: IssueDescente, vide: boolean, fuite: number): { sur: string; titre: string; contexte: string } {
   if (issue === 'bouclee') return { sur: 'FIN DE LA DESCENTE', titre: 'LA DESCENTE EST BOUCLÉE', contexte: '' }
   if (issue === 'perdue')
-    return { sur: 'FIN DE LA RUN', titre: 'ÉCHANTILLON PERDU', contexte: vide ? 'EMPORTÉ PAR LE VIDE' : 'DÉFAIT PAR LA DISPERSION' }
+    return { sur: 'FIN DE LA RUN', titre: `FUITE Nº ${compte(fuite)}`, contexte: vide ? 'EMPORTÉ PAR LE VIDE' : 'DÉFAIT PAR LA DISPERSION' }
   return {
     sur: 'ÉCHANTILLON DE SECOURS',
     titre: vide ? 'ÉCHANTILLON ASPIRÉ PAR LE VIDE' : 'ÉCHANTILLON DISPERSÉ',
@@ -73,9 +76,11 @@ export function titresFin(issue: IssueDescente, vide: boolean): { sur: string; t
   }
 }
 
-/** Le libellé du levier : celui du bouton de l'overlay, à la lettre. */
+/** Le libellé du levier : celui du bouton de l'overlay, à la lettre. Perdue
+ *  ou bouclée, la run finit au même endroit : le liquide repompé dans la
+ *  cuve du hub (docs/lore.md §5) — pas au laboratoire. */
 export function levierFin(issue: IssueDescente, salle: number): string {
-  return issue === 'reprise' ? `REPRENDRE — SALLE ${salle}` : 'RETOUR AU LABO'
+  return issue === 'reprise' ? `REPRENDRE — SALLE ${salle}` : 'RETOUR À LA CUVE'
 }
 
 /** Quand le levier paraît : son animation-delay dans la feuille
@@ -84,7 +89,7 @@ export const LEVIER_FIN_MS = 1200
 
 /** Le levier répond-il ? Entrée et Espace font avancer les planches de la
  *  cinématique qui précède : la dernière pression la ferme, la scène s'ouvre,
- *  le levier prend le focus — et la pression suivante pressait RETOUR AU LABO
+ *  le levier prend le focus — et la pression suivante pressait RETOUR AU LABO (aujourd'hui RETOUR À LA CUVE)
  *  avant que le levier ne soit seulement visible. Il ne répond qu'une fois
  *  paru. Sans animation, il paraît tout de suite : reste la garde du dépôt
  *  (gesteTropTot, GARDE_GESTE_MS) contre le geste qui vient d'ouvrir. Une

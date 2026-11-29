@@ -47,9 +47,10 @@ describe('carteStation.json — la source de vérité', () => {
     expect(carte).not.toBeNull()
   })
 
-  it('est la carte à cinq biomes, rien que des biomes : 12 modules, 21 coursives, 5 zones', () => {
-    expect(CARTE_LIVREE.modules).toHaveLength(12)
-    expect(CARTE_LIVREE.liens).toHaveLength(21)
+  it('est la carte à cinq biomes : 12 modules, 3 nœuds, 20 coursives, 5 zones', () => {
+    expect(CARTE_LIVREE.modules).toHaveLength(15)
+    expect(CARTE_LIVREE.modules.filter((m) => m.depart).map((m) => m.id)).toEqual(['N1', 'N2', 'N3'])
+    expect(CARTE_LIVREE.liens).toHaveLength(20)
     expect(CARTE_LIVREE.zones).toHaveLength(5)
     // les haltes vivent dans la mini-carte : aucune sur la grande carte
     expect(CARTE_LIVREE.modules.some((m) => estHalte(m) || m.type === 'inconnu' || m.type === 'coffre')).toBe(false)
@@ -165,7 +166,7 @@ describe('traceLien — la règle des coursives du hub', () => {
   })
 
   it('un module plus large que haut part de son centre', () => {
-    const t = traceLien(CARTE_LIVREE, lien('T1', 'C2'))!
+    const t = traceLien(CARTE_LIVREE, lien('T1', 'N1'))!
     expect(t.y1).toBe(210)
     expect(t.y2).toBe(402)
   })
@@ -267,15 +268,17 @@ describe('biomesDeCarte — la liste que la planche et l’éditeur proposent', 
 })
 
 describe('un module est un biome — niveaux et trajet', () => {
-  it('la carte livrée compte ses niveaux : 30 salles, 27 par la voie courte', () => {
-    // HUB(0) T(6) C(6) P(6) ANTI(6) OBS(6) = 30 ; les SOUTES (P2) n'ont que
-    // trois salles : les routes qui y passent font 27 — la voie courte se
-    // paie en récompenses et en rampe, pas en salles (le concepteur, 16/09)
-    expect(longueursTrajet(CARTE_LIVREE)).toEqual({ min: 27, max: 30 })
-    expect(routesVersObjectif(CARTE_LIVREE)).toHaveLength(17)
+  it('la carte livrée compte ses niveaux : 33 salles, 30 par la voie courte', () => {
+    // HUB(0) T(6) N1(1) C(6) N2(1) P(6) N3(1) ANTI(6) OBS(6) = 33 — chaque
+    // nœud est un tableau (bible §9) ; les SOUTES (P2) n'ont que trois
+    // salles : les routes qui y passent font 30 — la voie courte se paie en
+    // récompenses et en rampe, pas en salles (le concepteur, 16/09)
+    expect(longueursTrajet(CARTE_LIVREE)).toEqual({ min: 30, max: 33 })
+    // trois choix par colonne, que les nœuds rassemblent : 3 × 3 × 3 routes
+    expect(routesVersObjectif(CARTE_LIVREE)).toHaveLength(27)
     const c = cloneCarte(CARTE_LIVREE)
     c.modules.find((m) => m.id === 'C2')!.niveaux = 7
-    expect(longueursTrajet(c)).toEqual({ min: 27, max: 31 }) // les routes du bord par les soutes gardent 27
+    expect(longueursTrajet(c)).toEqual({ min: 30, max: 34 }) // les routes du bord par les soutes gardent 30
   })
 
   it('un module d’où l’objectif est hors de portée se signale — le joueur reviendra sur ses pas', () => {
@@ -382,12 +385,12 @@ describe('couleurTemperature — l’échelle par seuils', () => {
 describe('les routes', () => {
   it('depuis le HUB, trois coursives ; depuis une cache, la route continue', () => {
     expect(liensDepuis(CARTE_LIVREE, 'HUB').map((l) => l.vers)).toEqual(['T1', 'T2', 'T3'])
-    expect(liensDepuis(CARTE_LIVREE, 'C1').map((l) => l.vers)).toEqual(['P1', 'P2'])
+    expect(liensDepuis(CARTE_LIVREE, 'C1').map((l) => l.vers)).toEqual(['N2'])
   })
 
   it('tout est atteignable depuis le départ', () => {
     const vus = accessibles(CARTE_LIVREE, 'HUB')
-    expect(vus.size).toBe(12)
+    expect(vus.size).toBe(15)
   })
 
   it('les trois actes sont à distance équivalente de l’objectif, et chaque module ouvre sur deux ou trois du suivant', () => {
@@ -396,20 +399,17 @@ describe('les routes', () => {
     // est la VOIE COURTE des soutes (trois salles), qui se paie ailleurs.
     // plusCourtVers ne compte pas les salles du module où l'on EST, et
     // passe par les soutes quand il le peut
-    expect(plusCourtVers(CARTE_LIVREE, 'HUB', 'OBS')).toBe(27)
-    for (const t of ['T1', 'T2', 'T3']) expect(plusCourtVers(CARTE_LIVREE, t, 'OBS')).toBe(21)
-    for (const s of ['C1', 'C2', 'C3']) expect(plusCourtVers(CARTE_LIVREE, s, 'OBS')).toBe(15)
-    for (const s of ['P1', 'P3']) expect(plusCourtVers(CARTE_LIVREE, s, 'OBS')).toBe(12)
-    expect(plusCourtVers(CARTE_LIVREE, 'P2', 'OBS')).toBe(12) // ANTI + OBS : la voie courte est derrière soi
-    // chaque module d'acte ouvre sur DEUX haltes, et deux voisins n'offrent
-    // jamais la même paire : la halte se choisit autant que le secteur
-    // dès la première porte, la route diverge : chaque transformateur
-    // ouvre sur deux coursives, jamais la même paire que son voisin, et
-    // la voie du milieu ouvre sur les trois profondeurs
-    expect(liensDepuis(CARTE_LIVREE, 'T1').map((l) => l.vers)).toEqual(['C1', 'C2'])
-    expect(liensDepuis(CARTE_LIVREE, 'T2').map((l) => l.vers)).toEqual(['C1', 'C2', 'C3'])
-    expect(liensDepuis(CARTE_LIVREE, 'T3').map((l) => l.vers)).toEqual(['C2', 'C3'])
-    expect(liensDepuis(CARTE_LIVREE, 'C2').map((l) => l.vers)).toEqual(['P1', 'P2', 'P3'])
+    expect(plusCourtVers(CARTE_LIVREE, 'HUB', 'OBS')).toBe(30)
+    for (const t of ['T1', 'T2', 'T3']) expect(plusCourtVers(CARTE_LIVREE, t, 'OBS')).toBe(24)
+    for (const s of ['C1', 'C2', 'C3']) expect(plusCourtVers(CARTE_LIVREE, s, 'OBS')).toBe(17)
+    for (const s of ['P1', 'P2', 'P3']) expect(plusCourtVers(CARTE_LIVREE, s, 'OBS')).toBe(13) // N3 + ANTI + OBS
+    // CHAQUE COLONNE CONVERGE VERS SON NŒUD, qui rouvre la suivante (le
+    // concepteur, 29/11 : les coursives croisées d'un module à l'autre
+    // faisaient trop de liens) — la route se choisit à chaque nœud, parmi
+    // les trois modules de la colonne qui suit
+    for (const t of ['T1', 'T2', 'T3']) expect(liensDepuis(CARTE_LIVREE, t).map((l) => l.vers)).toEqual(['N1'])
+    expect(liensDepuis(CARTE_LIVREE, 'N1').map((l) => l.vers)).toEqual(['C1', 'C2', 'C3'])
+    expect(liensDepuis(CARTE_LIVREE, 'N2').map((l) => l.vers)).toEqual(['P1', 'P2', 'P3'])
     // LA SYMÉTRIE EST CASSÉE (le concepteur, 16/09) : la voie froide paie
     // TÔT (le cryostat, cran 1 et sa cache, puis rien), la voie chaude paie
     // TARD et GROS (rien à la chaufferie, le réacteur à cran 2 avec sa
@@ -453,9 +453,9 @@ describe('verifieRoutes — les règles de route, à la Slay the Spire', () => {
 
   it('des routes à distance inéquivalente se signalent (§9.3) — jusqu’à trois salles d’écart, non', () => {
     const c = cloneCarte(CARTE_LIVREE)
-    c.modules.find((m) => m.id === 'C2')!.niveaux = 1 // CONDUITS perd cinq salles : 22 par les soutes
-    expect(verifieRoutes(c).some((x) => /distance équivalente.*de 22 à 30/.test(x.message))).toBe(true)
-    // la carte livrée va de 27 (la voie courte) à 30 : dans la tolérance
+    c.modules.find((m) => m.id === 'C2')!.niveaux = 1 // CONDUITS perd cinq salles : 25 par les soutes
+    expect(verifieRoutes(c).some((x) => /distance équivalente.*de 25 à 33/.test(x.message))).toBe(true)
+    // la carte livrée va de 30 (la voie courte) à 33 : dans la tolérance
     expect(verifieRoutes(CARTE_LIVREE).some((x) => /distance équivalente/.test(x.message))).toBe(false)
     expect(ECART_ROUTES_MAX).toBe(3)
   })
@@ -464,9 +464,10 @@ describe('verifieRoutes — les règles de route, à la Slay the Spire', () => {
     const c = cloneCarte(CARTE_LIVREE)
     c.modules.find((m) => m.id === 'ANTI')!.cran = 1 // l'antichambre reprend un cran
     const v = verifieRoutes(c).filter((x) => /d’affilée/.test(x.message))
-    // prise en sandwich : le réacteur avant, le terminal après
-    expect(v.map((x) => x.module).sort()).toEqual(['ANTI', 'OBS'])
-    expect(v.some((x) => x.message.includes('P3 → ANTI'))).toBe(true)
+    // le terminal après ; le réacteur avant ne compte plus : le nœud N3,
+    // un tableau ordinaire, les sépare
+    expect(v.map((x) => x.module)).toEqual(['OBS'])
+    expect(v.some((x) => x.message.includes('P3 → ANTI'))).toBe(false)
     expect(v.some((x) => x.message.includes('ANTI → OBS'))).toBe(true)
   })
 

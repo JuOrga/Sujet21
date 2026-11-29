@@ -301,7 +301,7 @@ function gabarit(): string {
     `<div class="mr-boite">` +
     `<header class="mr-tete">` +
     `<div class="mr-identite"><span class="mr-avatar"><i>◉</i></span>` +
-    `<div class="mr-titres"><div class="mr-titre-ligne"><h2>LE MARCHAND</h2><span>LE SEMBLABLE DU COMPTOIR</span></div>` +
+    `<div class="mr-titres"><div class="mr-titre-ligne"><h2>L’AÎNÉ</h2><span>SUJET 1 · LE COMPTOIR</span></div>` +
     `<p>« Le condensat ne survit pas à la run. Ce qui dure se paie en mémoire. »</p></div></div>` +
     `<div class="mr-bourses">` +
     `<div class="mr-bourse mr-bourse--memoire">${iconeCeremonieHTML('memoire')}<div><span>MÉMOIRE</span><b id="mr-memoire">0</b></div></div>` +

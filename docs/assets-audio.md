@@ -35,7 +35,7 @@ Les sons qui « faisaient mal » avaient tous le même défaut, mesurable : leur
 | `ejection-*` | 0 % | gardés |
 | `vapeur-nappe`, `vaporisation` (livrés) | 0 % | la référence |
 
-**Le jeu se passe dans un module spatial de 1970, pas dans un studio.** Tout doit
+**Le jeu se passe dans une station orbitale en mode survie, pas dans un studio.** Tout doit
 tenir sous 3 kHz, être chaud, mat, et sonner comme une matière — de l'eau, de la
 glace, une membrane — jamais comme un synthétiseur ni comme un sifflement.
 
@@ -189,7 +189,7 @@ La dernière planche : « Rien ne se perd. Tout ce qui passe compte. »
 ```
 A short warm orchestral-electronic sting of quiet confirmation, one low sustained
 note blooming into a soft major resolution, muted strings and a deep analog pad,
-1970s space program optimism held back rather than triumphant, no drums, no
+space program optimism held back rather than triumphant, no drums, no
 percussion, no bright cymbals, no fanfare, dark warm timbre, clean fade to silence
 over 6 seconds
 ```
@@ -213,7 +213,7 @@ Le record battu, à l'écran des palmarès.
 
 ```
 A short bright-hearted sting of achievement, a warm ascending three note motif on
-a soft analog synth over a low sustained pad, proud but quiet, 1970s mission
+a soft analog synth over a low sustained pad, proud but quiet, mission
 control rather than arcade victory, no drums, no percussion, no fanfare, no
 sparkle, warm timbre, clean fade to silence over 8 seconds
 ```
@@ -226,7 +226,7 @@ La fin de l'expédition — le moment où tout retombe.
 ```
 A long calm closing piece, a deep sustained pad slowly resolving downward, one
 distant low bell tone near the end, resignation and quiet rather than defeat,
-sparse and spacious, 1970s space program melancholy, no drums, no percussion, no
+sparse and spacious, space program melancholy, no drums, no percussion, no
 vocals, warm dark timbre, natural fade to silence over 11 seconds
 ```
 Négatif : `drums, percussion, vocals, choir, bright strings, fanfare, game over jingle`
@@ -264,8 +264,9 @@ quinze premières et dernières secondes.
 
 **Le lecteur** : la musique de l'accueil n'est plus le lit `accueil` gravé,
 c'est la piste que le lecteur (`src/game/jukebox.ts`) a chargée — tirée au
-sort à l'ouverture du jeu parmi les musiques du projet (les six lits et les
-candidates), jouée dès que le son est permis, **telle que le jeu la joue** (la
+sort à l'ouverture du jeu parmi les musiques du projet (les six lits, les
+candidates, et deux musiques d'accueil livrées le 29/11/2026 : « Sauve la
+Terre » et « Laboratorio en Silencio »), jouée dès que le son est permis, **telle que le jeu la joue** (la
 boucle taillée, le même bus, le même volume). En jeu elle s'efface, et revient
 à l'accueil. Une ligne ÉCOUTE sous la rangée d'outils — pour tout le monde,
 joueurs compris — la pilote : précédent, lecture, arrêt (l'accueil se tait, la piste reste chargée),

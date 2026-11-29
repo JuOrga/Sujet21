@@ -21,6 +21,7 @@ import { iconeCeremonieHTML, iconeInstrumentHTML } from '../../src/game/iconesSt
 import { cuveHTML, sceauHTML, SCENES_FIN } from '../../src/game/ceremonieObjets'
 import { finDescenteHTML, levierFin, releveDescente, titresFin } from '../../src/game/finDescente'
 import { fmtL } from '../../src/game/formats'
+import { rapportFuiteHTML } from '../../src/game/rapportFuite'
 import { anneauxHTML, colonneMaitrise, couleeColonne, niveauColonne } from '../../src/game/colonneMaitrise'
 import { cartoucheHTML, iconeDuGlyphe, offreHTML, plaqueHTML, puceHTML } from '../../src/game/cartouches'
 import { offresRepos, offreDon } from '../../src/game/descenteCarte'
@@ -122,7 +123,7 @@ const FAB = {
   offresRepos, offreDon, tireEvenement, offresDe, detailOffre, ICONES_MINI_CARTE,
   graine, Feu, memoireDuSas, resoutChoix, ditEffet, titreDuTirage, tirageInstruments,
   iconeCeremonieHTML, sceauHTML, cuveHTML, colonneMaitrise, couleeColonne, niveauColonne, anneauxHTML,
-  SCENES_FIN, finDescenteHTML, levierFin, releveDescente, titresFin, fmtL,
+  SCENES_FIN, finDescenteHTML, levierFin, releveDescente, titresFin, fmtL, rapportFuiteHTML,
   iconeDuGlyphe, offreHTML, plaqueHTML, puceHTML, iconeInstrumentHTML,
   /** l'eau d'une carte du tirage (main.ts, mbMontreDraft) */
   ondeCarte,

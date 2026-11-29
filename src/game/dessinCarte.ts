@@ -61,6 +61,9 @@ export interface OptionsDessin {
   retour?: string | null
   /** les « ? » révélés de la run : le plan les dessine sous leur nature */
   revelations?: Record<string, TypeModule>
+  /** LES VRAIES FINS JOUÉES (devoir + liberté) : elles décident quels nœuds
+   *  de départ le plan montre au sas de lancement — 0 : aucun */
+  fins?: number
 }
 
 /** Les glyphes des natures de module — le dessin, pas la donnée : un
@@ -110,7 +113,14 @@ export type EtatModule =
   /** pas de joueur (l'éditeur) */
   | 'neutre'
 
-type Lecture = Pick<OptionsDessin, 'courant' | 'visites' | 'orbes' | 'retour'>
+type Lecture = Pick<OptionsDessin, 'courant' | 'visites' | 'orbes' | 'retour' | 'fins'>
+
+/** UN NŒUD DE DÉPART S'OFFRE ICI : on est au sas de lancement et les fins
+ *  l'ouvrent — le plan l'allume comme une porte, sans coursive qui y mène
+ *  depuis le hub (la bible : « une vraie fin débloque un nœud plus loin »). */
+export function noeudOffert(c: CarteStation, o: Pick<OptionsDessin, 'courant' | 'visites' | 'fins'>, m: ModuleCarte): boolean {
+  return !!m.depart && o.courant === c.regles.depart && o.visites.length === 0 && (o.fins ?? 0) >= m.depart.fins
+}
 
 /** Ce qu'on peut encore atteindre d'ici — et, depuis un cul-de-sac, ce que
  *  rouvre le module par où l'on repart. */
@@ -124,6 +134,8 @@ function encoreJoignables(c: CarteStation, o: Lecture): Set<string> {
 export function etatModule(c: CarteStation, o: Lecture, id: string, joignables?: ReadonlySet<string>): EtatModule {
   if (o.courant === null) return 'neutre'
   if (id === o.courant) return 'ici'
+  const noeud = moduleParId(c, id)
+  if (noeud?.depart && noeudOffert(c, o, noeud)) return 'joignable'
   const arete = liensDepuis(c, o.courant).find((l) => l.vers === id)
   if (arete) return orbeRequis(c, arete, o.orbes) !== null ? 'verrou' : 'joignable'
   if (o.retour === id) return 'retour'
@@ -185,6 +197,7 @@ const NOMS_LIENS: Record<string, string> = {
   main: 'voie principale',
   alt: 'voie secondaire',
   retour: 'retour sur ses pas',
+  noeud: 'injection plus loin',
 }
 export function nomLien(c: CarteStation, type: string): string {
   return NOMS_LIENS[type] ?? (c.typesLiens[type]?.badge ?? type).toLowerCase()
@@ -742,7 +755,10 @@ function module(c: CarteStation, m0: ModuleCarte, k: number, o: OptionsDessin, j
     s += `<text class="cs-cran" x="${n1(l + m.w - 12)}" y="${n1(t + m.h - 10)}" fill="${P.chaud}">+${m.cran}</text>`
 
   // l'étiquette : le nom sous le fût, puis la température
-  const etiquette = !jonction || sel || estCourant || edition
+  // UN NŒUD NE PORTE PAS SON NOM SUR LE PLAN, même quand on s'y tient : coincé
+  // entre deux colonnes, il chevauchait leurs étiquettes (capture du 29/11) ;
+  // la plaque « vous êtes ici », l'éclat du nœud offert et la fiche le disent
+  const etiquette = edition || (!jonction || sel || estCourant) && !(jonction && m.depart)
   if (etiquette) {
     const y0 = t + m.h + NOM_BASE
     const lignes = lignesNom(m.nom)
@@ -779,6 +795,9 @@ function module(c: CarteStation, m0: ModuleCarte, k: number, o: OptionsDessin, j
   }
   if (estCourant) s += plaque('VOUS ÊTES ICI', ICI, 'cs-plaque-ici')
   else if (objectif) s += plaque('OBJECTIF', zc, 'cs-plaque-objectif')
+  // UN NŒUD OFFERT NE PORTE PAS DE PLAQUE : il s'allume comme les modules
+  // joignables, et sa fiche dit le reste. Une plaque « DÉPART » par nœud
+  // ouvert, c'était le même mot trois fois sur le plan (le concepteur, 29/11)
   if (edition && sel) {
     // les poignées de redimensionnement, aux quatre coins
     const poignees: [string, number, number][] = [

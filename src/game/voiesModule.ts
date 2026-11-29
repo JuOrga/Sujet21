@@ -126,6 +126,9 @@ export interface NoeudVoie {
   prime: PrimeNoeud | null
   /** les voies joignables au rang suivant (vide au dernier rang) */
   suivants: number[]
+  /** LA SALLE DU DÉPÔT : là où la run d'avant s'est arrêtée (depotCondensat.ts,
+   *  injecteDepot) — jamais posé par le tissage, toujours après lui */
+  depot?: boolean
 }
 
 export interface MiniCarte {
@@ -360,6 +363,7 @@ export function typesDuModule(mc: MiniCarte): string[] {
   if (salles.some((n) => n.figure && !n.ecrite)) out.push('figures')
   if (salles.some((n) => n.ecrite)) out.push('tableau du pool')
   if (salles.some((n) => n.prime)) out.push('salle à prime')
+  if (salles.some((n) => n.depot)) out.push('votre dépôt')
   if (noeuds.some((n) => n.nature === 'evenement')) out.push('rencontre')
   if (noeuds.some((n) => n.nature === 'economat')) out.push('économat')
   if (noeuds.some((n) => n.nature === 'repos')) out.push('alcôve')
@@ -461,13 +465,14 @@ export function cheminDePorte(
  *  l'infobulle le disent. La fiche est là parce que l'infobulle native ne
  *  paraît ni à la manette ni au doigt (revue du 25/09). */
 const NOMS_HALTE: Record<string, string> = {
-  economat: 'l’économat — le Semblable troque contre du condensat',
+  economat: 'l’économat — un automate troque contre du condensat',
   repos: 'l’alcôve de repos — de l’essence, de la réserve ou du condensat',
   don: 'une bonbonne oubliée',
   coffre: 'une cache — un orbe d’essence y dort',
   minijeu: 'un mini-jeu — le couperet (laisser dépasser du trait ce que la lame doit trancher), le palet (glisser en glace jusqu’au centre), les rafales (traverser entre deux souffles) ou les orbites (lancé autour de trois puits de gravité)',
 }
 export function ditNoeud(nd: NoeudVoie): string {
+  if (nd.depot) return 'votre dépôt — la salle où la dernière run s’est arrêtée : le condensat laissé vous y attend'
   return nd.nature === 'evenement'
     ? 'une rencontre — on ne sait pas laquelle'
     : nd.nature !== 'salle'
@@ -527,7 +532,9 @@ export function dessinMiniCarteSVG(
         ? `<circle class="${cl}" r="${S * k}"/>`
         : `<polygon class="${cl}" points="${k === 1 ? tuile : tuile.split(' ').map((pt) => pt.split(',').map((c) => Number(c) * k).join(',')).join(' ')}"/>`
   const teinte = (nd: NoeudVoie): string =>
-    nd.nature === 'evenement'
+    nd.depot
+      ? 'mv-depot'
+      : nd.nature === 'evenement'
       ? 'mv-evenement'
       : nd.nature !== 'salle'
         ? `mv-halte mv-${nd.nature}`
@@ -568,6 +575,9 @@ export function dessinMiniCarteSVG(
         // LA PRIME SE VOIT DE LOIN : un anneau à la teinte de ce qu'elle paie
         // autour de toute la case (le losange de 7 px au coin ne se lisait pas)
         (nd.prime ? forme(nd, `mv-prime-anneau mv-prime-${nd.prime}`, 1.3) : '') +
+        // LE DÉPÔT : une auréole qui respire autour de la case — la salle où
+        // la run d'avant s'est arrêtée se repère au premier regard
+        (nd.depot ? `<circle class="mv-depot-aureole" r="${S * 1.55}"/>` : '') +
         forme(nd, 'mv-halo') +
         forme(nd, 'mv-tuile') +
         `<use href="#mv-i-${iconeDuNoeud(nd)}" x="-11" y="-11" width="22" height="22"/>` +
@@ -660,7 +670,7 @@ export const ICONES_NOEUD: Record<string, readonly TraitIcone[]> = {
     { d: 'M8.5 9a3.5 3.5 0 1 1 5.2 3.1c-1.3.8-1.7 1.5-1.7 3', ep: 2.4 },
     { d: cercle(12, 19, 1.5), plein: true },
   ],
-  // l'économat : la balance du Semblable
+  // l'économat : la balance de l'automate
   economat: [{ d: 'M12 3v17M7 20h10M4 9h16M6.5 9l-3 6h6l-3-6ZM17.5 9l-3 6h6l-3-6Z', ep: 1.8 }],
   // l'alcôve : la lune, le repos
   repos: [{ d: 'M15.5 3.5a8.5 8.5 0 1 0 5 15.5 7 7 0 0 1-5-15.5Z', ep: 1.9 }],
@@ -675,6 +685,11 @@ export const ICONES_NOEUD: Record<string, readonly TraitIcone[]> = {
     { d: 'M7 8h3M7 12h3M7 16h3', ep: 1.8 },
     { d: 'M9 13.5c1.5-1 4.5-1 6 0V19H9Z', plein: true, opacite: 0.5 },
   ],
+  // le dépôt de la dernière mort : la goutte laissée, ceinte de son auréole
+  depot: [
+    { d: cercle(12, 12, 8.5), ep: 1.6, opacite: 0.6 },
+    { d: 'M12 6.5C12 6.5 8.5 11 8.5 13.5A3.5 3.5 0 0 0 15.5 13.5C15.5 11 12 6.5 12 6.5Z', plein: true },
+  ],
   // la cache : le losange, l'orbe qui dort
   coffre: [
     { d: 'M12 3 21 12 12 21 3 12Z', ep: 1.8 },
@@ -685,6 +700,7 @@ export const ICONES_NOEUD: Record<string, readonly TraitIcone[]> = {
 /** L'ICÔNE D'UN NŒUD : sa nature s'il n'est pas une salle ; sinon le tableau
  *  du pool, la figure, ou la mécanique de la salle. */
 export function iconeDuNoeud(nd: NoeudVoie): string {
+  if (nd.depot) return 'depot'
   return nd.nature !== 'salle'
     ? nd.nature === 'evenement'
       ? 'rencontre'

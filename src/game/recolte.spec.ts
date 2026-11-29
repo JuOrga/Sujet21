@@ -53,14 +53,21 @@ describe('la mémoire du sas', () => {
 
   it('ajoute la première fois et les records, mur compris', () => {
     const m = memoireDuSas({ ...rien, premiereFois: true, newVolume: true, newChrono: true, primeMur: 2 })
-    expect(m.brut).toBe(16)
-    expect(m.detail).toBe('traversée +5 · première fois +5 · record +6')
+    expect(m.brut).toBe(11) // 5 + 2 + 1 + 1 + 2
+    expect(m.detail).toBe('traversée +5 · première fois +2 · record +4')
+  })
+
+  it("ne paie à une salle générée ni la première fois ni les records", () => {
+    // sa graine change à chaque run : sans cette règle, chaque passage la
+    // compterait « première fois » avec ses deux records
+    const m = memoireDuSas({ ...rien, generee: true, premiereFois: true, newVolume: true, newChrono: true, primeMur: 1 })
+    expect(m).toEqual({ brut: 5, detail: 'traversée +5' })
   })
 
   it('multiplie par le confinement du module, puis double sous une salle scellée', () => {
     const m = memoireDuSas({ ...rien, premiereFois: true, facteurModule: 1.5, primeDouble: true })
-    expect(m.brut).toBe(30) // (5 + 5) × 1,5 × 2
-    expect(m.detail).toBe('traversée +5 · première fois +5 · confinement ×1,5 · salle scellée ×2')
+    expect(m.brut).toBe(21) // (5 + 2) × 1,5 × 2
+    expect(m.detail).toBe('traversée +5 · première fois +2 · confinement ×1,5 · salle scellée ×2')
   })
 })
 

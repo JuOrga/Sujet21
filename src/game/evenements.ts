@@ -260,7 +260,7 @@ export const EVENEMENTS: readonly EvenementDef[] = [
           { poids: 2, texte: 'Contaminée. Beaucoup de volume — et le vaisseau vous classe en fuite prioritaire.', effets: [{ quoi: 'bonbonne', litres: 3 }, { quoi: 'instrument', bon: false }] },
         ],
       },
-      { libelle: 'LES EMPORTER', detail: 'ils valent quelque chose à l’économat', issues: [{ poids: 1, texte: 'Trois flacons scellés : le Semblable du comptoir les prendra.', effets: [{ quoi: 'condensat', cl: 90 }] }] },
+      { libelle: 'LES EMPORTER', detail: 'ils valent quelque chose à l’économat', issues: [{ poids: 1, texte: 'Trois flacons scellés : l’automate de l’économat les prendra.', effets: [{ quoi: 'condensat', cl: 90 }] }] },
     ],
   },
 

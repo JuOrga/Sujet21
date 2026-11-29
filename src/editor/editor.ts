@@ -47,7 +47,10 @@ import {
   type PlotMeta,
   type RailDef,
   type RoleAncre,
+  FIGURES_MARCHAND,
+  type FigureMarchand,
 } from '../game/level'
+import { figureMarchand } from '../game/metaAssets'
 import {
   CHASSE_ALLURE_DEFAUT,
   CHASSE_DUREE_DEFAUT,
@@ -341,7 +344,8 @@ export const DECAL_NOMS: Record<DecalDef['kind'], string> = {
   // dictionnaire les nomme quand même, la table doit être complète
   'meta-alcove': 'Méta — alcôve d’étal',
   'meta-banc': 'Méta — pupitre du banc',
-  'meta-marchand': 'Méta — le Sujet 12',
+  'meta-automate': 'Méta — l’automate de l’Économat',
+  'meta-aine': 'Méta — l’Aîné du comptoir',
   'sas-raccord': 'Sas de raccord',
   'sas-raccord-v': 'Sas de raccord (quart de tour)',
   // la trappe d'une porte ouverte : synthétisée depuis les portes posées
@@ -356,6 +360,12 @@ export const DECAL_NOMS: Record<DecalDef['kind'], string> = {
   'hub-mur-records': 'Hub — mur des records',
   'hub-bac-sable': 'Hub — bac d’essai',
   'hub-distillateur': 'Hub — distillateur',
+}
+
+/** Les deux figures de marchand, comme le panneau les nomme. */
+const FIGURE_NOMS: Record<FigureMarchand, string> = {
+  automate: 'L’automate (Économat, condensat)',
+  aine: 'L’Aîné, Sujet 1 (mémoire)',
 }
 
 // LES ANCRES MÉTA : les rendez-vous du module. Jusqu'ici la géométrie du
@@ -7082,8 +7092,21 @@ export class LevelEditor {
     } else if (s.kind === 'marchand') {
       const m = this.level.marchand!
       rows.push(numField('X', 'p-mx', m.x), numField('Y', 'p-my', m.y))
+      // la figure : « selon l'étal » laisse la déduction par les plots
+      // (metaAssets.figureMarchand), le choix explicite la fige
+      const choix: [string, string][] = [
+        ['', `Selon l’étal (${FIGURE_NOMS[figureMarchand(this.level) ?? 'aine']})`],
+        ...FIGURES_MARCHAND.map((f): [string, string] => [f, FIGURE_NOMS[f]]),
+      ]
       rows.push(
-        `<p class="ed-empty">LE MARCHAND (un seul par tableau) : une présence — l’anneau rose pulse à cet endroit. Le commerce, lui, passe par les plots d’article.</p>`,
+        `<label class="ed-f"><span>Qui tient le comptoir</span><select id="p-mfig">` +
+          choix
+            .map(([v, n]) => `<option value="${v}"${v === (m.figure ?? '') ? ' selected' : ''}>${n}</option>`)
+            .join('') +
+          `</select></label>`,
+      )
+      rows.push(
+        `<p class="ed-empty">LE MARCHAND (un seul par tableau) : une présence. L’AUTOMATE (l’Économat, le condensat) cadence sa pesée ; L’AÎNÉ (la mémoire) respire. Son image se pose sous le fluide, à ce point. Le commerce, lui, passe par les plots d’article.</p>`,
       )
     } else if (s.kind === 'eclat') {
       const e = (this.level.eclats ?? [])[s.index]
@@ -7971,6 +7994,9 @@ export class LevelEditor {
       if (m) {
         m.x = val('p-mx')
         m.y = val('p-my')
+        const f = text('p-mfig') as FigureMarchand
+        if (FIGURES_MARCHAND.includes(f)) m.figure = f
+        else delete m.figure
       }
     } else if (s.kind === 'eclat') {
       const e = (this.level.eclats ?? [])[s.index]
@@ -9394,7 +9420,11 @@ export class LevelEditor {
       g.setLineDash([])
       g.fillStyle = '#ffbedd'
       g.font = '600 9px ui-monospace, monospace'
-      g.fillText('MARCHAND', p.sx - 26, p.sy - rr - 4)
+      g.fillText(
+        figureMarchand(this.level) === 'automate' ? 'AUTOMATE' : 'L’AÎNÉ',
+        p.sx - 26,
+        p.sy - rr - 4,
+      )
     }
     for (const e of this.level.eclats ?? []) {
       const p = this.toScreen(e.x, e.y)

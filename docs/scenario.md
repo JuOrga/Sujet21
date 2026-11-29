@@ -1,5 +1,12 @@
 # Projet 21 — bible narrative (v3.1)
 
+> **⚠ Le canon narratif ci-dessous est REMPLACÉ (28/11/2026)** par la
+> [bible du lore](lore.md) (v4), source unique de l'histoire. Ce qui
+> contredit la bible ne fait plus foi ; l'écart avec le jeu est listé dans
+> [`lore-etat-des-lieux.md`](lore-etat-des-lieux.md). Les sections sur les
+> OUTILS du récit (journal en données, atelier RÉCIT & FINS, scénario,
+> partage, régie) restent valables.
+
 > v3.1 — 17/08/2026 : verdicts du concepteur rendus sur les héritages de la
 > v1 — le twist narratif du « collecteur » est ÉCARTÉ (la mécanique des
 > bonbonnes reste, sans récit de moisson) ; l'acte final d'évasion est
