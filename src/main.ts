@@ -6996,6 +6996,10 @@ function defileEditeur(dt: number): void {
     if (Math.abs(manette.panX) > 0.02 || Math.abs(manette.panY) > 0.02)
       editor.deplaceVue(manette.panX * 900 * dt, manette.panY * 900 * dt)
     if (manette.edge(BOUTON.L3)) editor.recadre()
+    // LB et RB replient ou déplient les colonnes de gauche et de droite
+    // (editor/bandeaux.ts) : la scène s'élargit sans lâcher la manette
+    if (manette.edge(BOUTON.LB)) editor.basculeBandeau('g')
+    if (manette.edge(BOUTON.RB)) editor.basculeBandeau('d')
   }
   const vx = manette.dirX * manette.force
   const vy = manette.dirY * manette.force
