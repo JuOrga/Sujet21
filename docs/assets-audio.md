@@ -264,8 +264,9 @@ quinze premières et dernières secondes.
 
 **Le lecteur** : la musique de l'accueil n'est plus le lit `accueil` gravé,
 c'est la piste que le lecteur (`src/game/jukebox.ts`) a chargée — tirée au
-sort à l'ouverture du jeu parmi les musiques du projet (les six lits et les
-candidates), jouée dès que le son est permis, **telle que le jeu la joue** (la
+sort à l'ouverture du jeu parmi les musiques du projet (les six lits, les
+candidates, et deux musiques d'accueil livrées le 29/11/2026 : « Sauve la
+Terre » et « Laboratorio en Silencio »), jouée dès que le son est permis, **telle que le jeu la joue** (la
 boucle taillée, le même bus, le même volume). En jeu elle s'efface, et revient
 à l'accueil. Une ligne ÉCOUTE sous la rangée d'outils — pour tout le monde,
 joueurs compris — la pilote : précédent, lecture, arrêt (l'accueil se tait, la piste reste chargée),
