@@ -2375,7 +2375,7 @@ fetchSharedBoard().then((b) => {
 // meilleur du protocole partagé prime sur le local) et ⏱ CHRONO (vos
 // meilleurs temps, tenus en local). Le détenteur signe chaque record.
 function renderRegistres(): void {
-  recEssai.textContent = `ÉCHANTILLON Nº ${records.essaiNumber()}`
+  recEssai.textContent = `FUITE Nº ${records.essaiNumber()}`
   const moi = records.operator()
   const signe = (name: string): string =>
     name
@@ -19296,7 +19296,9 @@ function mbMontreFinDescente(issue: IssueDescente, r: ReleveDescente, suite: () 
     img.src = SCENES_FIN[issue]
     vue.hidden = false
   }
-  const { sur, titre, contexte } = titresFin(issue, vide.prise)
+  // le numéro est celui de la run qui s'achève : retourAuLabo ne l'avance
+  // qu'au levier, après cette scène
+  const { sur, titre, contexte } = titresFin(issue, vide.prise, records.essaiNumber())
   mbEl('mb-sur').textContent = sur
   mbEl('mb-titre').textContent = titre
   const host = mbCartes()
@@ -20136,10 +20138,13 @@ function newExpedition(avecCarte = false): void {
   restart()
 }
 
-// Fin de run (dernier échantillon dispersé, ou expédition conclue) : le
-// laboratoire rappelle — on se réveille AU HUB, prêt à relancer par le sas.
+// Fin de run (dernier échantillon dispersé, ou expédition conclue) : la
+// fuite est repompée dans la cuve — on se réveille AU HUB, prêt à relancer
+// par le sas. Le seul passage des deux issues : c'est ici que la fuite
+// suivante prend son numéro (l'abandon, lui, passe par quitteAuMenu).
 function retourAuLabo(): void {
   sauveEssai = null // la run d'avant l'essai n'est plus celle qu'on joue
+  if (!testLevel) records.noteFuite()
   // (le récit et les fins ne se livrent plus ici : une run perdue ou
   // abandonnée ne raconte rien — c'est l'expédition BOUCLÉE qui les sert)
   // LE DISTILLATEUR (réparé) : la prime du retour — le delta garanti
@@ -20272,6 +20277,10 @@ function afficheDispersion(): void {
  * tout. Le bouton principal redira alors COMMENCER. */
 function quitteAuMenu(): void {
   sauveEssai = null // la run d'avant l'essai n'est plus celle qu'on joue
+  // une run ABANDONNÉE est une fuite comme une autre — la condition est
+  // celle qui montre le bouton QUITTER (majBoutonsRun) : rien ne se
+  // compte depuis le hub ni depuis un essai d'éditeur
+  if (!auHub && !testLevel && hasPlayed) records.noteFuite()
   effaceRun()
   ecranDispersion = 'aucun'
   overlay.classList.remove('visible')
