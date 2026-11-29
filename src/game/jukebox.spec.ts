@@ -2,6 +2,8 @@
 // chargée dès la création (la musique de l'accueil), suivant et précédent
 // qui rebouclent, l'arrêt qui tait sans décharger, et une liste de pistes
 // qui ne cite que des fichiers dont le nom est sûr.
+import { existsSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { Jukebox, PISTES_ECOUTE, type PisteEcoute } from './jukebox'
 
@@ -99,7 +101,17 @@ describe('L’écoute — le mini-lecteur des musiques', () => {
       'zone-hublot',
       'zone-conduite',
       'zone-chambre',
+      'sauve-la-terre',
+      'laboratorio-en-silencio',
     ])
     for (const p of PISTES_ECOUTE) expect(p.titre.length).toBeGreaterThan(3)
+  })
+
+  it('chaque piste de la liste a sa boucle dans public/sound/ — une ligne sans fichier serait un accueil muet', () => {
+    // le tirage de l'ouverture peut tomber sur n'importe laquelle : un fichier
+    // oublié ne se verrait qu'une fois sur seize, en ligne, sans erreur
+    for (const p of PISTES_ECOUTE) {
+      expect(existsSync(fileURLToPath(new URL(`../../public/sound/${p.fichier}.mp3`, import.meta.url))), p.fichier).toBe(true)
+    }
   })
 })
