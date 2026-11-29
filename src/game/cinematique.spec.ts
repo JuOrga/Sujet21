@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
 import {
   CINEMATIQUES_LIVREES,
   CINEMATIQUE_ESSAI,
@@ -122,5 +124,48 @@ describe('cinématiques — le format de données', () => {
       expect(p.duree).toBeGreaterThanOrEqual(DUREE_MIN)
       expect(p.duree).toBeLessThanOrEqual(DUREE_MAX)
     }
+  })
+})
+
+// L'ouverture porte la prémisse du lore (docs/lore.md §1 à §4, chantier
+// M5). Ces tests gardent ce que la bible a tranché, pour qu'une retouche du
+// montage ne le défasse pas en silence.
+describe('l’ouverture raconte la prémisse du lore', () => {
+  const textes = CINEMATIQUE_ESSAI.planches.map((p) => p.texte)
+
+  it('chaque planche livrée existe sur le disque', () => {
+    // une image absente se lit comme une planche noire, sans aucune erreur :
+    // c'est le seul garde-fou avant que le joueur ne la voie
+    for (const c of CINEMATIQUES_LIVREES)
+      for (const p of c.planches) {
+        if (!p.image.startsWith('/assets/')) continue
+        expect(existsSync(join('public', p.image)), `${c.code} : ${p.image}`).toBe(true)
+      }
+  })
+
+  it('raconte, dans l’ordre, la supernova, le front, le bouclier, la station et la cuve', () => {
+    const rang = (motif: RegExp) => textes.findIndex((t) => motif.test(t))
+    const etapes = [/étoile errante/, /deux soleils/, /front/, /fusion/, /bouclier/, /station/, /miroir/, /cuve/, /mode survie/]
+    const rangs = etapes.map(rang)
+    for (let i = 0; i < etapes.length; i++) expect(rangs[i], String(etapes[i])).toBeGreaterThanOrEqual(0)
+    expect([...rangs].sort((a, b) => a - b)).toEqual(rangs)
+  })
+
+  it('le second soleil n’apparaît que dans l’ouverture', () => {
+    // bible §1 : le jeu se passe des années après le flash
+    const flash = '/assets/cine/premisse-2.webp'
+    expect(CINEMATIQUE_ESSAI.planches.some((p) => p.image === flash)).toBe(true)
+    for (const c of CINEMATIQUES_LIVREES)
+      if (c !== CINEMATIQUE_ESSAI)
+        expect(c.planches.some((p) => p.image === flash), c.code).toBe(false)
+  })
+
+  it('ne garde rien de l’ancien lore que la bible a fait céder', () => {
+    const tout = textes.join(' ')
+    expect(tout).not.toMatch(/Vingt tentatives/) // le même soi, pas le 21e
+    expect(tout).not.toMatch(/reviendra chercher|vient vous chercher/) // les fuites sont pompées
+    // la planète à anneau a cédé la place à la Terre
+    for (const n of [1, 2, 3, 4])
+      expect(CINEMATIQUE_ESSAI.planches.some((p) => p.image === `/assets/cine/approche-${n}.webp`)).toBe(false)
   })
 })
