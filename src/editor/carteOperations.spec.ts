@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { CARTE_LIVREE, cloneCarte, moduleParId } from '../game/carteStation'
+import { cloneCarte, moduleParId } from '../game/carteStation'
+import { CARTE_AVANT_NOEUDS } from '../game/carteAvantNoeuds.fixture'
 import {
   Historique,
   aimante,
@@ -16,7 +17,7 @@ import {
   supprimeModule,
 } from './carteOperations'
 
-const carte = () => cloneCarte(CARTE_LIVREE)
+const carte = () => cloneCarte(CARTE_AVANT_NOEUDS)
 
 describe('l’aimant de grille', () => {
   it('arrondit au pas, et à l’unité sans pas', () => {

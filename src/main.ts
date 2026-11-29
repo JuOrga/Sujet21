@@ -95,6 +95,7 @@ import {
 } from './game/voie'
 import {
   CARTE_LIVREE,
+  rangDuNoeud,
   type CarteStation,
   ORBES,
   accessibles,
@@ -224,6 +225,9 @@ import {
   moduleFini,
   objectifAtteint,
   orbesDuCycle,
+  auSasDeLancement,
+  finsJouees as finsJoueesDe,
+  retenueDuNoeud,
   type EtatCarteRun,
 } from './game/descenteCarte'
 import {
@@ -1487,6 +1491,15 @@ let compteursSalleChoix: CompteursFins = { devoir: 0, liberte: 0 }
 let engagementChoix = ENGAGEMENT_NUL
 // LES FINS : devoir et liberté, deux compteurs séparés (game/fins.ts)
 const registreFins = new RegistreFins()
+/** LES VRAIES FINS JOUÉES, les deux côtés additionnés : ce qui ouvre les
+ *  nœuds de départ de la carte (descenteCarte, finsJouees). */
+function finsJouees(): number {
+  return finsJoueesDe(registreFins.compteurs())
+}
+/** LE RANG D'OÙ LA RUN EST PARTIE : 0 depuis le hub, les salles sautées
+ *  depuis un nœud — la première salle bue d'une descente est la suivante,
+ *  et c'est elle qui compte une descente au palmarès. */
+let rangDepartRun = 0
 // le carton des fins et les crédits (game/ecranFin.ts)
 const voileFin = new VoileFin()
 /** Entre dans la salle du choix, bâtie depuis les compteurs du moment. */
@@ -7508,9 +7521,10 @@ function optionsStation(): OptionsDessin {
     orbes: orbesAcquis(),
     afficherTemp: true,
     retour: enRunCarte()
-      ? (choixModules(carte, carteRun, orbesAcquis()).find((x) => x.retour)?.module.id ?? null)
+      ? (choixModules(carte, carteRun, orbesAcquis(), finsJouees()).find((x) => x.retour)?.module.id ?? null)
       : null,
     revelations: enRunCarte() ? carteRun.revelations : {},
+    fins: finsJouees(),
   }
 }
 
@@ -7530,7 +7544,7 @@ function peintFicheStation(): void {
   const esc = htmlSafe
   const ici = enRunCarte() && id === carteRun.module
   const choix = enRunCarte()
-    ? choixModules(carte, carteRun, orbesAcquis()).find((x) => x.module.id === id)
+    ? choixModules(carte, carteRun, orbesAcquis(), finsJouees()).find((x) => x.module.id === id)
     : undefined
   const salles =
     m.niveaux > 0 ? `${m.niveaux} salle${m.niveaux > 1 ? 's' : ''}` : 'sans salle'
@@ -17902,7 +17916,7 @@ function mbMontreCarte(raison: 'depart' | 'suite'): void {
   mbEl('mb-choix-titre').textContent =
     raison === 'depart'
       ? 'LE SAS EST FRANCHI — CHOISISSEZ UNE COURSIVE'
-      : m && choixModules(carte, carteRun, orbesAcquis()).every((x) => x.retour)
+      : m && choixModules(carte, carteRun, orbesAcquis(), finsJouees()).every((x) => x.retour)
         ? `${m.nom} — CUL-DE-SAC : ON REVIENT SUR SES PAS`
         : m && m.niveaux > 0
           ? `${m.nom} TRAVERSÉ — CHOISISSEZ LA COURSIVE SUIVANTE`
@@ -17912,7 +17926,7 @@ function mbMontreCarte(raison: 'depart' | 'suite'): void {
   mbQuestion('CHOISISSEZ LA COURSIVE')
   host.classList.add('mb-station')
   const orbes = orbesAcquis()
-  const choix = choixModules(carte, carteRun, orbes)
+  const choix = choixModules(carte, carteRun, orbes, finsJouees())
   const scene = document.createElement('div')
   // un vrai cadre (.mb-coupe) : le coin coupé du verbe, et un filet
   scene.className = 'mb-station-carte mb-coupe'
@@ -17931,6 +17945,7 @@ function mbMontreCarte(raison: 'depart' | 'suite'): void {
     afficherTemp: true,
     retour: choix.find((x) => x.retour)?.module.id ?? null,
     revelations: carteRun.revelations,
+    fins: finsJouees(),
   })
   const fiche = document.createElement('p')
   fiche.className = 'mb-station-fiche'
@@ -18009,7 +18024,9 @@ function mbMontreCarte(raison: 'depart' | 'suite'): void {
         ? `verrouillé — orbe nécessaire : ${nomOrbe(x.orbeManquant)}`
         : x.retour
           ? 'revenir sur ses pas — l’objectif est hors de portée d’ici'
-          : `${nomLien(carte, x.lien.type)} — ouverte`
+          : x.noeud && mod.depart
+            ? `injection plus loin — ${rangDuNoeud(carte, mod.id)} salles sautées, ${Math.round(mod.depart.retenue * 100)} % des ressources du départ retenues`
+            : `${nomLien(carte, x.lien.type)} — ouverte`
       : ETATS_DITS[
           etatModule(carte, { courant: carteRun.module, visites: carteRun.visites, orbes, retour: choix.find((c) => c.retour)?.module.id ?? null }, mod.id)
         ]
@@ -18156,8 +18173,10 @@ function prendOrbeDuModule(): string | null {
 /** Entrer dans un module de la carte : un nœud rouvre la carte, un biome
  *  présente ses salles. */
 function entreModuleRun(id: string): void {
-  const suivant = entreModule(carte, carteRun, id, orbesAcquis())
+  const noeud = auSasDeLancement(carte, carteRun) ? moduleParId(carte, id) : undefined
+  const suivant = entreModule(carte, carteRun, id, orbesAcquis(), '', finsJouees())
   if (!suivant) return
+  if (noeud?.depart) partDuNoeud(noeud)
   carteRun = { ...suivant, tissage: graineTissage(id) }
   // LE « ? » SE RÉVÈLE à l'entrée — le même tirage pour tous les postes le
   // jour d'une descente du jour, sinon le hasard du poste
@@ -18203,6 +18222,38 @@ function entreModuleRun(id: string): void {
   mbScene.classList.remove('mb-large')
   mbCartes() // ôte mb-station : la grille des vignettes reprend ses colonnes
   mbMontreSallesDuModule()
+}
+
+/** PARTIR D'UN NŒUD (bible §9 : « partir d'un nœud plus avancé a un coût :
+ *  on arrive avec moins de ressources »). Deux effets, l'un et l'autre
+ *  réglés dans la carte :
+ *  · LA DESCENTE SE CREUSE des salles sautées (rangDuNoeud) — la rampe de
+ *    difficulté reprend où une run partie du hub en serait, et la longueur
+ *    annoncée ne change pas ; on saute aussi ce que ces salles auraient
+ *    rendu (instruments, condensat, mémoire) ;
+ *  · LE NŒUD RETIENT sa part de ce qu'on emporte (depart.retenue) : les
+ *    échantillons de secours au-delà du premier, la bonbonne, la bourse —
+ *    les provisions viennent d'être livrées, c'est sur elles qu'il mord. */
+function partDuNoeud(m: ModuleCarte): void {
+  if (!m.depart) return
+  const rang = rangDuNoeud(carte, m.id)
+  voieRang = rang
+  rangDepartRun = rang
+  const avant = { vies: run.vies, bonbonneL: run.bonbonneLiters, condensatCl: condensat }
+  const apres = retenueDuNoeud(avant, m.depart.retenue)
+  run.vies = apres.vies
+  run.bonbonneLiters = apres.bonbonneL
+  depenseCondensat(Math.max(0, condensat - apres.condensatCl))
+  const perdu: string[] = []
+  if (avant.vies > apres.vies) perdu.push(`${avant.vies - apres.vies} échantillon${avant.vies - apres.vies > 1 ? 's' : ''}`)
+  if (avant.bonbonneL > apres.bonbonneL + 1e-9) perdu.push(`${(avant.bonbonneL - apres.bonbonneL).toFixed(1).replace('.', ',')} L de réserve`)
+  if (avant.condensatCl > apres.condensatCl) perdu.push(`${avant.condensatCl - apres.condensatCl} cL de condensat`)
+  toastFile.push({
+    nom: perdu.length ? `INJECTÉ PLUS LOIN — retenu : ${perdu.join(', ')}` : `INJECTÉ PLUS LOIN — ${rang} salles sautées`,
+    icone: '⤳',
+    sur: m.nom,
+  })
+  majBoutonsRun()
 }
 
 /** L'ALCÔVE DE REPOS : trois offres, une seule se prend — un second
@@ -20423,6 +20474,7 @@ function newExpedition(avecCarte = false): void {
   sauveEssai = null // la run d'avant l'essai n'est plus celle qu'on joue
   levelIndex = 0
   voieRang = 0 // une descente neuve repart du premier rang du plan
+  rangDepartRun = 0 // et du hub, tant qu'un nœud n'est pas choisi
   voieVues.clear()
   run.bonbonneLiters = 0
   bbGesteConnu = false
@@ -20520,6 +20572,7 @@ function retourAuLabo(): void {
   voieGenereeChoisie = null
   voieDuJourForcee = false // la descente du jour forcée valait UNE run
   voieRang = 0 // la profondeur est déjà consignée au palmarès, en direct
+  rangDepartRun = 0
   voieVues.clear()
   levelIndex = 0
   run.bonbonneLiters = 0
@@ -23249,7 +23302,7 @@ function corpsImage(now: number): boolean {
     voieVues.add(level.code)
     if (!sasOutil) {
       const p = chargePalmaresVoie()
-      if (voieRang === 1) p.descentes += 1
+      if (voieRang === rangDepartRun + 1) p.descentes += 1
       if (voieRang > p.profondeurRecord) p.profondeurRecord = voieRang
       sauvePalmaresVoie(p)
     }
