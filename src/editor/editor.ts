@@ -233,6 +233,7 @@ import { aideDe } from './aidesAtelier'
 import { defileLigne } from './defileLigne'
 import { CLE_ATELIER_META, CLE_ATELIER_SALLE, CLE_ATELIER_SALLES } from '../game/clesAtelier'
 import { zoomBorne } from './zoomVue'
+import { installeBandeaux, type Bandeaux, type Cote } from './bandeaux'
 import {
   empreinteSalle,
   etatDeSalle,
@@ -272,6 +273,8 @@ const META_KEY = 'projet21.editeur.meta.v1'
 // il les retrouve tels qu'il les a laissés (la liste des tableaux, elle,
 // repart toujours repliée — on ne la déplie que pour changer de tableau)
 const PLIS_KEY = 'projet21.editeur.plis.v1'
+// les deux colonnes latérales repliées ou non (editor/bandeaux.ts)
+const BANDEAUX_KEY = 'projet21.editeur.bandeaux.v1'
 // les aides au placement (aimant de grille, alignement auto) : un réglage
 // de la MAIN, pas du tableau — il suit le concepteur d'une séance à l'autre
 const AIDES_KEY = 'projet21.editeur.aides.v1'
@@ -779,6 +782,8 @@ export class LevelEditor {
   // aucune bibliothèque officielle. Une seule instance : le DOM de
   // l'éditeur n'en supporte qu'une, le profil se choisit à l'ouverture.
   private joueur = false
+  /** les poignées qui replient les colonnes latérales (bandeaux.ts) */
+  private bandeaux: Bandeaux | null = null
   // RELIER : la porte (ou la chasse) qui attend sa commande — le prochain
   // clic sur la carte la désigne
   private relierVers: Sel = null
@@ -1407,6 +1412,14 @@ export class LevelEditor {
     this.camX += dx / this.zoom
     this.camY -= dy / this.zoom
     this.draw()
+  }
+
+  /** Replie ou déplie une colonne latérale — LB et RB à la manette
+   *  (main.ts). Au profil joueur, la colonne de gauche n'existe pas : LB
+   *  ne fait rien plutôt que de basculer un état invisible. */
+  basculeBandeau(cote: Cote): void {
+    if (cote === 'g' && this.joueur) return
+    this.bandeaux?.bascule(cote)
   }
 
   /** Tout le tableau dans la vue — le bouton Recadrer, et L3. */
@@ -5115,6 +5128,7 @@ export class LevelEditor {
     // Tableaux LIVRÉS : une copie s'ouvre comme brouillon — pour étudier la
     // construction des salles (miroirs, prisme, plasma…) ou en repartir.
     this.bindPlis()
+    this.bandeaux = installeBandeaux(this.host, this.el('ed-stage'), BANDEAUX_KEY, () => this.draw())
     const selLivres = this.el<HTMLSelectElement>('ed-livres')
     // LE HUB JOUÉ en tête : la ROTONDE (code HUB3 = CODE_HUB, depuis le
     // 22/11). Publiée dans la bibliothèque sous ce code, sa copie REMPLACE
