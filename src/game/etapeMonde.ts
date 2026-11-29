@@ -17,6 +17,9 @@
 // étape au-dessus d'un compteur de l'autre. Ce fichier est partagé À
 // L'OCTET PRÈS entre les deux branches : le modifier, c'est prévenir l'autre.
 
+import { lisCompteursFins } from './fins'
+import type { StorageLike } from './records'
+
 /** Les compteurs de fins. Même forme que `CompteursFins` de `fins.ts`
  *  (le choix à l'Observatoire, L2) : chaque valeur de 0 à 3. */
 export interface CompteursFins {
@@ -35,14 +38,14 @@ export type CoteFinal = 'devoir' | 'liberte'
 export const FINS_POUR_CREDITS = 3
 
 /**
- * Les compteurs de fins du joueur. EN ATTENDANT L2, toujours zéro : le monde
- * reste à l'étape 1, comme le veut l'état des lieux (« avant les compteurs
- * de fins, ils restent à l'étape 1 »). À la fusion de L2, cette fonction
- * rend simplement `lisCompteursFins()` (src/game/fins.ts) : rien d'autre ne
- * change, ni le ciel ni le compte à rebours.
+ * Les compteurs de fins du joueur, tels que la salle du choix les a écrits
+ * (`lisCompteursFins`, src/game/fins.ts). Tant que ce branchement manquait,
+ * la fonction rendait zéro et le monde restait à l'étape 1 quoi qu'on ait
+ * joué : le ciel et le compte à rebours ignoraient les fins. Le stockage
+ * se passe pour les tests ; le jeu prend celui du navigateur.
  */
-export function compteursFins(): CompteursFins {
-  return { devoir: 0, liberte: 0 }
+export function compteursFins(stockage?: StorageLike | null): CompteursFins {
+  return stockage === undefined ? lisCompteursFins() : lisCompteursFins(stockage)
 }
 
 /** Une valeur de compteur lisible : un entier de 0 à 3. Une sauvegarde

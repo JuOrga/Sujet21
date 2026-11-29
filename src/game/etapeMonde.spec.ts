@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { compteursFins, coteFinal, etapeMonde, lisEtapeApercu } from './etapeMonde'
+import { RegistreFins } from './fins'
+import type { StorageLike } from './records'
 
 describe('les étapes du monde (bible §6)', () => {
   it('suit le plus haut des deux compteurs, pas leur somme', () => {
@@ -18,8 +20,26 @@ describe('les étapes du monde (bible §6)', () => {
     expect(etapeMonde({ devoir: 1.9, liberte: 0 })).toBe(2)
   })
 
-  it('reste à l’étape 1 tant que les compteurs de fins (L2) ne sont pas branchés', () => {
-    expect(etapeMonde(compteursFins())).toBe(1)
+  it('suit les fins que la salle du choix a notées', () => {
+    // le ciel et le compte à rebours restaient à l'étape 1 quoi qu'on ait
+    // joué : compteursFins rendait zéro en dur, en attendant L2
+    const m = new Map<string, string>()
+    const stockage: StorageLike = {
+      getItem: (k) => m.get(k) ?? null,
+      setItem: (k, v) => void m.set(k, v),
+      removeItem: (k) => void m.delete(k),
+    }
+    expect(etapeMonde(compteursFins(stockage))).toBe(1)
+    const fins = new RegistreFins(stockage)
+    fins.noteFin('devoir')
+    expect(etapeMonde(compteursFins(stockage))).toBe(2)
+    fins.noteFin('liberte')
+    expect(etapeMonde(compteursFins(stockage))).toBe(2) // le plus haut, pas la somme
+    fins.noteFin('liberte')
+    fins.noteFin('liberte')
+    const c = compteursFins(stockage)
+    expect(etapeMonde(c)).toBe(4)
+    expect(coteFinal(c)).toBe('liberte') // la Terre sans atmosphère
   })
 
   it('dit le côté de la fin finale, et seulement à l’endgame', () => {
