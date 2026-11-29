@@ -757,7 +757,7 @@ function module(c: CarteStation, m0: ModuleCarte, k: number, o: OptionsDessin, j
   // l'étiquette : le nom sous le fût, puis la température
   // UN NŒUD NE PORTE PAS SON NOM SUR LE PLAN, même quand on s'y tient : coincé
   // entre deux colonnes, il chevauchait leurs étiquettes (capture du 29/11) ;
-  // la plaque (« vous êtes ici », « départ ») et la fiche le disent
+  // la plaque « vous êtes ici », l'éclat du nœud offert et la fiche le disent
   const etiquette = edition || (!jonction || sel || estCourant) && !(jonction && m.depart)
   if (etiquette) {
     const y0 = t + m.h + NOM_BASE
@@ -795,11 +795,9 @@ function module(c: CarteStation, m0: ModuleCarte, k: number, o: OptionsDessin, j
   }
   if (estCourant) s += plaque('VOUS ÊTES ICI', ICI, 'cs-plaque-ici')
   else if (objectif) s += plaque('OBJECTIF', zc, 'cs-plaque-objectif')
-  // UN NŒUD OFFERT SE SIGNALE d'un mot court : un rond muet au milieu du plan
-  // ne disait pas qu'on pouvait y être injecté. Son nom, lui, attend le
-  // survol (la fiche) : entre deux colonnes, il chevauchait leurs étiquettes
-  // (capture du 29/11) — tout comme « PARTIR D'ICI », trop large pour l'écart
-  else if (m.depart && cliquable) s += plaque('DÉPART', zc, 'cs-plaque-noeud')
+  // UN NŒUD OFFERT NE PORTE PAS DE PLAQUE : il s'allume comme les modules
+  // joignables, et sa fiche dit le reste. Une plaque « DÉPART » par nœud
+  // ouvert, c'était le même mot trois fois sur le plan (le concepteur, 29/11)
   if (edition && sel) {
     // les poignées de redimensionnement, aux quatre coins
     const poignees: [string, number, number][] = [

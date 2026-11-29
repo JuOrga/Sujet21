@@ -180,10 +180,11 @@ describe('le dessin : au sas, les nœuds ouverts s’allument', () => {
     expect(etatModule(CARTE_LIVREE, jeu(), 'N1')).toBe('plus-loin')
   })
 
-  it('une fin : N1 s’allume, marqué « départ » ; N2 reste plus loin', () => {
+  it('une fin : N1 s’allume, sans plaque ; N2 reste plus loin', () => {
     const svg = dessinCarteSVG(CARTE_LIVREE, jeu({ fins: 1 }))
     expect(svg).toMatch(/class="cs-mod cs-jonction cs-cible" data-mod="N1"/)
-    expect(svg.match(/>DÉPART<\/text>/g)).toHaveLength(1)
+    // le concepteur (29/11) : « départ » répété sur chaque nœud ouvert, non
+    expect(dessinCarteSVG(CARTE_LIVREE, jeu({ fins: 3 }))).not.toContain('>DÉPART</text>')
     expect(etatModule(CARTE_LIVREE, jeu({ fins: 1 }), 'N1')).toBe('joignable')
     expect(etatModule(CARTE_LIVREE, jeu({ fins: 1 }), 'N2')).toBe('plus-loin')
   })
