@@ -126,6 +126,7 @@ import {
   type BoiteVolume,
 } from './volume'
 import { FOND_DALLE } from './fondCuve'
+import { TERRE_NEUTRE } from './cielEtapes'
 import { OMBRE_POINTE_GLSL } from './ombrePointe'
 import { tranchesBandeau } from './lampes'
 import {
@@ -1084,6 +1085,15 @@ uniform vec4 uPlaque;
 // les quatrièmes composantes. Cuit à l'image par cadreTerre
 // (render/terre.ts) : une seule mat4, quatre vecteurs d'uniformes.
 uniform mat4 uTerre;
+// LES QUATRE CIELS (render/cielEtapes.ts, cuits à l'image). La nébuleuse :
+// son centre en px CSS (y vers le haut), l'inverse de son côté, son éclat —
+// 0 : pas de nébuleuse, rien à lire. Elle partage l'unité de uTexStars, que
+// le ciel TERRE ne lit jamais (seize unités, toutes prises).
+uniform vec4 uNebuleuse;
+// Ce que l'étape fait de la Terre : la lueur de la nébuleuse sur la nuit,
+// les aurores, l'atmosphère (1 aujourd'hui, 0 arrachée), les villes.
+// (0, 0, 1, 1) : la Terre d'avant, au pixel près.
+uniform vec4 uEtapeTerre;
 ${LUMIERE_SCENE_GLSL}
 // LA PROFONDEUR DES COUCHES DE FOND. Chaque couche porte DEUX nombres, tous
 // deux entre 0 et 1 et avec la même convention : 1 = elle se comporte comme
@@ -1404,20 +1414,44 @@ vec4 terre(vec2 css) {
   if (disc > 0.0 && b < 0.0) {
     touche = 1.0;
     vec4 tx = textureGrad(uTexCiel, uv, dx, dy);
+    float atmo = uEtapeTerre.z;
+    // SANS ATMOSPHÈRE (l'endgame de la liberté, cielEtapes.ts) : plus de
+    // bleu ni de nuages blancs. Les teintes sont celles de la Terre nue
+    // peinte par le concepteur (29/11) : les terres couleur de rouille, les
+    // anciens océans en bassins gris sombre. Son image est une vue du globe,
+    // pas une carte : elle ne se plaque pas sur la sphère, d'où ce calcul.
+    vec3 sol0 = tx.rgb;
+    if (atmo < 0.999) {
+      float l = dot(sol0, vec3(0.30, 0.55, 0.15));
+      float ocean = smoothstep(0.02, 0.10, sol0.b - sol0.r);
+      vec3 nu = mix(vec3(0.62, 0.43, 0.29) * (0.45 + l * 1.1), vec3(0.19, 0.17, 0.15) * (0.7 + l * 0.8), ocean);
+      sol0 = mix(nu, sol0, atmo);
+    }
     // le jour, avec un peu de lumière diffusée côté nuit du terminateur ;
     // et jamais tout à fait zéro : la nuit, la lune et la lueur de l'air
     // laissent deviner les côtes — sans elles, un océan de nuit est un trou
     float jour = clamp(mu * 1.15 + 0.06, 0.025, 1.0);
-    col = tx.rgb * jour;
+    col = sol0 * jour;
     // le TERMINATEUR rougeoie : le soleil couchant traverse l'air en biais
-    col *= mix(vec3(1.0), vec3(1.25, 0.82, 0.60), smoothstep(0.35, 0.0, mu) * step(-0.05, mu));
+    // (sans air, rien ne rougeoie)
+    col *= mix(vec3(1.0), vec3(1.25, 0.82, 0.60), smoothstep(0.35, 0.0, mu) * step(-0.05, mu) * atmo);
+    float nuit = 1.0 - smoothstep(-0.10, 0.04, mu);
     // les VILLES, relues de l'alpha inversé : 2 · (1 − a)
     float villes = clamp(2.0 * (1.0 - tx.a), 0.0, 1.0);
-    col += vec3(1.0, 0.72, 0.38) * villes * villes * 1.6 * (1.0 - smoothstep(-0.10, 0.04, mu));
+    col += vec3(1.0, 0.72, 0.38) * villes * villes * 1.6 * nuit * uEtapeTerre.w;
+    // LA LUEUR DE LA NÉBULEUSE : un second ciel, faible mais immense, qui
+    // éclaire la face de nuit d'un violet froid — plus fort à mesure qu'elle
+    // approche. Et les AURORES, des anneaux verts autour des pôles, côté
+    // nuit. Toutes deux à zéro : la Terre d'avant.
+    col += vec3(0.030, 0.022, 0.050) * uEtapeTerre.x * nuit;
+    if (uEtapeTerre.y > 0.0) {
+      float ova = abs(abs(n.z) - 0.88) / 0.035;
+      col += vec3(0.10, 0.55, 0.30) * exp(-ova * ova) * nuit * uEtapeTerre.y * atmo;
+    }
     // la brume vers l'horizon : plus le regard est rasant, plus l'air compte
     float rasant = 1.0 - clamp(-dot(d, n), 0.0, 1.0);
     float brume = rasant * rasant * rasant;
-    col = mix(col, vec3(0.32, 0.52, 0.95) * clamp(mu * 1.4 + 0.15, 0.0, 1.0), brume * 0.75);
+    col = mix(col, vec3(0.32, 0.52, 0.95) * clamp(mu * 1.4 + 0.15, 0.0, 1.0), brume * 0.75 * atmo);
   } else {
     // L'AIR AU BORD : une lueur mince au-dessus du limbe, bleue côté jour.
     // h, l'altitude du point le plus proche, en rayons terrestres : l'air
@@ -1425,7 +1459,7 @@ vec4 terre(vec2 css) {
     float h = sqrt(max(mm, 1.0)) - 1.0;
     float air = exp(-h / 0.0075) * step(b, 0.0);
     float jourAir = clamp(dot(normalize(m), sol) * 2.0 + 0.35, 0.0, 1.0);
-    col = mix(vec3(0.02, 0.03, 0.08), vec3(0.35, 0.60, 1.0), jourAir) * air * 1.3;
+    col = mix(vec3(0.02, 0.03, 0.08), vec3(0.35, 0.60, 1.0), jourAir) * air * 1.3 * uEtapeTerre.z;
   }
   return vec4(col * uTerre[3].w, touche);
 }
@@ -3031,6 +3065,14 @@ void main() {
     // de l'instant, vue de l'ISS ou d'un point de Lagrange.
     vec4 planete = uHasCiel > 0.5 ? terre(css) : vec4(0.004, 0.007, 0.014, 0.0);
     voidCol = planete.rgb;
+    // LA NÉBULEUSE de la supernova (render/cielEtapes.ts), derrière la
+    // Terre : posée sur l'écran comme les étoiles, AJOUTÉE au noir, cachée
+    // par le disque. Une lecture de texture, et seulement dans son carré.
+    if (uNebuleuse.w > 0.0 && uHasStars > 0.5 && planete.a < 1.0) {
+      vec2 uvn = (css - uNebuleuse.xy) * uNebuleuse.z + 0.5;
+      if (all(greaterThan(uvn, vec2(0.0))) && all(lessThan(uvn, vec2(1.0))))
+        voidCol += texture(uTexStars, uvn).rgb * uNebuleuse.w * (1.0 - planete.a);
+    }
     // LES ÉTOILES, DERRIÈRE ELLE. Infiniment plus loin que la Terre, elles
     // bougent MOINS qu'elle quand la caméra se déplace ou zoome : pas du
     // tout. Elles sont donc posées sur l'ÉCRAN, en pixels, jamais sur le
@@ -6679,6 +6721,13 @@ export class Renderer {
   /** l'image du ciel demandée (plaque ou Terre), null pour les autres modes */
   private cielDemande: string | null = null
   private readonly terreCadre = new Float32Array(16)
+  /** LES QUATRE CIELS (cielEtapes.ts) : la nébuleuse de l'étape, chargée à
+   *  la demande comme la Terre, son cadre, et ce que l'étape fait de la
+   *  Terre — (0, 0, 1, 1) : la Terre d'avant. */
+  private texNebuleuse: WebGLTexture | null = null
+  private nebuleuseDemandee: string | null = null
+  private readonly nebCadre = new Float32Array(4)
+  private readonly etapeTerre = new Float32Array(TERRE_NEUTRE)
   /** la lumière de la scène sur la station (lumiereStation) ; w = 0 : inactive */
   private readonly lumScene = new Float32Array(8)
   /** La largeur de la photographie en pixels, 0 tant qu'elle n'est pas là :
@@ -7212,6 +7261,33 @@ export class Renderer {
   setLumiereScene(l: Float32Array | null): void {
     if (l) this.lumScene.set(l)
     else this.lumScene.fill(0)
+  }
+
+  /**
+   * LA NÉBULEUSE DE L'ÉTAPE (cielEtapes.ts) : son image, null pour aucune.
+   * Comme la Terre, elle ne se télécharge qu'à son premier affichage, et
+   * une seule à la fois : changer d'étape rend la précédente.
+   */
+  setNebuleuse(url: string | null): void {
+    if (url === this.nebuleuseDemandee) return
+    if (this.texNebuleuse) this.gl.deleteTexture(this.texNebuleuse)
+    this.texNebuleuse = null
+    this.nebuleuseDemandee = url
+    if (!url) return
+    this.loadTexture(url, false, true, (t) => {
+      if (this.nebuleuseDemandee !== url) {
+        this.gl.deleteTexture(t)
+        return
+      }
+      this.texNebuleuse = t
+    })
+  }
+
+  /** Le cadre de la nébuleuse et la Terre de l'étape pour cette image
+   *  (cadreNebuleuse, terreDeLEtape). */
+  setEtapeCiel(nebuleuse: ArrayLike<number>, terre: ArrayLike<number>): void {
+    this.nebCadre.set(nebuleuse)
+    this.etapeTerre.set(terre)
   }
 
   /** Le cadre de la Terre pour cette image (cadreTerre, render/terre.ts). */
@@ -8351,13 +8427,17 @@ export class Renderer {
       gl.uniform1i(cu[sampler], unit)
       gl.uniform1f(cu[flag], tex ? 1 : 0)
     }
-    bindTex(1, this.texStars, 'uTexStars', 'uHasStars')
+    // le ciel TERRE ne lit jamais les étoiles tuilées : leur unité porte
+    // alors la nébuleuse de l'étape (cielEtapes.ts)
+    bindTex(1, this.cielMode > 2.5 ? this.texNebuleuse : this.texStars, 'uTexStars', 'uHasStars')
     bindTex(2, this.texWall, 'uTexWall', 'uHasWall')
     bindTex(6, this.texTank, 'uTexTank', 'uHasTank')
     bindTex(7, this.cielMode > 1.5 ? this.texPlaque : this.texStarsFar, 'uTexCiel', 'uHasCiel')
     gl.uniform1f(cu['uCielMode'], this.cielMode)
     gl.uniform4f(cu['uPlaque'], this.plaque[0], this.plaque[1], this.plaque[2], this.plaque[3])
     gl.uniformMatrix4fv(cu['uTerre'], false, this.terreCadre)
+    gl.uniform4fv(cu['uNebuleuse'], this.nebCadre)
+    gl.uniform4fv(cu['uEtapeTerre'], this.etapeTerre)
     gl.uniform4fv(cu['uLumSoleil'], this.lumScene.subarray(0, 4))
     gl.uniform4fv(cu['uLumTerre'], this.lumScene.subarray(4, 8))
     gl.uniform2fv(cu['uParCiel'], this.parCiel)

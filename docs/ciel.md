@@ -115,6 +115,85 @@ et Black Marble, domaine public.
 
 ---
 
+## Les quatre ciels — la nébuleuse qui approche
+
+`src/render/cielEtapes.ts` (les ciels, testés), `src/game/etapeMonde.ts`
+(l'étape, partagée avec le compte à rebours du hub) et la branche TERRE du
+shader (`uNebuleuse`, `uEtapeTerre`, dans `src/render/renderer.ts`).
+
+La supernova a explosé à une année-lumière ; sa **nébuleuse** se voit dans le
+ciel et **approche** au rythme des fins (bible, `docs/lore.md` §6). L'étape
+est **le plus haut des deux compteurs de fins** (devoir, liberté), jamais
+leur somme :
+
+| étape | quand | le ciel | l'image |
+|---|---|---|---|
+| **1** | aucune fin | la nébuleuse, assez loin (un quart de l'écran) | `public/assets/ciel/nebuleuse-1.webp` |
+| **2** | maximum 1 | plus proche (la moitié de l'écran) | `nebuleuse-2.webp` |
+| **3** | maximum 2 | très proche (tout l'écran) | `nebuleuse-3.webp` |
+| **4** | maximum 3, l'endgame | plus de nébuleuse : le front est passé | aucune |
+
+- **La Terre évolue aussi** (provisoire, à juger) : la lueur violette de la
+  nébuleuse sur sa face de nuit et des aurores autour des pôles montent avec
+  l'étape. À l'endgame de la **liberté**, si `ENDGAME_DISTINCT` est vrai
+  (question ouverte au concepteur, bible §13, q. 5), la Terre n'a plus
+  d'atmosphère : ni liseré bleu, ni brume, ni couchant, ni villes, le sol nu
+  et gris-brun. Après le **devoir**, la Terre d'aujourd'hui.
+- **Dans le hub, le ciel est toujours la Terre**, quel que soit le fond
+  choisi (sauf PROCÉDURAL, le secours des appareils qui peinent). En
+  expédition, la nébuleuse se voit avec le ciel TERRE.
+- **La nébuleuse est posée sur l'écran**, comme les étoiles : infiniment
+  loin, elle ne bouge ni ne grandit avec la caméra. Elle s'**ajoute** au noir
+  et la Terre la cache.
+- **Une image à la fois**, téléchargée à son affichage et rendue en
+  changeant d'étape (comme la plaque et la Terre). Elle prend l'unité de
+  texture des étoiles tuilées, que le ciel TERRE ne lit jamais : les seize
+  unités de la composition sont prises.
+- **Coût** : une lecture de texture par pixel, dans le seul carré de la
+  nébuleuse et hors du disque. **À mesurer sur le Steam Deck** à l'étape 3,
+  où elle couvre presque tout l'écran.
+- **Avant les compteurs de fins** (le chantier L2), le monde reste à
+  l'étape 1 : `compteursFins()` rend zéro, et il suffira qu'elle lise la
+  sauvegarde des fins.
+
+**Voir chaque étape sans jouer** : `?etape=1`, `2`, `3`, `4` (ou `4d`) et
+`4l` dans l'adresse ; PARAMÈTRES › **LE CIEL, ÉTAPE (APERÇU)** ; ou
+`__ciel.etape = { etape: 3, cote: null }` dans la console. L'aperçu ne
+s'écrit nulle part. Les places, tailles et éclats se règlent dans
+`cielEtapes.ts`.
+
+### Les images à fournir
+
+Les trois nébuleuses livrées sont **provisoires** : une coquille calculée
+(`tools/ciel/prepare-nebuleuse.py --provisoire`). Les définitives :
+
+| fichier | côté | ce qu'elle montre |
+|---|---|---|
+| `nebuleuse-1` | 1024 px | la nébuleuse entière, petite et lointaine |
+| `nebuleuse-2` | 2048 px | la même, plus proche : plus de détail dans les filaments |
+| `nebuleuse-3` | 2048 px | très proche : elle remplira l'écran, ses bords peuvent sortir du cadre |
+
+- **Carrée, sur fond NOIR pur, sans transparence** : le jeu ajoute l'image
+  au ciel (ce qui est noir ne se voit pas). PNG ou TIFF 8 ou 16 bits en
+  source ; plus grand que le côté voulu, c'est mieux (le script réduit,
+  jamais n'agrandit).
+- **Pas d'étoiles dans l'image** : le jeu a déjà les siennes, posées au
+  pixel ; des étoiles peintes y seraient floues et doublées.
+- **Une seule couche** suffit. Rien à découper : la Terre la cache d'elle-
+  même.
+- **Les trois se ressemblent** : c'est le même objet vu de plus en plus
+  près. Le front est une **coquille mince et dense** (bible §1) : un anneau
+  de filaments plutôt qu'un nuage plein.
+- La déposer : `python3 tools/ciel/prepare-nebuleuse.py 2 source.png`
+  (le noir remis au noir, les bords fondus, le WebP dans
+  `public/assets/ciel/`). Rien d'autre à changer.
+
+Facultatif, si l'endgame de la liberté garde son ciel à lui : une **Terre
+nue** au format de `terre.webp` (4096 × 2048, équirectangulaire, le jour en
+RVB), à la place du traitement provisoire du shader.
+
+---
+
 ## Déposer une vraie plaque de télescope
 
 **C'est LA voie vers une image vraiment nette.** La netteté est bornée par

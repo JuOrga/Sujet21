@@ -78,6 +78,9 @@ const NOMS: Record<string, string> = {
   'stars-far.webp': 'Ciel étoilé (lointain, station)',
   'ciel.webp': 'Plaque de ciel — la Voie lactée, à la taille de sa source (tools/ciel/prepare-plaque.py)',
   'terre.webp': 'La Terre vue de l’ISS — le jour en RVB, les villes dans l’alpha inversé (tools/ciel/prepare-terre.py)',
+  'nebuleuse-1.webp': 'La nébuleuse de la supernova, étape 1 : lointaine (tools/ciel/prepare-nebuleuse.py)',
+  'nebuleuse-2.webp': 'La nébuleuse de la supernova, étape 2 : plus proche (tools/ciel/prepare-nebuleuse.py)',
+  'nebuleuse-3.webp': 'La nébuleuse de la supernova, étape 3 : très proche (tools/ciel/prepare-nebuleuse.py)',
   'home.webp': 'Fiche — illustration d’accueil',
   'card-galerie.webp': 'Carton de journal — la galerie noyée',
   'fiole-pleine.webp': 'Fiole pleine (semblable)',
@@ -152,6 +155,9 @@ export function rubriqueDe(url: string): string {
   if (url.includes('/codex/')) return 'Codex — aperçus'
   // les images du MULTI (le stade du hockey) : leur dossier fait foi
   if (url.includes('/multi/')) return 'Multi'
+  // les nébuleuses des quatre ciels (render/cielEtapes.ts) : leur dossier
+  // fait foi, comme pour les autres sous-dossiers
+  if (url.includes('/ciel/')) return 'Coque & fonds'
   if (/^(wall|paroi|phile|phobe|conduite|chaudiere|filtres|sponge|legende-surfaces)/.test(f))
     return 'Surfaces & matériaux'
   if (f.startsWith('zone-')) return 'Zones d’état'
