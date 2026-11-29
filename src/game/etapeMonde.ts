@@ -38,11 +38,9 @@ export type CoteFinal = 'devoir' | 'liberte'
 export const FINS_POUR_CREDITS = 3
 
 /**
- * Les compteurs de fins du joueur, tels que la salle du choix les a écrits
- * (`lisCompteursFins`, src/game/fins.ts). Tant que ce branchement manquait,
- * la fonction rendait zéro et le monde restait à l'étape 1 quoi qu'on ait
- * joué : le ciel et le compte à rebours ignoraient les fins. Le stockage
- * se passe pour les tests ; le jeu prend celui du navigateur.
+ * Les compteurs de fins du joueur, lus dans leur sauvegarde (src/game/fins.ts,
+ * L2) : le ciel et le compte à rebours avancent avec les fins jouées. Sans
+ * sauvegarde, ou si elle est corrompue, zéro et zéro : l'étape 1.
  */
 export function compteursFins(stockage?: StorageLike | null): CompteursFins {
   return stockage === undefined ? lisCompteursFins() : lisCompteursFins(stockage)
