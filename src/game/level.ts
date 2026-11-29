@@ -329,6 +329,11 @@ export interface WorldLabel {
   // 0 totalement inefficace · 1 ça confine · 2 c'est efficace · 3 l'outil
   // idéal pour gérer l'état. Sans texte — volontairement énigmatique.
   picto?: { couleur: string; eau: number; glace: number; vapeur: number }
+  // UNE SCÈNE au lieu d'un panneau (paliers de compréhension, lore M3) :
+  // « vitre » montre un hublot derrière lequel passe un humain ; le texte
+  // (à paliers) dit ce que le volume en comprend. Plus il a de mémoire,
+  // plus la silhouette est nette et la scène comprise.
+  scene?: 'vitre'
 }
 
 // Zone d'état (refonte 2026) : une région du tableau qui IMPOSE un état et

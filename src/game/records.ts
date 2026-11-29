@@ -46,6 +46,11 @@ interface RecordsData {
   // de la matière — la purge de fin de run confisque le condensat, jamais
   // la mémoire : le Sujet se souvient, même d'une run échouée.
   memoire: number
+  // LA MÉMOIRE ACQUISE : tout ce qui a jamais été gravé, dépenses NON
+  // déduites. Les paliers de compréhension (paliers.ts) la lisent, pas le
+  // solde : acheter une réparation ne doit pas rendre l'écriteau illisible
+  // — ce qu'on a compris reste compris (bible §10).
+  memoireAcquise: number
   // LES FIOLES : la collection persistante (ids), et celles ÉQUIPÉES pour
   // la run (deux logements) — l'équipement survit lui aussi : on prépare
   // sa descente une fois, elle vaut jusqu'au prochain changement.
@@ -129,6 +134,7 @@ function blank(): RecordsData {
     expedition: null,
     history: [],
     memoire: 0,
+    memoireAcquise: 0,
     fioles: [],
     fiolesEquipees: [],
     eveil: [],
@@ -186,6 +192,10 @@ export class Records {
           if (d.expedition === undefined) d.expedition = null // registres d'avant la boucle
           if (typeof d.memoire !== 'number' || !Number.isFinite(d.memoire))
             d.memoire = 0 // registres d'avant l'Éveil
+          // registres d'avant les paliers : on ne sait plus ce qui a été
+          // dépensé, le solde est le plancher le plus honnête
+          if (typeof d.memoireAcquise !== 'number' || !Number.isFinite(d.memoireAcquise))
+            d.memoireAcquise = d.memoire
           if (!Array.isArray(d.fioles)) d.fioles = [] // avant les fioles
           if (!Array.isArray(d.fiolesEquipees)) d.fiolesEquipees = []
           if (!Array.isArray(d.eveil)) d.eveil = [] // avant l'arbre
@@ -255,10 +265,17 @@ export class Records {
     return this.data.memoire
   }
 
+  /** La MÉMOIRE ACQUISE, cumulée : ce que lisent les paliers de
+   *  compréhension (paliers.ts). Ne baisse jamais. */
+  memoireAcquise(): number {
+    return this.data.memoireAcquise
+  }
+
   /** Crédite la mémoire (l'information survit à la purge). Rend le solde. */
   gagneMemoire(n: number): number {
     if (n > 0) {
       this.data.memoire += Math.round(n)
+      this.data.memoireAcquise += Math.round(n)
       this.save()
     }
     return this.data.memoire

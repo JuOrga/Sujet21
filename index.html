@@ -6159,6 +6159,92 @@
         box-shadow: inset 0 0 0 1px currentColor;
         opacity: 0.35;
       }
+      /* LES PALIERS DE COMPRÉHENSION (lore M3, game/paliers.ts) : un texte
+         des humains que le volume ne sait pas encore lire. Le brouillage
+         est dans le texte même (des glyphes) ; le style n'ajoute qu'une
+         teinte plus éteinte, pour qu'on sente une écriture, pas un défaut. */
+      .world-label.wl-palier-1 { opacity: 0.62; letter-spacing: 0.32em; }
+      .world-label.wl-palier-2 { opacity: 0.8; }
+      /* LA VITRE : un hublot où passe un humain (silhouette PROVISOIRE, en
+         attendant l'image du concepteur). Floue au palier 1, nette au 3 ;
+         la légende dit ce que le volume comprend de la scène. */
+      .world-label.wl-vitre {
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        white-space: normal;
+        width: 190px;
+        letter-spacing: 0.06em;
+        opacity: 0.95;
+      }
+      .wl-vitre .vitre-cadre {
+        position: relative;
+        display: block;
+        width: 170px;
+        height: 96px;
+        overflow: hidden;
+        border-radius: 46px / 40px;
+        border: 5px solid #3a4c5e;
+        box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.6), inset 0 0 24px rgba(120, 190, 235, 0.25), 0 3px 14px rgba(0, 0, 0, 0.6);
+        background: linear-gradient(180deg, rgba(64, 98, 122, 0.85), rgba(22, 38, 52, 0.95));
+      }
+      .wl-vitre .vitre-cadre::after {
+        /* le reflet du verre, par-dessus la scène */
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.14) 38%, transparent 46%);
+      }
+      .wl-vitre .vitre-silhouette {
+        /* une tête et un buste, une main qui tient un carnet */
+        position: absolute;
+        bottom: -6px;
+        left: 0;
+        width: 34px;
+        height: 78px;
+        background:
+          radial-gradient(circle at 50% 13px, #0b131b 0 10px, transparent 11px),
+          radial-gradient(ellipse 17px 34px at 50% 62px, #0b131b 0 99%, transparent 100%);
+        animation: vitre-passe 14s linear infinite;
+      }
+      .wl-vitre .vitre-silhouette::after {
+        content: '';
+        position: absolute;
+        left: 24px;
+        top: 38px;
+        width: 12px;
+        height: 9px;
+        border-radius: 1px;
+        background: #d8e4ea;
+        opacity: 0;
+        animation: vitre-carnet 14s linear infinite;
+      }
+      @keyframes vitre-passe {
+        0% { transform: translateX(-40px); }
+        38% { transform: translateX(66px); }
+        62% { transform: translateX(66px); }
+        100% { transform: translateX(190px); }
+      }
+      @keyframes vitre-carnet {
+        0%, 40% { opacity: 0; }
+        44%, 58% { opacity: 1; }
+        62%, 100% { opacity: 0; }
+      }
+      .wl-vitre.wl-palier-1 .vitre-silhouette { filter: blur(7px); opacity: 0.75; }
+      .wl-vitre.wl-palier-2 .vitre-silhouette { filter: blur(2.5px); }
+      .wl-vitre em {
+        font-family: var(--font-body, inherit);
+        font-style: italic;
+        font-size: calc(10.5px * var(--ui));
+        line-height: 1.4;
+        color: #cfe3f0;
+      }
+      .wl-vitre.wl-palier-1 em { color: #7f97a8; }
+      @media (prefers-reduced-motion: reduce) {
+        .wl-vitre .vitre-silhouette { animation: none; transform: translateX(66px); }
+        .wl-vitre .vitre-silhouette::after { animation: none; opacity: 1; }
+      }
       /* la pancarte à qui la place a été refusée (une autre l'occupait) :
          elle s'efface en fondu, et revient dès qu'on zoome. Sélecteur
          plus précis que .plaque : c'est un ÉTAT, il prime sur le style. */
