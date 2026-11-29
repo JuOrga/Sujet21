@@ -1,0 +1,669 @@
+{
+  "note": "Journaux des salles publiées (chantier S3 du lore). « avant » = le texte relevé dans la sauvegarde du 28/11/2026 ; « apres » = la proposition. Les [crochets] marquent les mots lisibles dès le palier 2 (src/game/paliers.ts).",
+  "salles": [
+    {
+      "id": "le-berceau",
+      "code": "21AA-100",
+      "nom": "Le berceau",
+      "auteur": "JU",
+      "avant": "Étalonnage, cellule 1. Première dérive libre : chaque impulsion éjecte une part de lui-même — il l’a compris au deuxième essai, et depuis il économise ses gouttes comme un vieux pilote son carburant. — Dr N. Véga",
+      "apres": "[Étalonnage], cellule 1. Première dérive libre du lot. Chaque impulsion [éjecte] une part du volume ; dès le deuxième essai, les pertes chutent de moitié. « Effet d’apprentissage » ? Le terme est impropre pour un fluide. Noter seulement : [consommation en baisse]. — Contrôle de production"
+    },
+    {
+      "id": "le-rebond",
+      "code": "21AB-100",
+      "nom": "Le rebond",
+      "auteur": "JU",
+      "avant": "Cellule 2, revêtement répulsif. Il a touché la paroi une fois, par curiosité — repoussé sans une goutte perdue. Au troisième passage il jouait au billard avec nos cloisons. Le rebond ne lui coûte rien : c’est nous qu’il use. — Dr N. Véga",
+      "apres": "Cellule 2, revêtement [hydrophobe]. Le fluide touche la paroi et repart sans perte mesurable. Au troisième passage, les trajectoires enchaînent les rebonds comme une bille sur un billard. Le revêtement s’use plus vite que l’échantillon : [commander des plaques]. — Maintenance"
+    },
+    {
+      "id": "la-membrane",
+      "code": "21AF-101",
+      "nom": "La membrane",
+      "auteur": "JU",
+      "avant": "Cellule 7, cloison osmotique. Gelé, il a heurté la membrane comme un poing frappe une porte. Redevenu liquide, il l’a traversée comme si elle n’existait pas. La cloison choisit son état à sa place — c’est la première paroi qui lui donne un ordre, et il a obéi en trois secondes. — Dr N. Véga",
+      "apres": "Cellule 7, cloison [osmotique]. À l’état de glace, l’échantillon bute ; redevenu liquide, il traverse sans résistance. La cloison impose l’état : c’est le premier dispositif qui [trie] le produit au lieu de le retenir. Délai de transition relevé : [trois secondes]. — Contrôle de production"
+    },
+    {
+      "id": "l-ancrage",
+      "code": "21AC-100",
+      "nom": "L’ancrage",
+      "auteur": "JU",
+      "avant": "Cellule 3, revêtement mouillant. La surface le retient — il s’y colle, y rampe, s’y repose. S’en arracher lui coûte une impulsion : il ne s’arrache donc que lorsqu’il a fini de viser. Nous lui avons offert des ancres ; il en a fait des affûts. — Dr N. Véga",
+      "apres": "Cellule 3, revêtement [mouillant]. La surface retient le fluide : il s’y étale, y glisse, s’y immobilise. S’en détacher coûte une impulsion. Les décollements surviennent presque toujours [dans l’axe de la sortie]. Biais du montage, à vérifier. — Quart d’observation"
+    },
+    {
+      "id": "le-premier-gel",
+      "code": "21AD-131",
+      "nom": "Le premier gel",
+      "auteur": "JU",
+      "avant": "Cellule 4, plaques cryogéniques. Le froid devait être une punition : tout ce qui s’attarde se fige, et tout ce qui se fige s’amarre. Il a foncé sur la plaque à pleine vitesse — arrêt net, pas une goutte perdue — a visé la fenêtre depuis son amarre, s’est dégelé, et l’a passée d’une seule impulsion. Le châtiment est devenu son frein de précision. — Dr N. Véga",
+      "apres": "Cellule 4, plaques [cryogéniques]. Prévue comme zone de pénalité : ce qui s’attarde gèle, ce qui gèle s’amarre. Relevé inverse : l’échantillon arrive à pleine vitesse, se fige net [sans perte], repart dégelé vers la fenêtre. Le froid lui sert de frein. Reclasser la cellule en [poste d’arrêt]. — Contrôle de production"
+    },
+    {
+      "id": "le-rideau",
+      "code": "21AG-111",
+      "nom": "Le rideau",
+      "auteur": "JU",
+      "avant": "Cellule 8, rideau lamellaire. L’eau s’y écrase, la vapeur s’y émiette — mais un bloc lancé l’écarte comme une épaule ouvre une porte battante. Il s’est gelé, s’est jeté, et le rideau a claqué derrière lui. Nous avons entendu le claquement depuis la salle d’observation. — Dr N. Véga",
+      "apres": "Cellule 8, [rideau lamellaire]. L’eau s’y écrase, la vapeur s’y émiette ; seul un bloc de [glace] lancé écarte les lames. Le claquement s’entend jusqu’à la salle d’observation. Prévoir des [bouchons d’oreille] pour le quart de nuit. — Quart d’observation"
+    },
+    {
+      "id": "le-rebond-2",
+      "code": "101",
+      "nom": "Le rebond vboiz",
+      "auteur": "BOIZ",
+      "avant": "Cellule 2, revêtement répulsif. Il a touché la paroi une fois, par curiosité — repoussé sans une goutte perdue. Au troisième passage il jouait au billard avec nos cloisons. Le rebond ne lui coûte rien : c’est nous qu’il use. — Dr N. Véga",
+      "apres": "Cellule 2, revêtement [hydrophobe]. Le fluide touche la paroi et repart sans perte mesurable. Au troisième passage, les trajectoires enchaînent les rebonds comme une bille sur un billard. Le revêtement s’use plus vite que l’échantillon : [commander des plaques]. — Maintenance"
+    },
+    {
+      "id": "l-ancrage-2",
+      "code": "101",
+      "nom": "L’ancrage",
+      "auteur": "JU",
+      "avant": "Cellule 3, revêtement mouillant. La surface le retient — il s’y colle, y rampe, s’y repose. S’en arracher lui coûte une impulsion : il ne s’arrache donc que lorsqu’il a fini de viser. Nous lui avons offert des ancres ; il en a fait des affûts. — Dr N. Véga",
+      "apres": "Cellule 3, revêtement [mouillant]. La surface retient le fluide : il s’y étale, y glisse, s’y immobilise. S’en détacher coûte une impulsion. Les décollements surviennent presque toujours [dans l’axe de la sortie]. Biais du montage, à vérifier. — Quart d’observation"
+    },
+    {
+      "id": "le-premier-gel-2",
+      "code": "101",
+      "nom": "Le premier gel vboiz",
+      "auteur": "BOIZ",
+      "avant": "Cellule 4, plaques cryogéniques. Le froid devait être une punition : tout ce qui s’attarde se fige, et tout ce qui se fige s’amarre. Il a foncé sur la plaque à pleine vitesse — arrêt net, pas une goutte perdue — a visé la fenêtre depuis son amarre, s’est dégelé, et l’a passée d’une seule impulsion. Le châtiment est devenu son frein de précision. — Dr N. Véga",
+      "apres": "Cellule 4, plaques [cryogéniques]. Prévue comme zone de pénalité : ce qui s’attarde gèle, ce qui gèle s’amarre. Relevé inverse : l’échantillon arrive à pleine vitesse, se fige net [sans perte], repart dégelé vers la fenêtre. Le froid lui sert de frein. Reclasser la cellule en [poste d’arrêt]. — Contrôle de production"
+    },
+    {
+      "id": "le-premier-souffle-2",
+      "code": "121",
+      "nom": "Le premier souffle",
+      "auteur": "JU",
+      "avant": "Cellule 5, conduite d’air. Il a léché la chaudière, s’est défait en vapeur, et l’évent l’a laissé passer comme une rumeur. Ce que le souffle a semé en route a perlé sur le dépôt froid — et il est revenu le boire. Rien ne se perd. Nous devrions graver cette phrase. — Dr N. Véga",
+      "apres": "Cellule 5, conduite d’[air]. Au contact de la chaudière, le fluide passe en vapeur et franchit l’évent. Ce que le souffle disperse se condense sur le dépôt froid, où le volume se [reforme]. Bilan de masse : [rien ne se perd]. Le lot est conforme. — Contrôle de production"
+    },
+    {
+      "id": "la-buveuse",
+      "code": "212",
+      "nom": "La buveuse",
+      "auteur": "JU",
+      "avant": "Cellule 6, mousse absorbante. Il a nourri l’éponge du bout d’une goutte, a regardé les pores se gorger et durcir, puis a choisi le plus mince des murs et l’a saturé d’un coup : une brèche permanente, payée une seule fois. Il ne subit pas le péage. Il l’achète. — Dr N. Véga",
+      "apres": "Cellule 6, mousse [absorbante]. L’éponge boit le fluide jusqu’à saturation, puis durcit. Relevé : une seule paroi saturée, la plus mince, et le passage reste ouvert pour la suite. Coût en volume minimal. [Hasard] ou géométrie favorable : l’essai sera [répété]. — Quart d’observation"
+    },
+    {
+      "id": "le-rideau-2",
+      "code": "111",
+      "nom": "Le rideau",
+      "auteur": "JU",
+      "avant": "Cellule 8, rideau lamellaire. L’eau s’y écrase, la vapeur s’y émiette — mais un bloc lancé l’écarte comme une épaule ouvre une porte battante. Il s’est gelé, s’est jeté, et le rideau a claqué derrière lui. Nous avons entendu le claquement depuis la salle d’observation. — Dr N. Véga",
+      "apres": "Cellule 8, [rideau lamellaire]. L’eau s’y écrase, la vapeur s’y émiette ; seul un bloc de [glace] lancé écarte les lames. Le claquement s’entend jusqu’à la salle d’observation. Prévoir des [bouchons d’oreille] pour le quart de nuit. — Quart d’observation"
+    },
+    {
+      "id": "les-regimes",
+      "code": "111",
+      "nom": "Les régimes",
+      "auteur": "BOIZ",
+      "avant": "Cellule 9, régimes imposés. Un hublot fendu glace tout ce qui passe devant ; une conduite rompue vaporise. Il n’a pas lutté contre les régimes : il les a utilisés — armure de glace gratuite ici, souffle gratuit là. Les accidents de la station sont devenus ses outils de travail. — Dr N. Véga",
+      "apres": "Cellule 9, [régimes imposés]. Un hublot fendu glace tout ce qui passe, une conduite rompue vaporise. Depuis le [mode survie], ces avaries ne sont plus réparées : elles font partie du parcours. Le fluide les traverse dans [l’état qu’elles imposent], sans dommage. — Maintenance, mode survie"
+    },
+    {
+      "id": "le-sas",
+      "code": "101",
+      "nom": "Le sas",
+      "auteur": "JU",
+      "avant": "Cohésion nominale. L’échantillon dérive vers le collecteur avec une constance… inhabituelle. Sept essais, sept trajectoires identiques. — Dr N. Véga",
+      "apres": "[Cohésion nominale]. L’échantillon dérive vers le [collecteur] avec une constance… inhabituelle. Sept essais, [sept trajectoires] identiques. Vérifier les ventilateurs du sas. — Quart d’observation"
+    },
+    {
+      "id": "tryptique-celule-liquide-et-glace",
+      "code": "21TY-232",
+      "nom": "tryptique celule liquide et glace",
+      "auteur": "BOIZ",
+      "avant": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+      "apres": "Triptyque de cellules : [glace], [eau], glace. Chaque compartiment impose son état, et les verrous optiques demandent souvent l’inverse. Le fluide alterne sans perte notable. L’essai visait à user le lot ; c’est le [banc] qui a cédé le premier. — Contrôle de production"
+    },
+    {
+      "id": "echangette",
+      "code": "21T-112",
+      "nom": "Les 3 voies",
+      "auteur": "BOIZ",
+      "avant": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+      "apres": "Trois voies vers le même sas : la [membrane] pour l’eau, le [rideau] pour la glace, l’évent pour la vapeur. Sur dix essais, le fluide les a toutes empruntées, sans préférence mesurable. Le contrôle voulait savoir laquelle il « [choisirait] ». Les guillemets sont du rapport. — Quart d’observation"
+    },
+    {
+      "id": "la-voie-de-la-fusion",
+      "code": "21GE-112",
+      "nom": "la voie de la fusion",
+      "auteur": "BOIZ",
+      "avant": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+      "apres": "Voie de [fusion] : zones de gel en série, puis le vide à nu derrière la paroi éventrée. La glace porte le fluide là où l’eau serait aspirée. Ce secteur a perdu son plancher pendant l’[accident]. Ne pas y envoyer d’équipe : [le vide aspire]. — Maintenance, mode survie"
+    },
+    {
+      "id": "nouveau-tableau-2",
+      "code": "21AC-111",
+      "nom": "Hydroéchangette",
+      "auteur": "BOIZ",
+      "avant": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+      "apres": "Cellule d’[échange] : revêtements répulsifs et mouillants en alternance, deux éponges en péage. Le fluide paie le passage en volume, puis en [récupère] une part sur les surfaces mouillantes. Bilan presque nul. La comptabilité de la station appréciera. — Contrôle de production"
+    },
+    {
+      "id": "crop-circle",
+      "code": "AH",
+      "nom": "crop circle",
+      "auteur": "JU",
+      "avant": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+      "apres": "Figure montée pour tester la [diffusion] en anneau : membranes et rideau mêlés, en cercles. Le fluide en suit la spirale sans consigne. Effet de pente du plancher, probablement. [Niveler le plancher] avant le prochain essai. — Quart d’observation"
+    },
+    {
+      "id": "le-premier-souffle",
+      "code": "21AE-131",
+      "nom": "Le premier souffle",
+      "auteur": "JU",
+      "avant": "Cellule 5, conduite d’air. Il a léché la chaudière, s’est défait en vapeur, et l’évent l’a laissé passer comme une rumeur. Ce que le souffle a semé en route a perlé sur le dépôt froid — et il est revenu le boire. Rien ne se perd. Nous devrions graver cette phrase. — Dr N. Véga",
+      "apres": "Cellule 5, conduite d’[air]. Au contact de la chaudière, le fluide passe en vapeur et franchit l’évent. Ce que le souffle disperse se condense sur le dépôt froid, où le volume se [reforme]. Bilan de masse : [rien ne se perd]. Le lot est conforme. — Contrôle de production"
+    },
+    {
+      "id": "conduis-de-ventillation",
+      "code": "21E-102",
+      "nom": "conduis de ventillation",
+      "auteur": "JU",
+      "avant": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+      "apres": "Conduit de [ventilation] reconverti en banc optique : deux émetteurs, trois récepteurs, un rail de champ. La ventilation, elle, ne tourne plus depuis le [mode survie]. Le fluide y circule mieux que l’air. — Maintenance, mode survie"
+    },
+    {
+      "id": "travailencours",
+      "code": "21AC-102",
+      "nom": "équilibre",
+      "auteur": "BOIZ",
+      "avant": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+      "apres": "Banc d’[équilibre] : autant de surfaces mouillantes que répulsives, en damier. Le fluide reste en suspens entre les deux, retenu ici, repoussé là. Tension superficielle : [stable] à quatre décimales. Une surface de miroir n’en demande pas plus. — Contrôle optique"
+    },
+    {
+      "id": "travailencours-2",
+      "code": "21-?",
+      "nom": "voie de la vaporisation",
+      "auteur": "BOIZ",
+      "avant": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+      "apres": "Voie de [vaporisation] : chaudière en tête, bornes de surchauffe en relais, évents en sortie. Le fluide doit passer en vapeur pour avancer, puis se [recondenser] pour finir. Pertes à la condensation : à peine mesurables. — Contrôle de production"
+    },
+    {
+      "id": "la-serre",
+      "code": "531",
+      "nom": "La serre",
+      "auteur": "BOIZ",
+      "avant": "Les parois mouillantes devaient l’immobiliser. Il s’en sert comme de prises d’escalade : il se colle, il vise, il s’arrache. Le protocole lui a appris la patience. — Dr N. Véga",
+      "apres": "Les parois [mouillantes] devaient immobiliser le fluide. Il s’y colle, s’en détache, s’y recolle plus loin : la progression ressemble à une [escalade]. Image de quart, sans valeur au rapport. Temps de traversée [en baisse] à chaque essai. — Quart d’observation"
+    },
+    {
+      "id": "la-traversee-des-etats",
+      "code": "21AA-522",
+      "nom": "2laser pour 4 cibles",
+      "auteur": "BOIZ",
+      "avant": "Miroir, prisme, arc : trois salles, trois verrous, un seul échantillon. Il a changé d’état à chaque porte, dans l’ordre exact, comme s’il relisait nos plans par-dessus mon épaule. Je signe le rapport : ce n’est plus un échantillon. C’est un équipier. — Dr N. Véga",
+      "apres": "Miroir, prisme, arc : trois salles, [trois verrous], un seul échantillon. Le fluide a changé d’état à chaque porte, [dans l’ordre] attendu par le protocole. Probabilité d’une telle séquence par simple dérive : faible. Une hypothèse est notée en marge, puis [rayée]. — Contrôle optique"
+    },
+    {
+      "id": "l-ecole-des-parois",
+      "code": "21-S1",
+      "nom": "L’école des parois",
+      "auteur": "BOIZ",
+      "avant": "Première leçon. La PAROI absorbe tout — même la lumière. L’HYDROPHOBE le repousse : il rebondit sans mouiller. L’HYDROPHILE le retient : il s’y colle, y rampe, et paie une impulsion pour s’en arracher. Trois surfaces, trois caractères. — Dr N. Véga",
+      "apres": "Premier banc des [surfaces]. La PAROI absorbe tout, même la lumière. L’HYDROPHOBE repousse le fluide sans le mouiller. L’HYDROPHILE le retient, et s’en détacher coûte une impulsion. [Trois surfaces], trois comportements, à reproduire sur tout le lot. — Contrôle de production"
+    },
+    {
+      "id": "l-ecole-des-climats",
+      "code": "21-S2",
+      "nom": "L’école des climats",
+      "auteur": "EXPÉDITION L",
+      "avant": "Deuxième leçon, les climats : le FROID le fige, le CHAUD le disperse, l’ÉVENT n’arrête que ses formes denses — et l’ÉPONGE boit ce qu’on lui abandonne. Il a passé l’évent en vapeur et s’est recomposé sur le dépôt froid, comme s’il lisait les étiquettes. — Dr N. Véga",
+      "apres": "Deuxième banc, les [climats]. Le FROID fige, le CHAUD disperse, l’ÉVENT n’arrête que les formes denses, l’ÉPONGE boit ce qu’on lui laisse. Le fluide est passé en vapeur sous l’évent et s’est [recomposé] sur le dépôt froid. Étiquettes du banc à refaire : [illisibles] depuis la panne d’éclairage. — Contrôle de production"
+    },
+    {
+      "id": "l-ecole-des-zones",
+      "code": "21-S3",
+      "nom": "L’école des zones",
+      "auteur": "EXPÉDITION L",
+      "avant": "Troisième leçon : certaines régions IMPOSENT leur état — un hublot fendu glace tout ce qui passe, une conduite rompue vaporise. Entre les deux, la zone libre lui rend le choix. Il est entré glace, sorti vapeur, revenu eau. Les états ne sont pas des formes : ce sont des langues, et il les parle toutes. — Dr N. Véga",
+      "apres": "Troisième banc : les [zones imposées]. Un hublot fendu glace, une conduite rompue vaporise ; entre les deux, la zone libre rend au fluide son état. Entré glace, sorti vapeur, [revenu eau]. Les trois états du lot sont stables : bon signe pour le [miroir]. — Contrôle optique"
+    },
+    {
+      "id": "le-berceau-2",
+      "code": "21-01",
+      "nom": "Le berceau",
+      "auteur": "EXPÉDITION L",
+      "avant": "Étalonnage, cellule 1. Première dérive libre : chaque impulsion éjecte une part de lui-même — il l’a compris au deuxième essai, et depuis il économise ses gouttes comme un vieux pilote son carburant. — Dr N. Véga",
+      "apres": "[Étalonnage], cellule 1. Première dérive libre du lot. Chaque impulsion [éjecte] une part du volume ; dès le deuxième essai, les pertes chutent de moitié. « Effet d’apprentissage » ? Le terme est impropre pour un fluide. Noter seulement : [consommation en baisse]. — Contrôle de production"
+    },
+    {
+      "id": "l-ancrage-3",
+      "code": "21-03",
+      "nom": "L’ancrage",
+      "auteur": "EXPÉDITION L",
+      "avant": "Cellule 3, revêtement mouillant. La surface le retient — il s’y colle, y rampe, s’y repose. S’en arracher lui coûte une impulsion : il ne s’arrache donc que lorsqu’il a fini de viser. Nous lui avons offert des ancres ; il en a fait des affûts. — Dr N. Véga",
+      "apres": "Cellule 3, revêtement [mouillant]. La surface retient le fluide : il s’y étale, y glisse, s’y immobilise. S’en détacher coûte une impulsion. Les décollements surviennent presque toujours [dans l’axe de la sortie]. Biais du montage, à vérifier. — Quart d’observation"
+    },
+    {
+      "id": "le-premier-gel-3",
+      "code": "21-04",
+      "nom": "Le premier gel",
+      "auteur": "EXPÉDITION L",
+      "avant": "Cellule 4, plaques cryogéniques. Le froid devait être une punition : tout ce qui s’attarde se fige, et tout ce qui se fige s’amarre. Il a foncé sur la plaque à pleine vitesse — arrêt net, pas une goutte perdue — a visé la fenêtre depuis son amarre, s’est dégelé, et l’a passée d’une seule impulsion. Le châtiment est devenu son frein de précision. — Dr N. Véga",
+      "apres": "Cellule 4, plaques [cryogéniques]. Prévue comme zone de pénalité : ce qui s’attarde gèle, ce qui gèle s’amarre. Relevé inverse : l’échantillon arrive à pleine vitesse, se fige net [sans perte], repart dégelé vers la fenêtre. Le froid lui sert de frein. Reclasser la cellule en [poste d’arrêt]. — Contrôle de production"
+    },
+    {
+      "id": "le-premier-souffle-3",
+      "code": "21-05",
+      "nom": "Le premier souffle",
+      "auteur": "EXPÉDITION L",
+      "avant": "Cellule 5, conduite d’air. Il a léché la chaudière, s’est défait en vapeur, et l’évent l’a laissé passer comme une rumeur. Ce que le souffle a semé en route a perlé sur le dépôt froid — et il est revenu le boire. Rien ne se perd. Nous devrions graver cette phrase. — Dr N. Véga",
+      "apres": "Cellule 5, conduite d’[air]. Au contact de la chaudière, le fluide passe en vapeur et franchit l’évent. Ce que le souffle disperse se condense sur le dépôt froid, où le volume se [reforme]. Bilan de masse : [rien ne se perd]. Le lot est conforme. — Contrôle de production"
+    },
+    {
+      "id": "le-sas-2",
+      "code": "21-A",
+      "nom": "Le sas",
+      "auteur": "EXPÉDITION L",
+      "avant": "Cohésion nominale. L’échantillon dérive vers le collecteur avec une constance… inhabituelle. Sept essais, sept trajectoires identiques. — Dr N. Véga",
+      "apres": "[Cohésion nominale]. L’échantillon dérive vers le [collecteur] avec une constance… inhabituelle. Sept essais, [sept trajectoires] identiques. Vérifier les ventilateurs du sas. — Quart d’observation"
+    },
+    {
+      "id": "la-chambre-froide",
+      "code": "21-B",
+      "nom": "La chambre froide",
+      "auteur": "EXPÉDITION L",
+      "avant": "Installation de plaques cryogéniques sur demande. Si l’échantillon « choisit » ses trajectoires, le froid les lui fera payer. Note : il a appris à s’en servir. — Dr N. Véga",
+      "apres": "Pose de plaques [cryogéniques] à la demande du contrôle, pour pénaliser les trajectoires trop directes. Résultat : l’échantillon s’y fige et s’arrête juste avant la sortie. Le froid n’est donc pas une contrainte pour ce lot. Note : [reprendre le cahier des charges]. — Quart d’observation"
+    },
+    {
+      "id": "le-conduit",
+      "code": "21-C",
+      "nom": "Le conduit",
+      "auteur": "EXPÉDITION L",
+      "avant": "Les évents retiennent l’eau et la glace. Ce matin, l’échantillon a traversé le premier à l’état de vapeur. Je demande le passage en confinement de niveau 3. — Dr N. Véga",
+      "apres": "Les évents retiennent l’eau et la glace. Ce matin, l’échantillon a franchi le premier à l’état de [vapeur], hors de toute consigne. Demande de passage en [confinement de niveau 3] déposée. Réponse du poste central : pas de personnel disponible, [mode survie]. — Quart d’observation"
+    },
+    {
+      "id": "le-rideau-3",
+      "code": "21-08",
+      "nom": "Le rideau",
+      "auteur": "EXPÉDITION L",
+      "avant": "Cellule 8, rideau lamellaire. L’eau s’y écrase, la vapeur s’y émiette — mais un bloc lancé l’écarte comme une épaule ouvre une porte battante. Il s’est gelé, s’est jeté, et le rideau a claqué derrière lui. Nous avons entendu le claquement depuis la salle d’observation. — Dr N. Véga",
+      "apres": "Cellule 8, [rideau lamellaire]. L’eau s’y écrase, la vapeur s’y émiette ; seul un bloc de [glace] lancé écarte les lames. Le claquement s’entend jusqu’à la salle d’observation. Prévoir des [bouchons d’oreille] pour le quart de nuit. — Quart d’observation"
+    },
+    {
+      "id": "les-regimes-2",
+      "code": "21-09",
+      "nom": "Les régimes",
+      "auteur": "EXPÉDITION L",
+      "avant": "Cellule 9, régimes imposés. Un hublot fendu glace tout ce qui passe devant ; une conduite rompue vaporise. Il n’a pas lutté contre les régimes : il les a utilisés — armure de glace gratuite ici, souffle gratuit là. Les accidents de la station sont devenus ses outils de travail. — Dr N. Véga",
+      "apres": "Cellule 9, [régimes imposés]. Un hublot fendu glace tout ce qui passe, une conduite rompue vaporise. Depuis le [mode survie], ces avaries ne sont plus réparées : elles font partie du parcours. Le fluide les traverse dans [l’état qu’elles imposent], sans dommage. — Maintenance, mode survie"
+    },
+    {
+      "id": "la-serre-2",
+      "code": "21-E",
+      "nom": "La serre",
+      "auteur": "EXPÉDITION L",
+      "avant": "Les parois mouillantes devaient l’immobiliser. Il s’en sert comme de prises d’escalade : il se colle, il vise, il s’arrache. Le protocole lui a appris la patience. — Dr N. Véga",
+      "apres": "Les parois [mouillantes] devaient immobiliser le fluide. Il s’y colle, s’en détache, s’y recolle plus loin : la progression ressemble à une [escalade]. Image de quart, sans valeur au rapport. Temps de traversée [en baisse] à chaque essai. — Quart d’observation"
+    },
+    {
+      "id": "la-halte",
+      "code": "21-10",
+      "nom": "La halte",
+      "auteur": "EXPÉDITION L",
+      "avant": "Cellule 10, bornes de surchauffe. Chaque borne frôlée en vapeur rend UNE impulsion de nuage — une seule, puis elle s’éteint. Il a tracé sa route de borne en borne comme un pilote lit ses balises, et il est arrivé au dépôt avec de la réserve. Nous appelions ça une halte. Lui, un ravitaillement. — Dr N. Véga",
+      "apres": "Cellule 10, bornes de [surchauffe]. Chaque borne frôlée en vapeur rend une poussée, une seule, puis s’éteint. La trajectoire relevée passe de borne en borne et arrive au dépôt [avec de la réserve]. Nous appelions ce poste une halte. Le tableau de bord dit [ravitaillement]. — Maintenance"
+    },
+    {
+      "id": "le-depot-de-givre",
+      "code": "21-F",
+      "nom": "Le dépôt de givre",
+      "auteur": "EXPÉDITION L",
+      "avant": "Le givre des plaques n’est pas du givre. C’est LUI — ce que les évents lui arrachent perle sur les parois froides, et il revient le boire. Rien ne se perd. Ça m’inquiète. — Dr N. Véga",
+      "apres": "Le givre des plaques n’est pas du givre : c’est le [produit]. Ce que les évents arrachent perle sur les parois froides, puis rejoint la masse principale. [Rien ne se perd]. Ça m’inquiète, sans que je sache dire pourquoi. — Quart d’observation"
+    },
+    {
+      "id": "la-cuve-thermique",
+      "code": "21-D",
+      "nom": "La cuve thermique",
+      "auteur": "EXPÉDITION L",
+      "avant": "Une chaudière et une cryobaie dans la même cuve : trois chemins, trois états. L’échantillon a pris les trois en trois essais. Ce n’est plus une fuite, c’est une démonstration. — Dr N. Véga",
+      "apres": "Une chaudière et une cryobaie dans la même cuve : [trois chemins], trois états. L’échantillon a emprunté les trois en trois essais, sans répétition. Le rapport parle de [fuite contrôlée] ; le terme est discuté au briefing, puis [conservé]. — Contrôle de production"
+    },
+    {
+      "id": "la-voie-lumineuse",
+      "code": "21-11",
+      "nom": "La voie lumineuse",
+      "auteur": "EXPÉDITION L",
+      "avant": "Cellule 11, éclairage réduit. Nous avons éteint la salle pour mesurer sa dépendance au visuel. Il a suivi les flaques de lumière comme des pierres de gué, s’est posé dans chacune, et n’a jamais dévié dans le noir. La lumière n’est pas un décor. C’est une carte, et il la lit. — Dr N. Véga",
+      "apres": "Cellule 11, [éclairage réduit]. Salle éteinte pour mesurer la dépendance du fluide au rayonnement. Il progresse de flaque de lumière en flaque de lumière, sans écart dans le noir. Hypothèse retenue : [sensibilité thermique] des zones éclairées. L’autre hypothèse n’est pas [consignée]. — Contrôle optique"
+    },
+    {
+      "id": "la-salle-des-miroirs",
+      "code": "21-H",
+      "nom": "La salle des miroirs",
+      "auteur": "EXPÉDITION L",
+      "avant": "Nous avons monté un émetteur pour cartographier la cuve. L’échantillon s’est figé dans le faisceau — et l’a renvoyé sur le récepteur. Il a recommencé sept fois. Ce n’est pas un réflexe. C’est un miroir. Il l’a toujours été. — Dr N. Véga",
+      "apres": "Émetteur monté pour cartographier la cuve. Figé dans le faisceau, l’échantillon l’a [renvoyé] sur le récepteur, sept fois. Planéité mesurée à la surface de la glace : [conforme au cahier des charges]. C’est pour cela qu’il a été produit : le [télescope] attend son miroir. — Contrôle optique"
+    },
+    {
+      "id": "le-prisme",
+      "code": "21-I",
+      "nom": "Le prisme",
+      "auteur": "EXPÉDITION L",
+      "avant": "À l’état liquide, il ne renvoie pas la lumière : il la PLIE. Le faisceau ressort de son corps dévié exactement où il le faut. L’optique appellerait ça un prisme vivant. Je ne sais plus lequel de nous deux conçoit les essais. — Dr N. Véga",
+      "apres": "À l’état liquide, le fluide ne renvoie pas la lumière : il la [plie]. Le faisceau ressort dévié vers le récepteur, à un degré près. L’optique parlerait de prisme. Rendement si régulier qu’on vérifie deux fois les capteurs. [Capteurs conformes]. — Contrôle optique"
+    },
+    {
+      "id": "la-voie-de-plasma",
+      "code": "21-J",
+      "nom": "La voie de plasma",
+      "auteur": "EXPÉDITION L",
+      "avant": "Dans la vapeur, le faisceau devient un arc — et l’arc suit nos rails de champ comme un courant docile. Il s’est ionisé lui-même, et il a voyagé SUR la ligne, par-dessus le mur. Nous ne le testons plus. Nous l’équipons. — Dr N. Véga",
+      "apres": "En vapeur, le faisceau [ionise] le fluide, et l’arc suit les rails de champ comme un courant. Le nuage voyage sur la ligne, [par-dessus le mur]. Usage imprévu : les rails servaient aux essais de [fusion], pas au transport du lot. — Maintenance"
+    },
+    {
+      "id": "les-deux-verrous",
+      "code": "21-K",
+      "nom": "Les deux verrous",
+      "auteur": "EXPÉDITION L",
+      "avant": "Deux verrous, deux états. Il s’est figé pour renvoyer le premier faisceau, puis répandu pour plier le second — sans une hésitation entre les deux. Nous pensions tester sa mémoire. C’est lui qui teste notre imagination. — Dr N. Véga",
+      "apres": "Deux verrous, [deux états]. Figé pour renvoyer le premier faisceau, répandu pour plier le second, sans pause entre les deux. Le banc devait mesurer la [mémoire de forme] du fluide. Résultat hors grille ; le banc est [à recalibrer]. — Contrôle optique"
+    },
+    {
+      "id": "a-travers-l-event",
+      "code": "21-L",
+      "nom": "À travers l’évent",
+      "auteur": "EXPÉDITION L",
+      "avant": "L’évent l’arrête net à l’état liquide. Mais en vapeur il le traverse comme une rumeur passe une porte close — et le rail a porté son nuage jusqu’au bout de la ligne, même après que le faisceau l’a perdu. Le champ se souvient de lui. — Dr N. Véga",
+      "apres": "L’évent arrête le fluide à l’état liquide. En vapeur, il le laisse passer, et le rail porte le nuage jusqu’au bout de la ligne, même après la perte du faisceau. [Rémanence du champ], à documenter. Les techniciens disent que « [le champ se souvient] ». Expression à proscrire du rapport. — Maintenance"
+    },
+    {
+      "id": "nouveau-tableau-4",
+      "code": "21-100",
+      "nom": "trioloop",
+      "auteur": "BOIZ",
+      "avant": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+      "apres": "Boucle d’essai en [trois tours] : le même rideau, la même surface mouillante, trois fois. Au deuxième tour, le fluide ne perd [plus de temps] au rideau. Usure des lames au troisième passage : notable. — Maintenance"
+    },
+    {
+      "id": "la-traversee-des-etats-2",
+      "code": "21-M",
+      "nom": "La traversée des états",
+      "auteur": "EXPÉDITION L",
+      "avant": "Miroir, prisme, arc : trois salles, trois verrous, un seul échantillon. Il a changé d’état à chaque porte, dans l’ordre exact, comme s’il relisait nos plans par-dessus mon épaule. Je signe le rapport : ce n’est plus un échantillon. C’est un équipier. — Dr N. Véga",
+      "apres": "Miroir, prisme, arc : trois salles, [trois verrous], un seul échantillon. Le fluide a changé d’état à chaque porte, [dans l’ordre] attendu par le protocole. Probabilité d’une telle séquence par simple dérive : faible. Une hypothèse est notée en marge, puis [rayée]. — Contrôle optique"
+    },
+    {
+      "id": "la-derive",
+      "code": "21-G",
+      "nom": "La dérive",
+      "auteur": "EXPÉDITION L",
+      "avant": "Nous avons retiré les cloisons du secteur : sans appui, il devra se dépenser. Il a gelé, ricoché deux fois, et traversé sans perdre une goutte. Le protocole est terminé. Lui non. — Dr N. Véga",
+      "apres": "Cloisons du secteur retirées : sans appui, le fluide doit dépenser du volume. Il gèle, ricoche deux fois, traverse [sans perte]. Le protocole d’étalonnage est terminé, le lot est [conforme]. Il ne reste qu’à amarrer le [télescope]. — Contrôle de production"
+    },
+    {
+      "id": "travailencours-3",
+      "code": "21-101",
+      "nom": "hydroloop",
+      "auteur": "BOIZ",
+      "avant": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+      "apres": "Boucle [hydraulique] : deux surfaces mouillantes, deux répulsives, deux évents. C’est le circuit de recyclage d’eau de la station, détourné pour les essais [faute de pièces]. Le fluide y tourne sans s’en lasser. Image de quart, à ne pas reprendre au rapport. — Maintenance, mode survie"
+    },
+    {
+      "id": "la-galerie-noyee",
+      "code": "21-A bis",
+      "nom": "La galerie noyée",
+      "auteur": "EXPÉDITION L",
+      "avant": "Réfection du secteur A : cloisons redessinées, contreforts, une galerie au lieu d’un couloir. L’échantillon n’a besoin d’aucun artifice ici — seulement d’eau, et de retenue. — Dr N. Véga",
+      "apres": "Réfection du secteur A : cloisons redessinées, contreforts, une [galerie] au lieu d’un couloir. Aucun dispositif ici, seulement de l’eau et de la retenue. Le secteur a [résisté] à l’alerte de cette nuit. L’alerte d’amarrage est la [troisième] de la semaine. — Maintenance"
+    },
+    {
+      "id": "test-tableau-ju",
+      "code": "21-?",
+      "nom": "test tableau ju",
+      "auteur": "JU",
+      "avant": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+      "apres": "Cellule de [réglage] : trois bandes imposées, eau, vapeur, puis libre. Elle sert à étalonner les capteurs avant les vrais essais ; aucune conclusion à en tirer. Le fluide l’a traversée quand même, [deux fois] plus vite que prévu. — Contrôle de production"
+    },
+    {
+      "id": "nouveau-tableau-3",
+      "code": "21-101",
+      "nom": "La serure",
+      "auteur": "BOIZ",
+      "avant": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+      "apres": "Serrure optique : trois [récepteurs] à allumer, quatre portes qui s’ouvrent dans l’ordre. La combinaison est peinte en clair sur les plaques ; personne n’a pensé qu’un [fluide] passerait par là. Il ne la lit pas, évidemment. Il la suit. — Contrôle optique"
+    },
+    {
+      "id": "la-membrane-2",
+      "code": "21-07",
+      "nom": "La membrane",
+      "auteur": "EXPÉDITION L",
+      "avant": "Cellule 7, cloison osmotique. Gelé, il a heurté la membrane comme un poing frappe une porte. Redevenu liquide, il l’a traversée comme si elle n’existait pas. La cloison choisit son état à sa place — c’est la première paroi qui lui donne un ordre, et il a obéi en trois secondes. — Dr N. Véga",
+      "apres": "Cellule 7, cloison [osmotique]. À l’état de glace, l’échantillon bute ; redevenu liquide, il traverse sans résistance. La cloison impose l’état : c’est le premier dispositif qui [trie] le produit au lieu de le retenir. Délai de transition relevé : [trois secondes]. — Contrôle de production"
+    },
+    {
+      "id": "travail-en-cours",
+      "code": "21AE-111",
+      "nom": "voie de la sublimation",
+      "auteur": "BOIZ",
+      "avant": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+      "apres": "Voie de [sublimation] : la glace passe en vapeur sans l’étape liquide. Zone de gel, zone de vapeur, encore du gel. Le passage direct d’un état à l’autre est la propriété la plus [rare] du lot. Elle servira au [télescope], quand il sera amarré. — Contrôle optique"
+    },
+    {
+      "id": "nouveau-tableau-5",
+      "code": "21-502",
+      "nom": "serre miroir",
+      "auteur": "BOIZ",
+      "avant": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+      "apres": "Serre [miroir] : quatre émetteurs, quatre récepteurs, des miroirs fixes en relais. Le fluide complète le circuit là où les miroirs fixes ne suffisent pas. Sa surface rivalise avec nos meilleurs [polis]. Encourageant pour la commande. — Contrôle optique"
+    },
+    {
+      "id": "nouveau-tableau-6",
+      "code": "21HC-212",
+      "nom": "hydrohemicycle ",
+      "auteur": "BOIZ",
+      "avant": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+      "apres": "Hémicycle : une coque en arc, un émetteur et un rail le long de la courbe. Ancien module d’observation, déclassé après l’[alerte d’amarrage]. De là, on voyait la [Terre]. On la voit toujours. — Maintenance"
+    },
+    {
+      "id": "travailencours-4",
+      "code": "21SE-202",
+      "nom": "La fêlure ",
+      "auteur": "BOIZ",
+      "avant": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+      "apres": "La [fêlure] : la coque est fendue, et la fente impose ses régimes, vapeur ici, gel là. Le faisceau traverse la cellule par la fêlure elle-même. Réparation [reportée] : mode survie, priorité au cœur du [bouclier]. — Maintenance, mode survie"
+    },
+    {
+      "id": "hardglace",
+      "code": "21BA-313",
+      "nom": "3bands",
+      "auteur": "BOIZ",
+      "avant": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+      "apres": "Trois [bandes] imposées, trois verrous optiques. La glace est exigée deux fois sur trois. Le fluide y passe plus de temps gelé que liquide, sans altération de sa [planéité]. Résultat noté en vert au tableau. — Contrôle optique"
+    },
+    {
+      "id": "essai-propultion",
+      "code": "21LA-203",
+      "nom": "lamérisation",
+      "auteur": "BOIZ",
+      "avant": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+      "apres": "Essai de [propulsion] sur surfaces répulsives. Chaque rebond relance le fluide plus loin, en lames successives. Distance parcourue avec une seule impulsion : [record du banc]. Le banc n’avait pas de record jusqu’ici. — Contrôle de production"
+    },
+    {
+      "id": "nouveau-tableau-7",
+      "code": "21CL-112",
+      "nom": "test claquement de porte",
+      "auteur": "BOIZ",
+      "avant": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+      "apres": "Essai de [porte rapide] couplée à un puits de gravité. La plaque « REGROUPEZ-VOUS ICI » vient de l’ancien exercice d’évacuation ; personne ne l’a décrochée. Le fluide s’y [rassemble] avant chaque ouverture. Effet du puits, sans doute. — Quart d’observation"
+    },
+    {
+      "id": "nouveau-tableau-8",
+      "code": "21-?",
+      "nom": "déminur",
+      "auteur": "BOIZ",
+      "avant": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+      "apres": "Damier de [miroirs] et de cachettes, chiffres peints au sol : un ancien jeu des équipes de nuit, converti en banc optique. Chaque case dit ce qui l’entoure. Sur vingt essais, le fluide n’a [jamais] ouvert une case piégée. Les équipes de nuit le prennent [mal]. — Quart d’observation"
+    },
+    {
+      "id": "patchinko",
+      "code": "21-?",
+      "nom": "patchinko",
+      "auteur": "BOIZ",
+      "avant": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+      "apres": "Chute libre dans une forêt de picots [répulsifs]. Le fluide rebondit d’obstacle en obstacle, en pluie de gouttes. Trajectoire imprévisible par construction : c’était le but. En bas, les gouttes se [regroupent], toutes. Le but n’est pas atteint. — Contrôle de production"
+    },
+    {
+      "id": "reflechis",
+      "code": "21-502",
+      "nom": "réflechis",
+      "auteur": "BOIZ",
+      "avant": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+      "apres": "« [Réfléchis] » : c’est le nom de la plaque, pas une consigne. Plaques froides en série, quatre récepteurs à atteindre par réflexion ; le fluide doit geler au bon endroit pour renvoyer le faisceau. Taux de réussite en hausse. Explication probable : le [givre résiduel] des plaques. — Contrôle optique"
+    },
+    {
+      "id": "nouveau-tableau-9",
+      "code": "21US-101",
+      "nom": "unstuck yourself",
+      "auteur": "JU",
+      "avant": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+      "apres": "Cellule de [décollement] : surfaces qui retiennent, zones qui figent. On mesure le temps que met le fluide à se libérer d’une prise. Premier essai : longtemps. Dixième : [presque rien]. Les plaques s’encrassent peut-être. [Nettoyer] et recommencer. — Contrôle de production"
+    },
+    {
+      "id": "nouveau-tableau-10",
+      "code": "21ME-501",
+      "nom": "shuffle",
+      "auteur": "BOIZ",
+      "avant": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+      "apres": "Cellule [mêlée] : un exemplaire de chaque dispositif de la station, posés sans ordre. Elle vérifie qu’aucune combinaison n’abîme le lot. [Aucune] ne l’abîme. Par la verrière, la [nébuleuse] : un peu plus grosse qu’hier, ou c’est la fatigue. — Quart d’observation"
+    },
+    {
+      "id": "echangette-2",
+      "code": "21EU-102",
+      "nom": "echangette",
+      "auteur": "BOIZ",
+      "avant": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+      "apres": "Petit poste d’[échange thermique] : chaudière, plaques froides, éponges. Le fluide cède du volume ici, en reprend là. Un circuit d’économie, en somme, comme celui de l’[Économat]. Sauf que l’Économat, lui, ne rend jamais rien. — Maintenance"
+    },
+    {
+      "id": "nouveau-tableau-11",
+      "code": "21-602",
+      "nom": "gravité dangeer",
+      "auteur": "BOIZ",
+      "avant": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+      "apres": "[Danger] : deux puits de gravité artificielle, réglés trop fort depuis la panne du régulateur. Tout ce qui s’approche y tombe en orbite. Le fluide en ressort, au prix de quelques gouttes laissées aux éponges. Régulateur : [commande en attente]. — Maintenance, mode survie"
+    },
+    {
+      "id": "nouveau-tableau-12",
+      "code": "21PC-601",
+      "nom": "suivre le courant",
+      "auteur": "BOIZ",
+      "avant": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+      "apres": "Couloir de [chasses] : huit buses de poussée en relais. Le fluide est porté de l’une à l’autre sans jamais se déchirer. Conçu pour ramener les fuites vers le [collecteur]. Il fait exactement cela. — Maintenance"
+    },
+    {
+      "id": "nouveau-tableau-13",
+      "code": "21-?",
+      "nom": "50/50",
+      "auteur": "BOIZ",
+      "avant": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+      "apres": "Quatorze [cachettes] voilées, une seule mène au sas. Essai de pur hasard : à chaque branche, une chance sur deux. Les relevés du fluide ne ressemblent pourtant pas au hasard. Série [trop courte] pour conclure. — Contrôle de production"
+    },
+    {
+      "id": "nouveau-tableau-14",
+      "code": "21-?",
+      "nom": "Gravityloop",
+      "auteur": "BOIZ",
+      "avant": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+      "apres": "Boucle à deux [puits] : le fluide orbite autour du premier, puis se laisse lancer vers le second. Les plaques froides de la sortie le figent en fin de course. Économie d’impulsions sur le dernier tiers : [totale]. — Contrôle de production"
+    },
+    {
+      "id": "nouveau-tableau-15",
+      "code": "21-?",
+      "nom": "voie du vide",
+      "auteur": "BOIZ",
+      "avant": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+      "apres": "Voie du [vide] : trois trous dans le plancher, ouverts sur le dehors depuis l’accident. Ce qui s’attarde au-dessus est aspiré. Les pertes d’ici partent dehors : il faudra les [pomper] depuis l’extérieur de la coque. Sortie d’équipe : [refusée]. — Maintenance, mode survie"
+    },
+    {
+      "id": "nouveau-tableau-16",
+      "code": "21-?",
+      "nom": "logic",
+      "auteur": "BOIZ",
+      "avant": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+      "apres": "Banc [logique] : cinq faisceaux, quatre portes, chaque récepteur commande le suivant. Un circuit de calcul fait de lumière et de fluide. On demande au fluide de [fermer le circuit]. Il le ferme. Ce n’est pas la même chose que le comprendre. — Contrôle optique"
+    },
+    {
+      "id": "courant-laser",
+      "code": "21-?",
+      "nom": "courant laser",
+      "auteur": "BOIZ",
+      "avant": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+      "apres": "Courant et faisceaux mêlés : les chasses portent le fluide à travers quatre [lignes de tir]. Il croise chaque faisceau au bon moment, ou c’est le courant qui est [bien réglé]. Le réglage date d’avant l’accident. — Contrôle optique"
+    },
+    {
+      "id": "nouveau-tableau-17",
+      "code": "21-?",
+      "nom": "E2",
+      "auteur": "BOIZ",
+      "avant": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+      "apres": "Étage [E2] : cellule de synthèse, un peu de tout, une verrière sur le dehors. Le fluide y enchaîne surchauffe, faisceau et rail sans temps mort. C’est ici qu’on faisait passer les [visites], quand il y avait des visites. — Quart d’observation"
+    },
+    {
+      "id": "nouveau-tableau-18",
+      "code": "21-?",
+      "nom": "vide ordure :)",
+      "auteur": "BOIZ",
+      "avant": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+      "apres": "[Vide-ordures] de la station : onze trappes ouvertes sur le dehors. Tout ce qui traîne part dans l’espace. Le fluide le traverse sans s’attarder. Rappel aux équipes : on ne jette pas les échantillons ici, même [ratés]. — Maintenance"
+    },
+    {
+      "id": "nouveau-tableau",
+      "code": "21-?",
+      "nom": "courant miroir",
+      "auteur": "BOIZ",
+      "avant": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+      "apres": "Courant [miroir] : sept chasses portent le fluide le long d’une rangée de miroirs fixes. À chaque passage, sa surface s’ajoute à celles des miroirs, et le faisceau [touche]. Le lot s’aligne sur l’optique de la station : c’est ce qu’on attend de lui. — Contrôle optique"
+    },
+    {
+      "id": "nouveau-tableau-19",
+      "code": "21-?",
+      "nom": "prisme",
+      "auteur": "BOIZ",
+      "avant": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+      "apres": "Second banc [prismatique], près de la verrière. Trois récepteurs, un seul émetteur : il faut plier le faisceau trois fois. À l’état liquide, le fluide dévie la lumière avec la régularité d’un [verre taillé]. L’atelier d’optique a demandé une copie du relevé. — Contrôle optique"
+    },
+    {
+      "id": "nouveau-tableau-21",
+      "code": "21-?",
+      "nom": "la coque morte",
+      "auteur": "BOIZ",
+      "avant": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+      "apres": "La [coque morte] : un module coupé du réseau depuis l’accident. Plus de chauffage, plus de pression, des régimes imposés par les avaries. Le fluide y passe ; les équipes, non. Accès [condamné] jusqu’à nouvel ordre. — Maintenance, mode survie"
+    },
+    {
+      "id": "mise-en-tubev2",
+      "code": "21-?",
+      "nom": "mise en bac",
+      "auteur": "BOIZ",
+      "avant": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+      "apres": "Mise en [bac] : la plaque dit « REMPLIR CECI », et c’est tout le protocole. Le bac se remplit, les plaques froides figent le contenu, les faisceaux le vérifient. Conditionnement du lot pour le [transport vers le télescope]. Transport [suspendu]. — Contrôle de production"
+    },
+    {
+      "id": "nouveau-tableau-22",
+      "code": "21-?",
+      "nom": "mise en coupelle",
+      "auteur": "BOIZ",
+      "avant": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+      "apres": "Mise en [coupelle] : six coupelles à remplir jusqu’au trait avant que le canal s’allume. Chaque dose est mesurée, prélevée, perdue pour le volume principal : un échantillon par laboratoire de la station. Il n’en reste [que deux] en service. — Contrôle de production"
+    },
+    {
+      "id": "cuve-de-confinement",
+      "code": "21-?",
+      "nom": "cuve de confinement",
+      "auteur": "BOIZ",
+      "avant": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+      "apres": "[Cuve de confinement] : une porte, un faisceau, un récepteur. Le dispositif le plus simple de la station, et le plus ancien : il a servi aux premiers essais, juste après la [vague]. Il contient encore ce qu’on y met. [Pour l’instant]. — Maintenance"
+    }
+  ]
+}

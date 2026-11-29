@@ -368,7 +368,7 @@ export const TABLEAU_HUB_ROTONDE: LevelDef = {
   name: 'Le module Méduse — rotonde',
   code: 'HUB3',
   journal:
-    'Module d’accueil, configuration en rotonde. La cuve au centre, le hall autour, quatre bras : le comptoir, le bac, l’aile, le départ. Le sujet n’y cherche plus rien — il voit tout d’où il naît. — Dr N. Véga',
+    'Module d’accueil, configuration en rotonde. La [cuve] au centre, le hall autour, quatre bras : le comptoir, le bac, l’aile, le départ. Tout ce qui fuit dans la station est [repompé] ici, au même litrage. — Maintenance, mode survie',
   par: 3,
   ambiante: 0.5,
   plafond: 'hub',
