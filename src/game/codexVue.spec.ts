@@ -44,7 +44,7 @@ describe('les rayons du codex', () => {
   it('la progression compte par mode', () => {
     const c = connu(['eau-mur', 'recit-livraison'])
     expect(progression('fiches', c)).toMatchObject({ faites: 1 })
-    expect(progression('journal', c)).toMatchObject({ faites: 1, total: 11, pct: 9 })
+    expect(progression('journal', c)).toMatchObject({ faites: 1, total: 12, pct: 8 })
     expect(progression('fiches', () => false).pct).toBe(0)
   })
 })

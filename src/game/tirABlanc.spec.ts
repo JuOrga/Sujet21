@@ -4,20 +4,32 @@ import { SCENARIO_LIVRE, scenarioVierge } from './scenario'
 import { reperesTirABlanc, tirABlanc } from './tirABlanc'
 
 describe('le tir à blanc du système de run', () => {
-  it('avec le journal et le scénario livrés : un fragment par run, la fin à la première, la révélation à la dixième', () => {
+  it('avec le journal et le scénario livrés : les fragments de l’expédition, dans l’ordre, puis plus rien', () => {
     const t = tirABlanc(JOURNAL_LIVRE, SCENARIO_LIVRE, 12)
     expect(t.length).toBe(13)
     expect(t[0]).toMatchObject({ run: 0, fragment: null, fin: null, revelation: false })
     // le premier lancement joue l'ouverture, puis le départ (première partie)
     expect(t[0].cines.map((c) => c.cine)).toEqual(['ESSAI', 'DEPART'])
-    expect(t[1]).toMatchObject({ run: 1, fragment: 'recit-livraison', fin: 'fin-miroir', finsVues: 1, denouement: true, revelation: false })
-    expect(t[9].revelation).toBe(false)
-    expect(t[10]).toMatchObject({ run: 10, fragment: 'recit-le-choix', fragmentsVus: 10, revelation: true })
-    // la révélation se joue une fois, au retour au hub de la dixième run
-    expect(t[10].cines).toEqual([{ moment: 'avant-hub', cine: 'REVELATION', regle: 'livre-revelation' }])
-    expect(t[11].cines).toEqual([])
-    expect(t[11].fragment).toBeNull()
+    expect(t[1]).toMatchObject({ run: 1, fragment: 'recit-le-choix', fin: 'fin-miroir', finsVues: 1, denouement: true, revelation: false })
+    // le tir ne joue que des expéditions : les fragments des fuites et du
+    // hub n'y tombent pas, et la révélation (tous les fragments) non plus
+    expect(t.slice(1, 5).map((r) => r.fragment)).toEqual([
+      'recit-le-choix',
+      'recit-la-haut',
+      'recit-calibrations',
+      'recit-precurseurs',
+    ])
+    expect(t[5].fragment).toBeNull()
+    expect(t.every((r) => !r.revelation)).toBe(true)
     expect(t[12].fin).toBeNull()
+  })
+
+  it('un journal tout à l’expédition se joue comme avant : la révélation à la dernière', () => {
+    const toutExpe = { ...JOURNAL_LIVRE, recit: JOURNAL_LIVRE.recit.map((e) => ({ ...e, livraison: undefined })) }
+    const t = tirABlanc(toutExpe, SCENARIO_LIVRE, 12)
+    expect(t[11]).toMatchObject({ run: 11, fragmentsVus: 11, revelation: true })
+    expect(t[11].cines).toEqual([{ moment: 'avant-hub', cine: 'REVELATION', regle: 'livre-revelation' }])
+    expect(t[12].cines).toEqual([])
   })
 
   it('un seuil de révélation abaissé avance la révélation d’autant', () => {
@@ -33,11 +45,12 @@ describe('le tir à blanc du système de run', () => {
   })
 
   it('les repères disent à quelle run tombe quoi', () => {
-    const r = reperesTirABlanc(tirABlanc(JOURNAL_LIVRE, SCENARIO_LIVRE, 12))
-    expect(r[0]).toContain('run 10')
+    const r = reperesTirABlanc(tirABlanc(poseSeuil(JOURNAL_LIVRE, 'revelationApres', 4), SCENARIO_LIVRE, 12))
+    expect(r[0]).toContain('run 4')
     expect(r[1]).toContain('run 1')
     expect(r.some((x) => x.includes('REVELATION'))).toBe(true)
     const court = reperesTirABlanc(tirABlanc(JOURNAL_LIVRE, SCENARIO_LIVRE, 4))
     expect(court[0]).toContain('ne tombe pas en 4 runs')
+    expect(court.some((x) => x.includes('à l’expédition tombe à la run 4'))).toBe(true)
   })
 })

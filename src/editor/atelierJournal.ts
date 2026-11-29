@@ -16,8 +16,16 @@
 // joueurs s'en souviennent.
 
 import { CODEX_EXPERIENCES } from '../game/codex'
+import { CONDITION_NOMS, MOMENT_NOMS } from '../game/scenario'
 import {
+  CONDITIONS_FRAGMENT,
   JOURNAL_LIVRE,
+  MOMENTS_FRAGMENT,
+  conditionAValeur,
+  livraisonDe,
+  modifieLivraison,
+  type EntreeJournal,
+  type LivraisonFragment,
   ajouteEntree,
   cloneJournal,
   deplaceEntree,
@@ -228,6 +236,7 @@ export class AtelierJournal {
             `<button type="button" data-descend title="Descendre" ${i === liste.length - 1 ? 'disabled' : ''}>▼</button>` +
             `<button type="button" data-supprime title="Retirer">✕</button></div>` +
             `<textarea class="aj-texte" data-champ="texte" rows="3" placeholder="Le texte que le joueur lira — [[id|libellé]] pour lier une autre fiche" maxlength="1200">${esc(e.texte)}</textarea>` +
+            (G.g === 'recit' ? livraisonHtml(e) : '') +
             `<small class="aj-id">${esc(e.id)}</small></article>`,
         )
         .join('') +
@@ -241,6 +250,19 @@ export class AtelierJournal {
 
   private saisie(e: Event): void {
     const t = e.target as HTMLInputElement | HTMLTextAreaElement
+    if (t.dataset.livraison) {
+      const carte = t.closest<HTMLElement>('.aj-carte')
+      if (!carte) return
+      const champ = t.dataset.livraison as keyof LivraisonFragment
+      this.pose(modifieLivraison(this.brouillon, carte.dataset.id!, champ, champ === 'valeur' ? Number(t.value) : t.value))
+      // le N ne sert qu'aux conditions « ≥ N » : grisé ailleurs, sans
+      // repeindre la carte (le curseur resterait dans le vide)
+      const entree = this.brouillon.recit.find((x) => x.id === carte.dataset.id)
+      const n = carte.querySelector<HTMLInputElement>('[data-livraison="valeur"]')
+      if (n && entree) n.disabled = !conditionAValeur(livraisonDe(entree).condition)
+      this.renderLeger()
+      return
+    }
     if (t.dataset.seuil) {
       this.pose(poseSeuil(this.brouillon, t.dataset.seuil as 'revelationApres' | 'denouementApres', Number(t.value)))
       this.renderLeger()
@@ -381,6 +403,20 @@ export class AtelierJournal {
   }
 }
 
+/** La rangée « QUAND » d'un fragment : le moment, la condition, le N. */
+function livraisonHtml(e: EntreeJournal): string {
+  const l = livraisonDe(e)
+  const opt = (v: string, nom: string, pris: boolean): string =>
+    `<option value="${v}"${pris ? ' selected' : ''}>${esc(nom)}</option>`
+  return (
+    `<div class="aj-livraison"><span>QUAND</span>` +
+    `<select data-livraison="moment" aria-label="Moment de la livraison">${MOMENTS_FRAGMENT.map((m) => opt(m, MOMENT_NOMS[m], m === l.moment)).join('')}</select>` +
+    `<select data-livraison="condition" aria-label="Condition de la livraison">${CONDITIONS_FRAGMENT.map((c) => opt(c, CONDITION_NOMS[c], c === l.condition)).join('')}</select>` +
+    `<input type="number" min="0" max="999" step="1" data-livraison="valeur" value="${l.valeur}" aria-label="N"${conditionAValeur(l.condition) ? '' : ' disabled'}>` +
+    `</div>`
+  )
+}
+
 function formateDate(iso: string): string {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return ''
@@ -392,7 +428,8 @@ function gabarit(): string {
     `<div class="salles-boite aj-boite">` +
     `<div class="salles-tete"><span>RÉCIT &amp; FINS — l’atelier du journal</span>` +
     `<button type="button" id="aj-fermer" aria-label="Fermer">✕</button></div>` +
-    `<p class="salles-legende">Chaque <b>expédition bouclée</b> sert le prochain fragment du récit et la prochaine fin, <b>dans cet ordre</b>. ` +
+    `<p class="salles-legende">Chaque fragment du récit dit <b>QUAND</b> il se livre : à l’expédition bouclée, à une fuite, à l’arrivée au hub ou au lancement d’une run, si sa condition tient. ` +
+    `Chaque moment sert le premier fragment non lu qui lui revient, <b>dans cet ordre</b> — un seul à la fois. L’expédition bouclée sert aussi la prochaine fin. ` +
     `Réordonnez (glisser, ou ▲ ▼), écrivez, ajoutez, retirez ; réglez après combien de fragments tombe la <b>révélation</b> ` +
     `et après combien de fins se joue le <b>dénouement</b>. Un identifiant ne change jamais : les registres des joueurs s’en souviennent. ` +
     `La mémoire, la rareté et la vidéo de chaque entrée se règlent dans le codex.</p>` +
