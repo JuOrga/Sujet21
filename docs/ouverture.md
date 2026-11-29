@@ -2,12 +2,14 @@
 
 > **29/11/2026.** L'ouverture (`CINEMATIQUE_ESSAI`, `src/game/cinematique.ts`)
 > raconte désormais la prémisse fixée dans la [bible du lore](lore.md) §1
-> à §4, avant de couper sur la cuve. Le montage est en place et jouable ;
-> **six planches sont provisoires**, dessinées au calcul par
-> `tools/cine/premisse-provisoire.py`. Les vraies reviennent au
-> concepteur : elles sont décrites au §3. Déposer une planche sous le
-> même nom dans `public/assets/cine/` suffit, aucune ligne de code ne
-> change.
+> à §4, avant de couper sur la cuve. Le montage est en place et jouable.
+> **Le 29/11, le concepteur a livré les planches 1 à 5** (la Terre, les
+> deux soleils, le front, le tokamak, le bouclier), ramenées en WebP
+> 1600 × 900. **Il manque encore `premisse-6`** (la station et le
+> télescope), provisoire, dessinée au calcul par
+> `tools/cine/premisse-provisoire.py`, et, en option, `approche-5` à
+> refaire avec la Terre. Déposer une planche sous le même nom dans
+> `public/assets/cine/` suffit, aucune ligne de code ne change.
 
 ## 1. Pourquoi l'ouverture change
 
@@ -100,12 +102,12 @@ reprennent.
 
 | Fichier | Contenu | Mouvement appliqué | Priorité |
 | --- | --- | --- | --- |
-| `premisse-1.webp` | **La Terre vue de l'espace**, calme, en partie dans la nuit : terminateur, lumières des villes côté nuit, liseré bleu de l'atmosphère. Un monde ordinaire, le dernier plan « d'avant ». Rien d'inquiétant. | zoom avant lent | 1 |
-| `premisse-2.webp` | **Le flash : deux soleils**, vus **depuis le sol**. Un horizon (collines, une ville en silhouette) ; le Soleil, bas et chaud ; et très haut, un **second soleil** blanc-bleu, plus intense, qui écrase le ciel et allonge des ombres doubles. C'est **la seule image du jeu** où il apparaît. | entre par un fondu blanc, tremblement, puis panoramique vers le haut : garder de l'air au-dessus du second soleil | 1 |
-| `premisse-3.webp` | **Le front** : la nébuleuse de la supernova vue de l'espace, avec en avant une **coquille mince et dense** (un front net, pas un nuage diffus), immense. La **Terre minuscule**, un point bleu, sur sa route. Même famille de nébuleuse que les ciels du hub (chantier M2), pour qu'on la reconnaisse ensuite. | panoramique vers la droite, puis deux zooms avant : la Terre au tiers droit, le front à gauche | 1 |
-| `premisse-4.webp` | **La fusion** : un **tokamak** dans une halle immense, l'anneau de plasma violet allumé, les bobines autour, des humains minuscules en bas pour l'échelle. L'effort de toute l'humanité. | zoom avant | 2 |
-| `premisse-5.webp` | **Le bouclier** : la Terre entière, enveloppée d'un **maillage de plasma** violet, une résille lumineuse tendue autour de la planète, encore éteinte ou en essai. | zoom arrière puis zoom avant : la Terre au centre | 1 |
-| `premisse-6.webp` | **La station en orbite de la Terre** (silhouette de la carte, [référence](reference/station-reference.png), l'arc à gauche et le mât à droite), avec le **télescope** à l'écart, **pas encore amarré** à l'Observatoire : un feu d'alerte, un léger désaxement. La Terre en bas du cadre, sans anneau. | panoramique vers la droite, puis zoom avant : le télescope dans le tiers droit | 1 |
+| `premisse-1.webp` ✅ livrée | **La Terre vue de l'espace**, calme, en partie dans la nuit : terminateur, lumières des villes côté nuit, liseré bleu de l'atmosphère. Un monde ordinaire, le dernier plan « d'avant ». Rien d'inquiétant. | zoom avant lent | 1 |
+| `premisse-2.webp` ✅ livrée | **Le flash : deux soleils**, vus **depuis le sol**. Un horizon (collines, une ville en silhouette) ; le Soleil, bas et chaud ; et très haut, un **second soleil** blanc-bleu, plus intense, qui écrase le ciel et allonge des ombres doubles. C'est **la seule image du jeu** où il apparaît. | entre par un fondu blanc, tremblement, puis panoramique vers le haut : garder de l'air au-dessus du second soleil | 1 |
+| `premisse-3.webp` ✅ livrée | **Le front** : la nébuleuse de la supernova vue de l'espace, avec en avant une **coquille mince et dense** (un front net, pas un nuage diffus), immense. La **Terre minuscule**, un point bleu, sur sa route. Même famille de nébuleuse que les ciels du hub (chantier M2), pour qu'on la reconnaisse ensuite. | panoramique vers la droite, puis deux zooms avant : la Terre au tiers droit, le front à gauche | 1 |
+| `premisse-4.webp` ✅ livrée | **La fusion** : un **tokamak** dans une halle immense, l'anneau de plasma violet allumé, les bobines autour, des humains minuscules en bas pour l'échelle. L'effort de toute l'humanité. | zoom avant | 2 |
+| `premisse-5.webp` ✅ livrée | **Le bouclier** : la Terre entière, enveloppée d'un **maillage de plasma** violet, une résille lumineuse tendue autour de la planète, encore éteinte ou en essai. | zoom arrière puis zoom avant : la Terre au centre | 1 |
+| `premisse-6.webp` ⏳ **à fournir** | **La station en orbite de la Terre** (silhouette de la carte, [référence](reference/station-reference.png), l'arc à gauche et le mât à droite), avec le **télescope** à l'écart, **pas encore amarré** à l'Observatoire : un feu d'alerte, un léger désaxement. La Terre en bas du cadre, sans anneau. | panoramique vers la droite, puis zoom avant : le télescope dans le tiers droit | 1 |
 | `approche-5.webp` *(à refaire)* | Le module Méduse et son hublot, **comme aujourd'hui**, mais avec **la Terre** en bas du cadre au lieu des bandes de la géante gazeuse. | zoom avant | 3 |
 
 **Priorité 1** : ce qui porte la prémisse (la Terre, les deux soleils, le

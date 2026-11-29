@@ -231,10 +231,10 @@ export function sauveCinematiques(cines: CinematiqueDef[]): void {
 // - « Personne ne reviendra chercher l'expérience ratée » : les fuites sont
 //   pompées et rendues à la cuve, on revient toujours chercher le liquide.
 //
-// Les planches premisse-*.webp sont PROVISOIRES, dessinées au calcul
-// (tools/cine/premisse-provisoire.py) : les vraies reviennent au
-// concepteur, et docs/ouverture.md dit lesquelles. Déposer la vraie sous
-// le même nom suffit. La même planche sert souvent DEUX battements
+// Les planches premisse-1 à 5 sont celles du concepteur (29/11) ; seule
+// premisse-6 (la station et le télescope) est encore PROVISOIRE, dessinée
+// au calcul (tools/cine/premisse-provisoire.py). docs/ouverture.md dit ce
+// qui manque. Déposer la vraie sous le même nom suffit. La même planche sert souvent DEUX battements
 // (nouveau cadrage, nouvelle réplique) : c'est du montage, pas du
 // gaspillage d'images.
 // Côté son : le lit glacial dès la Terre (la bande-son n'a aucun son

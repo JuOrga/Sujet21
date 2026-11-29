@@ -9,6 +9,10 @@ la place, au bon format (1600×900, marges de 5 %, aucun texte). Une vraie
 planche déposée sous le même nom les remplace sans toucher au code.
 
     python3 tools/cine/premisse-provisoire.py public/assets/cine
+
+Une planche déjà présente n'est PAS réécrite (sauf `--ecrase`) : depuis le
+29/11, les planches 1 à 5 sont les vraies, livrées par le concepteur, et
+relancer le script ne doit pas les remplacer par leur brouillon.
 """
 
 import sys
@@ -249,6 +253,11 @@ PLANCHES = [
 ]
 
 if __name__ == '__main__':
-    sortie = Path(sys.argv[1] if len(sys.argv) > 1 else 'public/assets/cine')
+    args = [a for a in sys.argv[1:] if not a.startswith('--')]
+    ecrase = '--ecrase' in sys.argv
+    sortie = Path(args[0] if args else 'public/assets/cine')
     for nom, f in PLANCHES:
+        if (sortie / nom).exists() and not ecrase:
+            print(sortie / nom, 'déjà là, gardée')
+            continue
         finit(f(), sortie / nom)
