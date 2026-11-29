@@ -1,6 +1,6 @@
 # Sauvegarde des documents partagés
 
-Prise le **2026-11-29T13:07:40.318Z** depuis `https://sujet21.vercel.app/api`.
+Prise le **2026-11-29T13:23:03.120Z** depuis `https://sujet21.vercel.app/api`.
 
 | Famille | Fichier | Entrées | Détail |
 | --- | --- | ---: | --- |
@@ -8,7 +8,7 @@ Prise le **2026-11-29T13:07:40.318Z** depuis `https://sujet21.vercel.app/api`.
 | présets | `presets.json` | 7 | défaut : ⚙ Ballet orbital · ⚙ Ballet orbital, boizcohesioncontrole1, boizessai1, boizessai2, boizvapeur1, Julian-ReculLocalise-propulsion, Julian2-ReculLocalise-propulsion |
 | cahier des règles | `regles.json` | 0 | 0 note(s), 0 ajout(s) |
 | fiches réécrites | `fiches.json` | 0 | 0 fiche(s) réécrite(s) |
-| cinématiques | `cinematiques.json` | 2 | SONDE-CI, ESSAI-3 |
+| cinématiques | `cinematiques.json` | 1 | SONDE-CI |
 | catalogue d’images | `images.json` | 0 | 0 entrée(s) — URL seulement, pas les pixels |
 | registres | `records.json` | 132 | 67 tableau(x), 65 top(s), expédition : oui |
 
