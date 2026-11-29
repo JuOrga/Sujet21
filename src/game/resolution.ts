@@ -29,6 +29,29 @@ export const PLAFOND_DPR = 2
  */
 export const ECHELLE_MIN = 0.5
 
+/**
+ * LE PLANCHER EN DENSITÉ : combien de pixels rendus par pixel CSS, au
+ * minimum. « Faible » (0,5) est une fraction de l'écran, pas un nombre de
+ * pixels — et c'est ce qui laissait l'iPad Pro 12,9″ à genoux. Rapport du
+ * 29/11/2026, hub (rotonde), « faible » : 1,26 Mpx, 17 im/s, ~60 ms par
+ * image passées à attendre le GPU. Au même réglage le Steam Deck en peint
+ * 0,26 : l'iPad payait CINQ FOIS plus de pixels pour une puce de la même
+ * classe. 0,6 pixel par pixel CSS, c'est un peu plus net que le Deck en
+ * « faible » (0,5), dont l'image est jugée bonne sur son écran.
+ */
+export const PLANCHER_DENSITE = 0.6
+
+/**
+ * Le plancher de l'échelle pour un écran donné. Sur un écran de densité 1
+ * (un PC), il reste « faible » : rien ne change pour eux. Sur un écran de
+ * densité 2 (iPad, téléphones), il descend à 0,3 — c'est aussi le cran
+ * « très faible » du voile.
+ */
+export function plancherEchelle(dpr: number): number {
+  const p = Math.min(Math.max(1, dpr || 1), PLAFOND_DPR)
+  return arrondi(Math.min(ECHELLE_MIN, PLANCHER_DENSITE / p))
+}
+
 /** Au démarrage il n'y a pas encore de mesure : plutôt que de peindre cinq
  * mégapixels « pour voir », on part sous un plafond. Une seconde plus tard
  * la première mesure corrige. */
@@ -66,6 +89,8 @@ export interface Ajustement {
 /**
  * L'échelle à viser, ou `null` s'il n'y a rien à faire (on est dans la zone
  * morte, on est déjà au plancher, ou la correction serait imperceptible).
+ * Le plancher vaut « faible » par défaut ; l'appelant passe celui de son
+ * écran (plancherEchelle).
  * Le TEMPS (attendre 1,2 s pour descendre, 5 s pour remonter) reste à
  * l'appelant : cette fonction est pure, elle ne connaît que les nombres.
  */
@@ -73,6 +98,7 @@ export function viseEchelle(
   echelle: number,
   fps: number,
   cible: number,
+  plancher = ECHELLE_MIN,
 ): Ajustement | null {
   if (!(fps > 0) || !(cible > 0)) return null
   const ratio = fps / cible
@@ -85,7 +111,7 @@ export function viseEchelle(
     echelle * PAS_HAUSSE,
     Math.max(echelle * PAS_BAISSE, vise),
   )
-  const neuve = arrondi(Math.min(1, Math.max(ECHELLE_MIN, borne)))
+  const neuve = arrondi(Math.min(1, Math.max(plancher, borne)))
   if (Math.abs(neuve - echelle) < 0.005) return null
   return { sens: baisse ? 'baisse' : 'hausse', echelle: neuve }
 }

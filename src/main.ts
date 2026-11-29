@@ -352,8 +352,10 @@ import {
   type Langue,
 } from './textes/atelier'
 import {
+  ECHELLE_MIN,
   PLAFOND_DPR,
   echelleDepart,
+  plancherEchelle,
   viseEchelle,
 } from './game/resolution'
 import {
@@ -4580,16 +4582,20 @@ let cadenceTampon: CadenceTampon = ((): CadenceTampon => {
 // en pousse ~1 — le shader de composition coûte PAR PIXEL, le téléphone
 // paie 4×. Moyenne = 56 % des pixels, faible = 25 % : un allègement GPU
 // massif et CONSTANT (pas de yo-yo), l'interface HTML restant nette.
-type ResChoix = 'elevee' | 'moyenne' | 'faible' | 'dyn'
-const RES_ECHELLES: Record<ResChoix, number> = {
+// TRÈS FAIBLE : le plancher en DENSITÉ (game/resolution.ts), qui ne vaut
+// moins que « faible » que sur un écran dense — l'iPad Pro peignait en
+// « faible » cinq fois les pixels du Steam Deck (rapport du 29/11/2026).
+type ResChoix = 'elevee' | 'moyenne' | 'faible' | 'tres-faible' | 'dyn'
+const RES_ECHELLES: Record<Exclude<ResChoix, 'tres-faible'>, number> = {
   elevee: 1,
   moyenne: 0.75,
   faible: 0.5,
   dyn: 1,
 }
+const plancherEcran = (): number => plancherEchelle(window.devicePixelRatio || 1)
 let resChoix: ResChoix = ((): ResChoix => {
   const v = localStorage.getItem('sujet21-res')
-  if (v === 'elevee' || v === 'moyenne' || v === 'faible' || v === 'dyn')
+  if (v === 'elevee' || v === 'moyenne' || v === 'faible' || v === 'tres-faible' || v === 'dyn')
     return v
   // migration : l'ancien interrupteur résolution dynamique
   if (localStorage.getItem('sujet21-res-dyn') === '1') return 'dyn'
@@ -4925,8 +4931,12 @@ const paramsEl = document.getElementById('params') as HTMLDivElement
       ['elevee', 'ÉLEVÉE'],
       ['moyenne', 'MOYENNE'],
       ['faible', 'FAIBLE'],
+      ['tres-faible', 'TRÈS FAIBLE'],
       ['dyn', 'DYNAMIQUE'],
     ] as const) {
+      // sur un écran de densité 1, « très faible » vaudrait « faible » :
+      // un bouton qui ne change rien n'a rien à faire là
+      if (mode === 'tres-faible' && plancherEcran() >= ECHELLE_MIN && resChoix !== mode) continue
       const b = document.createElement('button')
       b.type = 'button'
       b.textContent = label
@@ -22055,7 +22065,11 @@ let echelleDyn = 1
 function echelleRendue(): number {
   return (
     Math.min(window.devicePixelRatio || 1, PLAFOND_DPR) *
-    (resDynamique() ? echelleDyn : RES_ECHELLES[resChoix])
+    (resDynamique()
+      ? echelleDyn
+      : resChoix === 'tres-faible'
+        ? plancherEcran()
+        : RES_ECHELLES[resChoix])
   )
 }
 let dynAmorce = false
@@ -22079,7 +22093,9 @@ function updateQuality(dtReal: number): void {
   // La cible est la cadence VERROUILLÉE, bornée à 60 : le rendu est taillé
   // pour 60 — au-delà, l'écran rapide profite du surplus sans que la
   // qualité se sacrifie pour courir après 120.
-  const a = viseEchelle(echelleDyn, fpsSmoothed, Math.min(fpsCap, 60))
+  // le plancher est celui de CET écran : « faible » sur un PC, plus bas
+  // sur un écran dense, où « faible » coûte encore trop (resolution.ts)
+  const a = viseEchelle(echelleDyn, fpsSmoothed, Math.min(fpsCap, 60), plancherEcran())
   if (!a) return
   // Asymétrie : on descend vite (1,2 s de confirmation), on remonte
   // lentement (5 s) — remonter trop tôt fait clignoter la netteté.
