@@ -255,16 +255,9 @@ export const SCENARIO_LIVRE: ScenarioDef = {
       uneFois: true,
       actif: true,
     },
-    {
-      id: 'livre-revelation',
-      moment: 'avant-hub',
-      condition: 'revelation', // le seuil de fragments est celui du journal
-      valeur: 0,
-      trophee: '',
-      cine: 'REVELATION', // le sceau tombe : la route du télescope
-      uneFois: true,
-      actif: true,
-    },
+    // « livre-revelation » (la cinématique REVELATION au dixième fragment)
+    // est retirée avec elle : le sceau du secteur 4 racontait un complot
+    // que le lore exclut. Son id ne se réattribue pas.
     {
       id: 'livre-depart',
       moment: 'lancement-run',

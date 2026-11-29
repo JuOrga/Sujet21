@@ -173,7 +173,6 @@ describe('le scénario LIVRÉ — le filet sous la bibliothèque', () => {
     const r = parseScenario(JSON.parse(JSON.stringify(SCENARIO_LIVRE)))
     expect(r?.regles.map((x) => x.id)).toEqual([
       'livre-ouverture',
-      'livre-revelation',
       'livre-depart',
     ])
     expect(r?.regles[0].cine).toBe('ESSAI')
@@ -182,7 +181,7 @@ describe('le scénario LIVRÉ — le filet sous la bibliothèque', () => {
 
   it('la fusion : les règles reçues priment, les livrées font filet', () => {
     // un scénario vide (installation fraîche) reçoit tout le filet
-    expect(avecScenarioLivre({ regles: [] }).regles.length).toBe(3)
+    expect(avecScenarioLivre({ regles: [] }).regles.length).toBe(2)
     // une règle publiée sous le même id REMPLACE la livrée
     const publie = {
       regles: [
@@ -190,8 +189,8 @@ describe('le scénario LIVRÉ — le filet sous la bibliothèque', () => {
       ],
     }
     const fusion = avecScenarioLivre(publie)
-    expect(fusion.regles.length).toBe(3)
+    expect(fusion.regles.length).toBe(2)
     expect(fusion.regles[0].cine).toBe('AUTRE') // la publiée d'abord
-    expect(fusion.regles[1].id).toBe('livre-revelation')
+    expect(fusion.regles[1].id).toBe('livre-depart')
   })
 })

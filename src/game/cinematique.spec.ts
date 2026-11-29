@@ -124,3 +124,34 @@ describe('cinématiques — le format de données', () => {
     }
   })
 })
+
+// Le lore fixé le 28/11/2026 (docs/lore.md) : un échec est une fuite que
+// les scientifiques pompent et remettent dans la cuve, le volume est le
+// même soi d'une run à l'autre, et il n'y a pas de complot. Les répliques
+// livrées disaient le contraire ; ce garde-fou empêche qu'elles reviennent.
+describe('cinématiques livrées — les répliques tiennent le lore', () => {
+  const repliques = CINEMATIQUES_LIVREES.flatMap((c) => c.planches.map((p) => p.texte))
+
+  it('il ne reste que l’ouverture et le départ', () => {
+    expect(CINEMATIQUES_LIVREES.map((c) => c.code)).toEqual(['ESSAI', 'DEPART'])
+  })
+
+  it('personne n’abandonne le volume : la fuite se pompe', () => {
+    for (const t of repliques) {
+      expect(t).not.toMatch(/personne ne (reviendra|vient)/i)
+      expect(t).not.toMatch(/ne se rouvriront pas/i)
+    }
+    expect(repliques).toContain('Une fuite, ça se pompe. Tout revient à la cuve.')
+  })
+
+  it('pas de série d’essais ratés avant lui, pas de porte scellée', () => {
+    for (const t of repliques) {
+      expect(t).not.toMatch(/vingt (tentatives|échecs)/i)
+      expect(t).not.toMatch(/scellé/i)
+    }
+  })
+
+  it('l’ouverture nomme l’accident : l’amarrage manqué', () => {
+    expect(CINEMATIQUE_ESSAI.planches.some((p) => /amarrage/i.test(p.texte))).toBe(true)
+  })
+})
