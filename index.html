@@ -7219,6 +7219,161 @@
       .pe-source { margin-left: auto; font-style: normal; font-size: calc(9.5px * var(--ui)); letter-spacing: 0.16em; color: var(--dim); }
       #cycle-solde small { display: block; font-size: calc(9.5px * var(--ui)); letter-spacing: 0.06em; color: var(--dim); text-transform: none; }
 
+      /* ---- Les éditeurs sur le Steam Deck (1280 × 800, tactile, manette) ----
+         Trois gênes relevées le 29/11/2026 : la barre de l'éditeur tenait sur
+         trois lignes (125 px pris à la cuve sur 800), le zoom n'avait que la
+         roulette ou deux boutons perdus dans la barre, et les listes
+         déroulantes natives s'ouvrent mal en mode Jeu. */
+
+      /* LE MENU « PLUS » : sur grand écran il s'efface (display: contents) et
+         ses gestes restent dans la barre ; à 1640 px et moins, il se replie
+         derrière un bouton et la barre tient sur une ligne. */
+      #editor .ed-plus,
+      #editor .ed-plus-menu { display: contents; }
+      #editor #ed-plus { display: none; }
+      @media (max-width: 1640px) {
+        #editor .ed-plus { display: block; position: relative; }
+        #editor #ed-plus { display: inline-block; }
+        #editor .ed-plus.ouvert #ed-plus { border-color: var(--specimen); background: rgba(99, 183, 230, 0.16); }
+        #editor .ed-plus-menu {
+          display: none;
+          position: absolute;
+          top: calc(100% + 6px);
+          left: 0;
+          z-index: 60;
+          flex-direction: column;
+          align-items: stretch;
+          gap: 6px;
+          min-width: 260px;
+          max-height: calc(100vh - 80px);
+          overflow-y: auto;
+          overscroll-behavior: contain;
+          padding: 8px;
+          background: rgba(9, 18, 30, 0.98);
+          border: 1px solid var(--specimen);
+          box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+        }
+        #editor .ed-plus.ouvert .ed-plus-menu { display: flex; }
+        #editor .ed-plus-menu > button { text-align: left; min-height: 40px; }
+        #editor .ed-plus-menu > .ed-f { min-height: 36px; padding: 0 4px; }
+      }
+      /* une ligne : l'espaceur pousse de nouveau ESSAYER et ↩ ACCUEIL à droite
+         (la règle à 1320 px l'avait éteint, pour une barre qui s'enroulait) */
+      @media (min-width: 1180px) and (max-width: 1640px) {
+        #editor .ed-bar .sp { flex: 1; }
+      }
+
+      /* LE ZOOM DANS LA SCÈNE : une rangée dans le coin haut droit de la
+         cuve, à portée du pouce — le recadrage laisse une marge autour du
+         tableau, le coin reste libre (au milieu du bord droit, la colonne
+         couvrait le sas de sortie). Boutons de 44 px : le doigt sur l'écran
+         du Deck, le pavé tactile qui vise moins juste qu'une souris. */
+      #editor .ed-zoom {
+        position: absolute;
+        right: 8px;
+        top: 8px;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 4px;
+        background: rgba(3, 7, 16, 0.78);
+        border: 1px solid var(--line);
+      }
+      /* l'aide de l'atelier, posée en haut à droite, passe sous le zoom */
+      #editor.ed-joueur #ed-stage #ed-hint { top: 64px; }
+      #editor .ed-zoom button {
+        min-width: 44px;
+        min-height: 44px;
+        padding: 0 6px;
+        font-size: calc(20px * var(--ui));
+        letter-spacing: 0;
+        line-height: 1;
+      }
+      #editor .ed-zoom #ed-fit {
+        font-size: calc(9.5px * var(--ui));
+        letter-spacing: 0.04em;
+      }
+      #ed-zoom-val {
+        min-width: 4.5em;
+        font-size: calc(11px * var(--ui));
+        color: var(--dim);
+        text-align: center;
+        padding: 0 2px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* LES LISTES DÉROULANTES DESSINÉES (editor/listeDeroulante.ts) : le
+         select reste dans la page, masqué ; un bouton frère l'imite, et sa
+         liste s'ouvre dans la page, à lignes de 40 px. */
+      #editor select.ld-natif,
+      #carte-editeur select.ld-natif { display: none !important; }
+      #editor .ld-bouton,
+      #carte-editeur .ld-bouton {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+        max-width: 100%;
+        min-height: 34px;
+        padding: 4px 8px;
+        text-align: left;
+        font-family: var(--font-mono);
+        font-size: calc(12.5px * var(--ui));
+        letter-spacing: 0;
+        text-transform: none;
+        color: var(--ink);
+        background: rgba(3, 7, 16, 0.7);
+        border: 1px solid var(--line);
+        cursor: pointer;
+      }
+      .ld-bouton > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .ld-bouton::after { content: '▾'; flex: none; color: var(--specimen); }
+      .ld-bouton[aria-expanded='true'] { border-color: var(--specimen) !important; }
+      .ld-bouton:disabled { opacity: 0.5; cursor: default; }
+      /* la largeur de la liste native, là où elle en avait une */
+      .ed-f .ld-bouton { width: calc(128px * var(--ui)); }
+      .ce-ligne .ld-bouton { flex: 1; }
+      .ce-f .ld-bouton { width: 100%; }
+      .ld-liste {
+        position: fixed;
+        z-index: 400;
+        display: flex;
+        flex-direction: column;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding: 4px;
+        background: #0a121c;
+        border: 1px solid var(--specimen);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+        font-family: var(--font-mono);
+        box-sizing: border-box;
+      }
+      .ld-ligne {
+        flex: none;
+        min-height: 40px;
+        padding: 8px 12px;
+        text-align: left;
+        font: inherit;
+        font-size: calc(13px * var(--ui));
+        line-height: 1.3;
+        color: var(--ink);
+        background: transparent;
+        border: 0;
+        cursor: pointer;
+      }
+      .ld-ligne:hover,
+      .ld-ligne:focus-visible { background: rgba(99, 183, 230, 0.16); outline: none; }
+      .ld-ligne[aria-selected='true'] { color: var(--specimen); box-shadow: inset 3px 0 0 var(--specimen); font-weight: 600; }
+      .ld-ligne:disabled { opacity: 0.4; cursor: default; }
+      .ld-groupe {
+        padding: 10px 12px 4px;
+        font-size: calc(10.5px * var(--ui));
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--dim);
+      }
+
       /* ---- Éditeur de tableaux : plan de travail, pas vitrine ---- */
       #editor {
         position: fixed;
@@ -10701,25 +10856,31 @@
         <button type="button" id="ed-undo" title="Annuler (Ctrl+Z)" disabled>↶</button>
         <button type="button" id="ed-redo" title="Rétablir (Ctrl+Y ou Ctrl+Maj+Z)" disabled>↷</button>
         <button type="button" id="ed-save" class="primary">Enregistrer</button>
-        <button type="button" id="ed-save-as">Enregistrer comme…</button>
-        <button type="button" id="ed-fit">Recadrer</button>
-        <button type="button" id="ed-zout" title="Dézoomer">−</button>
-        <button type="button" id="ed-zin" title="Zoomer">+</button>
-        <button type="button" id="ed-import">Fichier / JSON</button>
-        <button type="button" id="ed-copy">Copier</button>
-        <button type="button" id="ed-export">Exporter</button>
-        <button type="button" id="ed-montage" title="La table de montage des cinématiques — leurs codes se branchent ici : champs CINÉ du tableau, ou champ Cinématique d'une zone">▤ Montage</button>
-        <button type="button" id="ed-images" title="La bibliothèque d'images partagée : importez vos visuels (recompressés WebP), copiez leur lien, servez-vous-en dans les planches du montage">🖼 Images</button>
-        <button type="button" id="ed-fiches" title="Les fiches de la bulle savante réécrites par les concepteurs : l'écart face au texte d'origine, pour corriger le système ensuite">🗒 Fiches</button>
-        <button type="button" id="ed-planche" title="La planche d'ordonnancement : les salles de la bibliothèque en cartes visuelles — l'ordre y est LA séquence de l'expédition, la même que l'ordonnancement de l'éditeur">▧ Planche</button>
+        <!-- LE MENU « PLUS » : sur un écran de 1280 px (Steam Deck), la barre
+             tenait sur TROIS lignes — 125 px de hauteur pris à la cuve sur
+             800. Les gestes rares y passent ; sur grand écran, le menu
+             s'efface (display: contents) et la barre reste à plat. -->
+        <div class="ed-plus">
+          <button type="button" id="ed-plus" aria-haspopup="true" aria-expanded="false" title="Les autres gestes : fichiers, montage, images, planche, grille…">⋯ Plus</button>
+          <div class="ed-plus-menu">
+            <button type="button" id="ed-save-as">Enregistrer comme…</button>
+            <button type="button" id="ed-import">Fichier / JSON</button>
+            <button type="button" id="ed-copy">Copier</button>
+            <button type="button" id="ed-export">Exporter</button>
+            <button type="button" id="ed-montage" title="La table de montage des cinématiques — leurs codes se branchent ici : champs CINÉ du tableau, ou champ Cinématique d'une zone">▤ Montage</button>
+            <button type="button" id="ed-images" title="La bibliothèque d'images partagée : importez vos visuels (recompressés WebP), copiez leur lien, servez-vous-en dans les planches du montage">🖼 Images</button>
+            <button type="button" id="ed-fiches" title="Les fiches de la bulle savante réécrites par les concepteurs : l'écart face au texte d'origine, pour corriger le système ensuite">🗒 Fiches</button>
+            <button type="button" id="ed-planche" title="La planche d'ordonnancement : les salles de la bibliothèque en cartes visuelles — l'ordre y est LA séquence de l'expédition, la même que l'ordonnancement de l'éditeur">▧ Planche</button>
+            <label class="ed-f" style="width:auto"><span>Grille</span>
+              <input type="number" id="ed-grid" value="20" min="1" step="5" style="width:56px" /></label>
+            <label class="ed-f" style="width:auto" title="AIMANT DE GRILLE : les positions s'arrondissent au pas de la grille ci-contre."><span>Aimant</span>
+              <input type="checkbox" id="ed-snap" checked style="width:auto" /></label>
+            <label class="ed-f" style="width:auto" title="ALIGNEMENT AUTOMATIQUE : en déplaçant une pièce, elle se colle aux bords, aux centres et aux écarts égaux de ses voisines (traits pointillés). Décochez pour poser exactement où vous lâchez — ou tenez ALT le temps d'un geste. Le réglage est retenu d'une séance à l'autre."><span>Alignement</span>
+              <input type="checkbox" id="ed-align" checked style="width:auto" /></label>
+            <button type="button" id="ed-prevision" title="LA PRÉVISION EXACTE : le vrai solveur court sur ce tableau, sans écran — le corps né au départ, lancé par l'impulsion, sous les puits — et écrit en trait plein la trajectoire de son centre sur douze secondes. Quelques secondes de calcul, par tranches ; la ligne pointillée, elle, est un point-masse. Seuls les puits et les parois jouent : ni sas, ni chasses, ni vortex.">Prévision exacte</button>
+          </div>
+        </div>
         <span class="sp"></span>
-        <label class="ed-f" style="width:auto"><span>Grille</span>
-          <input type="number" id="ed-grid" value="20" min="1" step="5" style="width:56px" /></label>
-        <label class="ed-f" style="width:auto" title="AIMANT DE GRILLE : les positions s'arrondissent au pas de la grille ci-contre."><span>Aimant</span>
-          <input type="checkbox" id="ed-snap" checked style="width:auto" /></label>
-        <label class="ed-f" style="width:auto" title="ALIGNEMENT AUTOMATIQUE : en déplaçant une pièce, elle se colle aux bords, aux centres et aux écarts égaux de ses voisines (traits pointillés). Décochez pour poser exactement où vous lâchez — ou tenez ALT le temps d'un geste. Le réglage est retenu d'une séance à l'autre."><span>Alignement</span>
-          <input type="checkbox" id="ed-align" checked style="width:auto" /></label>
-        <button type="button" id="ed-prevision" title="LA PRÉVISION EXACTE : le vrai solveur court sur ce tableau, sans écran — le corps né au départ, lancé par l'impulsion, sous les puits — et écrit en trait plein la trajectoire de son centre sur douze secondes. Quelques secondes de calcul, par tranches ; la ligne pointillée, elle, est un point-masse. Seuls les puits et les parois jouent : ni sas, ni chasses, ni vortex.">Prévision exacte</button>
         <!-- L'ATELIER (profil joueur) : essayer SANS publier — masqué au
              profil concepteur, où « Essayer » suffit -->
         <button type="button" id="ed-essai-seul" data-hors-profil>Essayer</button>
@@ -10820,6 +10981,15 @@
         <canvas id="ed-canvas"></canvas>
         <div id="ed-coords">x 0 · y 0</div>
         <div id="ed-hint"></div>
+        <!-- LE ZOOM, dans la scène et à portée du pouce : la roulette manque
+             sur le Steam Deck (pavés tactiles, écran tactile qui ne pince pas
+             en mode Jeu). À la manette : RT zoome, LT dézoome, L3 recadre. -->
+        <div class="ed-zoom" aria-label="Zoom de la carte">
+          <button type="button" id="ed-zout" title="Dézoomer (LT à la manette)">−</button>
+          <span id="ed-zoom-val" aria-live="off">—</span>
+          <button type="button" id="ed-zin" title="Zoomer (RT à la manette)">+</button>
+          <button type="button" id="ed-fit" title="Recadrer : tout le tableau dans la vue (L3 à la manette)">Recadrer</button>
+        </div>
         <!-- LA BARRE DE L'ATELIER (profil joueur) : les familles en onglets,
              et les seuls outils de la famille choisie — au lieu de la grande
              palette latérale à faire défiler. Peinte par editor.ts. -->

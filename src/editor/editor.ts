@@ -232,6 +232,7 @@ import { iconeOutil } from './iconesAtelier'
 import { aideDe } from './aidesAtelier'
 import { defileLigne } from './defileLigne'
 import { CLE_ATELIER_META, CLE_ATELIER_SALLE, CLE_ATELIER_SALLES } from '../game/clesAtelier'
+import { zoomBorne } from './zoomVue'
 import {
   empreinteSalle,
   etatDeSalle,
@@ -659,6 +660,8 @@ export class LevelEditor {
   private camX = 0
   private camY = 0
   private zoom = 0.3
+  /** Le zoom affiché à côté de ses boutons, dans la scène. */
+  private readonly zoomVal: HTMLElement | null
 
   // Doigts posés sur la carte : à DEUX, on pince — l'écart zoome la CARTE
   // (pas la page : sur iPad, le pincement du navigateur emportait tout
@@ -794,6 +797,7 @@ export class LevelEditor {
     this.host = host
     this.hooks = hooks
     this.canvas = host.querySelector('#ed-canvas') as HTMLCanvasElement
+    this.zoomVal = host.querySelector('#ed-zoom-val')
     this.ctx = this.canvas.getContext('2d')!
     // LA BULLE SAVANTE : au survol posé d'un élément, sa fiche (effet par
     // état, paramètres vifs) apparaît après un court délai — jamais pendant
@@ -1383,6 +1387,26 @@ export class LevelEditor {
 
   private snapped(v: number): number {
     return this.snap ? Math.round(v / this.grid) * this.grid : Math.round(v)
+  }
+
+  /** Zoome la vue d'un facteur, centré sur le milieu de la vue — les
+   *  boutons + et − de la scène, et les gâchettes de la manette (main.ts). */
+  zoomVue(facteur: number): void {
+    this.zoom = zoomBorne(this.zoom, facteur)
+    this.draw()
+  }
+
+  /** Fait glisser la vue de (dx, dy) pixels d'écran — le stick droit. */
+  deplaceVue(dx: number, dy: number): void {
+    this.camX += dx / this.zoom
+    this.camY -= dy / this.zoom
+    this.draw()
+  }
+
+  /** Tout le tableau dans la vue — le bouton Recadrer, et L3. */
+  recadre(): void {
+    this.fitView()
+    this.draw()
   }
 
   private fitView(): void {
@@ -3510,10 +3534,7 @@ export class LevelEditor {
         const ctr = this.centreDoigts()
         if (d !== null && ctr !== null && this.pinceEcart > 1e-3) {
           const avant = this.toWorld(ctr.x - rect.left, ctr.y - rect.top)
-          this.zoom = Math.max(
-            0.05,
-            Math.min(3, this.zoom * (d / this.pinceEcart)),
-          )
+          this.zoom = zoomBorne(this.zoom, d / this.pinceEcart)
           const apres = this.toWorld(ctr.x - rect.left, ctr.y - rect.top)
           this.camX += avant.x - apres.x
           this.camY += avant.y - apres.y
@@ -3955,10 +3976,7 @@ export class LevelEditor {
           e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? 400 : 1)
         if (brut === 0) return
         const pas = Math.max(-3, Math.min(3, brut / 100))
-        this.zoom = Math.max(
-          0.05,
-          Math.min(3, this.zoom * Math.pow(1.12, -pas)),
-        )
+        this.zoom = zoomBorne(this.zoom, Math.pow(1.12, -pas))
         const after = this.toWorld(e.clientX - rect.left, e.clientY - rect.top)
         this.camX += before.x - after.x
         this.camY += before.y - after.y
@@ -5434,14 +5452,32 @@ export class LevelEditor {
       this.draw()
     })
     // Zoom aux boutons, centré sur la vue — pour quand la roulette fait
-    // défaut (pavé tactile, mobile, roulette capricieuse). Mêmes bornes que
-    // la roulette ; le centre de la vue ne bouge pas.
-    const zoomPar = (facteur: number): void => {
-      this.zoom = Math.max(0.05, Math.min(3, this.zoom * facteur))
-      this.draw()
+    // défaut (pavé tactile, Steam Deck, roulette capricieuse). Mêmes bornes
+    // que la roulette ; le centre de la vue ne bouge pas.
+    this.el('ed-zin').addEventListener('click', () => this.zoomVue(1.3))
+    this.el('ed-zout').addEventListener('click', () => this.zoomVue(1 / 1.3))
+    // LE MENU « PLUS » de la barre (index.html, .ed-plus) : il ne s'ouvre
+    // que lorsque la barre est repliée (écran de 1640 px ou moins) — sur
+    // grand écran, son bouton est masqué et ses gestes sont dans la barre
+    const plus = this.el<HTMLButtonElement>('ed-plus')
+    const plusBoite = plus.parentElement as HTMLElement
+    const plusOuvre = (oui: boolean): void => {
+      plusBoite.classList.toggle('ouvert', oui)
+      plus.setAttribute('aria-expanded', String(oui))
     }
-    this.el('ed-zin').addEventListener('click', () => zoomPar(1.3))
-    this.el('ed-zout').addEventListener('click', () => zoomPar(1 / 1.3))
+    plus.addEventListener('click', () => plusOuvre(!plusBoite.classList.contains('ouvert')))
+    // un geste du menu le referme ; les réglages (grille, aimant,
+    // alignement) le laissent ouvert : on en change souvent deux d'affilée
+    plusBoite.querySelector('.ed-plus-menu')?.addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).closest('button')) plusOuvre(false)
+    })
+    document.addEventListener(
+      'pointerdown',
+      (e) => {
+        if (!plusBoite.contains(e.target as Node)) plusOuvre(false)
+      },
+      true,
+    )
     this.el('ed-new').addEventListener('click', () => {
       // l'atelier range la salle en cours dans MES SALLES : rien ne se perd,
       // aucune question à poser
@@ -8241,6 +8277,10 @@ export class LevelEditor {
       c.width = Math.round(w * dpr)
       c.height = Math.round(h * dpr)
     }
+    // le zoom en pour cent, à côté de ses boutons : on sait où l'on en est
+    // (1 unité du monde = 1 pixel à 100 %)
+    const zoomTexte = `${Math.round(this.zoom * 100)} %`
+    if (this.zoomVal && this.zoomVal.textContent !== zoomTexte) this.zoomVal.textContent = zoomTexte
     const g = this.ctx
     g.setTransform(dpr, 0, 0, dpr, 0, 0)
     g.clearRect(0, 0, w, h)
