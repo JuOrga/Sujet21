@@ -1,0 +1,28 @@
+# Réécriture des journaux des salles publiées (lore, chantier S3) : ne
+# touche qu'au champ `journal`, et seulement là où le texte relevé le
+# 28/11 n'a pas bougé (voir ops/maj-journaux.mjs). Gâchette : push sur
+# maj-journaux-go. Pas de paths-ignore, comme les autres gâchettes : le
+# script vit dans ops/, qu'un filtre ferait taire ; et rien ne tire ce
+# workflow hors d'une poussée volontaire (coût : une exécution de ~20 s
+# par poussée).
+name: maj-journaux
+on:
+  workflow_dispatch:
+  push:
+    branches: [maj-journaux-go]
+
+concurrency:
+  group: maj-journaux
+  cancel-in-progress: true
+
+jobs:
+  maj:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Réécrire les journaux des salles
+        run: node ops/maj-journaux.mjs
+        # l'API refuse toute écriture sans clé concepteur (api/_cle.ts)
+        env:
+          ECRIT: oui
+          CLE_CONCEPTEUR: ${{ secrets.CLE_CONCEPTEUR }}

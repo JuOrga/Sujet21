@@ -324,7 +324,7 @@ export const TABLEAU_HUB: LevelDef = {
   name: 'Le module Méduse',
   code: 'HUB',
   journal:
-    'Module d’accueil. Depuis l’accident, l’étage tient sur une file de chambres reliées par des couloirs : la cuve, l’aile des endormis, le bac d’essai, les consoles, le carrefour et ses trois routes. Le sujet le parcourt sans jamais hésiter. — Dr N. Véga',
+    'Module d’accueil. Depuis l’[accident], l’étage tient sur une file de chambres reliées par des couloirs : la [cuve], l’aile des endormis, le bac d’essai, les consoles, le carrefour et ses trois routes. Les fuites reviennent toutes à la cuve. [Pompage] nominal. — Maintenance, mode survie',
   par: 3,
   ambiante: 0.5,
   bounds: { minX: -4500, minY: -1200, maxX: 4500, maxY: 1200 },

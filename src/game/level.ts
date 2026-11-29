@@ -1209,7 +1209,7 @@ export const TABLEAU_1: LevelDef = {
   name: 'Le sas',
   code: '21-A',
   journal:
-    'Cohésion nominale. L’échantillon dérive vers le collecteur avec une constance… inhabituelle. Sept essais, sept trajectoires identiques. — Dr N. Véga',
+    '[Cohésion nominale]. L’échantillon dérive vers le [collecteur] avec une constance… inhabituelle. Sept essais, [sept trajectoires] identiques. Vérifier les ventilateurs du sas. — Quart d’observation',
   bounds: { minX: -1200, minY: -750, maxX: 1200, maxY: 750 },
   spawn: { x: -950, y: 0, n: 900 },
   exit: { minX: 1040, minY: -420, maxX: 1180, maxY: -180 },
@@ -1254,7 +1254,7 @@ export const TABLEAU_2: LevelDef = {
   name: 'La chambre froide',
   code: '21-B',
   journal:
-    'Installation de plaques cryogéniques sur demande. Si l’échantillon « choisit » ses trajectoires, le froid les lui fera payer. Note : il a appris à s’en servir. — Dr N. Véga',
+    'Pose de plaques [cryogéniques] à la demande du contrôle, pour pénaliser les trajectoires trop directes. Résultat : l’échantillon s’y fige et s’arrête juste avant la sortie. Le froid n’est donc pas une contrainte pour ce lot. Note : [reprendre le cahier des charges]. — Quart d’observation',
   bounds: { minX: -1200, minY: -750, maxX: 1200, maxY: 750 },
   spawn: { x: -950, y: 0, n: 900 },
   exit: { minX: 1040, minY: -120, maxX: 1180, maxY: 120 },
@@ -1291,7 +1291,7 @@ export const TABLEAU_3: LevelDef = {
   name: 'Le conduit',
   code: '21-C',
   journal:
-    'Les évents retiennent l’eau et la glace. Ce matin, l’échantillon a traversé le premier à l’état de vapeur. Je demande le passage en confinement de niveau 3. — Dr N. Véga',
+    'Les évents retiennent l’eau et la glace. Ce matin, l’échantillon a franchi le premier à l’état de [vapeur], hors de toute consigne. Demande de passage en [confinement de niveau 3] déposée. Réponse du poste central : pas de personnel disponible, [mode survie]. — Quart d’observation',
   bounds: { minX: -1200, minY: -750, maxX: 1200, maxY: 750 },
   spawn: { x: -950, y: 0, n: 900 },
   exit: { minX: 1040, minY: -120, maxX: 1180, maxY: 120 },
@@ -1327,7 +1327,7 @@ export const TABLEAU_4: LevelDef = {
   name: 'La cuve thermique',
   code: '21-D',
   journal:
-    'Une chaudière et une cryobaie dans la même cuve : trois chemins, trois états. L’échantillon a pris les trois en trois essais. Ce n’est plus une fuite, c’est une démonstration. — Dr N. Véga',
+    'Une chaudière et une cryobaie dans la même cuve : [trois chemins], trois états. L’échantillon a emprunté les trois en trois essais, sans répétition. Le rapport parle de [fuite contrôlée] ; le terme est discuté au briefing, puis [conservé]. — Contrôle de production',
   bounds: { minX: -1200, minY: -750, maxX: 1200, maxY: 750 },
   spawn: { x: -950, y: 0, n: 900 },
   exit: { minX: 1040, minY: -120, maxX: 1180, maxY: 120 },
@@ -1388,7 +1388,7 @@ export const TABLEAU_5: LevelDef = {
   name: 'La serre',
   code: '21-E',
   journal:
-    'Les parois mouillantes devaient l’immobiliser. Il s’en sert comme de prises d’escalade : il se colle, il vise, il s’arrache. Le protocole lui a appris la patience. — Dr N. Véga',
+    'Les parois [mouillantes] devaient immobiliser le fluide. Il s’y colle, s’en détache, s’y recolle plus loin : la progression ressemble à une [escalade]. Image de quart, sans valeur au rapport. Temps de traversée [en baisse] à chaque essai. — Quart d’observation',
   bounds: { minX: -1200, minY: -750, maxX: 1200, maxY: 750 },
   spawn: { x: -950, y: 0, n: 900 },
   exit: { minX: 1040, minY: -320, maxX: 1180, maxY: -80 },
@@ -1429,7 +1429,7 @@ export const TABLEAU_6: LevelDef = {
   name: 'Le dépôt de givre',
   code: '21-F',
   journal:
-    'Le givre des plaques n’est pas du givre. C’est LUI — ce que les évents lui arrachent perle sur les parois froides, et il revient le boire. Rien ne se perd. Ça m’inquiète. — Dr N. Véga',
+    'Le givre des plaques n’est pas du givre : c’est le [produit]. Ce que les évents arrachent perle sur les parois froides, puis rejoint la masse principale. [Rien ne se perd]. Ça m’inquiète, sans que je sache dire pourquoi. — Quart d’observation',
   bounds: { minX: -1200, minY: -750, maxX: 1200, maxY: 750 },
   spawn: { x: -950, y: 0, n: 900 },
   exit: { minX: 1040, minY: -120, maxX: 1180, maxY: 120 },
@@ -1465,7 +1465,7 @@ export const TABLEAU_7: LevelDef = {
   name: 'La dérive',
   code: '21-G',
   journal:
-    'Nous avons retiré les cloisons du secteur : sans appui, il devra se dépenser. Il a gelé, ricoché deux fois, et traversé sans perdre une goutte. Le protocole est terminé. Lui non. — Dr N. Véga',
+    'Cloisons du secteur retirées : sans appui, le fluide doit dépenser du volume. Il gèle, ricoche deux fois, traverse [sans perte]. Le protocole d’étalonnage est terminé, le lot est [conforme]. Il ne reste qu’à amarrer le [télescope]. — Contrôle de production',
   bounds: { minX: -1200, minY: -750, maxX: 1200, maxY: 750 },
   spawn: { x: -980, y: 0, n: 900 },
   exit: { minX: 1040, minY: 380, maxX: 1180, maxY: 620 },
@@ -1502,7 +1502,7 @@ export const TABLEAU_1BIS: LevelDef = {
   name: 'La galerie noyée',
   code: '21-A bis',
   journal:
-    'Réfection du secteur A : cloisons redessinées, contreforts, une galerie au lieu d’un couloir. L’échantillon n’a besoin d’aucun artifice ici — seulement de fluide, et de retenue. — Dr N. Véga',
+    'Réfection du secteur A : cloisons redessinées, contreforts, une [galerie] au lieu d’un couloir. Aucun dispositif ici, seulement de l’eau et de la retenue. Le secteur a [résisté] à l’alerte de cette nuit. L’alerte d’amarrage est la [troisième] de la semaine. — Maintenance',
   figure: '/assets/card-galerie.webp',
   bounds: { minX: -1200, minY: -750, maxX: 1200, maxY: 750 },
   spawn: { x: -950, y: 0, n: 900 },
@@ -1568,7 +1568,7 @@ export const TABLEAU_8: LevelDef = {
   name: 'La salle des miroirs',
   code: '21-H',
   journal:
-    'Nous avons monté un émetteur pour cartographier la cuve. L’échantillon s’est figé dans le faisceau — et l’a renvoyé sur le récepteur. Il a recommencé sept fois. Ce n’est pas un réflexe. C’est un miroir. Il l’a toujours été. — Dr N. Véga',
+    'Émetteur monté pour cartographier la cuve. Figé dans le faisceau, l’échantillon l’a [renvoyé] sur le récepteur, sept fois. Planéité mesurée à la surface de la glace : [conforme au cahier des charges]. C’est pour cela qu’il a été produit : le [télescope] attend son miroir. — Contrôle optique',
   bounds: { minX: -1200, minY: -750, maxX: 1200, maxY: 750 },
   spawn: { x: -950, y: 0, n: 900 },
   exit: { minX: 1040, minY: -120, maxX: 1180, maxY: 120 },
@@ -1608,7 +1608,7 @@ export const TABLEAU_9: LevelDef = {
   name: 'Le prisme',
   code: '21-I',
   journal:
-    'À l’état liquide, il ne renvoie pas la lumière : il la PLIE. Le faisceau ressort de son corps dévié exactement où il le faut. L’optique appellerait ça un prisme vivant. Je ne sais plus lequel de nous deux conçoit les essais. — Dr N. Véga',
+    'À l’état liquide, le fluide ne renvoie pas la lumière : il la [plie]. Le faisceau ressort dévié vers le récepteur, à un degré près. L’optique parlerait de prisme. Rendement si régulier qu’on vérifie deux fois les capteurs. [Capteurs conformes]. — Contrôle optique',
   bounds: { minX: -1200, minY: -750, maxX: 1200, maxY: 750 },
   spawn: { x: -950, y: -200, n: 900 },
   exit: { minX: 1040, minY: -120, maxX: 1180, maxY: 120 },
@@ -1649,7 +1649,7 @@ export const TABLEAU_10: LevelDef = {
   name: 'La voie de plasma',
   code: '21-J',
   journal:
-    'Dans la vapeur, le faisceau devient un arc — et l’arc suit nos rails de champ comme un courant docile. Il s’est ionisé lui-même, et il a voyagé SUR la ligne, par-dessus le mur. Nous ne le testons plus. Nous l’équipons. — Dr N. Véga',
+    'En vapeur, le faisceau [ionise] le fluide, et l’arc suit les rails de champ comme un courant. Le nuage voyage sur la ligne, [par-dessus le mur]. Usage imprévu : les rails servaient aux essais de [fusion], pas au transport du lot. — Maintenance',
   bounds: { minX: -1200, minY: -750, maxX: 1200, maxY: 750 },
   spawn: { x: -950, y: 0, n: 900 },
   exit: { minX: 1040, minY: -120, maxX: 1180, maxY: 120 },
@@ -1701,7 +1701,7 @@ export const TABLEAU_11: LevelDef = {
   name: 'Les deux verrous',
   code: '21-K',
   journal:
-    'Deux verrous, deux états. Il s’est figé pour renvoyer le premier faisceau, puis répandu pour plier le second — sans une hésitation entre les deux. Nous pensions tester sa mémoire. C’est lui qui teste notre imagination. — Dr N. Véga',
+    'Deux verrous, [deux états]. Figé pour renvoyer le premier faisceau, répandu pour plier le second, sans pause entre les deux. Le banc devait mesurer la [mémoire de forme] du fluide. Résultat hors grille ; le banc est [à recalibrer]. — Contrôle optique',
   bounds: { minX: -1200, minY: -750, maxX: 1200, maxY: 750 },
   spawn: { x: -950, y: 0, n: 900 },
   exit: { minX: 1040, minY: -120, maxX: 1180, maxY: 120 },
@@ -1760,7 +1760,7 @@ export const TABLEAU_12: LevelDef = {
   name: 'À travers l’évent',
   code: '21-L',
   journal:
-    'L’évent l’arrête net à l’état liquide. Mais en vapeur il le traverse comme une rumeur passe une porte close — et le rail a porté son nuage jusqu’au bout de la ligne, même après que le faisceau l’a perdu. Le champ se souvient de lui. — Dr N. Véga',
+    'L’évent arrête le fluide à l’état liquide. En vapeur, il le laisse passer, et le rail porte le nuage jusqu’au bout de la ligne, même après la perte du faisceau. [Rémanence du champ], à documenter. Les techniciens disent que « [le champ se souvient] ». Expression à proscrire du rapport. — Maintenance',
   bounds: { minX: -1200, minY: -750, maxX: 1200, maxY: 750 },
   spawn: { x: -950, y: 0, n: 900 },
   exit: { minX: 1040, minY: -120, maxX: 1180, maxY: 120 },
@@ -1817,7 +1817,7 @@ export const TABLEAU_13: LevelDef = {
   name: 'La traversée des états',
   code: '21-M',
   journal:
-    'Miroir, prisme, arc : trois salles, trois verrous, un seul échantillon. Il a changé d’état à chaque porte, dans l’ordre exact, comme s’il relisait nos plans par-dessus mon épaule. Je signe le rapport : ce n’est plus un échantillon. C’est un équipier. — Dr N. Véga',
+    'Miroir, prisme, arc : trois salles, [trois verrous], un seul échantillon. Le fluide a changé d’état à chaque porte, [dans l’ordre] attendu par le protocole. Probabilité d’une telle séquence par simple dérive : faible. Une hypothèse est notée en marge, puis [rayée]. — Contrôle optique',
   bounds: { minX: -1200, minY: -750, maxX: 1200, maxY: 750 },
   spawn: { x: -950, y: 0, n: 900 },
   exit: { minX: 1040, minY: -120, maxX: 1180, maxY: 120 },
@@ -1891,7 +1891,7 @@ export const TABLEAU_S1: LevelDef = {
   name: 'L’école des parois',
   code: '21-S1',
   journal:
-    'Première leçon. La PAROI absorbe tout — même la lumière. L’HYDROPHOBE le repousse : il rebondit sans mouiller. L’HYDROPHILE le retient : il s’y colle, y rampe, et paie une impulsion pour s’en arracher. Trois surfaces, trois caractères. — Dr N. Véga',
+    'Premier banc des [surfaces]. La PAROI absorbe tout, même la lumière. L’HYDROPHOBE repousse le fluide sans le mouiller. L’HYDROPHILE le retient, et s’en détacher coûte une impulsion. [Trois surfaces], trois comportements, à reproduire sur tout le lot. — Contrôle de production',
   bounds: { minX: -1200, minY: -750, maxX: 1200, maxY: 750 },
   spawn: { x: -950, y: 0, n: 900 },
   exit: { minX: 1040, minY: -120, maxX: 1180, maxY: 120 },
@@ -1920,7 +1920,7 @@ export const TABLEAU_S2: LevelDef = {
   name: 'L’école des climats',
   code: '21-S2',
   journal:
-    'Deuxième leçon, les climats : le FROID le fige, le CHAUD le disperse, l’ÉVENT n’arrête que ses formes denses — et l’ÉPONGE boit ce qu’on lui abandonne. Il a passé l’évent en vapeur et s’est recomposé sur le dépôt froid, comme s’il lisait les étiquettes. — Dr N. Véga',
+    'Deuxième banc, les [climats]. Le FROID fige, le CHAUD disperse, l’ÉVENT n’arrête que les formes denses, l’ÉPONGE boit ce qu’on lui laisse. Le fluide est passé en vapeur sous l’évent et s’est [recomposé] sur le dépôt froid. Étiquettes du banc à refaire : [illisibles] depuis la panne d’éclairage. — Contrôle de production',
   bounds: { minX: -1200, minY: -750, maxX: 1200, maxY: 750 },
   spawn: { x: -950, y: 0, n: 900 },
   exit: { minX: 1040, minY: -120, maxX: 1180, maxY: 120 },
@@ -1972,7 +1972,7 @@ export const TABLEAU_S3: LevelDef = {
   name: 'L’école des zones',
   code: '21-S3',
   journal:
-    'Troisième leçon : certaines régions IMPOSENT leur état — un hublot fendu glace tout ce qui passe, une conduite rompue vaporise. Entre les deux, la zone libre lui rend le choix. Il est entré glace, sorti vapeur, revenu liquide. Les états ne sont pas des formes : ce sont des langues, et il les parle toutes. — Dr N. Véga',
+    'Troisième banc : les [zones imposées]. Un hublot fendu glace, une conduite rompue vaporise ; entre les deux, la zone libre rend au fluide son état. Entré glace, sorti vapeur, [revenu eau]. Les trois états du lot sont stables : bon signe pour le [miroir]. — Contrôle optique',
   bounds: { minX: -1200, minY: -750, maxX: 1200, maxY: 750 },
   spawn: { x: -950, y: 0, n: 900 },
   exit: { minX: 1040, minY: -120, maxX: 1180, maxY: 120 },
@@ -2024,7 +2024,7 @@ export const TABLEAU_G1: LevelDef = {
   name: 'Le berceau',
   code: '21-01',
   journal:
-    'Étalonnage, cellule 1. Première dérive libre : chaque impulsion éjecte une part de lui-même — il l’a compris au deuxième essai, et depuis il économise ses gouttes comme un vieux pilote son carburant. — Dr N. Véga',
+    '[Étalonnage], cellule 1. Première dérive libre du lot. Chaque impulsion [éjecte] une part du volume ; dès le deuxième essai, les pertes chutent de moitié. « Effet d’apprentissage » ? Le terme est impropre pour un fluide. Noter seulement : [consommation en baisse]. — Contrôle de production',
   bounds: { minX: -1200, minY: -750, maxX: 1200, maxY: 750 },
   spawn: { x: -950, y: 0, n: 900 },
   exit: { minX: 1040, minY: -120, maxX: 1180, maxY: 120 },
@@ -2114,7 +2114,7 @@ export const TABLEAU_G2: LevelDef = {
   name: 'Le rebond',
   code: '21-02',
   journal:
-    'Cellule 2, revêtement répulsif. Il a touché la paroi une fois, par curiosité — repoussé sans une goutte perdue. Au troisième passage il jouait au billard avec nos cloisons. Le rebond ne lui coûte rien : c’est nous qu’il use. — Dr N. Véga',
+    'Cellule 2, revêtement [hydrophobe]. Le fluide touche la paroi et repart sans perte mesurable. Au troisième passage, les trajectoires enchaînent les rebonds comme une bille sur un billard. Le revêtement s’use plus vite que l’échantillon : [commander des plaques]. — Maintenance',
   bounds: { minX: -1200, minY: -750, maxX: 1200, maxY: 750 },
   spawn: { x: -950, y: 0, n: 900 },
   exit: { minX: 1040, minY: 260, maxX: 1180, maxY: 500 },
@@ -2201,7 +2201,7 @@ export const TABLEAU_G3: LevelDef = {
   name: 'L’ancrage',
   code: '21-03',
   journal:
-    'Cellule 3, revêtement mouillant. La surface le retient — il s’y colle, y rampe, s’y repose. S’en arracher lui coûte une impulsion : il ne s’arrache donc que lorsqu’il a fini de viser. Nous lui avons offert des ancres ; il en a fait des affûts. — Dr N. Véga',
+    'Cellule 3, revêtement [mouillant]. La surface retient le fluide : il s’y étale, y glisse, s’y immobilise. S’en détacher coûte une impulsion. Les décollements surviennent presque toujours [dans l’axe de la sortie]. Biais du montage, à vérifier. — Quart d’observation',
   bounds: { minX: -1200, minY: -750, maxX: 1200, maxY: 750 },
   spawn: { x: -950, y: 0, n: 900 },
   exit: { minX: 1040, minY: -120, maxX: 1180, maxY: 120 },
@@ -2293,7 +2293,7 @@ export const TABLEAU_G4: LevelDef = {
   name: 'Le premier gel',
   code: '21-04',
   journal:
-    'Cellule 4, plaques cryogéniques. Le froid devait être une punition : tout ce qui s’attarde se fige, et tout ce qui se fige s’amarre. Il a foncé sur la plaque à pleine vitesse — arrêt net, pas une goutte perdue — a visé la fenêtre depuis son amarre, s’est dégelé, et l’a passée d’une seule impulsion. Le châtiment est devenu son frein de précision. — Dr N. Véga',
+    'Cellule 4, plaques [cryogéniques]. Prévue comme zone de pénalité : ce qui s’attarde gèle, ce qui gèle s’amarre. Relevé inverse : l’échantillon arrive à pleine vitesse, se fige net [sans perte], repart dégelé vers la fenêtre. Le froid lui sert de frein. Reclasser la cellule en [poste d’arrêt]. — Contrôle de production',
   bounds: { minX: -1200, minY: -750, maxX: 1200, maxY: 750 },
   spawn: { x: -950, y: 0, n: 900 },
   exit: { minX: 1040, minY: -120, maxX: 1180, maxY: 120 },
@@ -2382,7 +2382,7 @@ export const TABLEAU_G5: LevelDef = {
   name: 'Le premier souffle',
   code: '21-05',
   journal:
-    'Cellule 5, conduite d’air. Il a léché la chaudière, s’est défait en vapeur, et l’évent l’a laissé passer comme une rumeur. Ce que le souffle a semé en route a perlé sur le dépôt froid — et il est revenu le boire. Rien ne se perd. Nous devrions graver cette phrase. — Dr N. Véga',
+    'Cellule 5, conduite d’[air]. Au contact de la chaudière, le fluide passe en vapeur et franchit l’évent. Ce que le souffle disperse se condense sur le dépôt froid, où le volume se [reforme]. Bilan de masse : [rien ne se perd]. Le lot est conforme. — Contrôle de production',
   bounds: { minX: -1200, minY: -750, maxX: 1200, maxY: 750 },
   spawn: { x: -950, y: 0, n: 900 },
   exit: { minX: 1040, minY: -120, maxX: 1180, maxY: 120 },
@@ -2507,7 +2507,7 @@ export const TABLEAU_G6: LevelDef = {
   name: 'La buveuse',
   code: '21-06',
   journal:
-    'Cellule 6, mousse absorbante. Il a nourri l’éponge du bout d’une goutte, a regardé les pores se gorger et durcir, puis a choisi le plus mince des murs et l’a saturé d’un coup : une brèche permanente, payée une seule fois. Il ne subit pas le péage. Il l’achète. — Dr N. Véga',
+    'Cellule 6, mousse [absorbante]. L’éponge boit le fluide jusqu’à saturation, puis durcit. Relevé : une seule paroi saturée, la plus mince, et le passage reste ouvert pour la suite. Coût en volume minimal. [Hasard] ou géométrie favorable : l’essai sera [répété]. — Quart d’observation',
   bounds: { minX: -1200, minY: -750, maxX: 1200, maxY: 750 },
   spawn: { x: -950, y: 0, n: 900 },
   exit: { minX: 1040, minY: -120, maxX: 1180, maxY: 120 },
@@ -2620,7 +2620,7 @@ export const TABLEAU_G7: LevelDef = {
   name: 'La membrane',
   code: '21-07',
   journal:
-    'Cellule 7, cloison osmotique. Gelé, il a heurté la membrane comme un poing frappe une porte. Redevenu liquide, il l’a traversée comme si elle n’existait pas. La cloison choisit son état à sa place — c’est la première paroi qui lui donne un ordre, et il a obéi en trois secondes. — Dr N. Véga',
+    'Cellule 7, cloison [osmotique]. À l’état de glace, l’échantillon bute ; redevenu liquide, il traverse sans résistance. La cloison impose l’état : c’est le premier dispositif qui [trie] le produit au lieu de le retenir. Délai de transition relevé : [trois secondes]. — Contrôle de production',
   bounds: { minX: -1200, minY: -750, maxX: 1200, maxY: 750 },
   spawn: { x: -950, y: 0, n: 900 },
   exit: { minX: 1040, minY: -120, maxX: 1180, maxY: 120 },
@@ -2700,7 +2700,7 @@ export const TABLEAU_G8: LevelDef = {
   name: 'Le rideau',
   code: '21-08',
   journal:
-    'Cellule 8, rideau lamellaire. L’eau s’y écrase, la vapeur s’y émiette — mais un bloc lancé l’écarte comme une épaule ouvre une porte battante. Il s’est gelé, s’est jeté, et le rideau a claqué derrière lui. Nous avons entendu le claquement depuis la salle d’observation. — Dr N. Véga',
+    'Cellule 8, [rideau lamellaire]. L’eau s’y écrase, la vapeur s’y émiette ; seul un bloc de [glace] lancé écarte les lames. Le claquement s’entend jusqu’à la salle d’observation. Prévoir des [bouchons d’oreille] pour le quart de nuit. — Quart d’observation',
   bounds: { minX: -1200, minY: -750, maxX: 1200, maxY: 750 },
   spawn: { x: -950, y: 0, n: 900 },
   exit: { minX: 1040, minY: -120, maxX: 1180, maxY: 120 },
@@ -2781,7 +2781,7 @@ export const TABLEAU_G9: LevelDef = {
   name: 'Les régimes',
   code: '21-09',
   journal:
-    'Cellule 9, régimes imposés. Un hublot fendu glace tout ce qui passe devant ; une conduite rompue vaporise. Il n’a pas lutté contre les régimes : il les a utilisés — armure de glace gratuite ici, souffle gratuit là. Les accidents de la station sont devenus ses outils de travail. — Dr N. Véga',
+    'Cellule 9, [régimes imposés]. Un hublot fendu glace tout ce qui passe, une conduite rompue vaporise. Depuis le [mode survie], ces avaries ne sont plus réparées : elles font partie du parcours. Le fluide les traverse dans [l’état qu’elles imposent], sans dommage. — Maintenance, mode survie',
   bounds: { minX: -1200, minY: -750, maxX: 1200, maxY: 750 },
   spawn: { x: -950, y: 0, n: 900 },
   exit: { minX: 1040, minY: -120, maxX: 1180, maxY: 120 },
@@ -2879,7 +2879,7 @@ export const TABLEAU_G10: LevelDef = {
   name: 'La halte',
   code: '21-10',
   journal:
-    'Cellule 10, bornes de surchauffe. Chaque borne frôlée en vapeur rend UNE impulsion de nuage — une seule, puis elle s’éteint. Il a tracé sa route de borne en borne comme un pilote lit ses balises, et il est arrivé au dépôt avec de la réserve. Nous appelions ça une halte. Lui, un ravitaillement. — Dr N. Véga',
+    'Cellule 10, bornes de [surchauffe]. Chaque borne frôlée en vapeur rend une poussée, une seule, puis s’éteint. La trajectoire relevée passe de borne en borne et arrive au dépôt [avec de la réserve]. Nous appelions ce poste une halte. Le tableau de bord dit [ravitaillement]. — Maintenance',
   bounds: { minX: -1200, minY: -750, maxX: 1200, maxY: 750 },
   spawn: { x: -950, y: 0, n: 900 },
   exit: { minX: 1040, minY: -120, maxX: 1180, maxY: 120 },
@@ -2975,7 +2975,7 @@ export const TABLEAU_G11: LevelDef = {
   name: 'La voie lumineuse',
   code: '21-11',
   journal:
-    'Cellule 11, éclairage réduit. Nous avons éteint la salle pour mesurer sa dépendance au visuel. Il a suivi les flaques de lumière comme des pierres de gué, s’est posé dans chacune, et n’a jamais dévié dans le noir. La lumière n’est pas un décor. C’est une carte, et il la lit. — Dr N. Véga',
+    'Cellule 11, [éclairage réduit]. Salle éteinte pour mesurer la dépendance du fluide au rayonnement. Il progresse de flaque de lumière en flaque de lumière, sans écart dans le noir. Hypothèse retenue : [sensibilité thermique] des zones éclairées. L’autre hypothèse n’est pas [consignée]. — Contrôle optique',
   bounds: { minX: -1200, minY: -750, maxX: 1200, maxY: 750 },
   spawn: { x: -950, y: 0, n: 900 },
   exit: { minX: 1040, minY: -120, maxX: 1180, maxY: 120 },
