@@ -30,15 +30,15 @@ export const RAPPORT_BANC = 2.188
 /** L'AÎNÉ (le comptoir du hub) : la capsule de liquide d'avant le lore,
  *  gardée pour lui — elle était déjà « la même matière que le joueur ». */
 export const RAPPORT_AINE = 0.426
-/** L'AUTOMATE de l'Économat : une armoire carrée, plus large que la
- *  capsule mais de même hauteur — sa colonne de pesée centrale reste la
- *  colonne physique de la salle (economat.ts). */
-export const RAPPORT_AUTOMATE = 1
-/** …et la part de la LARGEUR de l'image que son tube de verre occupe, au
- *  centre : c'est lui qui doit couvrir la colonne physique (160 u sur
- *  380). L'image livrée doit respecter cette part, comme le sas respecte
- *  son passage (PART_PASSAGE_SAS). */
-export const PART_COLONNE_AUTOMATE = 0.44
+/** L'AUTOMATE de l'Économat : l'armoire livrée par le concepteur le 29/11
+ *  (624 × 879 une fois détourée et recadrée). */
+export const RAPPORT_AUTOMATE = 624 / 879
+/** …et son TUBE DE VERRE, en fractions de l'image (x de gauche à droite,
+ *  y de HAUT en bas, comme on le lit sur le fichier) : relevé sur l'image
+ *  livrée, du bord intérieur des bagues au bord intérieur des bagues. La
+ *  colonne physique de la salle se tire de lui (tubeAutomate) : l'art et
+ *  la salle disent la même chose. Une nouvelle image change ces chiffres. */
+export const TUBE_AUTOMATE = { x0: 219 / 624, x1: 409 / 624, y0: 214 / 879, y1: 684 / 879 } as const
 /** LE SAS DE RACCORD, vu de profil — la planche de référence est
  *  docs/reference/sas-raccord-reference.png : un col d'amarrage debout,
  *  deux brides boulonnées, vérins, veilleuses ambre, et AU MILIEU une
@@ -61,6 +61,20 @@ export const PIECE_MARCHAND: Readonly<
 > = {
   automate: { kind: 'meta-automate', rapport: RAPPORT_AUTOMATE },
   aine: { kind: 'meta-aine', rapport: RAPPORT_AINE },
+}
+
+/** Le tube de l'automate posé en (x, y), en unités MONDE (y vers le haut) :
+ *  là où l'Économat met sa colonne de pesée hydrophile. */
+export function tubeAutomate(x: number, y: number): Rect {
+  const h = MARCHAND_HAUTEUR
+  const w = h * RAPPORT_AUTOMATE
+  return {
+    minX: x - w / 2 + TUBE_AUTOMATE.x0 * w,
+    maxX: x - w / 2 + TUBE_AUTOMATE.x1 * w,
+    // l'image se lit de haut en bas, le monde de bas en haut
+    minY: y + h / 2 - TUBE_AUTOMATE.y1 * h,
+    maxY: y + h / 2 - TUBE_AUTOMATE.y0 * h,
+  }
 }
 
 /** QUI tient le comptoir d'un tableau, ou null sans marchand. La figure

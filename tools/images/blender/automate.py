@@ -1,5 +1,9 @@
 """L'AUTOMATE DE L'ÉCONOMAT (29/11) — le marchand du condensat, PROVISOIRE.
 
+REMPLACÉ le jour même par l'image du concepteur (docs/assets-ia.md §15a) :
+ce script ne sert plus qu'à refaire une maquette. Ses contrats (image
+carrée, tube sur 44 %) ne sont PLUS ceux du jeu — voir TUBE_AUTOMATE.
+
 La bible du lore (docs/lore.md, §8) a changé l'occupant de l'Économat : ce
 n'est plus le « Semblable, le Sujet 12 », une masse de liquide captive, mais
 un AUTOMATE de la station, en mode survie, qui pèse le condensat et rend des

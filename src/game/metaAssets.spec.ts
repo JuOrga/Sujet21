@@ -5,7 +5,6 @@ import {
   ICONES_COLONNES,
   ICONES_RANGEES,
   MARCHAND_HAUTEUR,
-  PART_COLONNE_AUTOMATE,
   PART_PASSAGE_SAS,
   RAPPORT_ALCOVE,
   RAPPORT_BANC,
@@ -16,6 +15,7 @@ import {
   ceremonieDeMonnaie,
   decalsDuMeta,
   figureMarchand,
+  tubeAutomate,
   iconeMetaHTML,
   iconeMonnaieHTML,
   vuesEclat,
@@ -73,13 +73,19 @@ describe('les décalques du méta', () => {
     expect(m!.y).toBe(TABLEAU_ECONOMAT.marchand!.y)
     expect(m!.h).toBe(MARCHAND_HAUTEUR)
     expect(m!.w / m!.h).toBeCloseTo(RAPPORT_AUTOMATE, 5)
-    // la colonne DESSINÉE couvre la colonne PHYSIQUE de pesée : l'art et
-    // la salle disent la même chose — en hauteur, et le tube central de
-    // l'armoire (PART_COLONNE_AUTOMATE de sa largeur) couvre la colonne
+    // la colonne PHYSIQUE de pesée tombe sur le tube DESSINÉ, à l'unité
+    // près (elle en est tirée, arrondie) : l'art et la salle disent la
+    // même chose
     const colonne = TABLEAU_ECONOMAT.boxes.find((b) => b.forme === 2)!
-    expect(m!.y - m!.h / 2).toBeCloseTo(colonne.minY, 0)
-    expect(m!.y + m!.h / 2).toBeCloseTo(colonne.maxY, 0)
-    expect(m!.w * PART_COLONNE_AUTOMATE).toBeGreaterThanOrEqual(colonne.maxX - colonne.minX - 1e-6)
+    const tube = tubeAutomate(m!.x, m!.y)
+    expect(Math.abs(colonne.minX - tube.minX)).toBeLessThanOrEqual(0.5)
+    expect(Math.abs(colonne.maxX - tube.maxX)).toBeLessThanOrEqual(0.5)
+    expect(Math.abs(colonne.minY - tube.minY)).toBeLessThanOrEqual(0.5)
+    expect(Math.abs(colonne.maxY - tube.maxY)).toBeLessThanOrEqual(0.5)
+    // le tube est DANS l'armoire, et centré sur elle à quelques unités près
+    expect(tube.minX).toBeGreaterThan(m!.x - m!.w / 2)
+    expect(tube.maxX).toBeLessThan(m!.x + m!.w / 2)
+    expect(Math.abs((tube.minX + tube.maxX) / 2 - m!.x)).toBeLessThan(5)
     // et l'armoire tient dans sa chambre, entre les murs derrière la grille
     expect(m!.x - m!.w / 2).toBeGreaterThan(-640)
     expect(m!.x + m!.w / 2).toBeLessThan(640)

@@ -486,7 +486,7 @@ inscrits dans `src/game/metaAssets.ts`, à corriger en même temps que l'image.
 | alcôve | 1,337 | `RAPPORT_ALCOVE` |
 | pupitre du banc | 2,188 | `RAPPORT_BANC` |
 | l'Aîné | 0,426 | `RAPPORT_AINE` |
-| l'automate | 1 (carré) | `RAPPORT_AUTOMATE`, et son tube central : `PART_COLONNE_AUTOMATE` |
+| l'automate | 0,710 (624 × 879) | `RAPPORT_AUTOMATE`, et son tube : `TUBE_AUTOMATE` (la colonne de l'Économat s'en tire) |
 | éclat | libre | lu sur l'image |
 | planche d'icônes | 4×2 imposé | recomposée à l'intégration |
 
@@ -498,14 +498,28 @@ transparent suffit.
 ### 15a. LES DEUX MARCHANDS — `meta-automate.webp` et `meta-aine.webp`
 
 La bible du lore (`docs/lore.md`, §8, 28/11) sépare les deux comptoirs. Le
-« Semblable, le Sujet 12 » n'existe plus. **Les deux images en place sont
-provisoires** : la charte visuelle attend encore ses précisions (forme des
+« Semblable, le Sujet 12 » n'existe plus. **L'automate est livré (29/11) ; l'image de l'Aîné en place reste
+provisoire** : la charte visuelle attend encore ses précisions (forme des
 écrans et des voyants, place de la fusion, station d'avant ou en mode
 survie). Ce qui suit fixe seulement ce que le **code** exige. Le style, lui,
 reste à décider avec le concepteur.
 
-**L'AUTOMATE de l'Économat** — `meta-automate.webp`
-**1024×1024 · PNG ou WebP transparent · décalque, vu de face, sans perspective**
+**L'AUTOMATE de l'Économat** — `meta-automate.webp` — **LIVRÉ le 29/11**
+**624 × 879 une fois recadré · décalque, vu de face, sans perspective**
+
+L'image est arrivée en JFIF, un damier gris PEINT à la place de la
+transparence, jusque dans le tube. Le détourage a recalé le damier (cases de
+20,47 px), pris la silhouette en polygone net, et remplacé l'intérieur du
+tube par un verre à peine teinté. Une nouvelle version gagnerait à arriver
+en PNG transparent.
+
+Le tube dessiné est plus étroit que les 44 % demandés : on a accordé la
+**salle** à l'image, pas l'inverse. La colonne de pesée de l'Économat se tire
+désormais du tube (`TUBE_AUTOMATE`, `tubeAutomate`) : ~82 × 203 u au lieu
+de 160 × 380. Une nouvelle image change les fractions de `TUBE_AUTOMATE`,
+relevées sur le fichier, et la salle suit.
+
+Ce que la demande d'origine disait :
 
 Un automate de la station qui pèse le condensat et rend des provisions,
 **sans savoir à qui il a affaire** : une machine, pas un personnage (ni
@@ -517,10 +531,10 @@ visage, ni yeux, rien qui regarde). Deux contraintes viennent de la salle :
   de la salle (hydrophile, 160 u de large), qui retient le liquide. Un dessin
   sans colonne à cet endroit montrerait le liquide retenu dans le vide.
 
-Le provisoire est rendu dans Blender (`tools/images/blender/automate.py`) :
-deux tours d'acier, le tube gradué, des voyants, un cadran vierge.
+Le provisoire d'avant venait de Blender (`tools/images/blender/automate.py`,
+gardé comme banc d'essai).
 
-**Sa planche animée** (facultative) — `meta-automate-anime.webp` :
+**Sa planche animée** (facultative, pas encore faite pour l'image livrée) — `meta-automate-anime.webp` :
 8 vues de la même pièce côte à côte (bande 4096 × 512, chaque vue au même
 cadrage que l'image fixe), jouées à 12 par seconde. La vue 0 est l'image
 fixe. Dans le provisoire, les voyants s'allument en chenillard et l'index

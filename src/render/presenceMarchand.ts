@@ -17,7 +17,7 @@
 // Les cadences se calculent à part (sans canvas) pour être testées.
 
 import type { FigureMarchand } from '../game/level'
-import { PART_COLONNE_AUTOMATE } from '../game/metaAssets'
+import { TUBE_AUTOMATE } from '../game/metaAssets'
 
 /** Le nombre de crans du balayage de l'automate, et sa période (s). */
 export const CRANS_PESEE = 8
@@ -86,16 +86,19 @@ function dessineAutomate(g: CanvasRenderingContext2D, c: CadrePresence, t: numbe
     g.lineTo(x + dx * bras, y)
   }
   g.stroke()
-  // le trait de pesée : sur le tube central, du bas vers le haut — y
-  // écran croît vers le BAS
-  const yc = y1 - ((cran + 0.5) / CRANS_PESEE) * h
-  const demi = (w * PART_COLONNE_AUTOMATE) / 2
-  const grad = g.createLinearGradient(sx - demi, 0, sx + demi, 0)
+  // le trait de pesée : dans le tube de verre, du bas vers le haut — y
+  // écran croît vers le BAS, comme dans l'image
+  const tx0 = x0 + TUBE_AUTOMATE.x0 * w
+  const tx1 = x0 + TUBE_AUTOMATE.x1 * w
+  const ty0 = y0 + TUBE_AUTOMATE.y0 * h
+  const ty1 = y0 + TUBE_AUTOMATE.y1 * h
+  const yc = ty1 - ((cran + 0.5) / CRANS_PESEE) * (ty1 - ty0)
+  const grad = g.createLinearGradient(tx0, 0, tx1, 0)
   grad.addColorStop(0, 'rgba(255,190,110,0)')
   grad.addColorStop(0.5, 'rgba(255,200,130,0.7)')
   grad.addColorStop(1, 'rgba(255,190,110,0)')
   g.fillStyle = grad
-  g.fillRect(sx - demi, yc - 1, demi * 2, 2)
+  g.fillRect(tx0, yc - 1, tx1 - tx0, 2)
 }
 
 function dessineAine(g: CanvasRenderingContext2D, c: CadrePresence, t: number): void {
