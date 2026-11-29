@@ -48,12 +48,10 @@ import {
 import {
   denouementAtteint,
   fetchJournal,
-  finsVues,
   fragmentsVus,
   journalCourant,
   poseJournal,
   prochainFragment,
-  prochaineFin,
   pushJournal,
   deleteJournal,
   revelationAtteinte,
@@ -172,6 +170,8 @@ import {
   type NoteTrait,
 } from './game/minijeux'
 import { CODE_RONDE, sansSas, tableauRonde } from './game/ronde'
+import { RegistreFins, choixOuvert, type CompteursFins, type CoteFin } from './game/fins'
+import { ENGAGEMENT_NUL, avanceEngagement, coteSous, estSalleChoix, salleDuChoix } from './game/salleChoix'
 import { dureeChuteCoeur, grainsPuits, porteeVisible, rayonNoyau } from './game/puitsDessin'
 import {
   cleOffre,
@@ -1476,6 +1476,33 @@ const voieVues = new Set<string>()
 // mi-descente — son sas est un passage (rien ne s'y consigne), ses achats
 // se font au contact des alcôves de l'étal.
 let economatIntercalaire: LevelDef | null = null
+// LA SALLE DU CHOIX (game/salleChoix.ts) : la dernière salle de
+// l'Observatoire, intercalée après le dernier tableau. `salleChoixDue` est
+// posé au sas de ce tableau et consommé par avanceSalle ; la salle elle-même
+// est bâtie à l'entrée, depuis les compteurs du moment.
+let salleChoixIntercalaire: LevelDef | null = null
+let salleChoixDue = false
+let compteursSalleChoix: CompteursFins = { devoir: 0, liberte: 0 }
+let engagementChoix = ENGAGEMENT_NUL
+// LES FINS : devoir et liberté, deux compteurs séparés (game/fins.ts)
+const registreFins = new RegistreFins()
+/** Entre dans la salle du choix, bâtie depuis les compteurs du moment. */
+function poseSalleChoix(): void {
+  compteursSalleChoix = registreFins.compteurs()
+  salleChoixIntercalaire = salleDuChoix(compteursSalleChoix)
+  engagementChoix = ENGAGEMENT_NUL
+}
+// Aide au level design : ?tableau=1&choix=2,1 (ou 2-1) ouvre directement la salle du
+// choix, montrée comme à 2 miroirs posés et 1 élément de capsule (le décor
+// seulement — le geste, lui, remplit les vrais compteurs de ce poste).
+{
+  const q = new URLSearchParams(location.search).get('choix')
+  if (q !== null) {
+    const [d, l] = q.split(/[,-]/).map((v) => Math.max(0, Math.min(3, Math.floor(Number(v) || 0))))
+    compteursSalleChoix = { devoir: d ?? 0, liberte: l ?? 0 }
+    salleChoixIntercalaire = salleDuChoix(compteursSalleChoix)
+  }
+}
 let economatVisiteCetteRun = false
 // L'ÉCONOMAT COMME NŒUD DE LA CARTE : quand le plan porte un module
 // économat, c'est lui qui décide — on y entre par sa coursive, et
@@ -1554,7 +1581,6 @@ let plotsHubDedans: boolean[] = []
 // désigné une autre panne, et déclenché une réparation que personne n'a
 // demandée.
 const plotsReparDedans = new Set<string>()
-let sasScelleDedans = false
 // les PLOTS POSÉS du tableau courant (le méta en données — hub et Économat
 // modernes compris) : un drapeau « dedans » par plot, l'achat se tente au
 // FRONT d'entrée seulement
@@ -2144,7 +2170,8 @@ function applyLevel(): void {
         ? CUVE_ACCUEIL
         : auHub
         ? hubJoue()
-        : (economatIntercalaire ??
+        : (salleChoixIntercalaire ??
+          economatIntercalaire ??
           minijeuIntercalaire ??
           voieIntercalaire ??
           playedLevels()[levelIndex] ??
@@ -5871,6 +5898,7 @@ interface RunSauvee {
   recolte?: unknown // la récolte du module en cours (game/recolte.ts, litRecolte)
   depotModule?: string // le module où le dépôt de la dernière mort est injecté
   dansDepot?: boolean // la salle en cours est celle du dépôt
+  salleChoix?: boolean // la run attend son choix, dans la dernière salle de l'Observatoire
 }
 function runSauvee(): RunSauvee | null {
   try {
@@ -5914,6 +5942,7 @@ function runSauvee(): RunSauvee | null {
       recolte: d.recolte,
       depotModule: typeof d.depotModule === 'string' ? d.depotModule : undefined,
       dansDepot: d.dansDepot === true,
+      salleChoix: d.salleChoix === true || undefined,
     }
   } catch {
     return null
@@ -5955,6 +5984,7 @@ function sauveRun(): void {
           recolte: run.recolte,
           depotModule: run.depotModule ?? undefined,
           dansDepot: run.dansDepot || undefined,
+          salleChoix: salleChoixIntercalaire !== null || undefined,
         }),
       )
   } catch {
@@ -5990,6 +6020,8 @@ function reprendreRun(save: RunSauvee): void {
   condensat = Math.max(0, Math.round(save.condensat ?? 0))
   run.memoireGagnee = Math.max(0, Math.round(save.memoireGagnee ?? 0))
   economatIntercalaire = null
+  salleChoixIntercalaire = null
+  salleChoixDue = false
   minijeuIntercalaire = null
   minijeuForce = false
   economatVisiteCetteRun = save.economatVisite ?? false
@@ -6012,6 +6044,9 @@ function reprendreRun(save: RunSauvee): void {
   // la récolte a retenues — mieux qu'un pool qui repropose tout
   voieVues.clear()
   for (const code of save.vues ?? run.recolte.salles.map((x) => x.code)) voieVues.add(code)
+  // fermée devant la salle du choix, la run y revient : le dernier tableau
+  // est bu, il ne se rejoue pas
+  if (save.salleChoix) poseSalleChoix()
   hasPlayed = true
   document.body.classList.add('playing')
   input.paused = false
@@ -16103,7 +16138,7 @@ function resetLasers(): void {
   achatsHub.clear()
   plotsHubDedans = (zonesDuHub(level)?.etal ?? []).map(() => false)
   plotsReparDedans.clear()
-  sasScelleDedans = false
+  engagementChoix = ENGAGEMENT_NUL // le geste du choix repart de zéro à chaque essai
   // les plots POSÉS du tableau (le méta en données)
   plotsPosesDedans = (level.plots ?? []).map(() => false)
   // les éclats de mémoire : ceux déjà gravés CETTE RUN ne reviennent pas
@@ -16460,11 +16495,109 @@ let mbTirageGaranti = false
 let mbBilanCourant: BilanSalle | null = null
 
 /** Le sas mène à la salle suivante (raccourci éventuel compris). */
+/** LE GESTE EST FAIT : l'emplacement suivant du côté choisi se remplit,
+ *  puis l'expédition se boucle. Le texte du toast est PROVISOIRE : les
+ *  scènes des fins et leur voix reviennent au concepteur. */
+function faitLeChoix(cote: CoteFin): void {
+  const fin = registreFins.noteFin(cote)
+  if (!fin) return // côté déjà plein : la salle ne le proposait pas
+  bande.ponctuation('sting-record', 0.85)
+  toastFile.push(
+    cote === 'devoir'
+      ? { nom: `LE MIROIR ${fin.rang} EST POSÉ`, icone: '🪞', sur: 'LA COUPOLE DU TÉLESCOPE' }
+      : {
+          nom: ['LA COQUE DE GLACE EST FORMÉE', 'LE GAZ EST DANS LA COQUE', 'LE LIQUIDE CHASSE LE GAZ'][fin.rang - 1] ?? 'LA CAPSULE',
+          icone: '🚀',
+          sur: 'LE SAS D’ÉJECTION',
+        },
+  )
+  boucleExpedition(false)
+}
+
+/** L'EXPÉDITION BOUCLÉE : le bilan, les registres, la scène de fin. Appelée
+ *  au geste de la salle du choix, ou directement au dernier sas quand il
+ *  n'y a pas de choix à faire (outil de conception, deux côtés pleins). */
+function boucleExpedition(sasOutil: boolean): void {
+  // Dernier sas : l'expédition est achevée — bilan, et registres à jour
+  run.ended = true
+  if (!sasOutil) trophees.debloque('integrale')
+  gagneMemoireRun(10) // l'expédition bouclée grave son souvenir
+  // L'OBSERVATOIRE EFFACE LE DÉPÔT en attente : une run finie ne laisse
+  // rien derrière elle, et celle d'avant n'a plus de salle à reprendre
+  if (!sasOutil) effaceDepot()
+  // L'ARC DES DÉCOUVERTES : une expédition BOUCLÉE livre le prochain
+  // fragment du récit. La fiche se consigne au codex (groupe RÉCIT), le
+  // toast est celui des fiches. Jamais depuis l'outil, un ESSAI
+  // d'éditeur, ni avant l'acte 0 : le récit ne se livre qu'aux vraies
+  // descentes. LES FINS ne se servent plus « dans l'ordre » ici : elles
+  // sont devoir ou liberté, choisies dans la salle de l'Observatoire.
+  if (!sasOutil && acteZeroPasse() && !testLevel) {
+    const journal = journalCourant()
+    const fragment = prochainFragment(journal, records.decouvertesVues())
+    if (fragment) {
+      records.noteDecouverte(fragment)
+      codex.marque(fragment)
+    }
+  }
+  const sallesFranchies = voieRang
+  // une expédition CONCLUE PAR L'OUTIL ne s'inscrit nulle part : ni
+  // record d'expédition, ni tableau partagé
+  const exp = sasOutil
+    ? { newRecord: false }
+    : records.noteExpedition(sallesFranchies, run.livreTotal, run.runTime)
+  if (!sasOutil)
+    pushExpeditionRecord(
+      sallesFranchies,
+      run.livreTotal,
+      run.runTime,
+      records.operator(),
+    ).then((b) => {
+      if (b) {
+        sharedBoard = b
+        renderRegistres()
+      }
+    })
+  // le palmarès de la voie : la descente est BOUCLÉE
+  let voieNeuf = false
+  if (!sasOutil) {
+    const p = chargePalmaresVoie()
+    p.bouclees += 1
+    if (run.livreTotal > p.meilleurLivre) {
+      p.meilleurLivre = run.livreTotal
+      voieNeuf = true
+    }
+    sauvePalmaresVoie(p)
+  }
+  renderRegistres()
+  // l'expédition principale conclue n'a plus rien à reprendre
+  if (!testLevel) effaceRun()
+  // LE SCÉNARIO : la cinématique de fin d'expédition joue d'abord ; la
+  // scène de fin vient APRÈS elle — le relevé (salles, litres, durée,
+  // instruments, mémoire, palier), le butin en icônes, les records
+  // tamponnés, le palmarès du poste et la purge. Le relevé se lit
+  // maintenant : la run n'est purgée qu'au retour au labo.
+  const releve = releveDeLaRun()
+  const tampons = [voieNeuf ? 'MEILLEURE DESCENTE' : '', exp.newRecord ? 'MEILLEURE EXPÉDITION' : ''].filter(Boolean)
+  const ouvreFin = (): void => {
+    if (run.ended && !mbFinOuverte()) mbMontreFinDescente('bouclee', releve, resetAction, tampons)
+  }
+  void joueMoment('expedition-achevee').then(ouvreFin, ouvreFin)
+}
+
 function avanceSalle(): void {
   overlay.classList.remove('visible')
   if (mbFinOuverte()) fermeMiseEnBonbonne() // la scène de fin remplace l'overlay
   const premiere = premiereSalleDeLaRun
   premiereSalleDeLaRun = false
+  // LE DERNIER TABLEAU DE L'OBSERVATOIRE est bu : la salle du choix vient,
+  // avant toute autre intercalaire — l'expédition n'est pas finie tant que
+  // le volume n'a pas coulé vers la coupole ou le sas
+  if (salleChoixDue) {
+    salleChoixDue = false
+    poseSalleChoix()
+    restart()
+    return
+  }
   // la salle GÉNÉRÉE élue s'INTERCALE : elle prend la place du rang suivant
   // de la séquence — franchie, la séquence reprend après ce rang
   if (voieGenereeChoisie) {
@@ -20313,6 +20446,8 @@ function newExpedition(avecCarte = false): void {
   eclatsPrisRun.clear()
   purgeCondensat() // la bourse d'une run commence toujours vide
   economatIntercalaire = null
+  salleChoixIntercalaire = null
+  salleChoixDue = false
   minijeuIntercalaire = null
   minijeuForce = false
   economatVisiteCetteRun = false
@@ -20398,6 +20533,8 @@ function retourAuLabo(): void {
   // (les deux tiers d'une run perdue sont déjà au dépôt : afficheDispersion)
   purgeCondensat()
   economatIntercalaire = null
+  salleChoixIntercalaire = null
+  salleChoixDue = false
   minijeuIntercalaire = null
   minijeuForce = false
   economatVisiteCetteRun = false
@@ -20511,6 +20648,8 @@ function quitteAuMenu(): void {
   voieVues.clear()
   levelIndex = 0
   economatIntercalaire = null
+  salleChoixIntercalaire = null
+  salleChoixDue = false
   minijeuIntercalaire = null
   minijeuForce = false
   economatVisiteCetteRun = false
@@ -22411,6 +22550,17 @@ function corpsImage(now: number): boolean {
       plotsHubDedans[i] = dedans
     }
   }
+  // ---- LA SALLE DU CHOIX : le volume coule vers la coupole ou vers le
+  // sas, et s'y tient — le geste décide (game/salleChoix.ts) ----
+  if (estSalleChoix(level) && !testLevel && !run.ended && !sim.dispersed) {
+    const r = avanceEngagement(
+      engagementChoix,
+      coteSous(sim.stats.centroidX, sim.stats.centroidY, compteursSalleChoix),
+      dtReal,
+    )
+    engagementChoix = r.engagement
+    if (r.choisi) faitLeChoix(r.choisi)
+  }
   // ---- LES STATIONS DE RÉPARATION : le corps se pose sur la station en
   // panne, la mémoire se débite, le module se rallume À CHAUD ----
   if (zonesHub) {
@@ -22429,29 +22579,10 @@ function corpsImage(now: number): boolean {
       if (dedans) plotsReparDedans.add(r.id)
       else plotsReparDedans.delete(r.id)
     }
-    // LE SECTEUR 4 (fin ouverte) : entrer dans l'alcôve joue la fin de
-    // l'arc — le convoyeur, la montée, le choix. Rejouable à chaque
-    // visite du module : la route reste ouverte.
-    const surScelle =
-      finOuverte() &&
-      pointInBox(sim.stats.centroidX, sim.stats.centroidY, zonesHub.sasScelle)
-    if (surScelle && !sasScelleDedans) {
-      // le DÉNOUEMENT demande son compte de fins (seuil du journal) : tant
-      // qu'il manque, l'alcôve le dit au lieu de rester muette
-      const journal = journalCourant()
-      if (denouementAtteint(journal, records.decouvertesVues())) {
-        records.noteDecouverte('fin-jouee') // le marqueur de la fin vue
-        void lireCineParCode('MIROIR')
-      } else {
-        const reste = journal.denouementApres - finsVues(journal, records.decouvertesVues())
-        toastFile.push({
-          nom: `ENCORE ${reste} FIN${reste > 1 ? 'S' : ''} À ATTEINDRE — bouclez des expéditions`,
-          icone: '🚪',
-          sur: 'LE SECTEUR 4',
-        })
-      }
-    }
-    sasScelleDedans = surScelle
+    // LE SECTEUR 4 ne joue plus de fin : le choix se fait au bout de
+    // l'expédition, dans la dernière salle de l'Observatoire (bible du lore
+    // §9, game/salleChoix.ts). L'alcôve reste un décor jusqu'à la refonte
+    // du hub.
     // LA TABLE DE DÉPART (une fois réparée) : le récapitulatif de ce
     // qu'on emporte, au moment où on longe le plan de travail
     const surTable =
@@ -23118,76 +23249,18 @@ function corpsImage(now: number): boolean {
     // longueur qui dit combien de salles fait une descente
     // LA FIN : le module objectif de la carte, épuisé — plus la longueur du plan
     const finExpedition = objectifAtteint(carte, carteRun)
-    if (finExpedition) {
-      // Dernier sas : l'expédition est achevée — bilan, et registres à jour
-      run.ended = true
-      if (!sasOutil) trophees.debloque('integrale')
-      gagneMemoireRun(10) // l'expédition bouclée grave son souvenir
-      // L'OBSERVATOIRE EFFACE LE DÉPÔT en attente : une run finie ne laisse
-      // rien derrière elle, et celle d'avant n'a plus de salle à reprendre
-      if (!sasOutil) effaceDepot()
-      // L'ARC DES DÉCOUVERTES ET LES FINS : une expédition BOUCLÉE livre
-      // le prochain fragment du récit, puis la prochaine fin — chacun dans
-      // sa file, dans l'ordre. La fiche se consigne au codex (groupes
-      // RÉCIT et FINS), le toast est celui des fiches. Jamais depuis
-      // l'outil, un ESSAI d'éditeur, ni avant l'acte 0 : le récit ne se
-      // livre qu'aux vraies descentes.
-      if (!sasOutil && acteZeroPasse() && !testLevel) {
-        const journal = journalCourant()
-        const fragment = prochainFragment(journal, records.decouvertesVues())
-        if (fragment) {
-          records.noteDecouverte(fragment)
-          codex.marque(fragment)
-        }
-        const fin = prochaineFin(journal, records.decouvertesVues())
-        if (fin) {
-          records.noteDecouverte(fin)
-          codex.marque(fin)
-        }
-      }
-      const sallesFranchies = voieRang
-      // une expédition CONCLUE PAR L'OUTIL ne s'inscrit nulle part : ni
-      // record d'expédition, ni tableau partagé
-      const exp = sasOutil
-        ? { newRecord: false }
-        : records.noteExpedition(sallesFranchies, run.livreTotal, run.runTime)
-      if (!sasOutil)
-        pushExpeditionRecord(
-          sallesFranchies,
-          run.livreTotal,
-          run.runTime,
-          records.operator(),
-        ).then((b) => {
-          if (b) {
-            sharedBoard = b
-            renderRegistres()
-          }
-        })
-      // le palmarès de la voie : la descente est BOUCLÉE
-      let voieNeuf = false
-      if (!sasOutil) {
-        const p = chargePalmaresVoie()
-        p.bouclees += 1
-        if (run.livreTotal > p.meilleurLivre) {
-          p.meilleurLivre = run.livreTotal
-          voieNeuf = true
-        }
-        sauvePalmaresVoie(p)
-      }
+    // LE DERNIER TABLEAU BU, l'expédition n'est pas encore finie : la salle
+    // du choix vient (game/salleChoix.ts), et c'est le geste qui la boucle.
+    // L'outil de conception et l'essai gardent la fin directe ; et quand les
+    // deux côtés sont pleins, il n'y a plus de choix à faire.
+    const versLeChoix =
+      finExpedition && !sasOutil && !testLevel && choixOuvert(registreFins.compteurs())
+    if (versLeChoix) {
       renderRegistres()
-      // l'expédition principale conclue n'a plus rien à reprendre
-      if (!testLevel) effaceRun()
-      // LE SCÉNARIO : la cinématique de fin d'expédition joue d'abord ; la
-      // scène de fin vient APRÈS elle — le relevé (salles, litres, durée,
-      // instruments, mémoire, palier), le butin en icônes, les records
-      // tamponnés, le palmarès du poste et la purge. Le relevé se lit
-      // maintenant : la run n'est purgée qu'au retour au labo.
-      const releve = releveDeLaRun()
-      const tampons = [voieNeuf ? 'MEILLEURE DESCENTE' : '', exp.newRecord ? 'MEILLEURE EXPÉDITION' : ''].filter(Boolean)
-      const ouvreFin = (): void => {
-        if (run.ended && !mbFinOuverte()) mbMontreFinDescente('bouclee', releve, resetAction, tampons)
-      }
-      void joueMoment('expedition-achevee').then(ouvreFin, ouvreFin)
+      salleChoixDue = true
+      run.exitTimer = 0.9 // le temps de voir le sas boire, puis la salle
+    } else if (finExpedition) {
+      boucleExpedition(sasOutil)
     } else {
       renderRegistres()
       run.conclues += 1
@@ -23546,7 +23619,9 @@ function corpsImage(now: number): boolean {
       ? 'LABO'
       : estEconomat(level)
         ? 'ÉCONOMAT'
-        : `SALLE ${levelIndex + 1}/${playedLevels().length}`
+        : estSalleChoix(level)
+          ? 'OBSERVATOIRE'
+          : `SALLE ${levelIndex + 1}/${playedLevels().length}`
   // les échantillons de secours (vies) et la bonbonne : en run seulement —
   // au labo comme aux essais, rien ne se paie et rien ne se collecte
   hudViesChip.hidden = !!testLevel || auHub
