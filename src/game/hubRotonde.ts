@@ -524,25 +524,29 @@ export const TABLEAU_HUB_ROTONDE: LevelDef = {
       y: 300,
       text:
         'RELEVÉ DE CUVE · FUITE 14\n' +
-        'Niveau [constant] après chaque [fuite].\n' +
-        'Le liquide revient [toujours] au même point.\n' +
-        'Mémoire de forme du fluide ? À vérifier.',
+        'Niveau [constant]\n' +
+        'après chaque [fuite].\n' +
+        'Le liquide revient [toujours]\n' +
+        'au même point.\n' +
+        'Mémoire de forme ? À vérifier.',
       cle: 'hub.palier-releve',
       tone: 'froid',
     },
     {
-      x: 600,
-      y: -330,
+      x: 560,
+      y: -560,
       text:
-        'MODULE DE [REPÉRAGE] · AMARRAGE [MANQUÉ]\n' +
-        'Station en [mode survie] jusqu’à nouvel ordre.\n' +
-        'Acheminement du [miroir] vers l’Observatoire interrompu.',
+        'MODULE DE [REPÉRAGE]\n' +
+        'Amarrage [manqué].\n' +
+        'Station en [mode survie].\n' +
+        'Acheminement du [miroir]\n' +
+        'vers l’Observatoire interrompu.',
       cle: 'hub.palier-reperage',
       tone: 'sas',
     },
     {
-      x: -620,
-      y: -250,
+      x: -660,
+      y: -110,
       // la scène se comprend en GESTES : chaque palier écrit à la main
       text:
         '§1 Une forme passe derrière le verre. Elle s’arrête, puis repart.\n' +
