@@ -72,7 +72,7 @@ export const CONDITION_NOMS: Record<ConditionScenario, string> = {
   // les deux seuils vivent dans le JOURNAL (atelier RÉCIT & FINS) : la
   // règle n'a pas de N à tenir en double
   revelation: 'la révélation est atteinte (seuil de fragments du journal)',
-  denouement: 'le dénouement est atteint (seuil de fins du journal)',
+  denouement: 'les crédits sont vus (trois fins d’un même côté)',
 }
 
 /** La condition a-t-elle besoin du seuil N ? (l'éditeur masque le reste) */
@@ -108,7 +108,7 @@ export interface EtatScenario {
   condensat: number
   decouvertes: number // fragments du récit déjà servis
   revelation: boolean // le seuil de fragments du journal est atteint
-  denouement: boolean // le seuil de fins du journal est atteint
+  denouement: boolean // les crédits sont vus : trois fins d'un même côté (game/fins.ts)
   trophee: (id: string) => boolean
 }
 

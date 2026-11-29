@@ -271,4 +271,20 @@ describe('Records — les registres du labo', () => {
     storage.setItem('projet21.registres.v1', '{pas du json')
     expect(new Records(storage).essaiNumber()).toBe(1)
   })
+
+  it('l’ancienne fin unique (le miroir du secteur 4) s’oublie à la lecture, le récit reste', () => {
+    const st = memoryStorage()
+    st.setItem(
+      'projet21.registres.v1',
+      JSON.stringify({
+        essais: 3,
+        operator: '',
+        tableaux: {},
+        expedition: null,
+        history: [],
+        decouvertes: ['recit-livraison', 'fin-miroir', 'fin-jouee', 'calibrations'],
+      }),
+    )
+    expect(new Records(st).decouvertesVues()).toEqual(['recit-livraison', 'recit-calibrations'])
+  })
 })
