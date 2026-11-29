@@ -92,7 +92,6 @@ import {
 } from './game/voie'
 import {
   CARTE_LIVREE,
-  greffeNoeuds,
   rangDuNoeud,
   type CarteStation,
   ORBES,
@@ -1540,9 +1539,7 @@ function biomesProposes(): { code: string; nom: string; horsJeu?: true }[] {
   return biomesAEtiqueter(carte, litBrouillonCarte(brut) ?? CARTE_LIVREE)
 }
 function appliqueCartePubliee(c: CarteStation | null): void {
-  // une carte publiée d'avant les nœuds de départ reçoit ceux de la livrée
-  // (carteStation, greffeNoeuds) : sans eux, une vraie fin n'ouvrait rien
-  carte = c ? greffeNoeuds(c, CARTE_LIVREE) : CARTE_LIVREE
+  carte = c ?? CARTE_LIVREE
   // l'état de run se relit contre la carte neuve : un module disparu
   // ramène au départ, tout le reste tient
   carteRun = litEtatCarteRun(carteRun, carte)

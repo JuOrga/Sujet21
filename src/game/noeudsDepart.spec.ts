@@ -7,13 +7,11 @@ import { describe, expect, it } from 'vitest'
 import {
   CARTE_LIVREE,
   cloneCarte,
-  greffeNoeuds,
   noeudsDepart,
   parseCarte,
   rangDuNoeud,
   serialiseCarte,
   verifieCarte,
-  type CarteStation,
 } from './carteStation'
 import {
   auSasDeLancement,
@@ -25,7 +23,7 @@ import {
   noeudsOuverts,
   retenueDuNoeud,
 } from './descenteCarte'
-import { dessinCarteSVG, etatModule, noeudMontre, type OptionsDessin } from './dessinCarte'
+import { dessinCarteSVG, etatModule, noeudOffert, type OptionsDessin } from './dessinCarte'
 
 const ORBES_TOUS = ['solidification', 'vaporisation']
 
@@ -43,19 +41,23 @@ describe('la carte livrée porte trois nœuds, un entre chaque colonne', () => {
     expect(x('P2') < x('N3') && x('N3') < x('ANTI')).toBe(true)
   })
 
-  it('chaque nœud ouvre la colonne qui le suit', () => {
+  it('chaque colonne converge vers son nœud, qui ouvre la colonne suivante — et rien d’autre', () => {
     const sorties = (id: string): string[] => CARTE_LIVREE.liens.filter((l) => l.de === id).map((l) => l.vers)
+    for (const t of ['T1', 'T2', 'T3']) expect(sorties(t)).toEqual(['N1'])
     expect(sorties('N1')).toEqual(['C1', 'C2', 'C3'])
+    for (const c of ['C1', 'C2', 'C3']) expect(sorties(c)).toEqual(['N2'])
     expect(sorties('N2')).toEqual(['P1', 'P2', 'P3'])
+    for (const p of ['P1', 'P2', 'P3']) expect(sorties(p)).toEqual(['N3'])
     expect(sorties('N3')).toEqual(['ANTI'])
-    // un point d'entrée : aucune coursive n'y mène
-    expect(CARTE_LIVREE.liens.some((l) => l.vers.startsWith('N'))).toBe(false)
+    expect(sorties('ANTI')).toEqual(['OBS'])
+    // le concepteur (29/11) : trop de liens croisés — vingt coursives en tout
+    expect(CARTE_LIVREE.liens).toHaveLength(20)
   })
 
   it('le rang de départ tient la place des salles sautées : la descente garde sa longueur', () => {
-    expect(rangDuNoeud(CARTE_LIVREE, 'N1')).toBe(5)
-    expect(rangDuNoeud(CARTE_LIVREE, 'N2')).toBe(11)
-    expect(rangDuNoeud(CARTE_LIVREE, 'N3')).toBe(14)
+    expect(rangDuNoeud(CARTE_LIVREE, 'N1')).toBe(6)
+    expect(rangDuNoeud(CARTE_LIVREE, 'N2')).toBe(13)
+    expect(rangDuNoeud(CARTE_LIVREE, 'N3')).toBe(17)
     const depuisHub = longueurRun(CARTE_LIVREE, departCarte(CARTE_LIVREE), 0)
     for (const id of ['N1', 'N2', 'N3']) {
       const e = entreModule(CARTE_LIVREE, departCarte(CARTE_LIVREE), id, ORBES_TOUS, '', 3)!
@@ -63,7 +65,7 @@ describe('la carte livrée porte trois nœuds, un entre chaque colonne', () => {
     }
   })
 
-  it('ne lève aucune attention : les nœuds ne sont pas des modules « inatteignables »', () => {
+  it('ne lève aucune attention', () => {
     expect(verifieCarte(CARTE_LIVREE)).toEqual([])
   })
 })
@@ -88,13 +90,11 @@ describe('lire, écrire, vérifier un nœud', () => {
     expect(lu.erreurs.join(' ')).toMatch(/N1.*depart doit être/)
   })
 
-  it('un nœud qui ne mène pas à l’objectif est une erreur ; une coursive qui y entre, une attention', () => {
+  it('un nœud qui ne mène pas à l’objectif est une erreur', () => {
     const c = cloneCarte(CARTE_LIVREE)
     c.liens = c.liens.filter((l) => l.de !== 'N3')
-    c.liens.push({ de: 'P2', vers: 'N2', type: 'alt' })
     const v = verifieCarte(c)
     expect(v.some((x) => x.niveau === 'erreur' && x.module === 'N3' && /inatteignable/.test(x.message))).toBe(true)
-    expect(v.some((x) => x.niveau === 'attention' && x.module === 'N2' && /coursive/.test(x.message))).toBe(true)
   })
 
   it('un nœud qui n’est pas UN tableau, ou des réglages hors bornes, se signalent', () => {
@@ -104,36 +104,6 @@ describe('lire, écrire, vérifier un nœud', () => {
     n1.depart = { fins: 0, retenue: 1.5 }
     const v = verifieCarte(c).filter((x) => x.module === 'N1')
     expect(v.map((x) => x.niveau).sort()).toEqual(['attention', 'erreur', 'erreur'])
-  })
-})
-
-describe('la greffe des nœuds sur une carte publiée d’avant eux', () => {
-  const sansNoeuds = (): CarteStation => {
-    const c = cloneCarte(CARTE_LIVREE)
-    c.modules = c.modules.filter((m) => !m.depart)
-    c.liens = c.liens.filter((l) => !l.de.startsWith('N'))
-    return c
-  }
-
-  it('reçoit les nœuds de la livrée et leurs coursives', () => {
-    const g = greffeNoeuds(sansNoeuds(), CARTE_LIVREE)
-    expect(noeudsDepart(g).map((m) => m.id)).toEqual(['N1', 'N2', 'N3'])
-    expect(g.liens).toHaveLength(CARTE_LIVREE.liens.length)
-    expect(verifieCarte(g).filter((v) => v.niveau === 'erreur')).toEqual([])
-  })
-
-  it('une carte qui a déjà UN nœud fait foi : rien ne se greffe', () => {
-    const c = sansNoeuds()
-    c.modules.push({ ...CARTE_LIVREE.modules.find((m) => m.id === 'N2')! })
-    c.liens.push({ de: 'N2', vers: 'P2', type: 'main' })
-    expect(greffeNoeuds(c, CARTE_LIVREE)).toBe(c)
-  })
-
-  it('un nœud dont la suite manque à la publiée ne se greffe pas', () => {
-    const c = sansNoeuds()
-    c.modules = c.modules.filter((m) => m.id !== 'ANTI')
-    c.liens = c.liens.filter((l) => l.de !== 'ANTI' && l.vers !== 'ANTI')
-    expect(noeudsDepart(greffeNoeuds(c, CARTE_LIVREE)).map((m) => m.id)).toEqual(['N1', 'N2'])
   })
 })
 
@@ -190,7 +160,7 @@ describe('le coût : le nœud retient sa part de ce qu’on emporte', () => {
   })
 })
 
-describe('le dessin : la carte gagne un nœud à chaque fin', () => {
+describe('le dessin : au sas, les nœuds ouverts s’allument', () => {
   const jeu = (o: Partial<OptionsDessin> = {}): OptionsDessin => ({
     courant: 'HUB',
     visites: [],
@@ -202,30 +172,24 @@ describe('le dessin : la carte gagne un nœud à chaque fin', () => {
     ...o,
   })
   const n1 = CARTE_LIVREE.modules.find((m) => m.id === 'N1')!
-  const n3 = CARTE_LIVREE.modules.find((m) => m.id === 'N3')!
 
-  it('sans fin, aucun nœud ne se dessine — ni ses coursives', () => {
+  it('sans fin, les nœuds sont sur la route, plus loin — pas des départs', () => {
     const svg = dessinCarteSVG(CARTE_LIVREE, jeu())
-    expect(svg).not.toContain('data-mod="N1"')
-    expect(svg.match(/class="cs-route[ "]/g)).toHaveLength(21)
+    expect(svg).toContain('data-mod="N1"')
+    expect(svg).not.toContain('>DÉPART</text>')
+    expect(etatModule(CARTE_LIVREE, jeu(), 'N1')).toBe('plus-loin')
   })
 
-  it('une fin : N1 s’offre, marqué « départ » ; N2 et N3 restent absents', () => {
+  it('une fin : N1 s’allume, marqué « départ » ; N2 reste plus loin', () => {
     const svg = dessinCarteSVG(CARTE_LIVREE, jeu({ fins: 1 }))
     expect(svg).toMatch(/class="cs-mod cs-jonction cs-cible" data-mod="N1"/)
-    expect(svg).toContain('>DÉPART</text>')
-    expect(svg).not.toContain('data-mod="N2"')
+    expect(svg.match(/>DÉPART<\/text>/g)).toHaveLength(1)
     expect(etatModule(CARTE_LIVREE, jeu({ fins: 1 }), 'N1')).toBe('joignable')
+    expect(etatModule(CARTE_LIVREE, jeu({ fins: 1 }), 'N2')).toBe('plus-loin')
   })
 
-  it('la run partie du hub, les nœuds s’effacent ; celui d’où l’on part reste', () => {
-    expect(noeudMontre(CARTE_LIVREE, jeu({ fins: 3, courant: 'T2', visites: ['HUB'] }), n1)).toBe(false)
-    expect(noeudMontre(CARTE_LIVREE, jeu({ fins: 3, courant: 'N3', visites: ['HUB'] }), n3)).toBe(true)
-    expect(noeudMontre(CARTE_LIVREE, jeu({ fins: 3, courant: 'ANTI', visites: ['HUB', 'N3'] }), n3)).toBe(true)
-    expect(noeudMontre(CARTE_LIVREE, jeu({ fins: 3, courant: 'ANTI', visites: ['HUB', 'N3'] }), n1)).toBe(false)
-  })
-
-  it('l’éditeur voit tous les nœuds', () => {
-    expect(dessinCarteSVG(CARTE_LIVREE, jeu({ mode: 'editeur', courant: null }))).toContain('data-mod="N3"')
+  it('la run partie, un nœud n’est plus un départ : on y arrive par la route', () => {
+    expect(noeudOffert(CARTE_LIVREE, jeu({ fins: 3, courant: 'T2', visites: ['HUB'] }), n1)).toBe(false)
+    expect(etatModule(CARTE_LIVREE, jeu({ fins: 3, courant: 'T2', visites: ['HUB'] }), 'N1')).toBe('joignable')
   })
 })

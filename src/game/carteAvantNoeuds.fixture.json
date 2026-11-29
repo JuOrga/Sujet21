@@ -1,0 +1,437 @@
+{
+  "scene": {
+    "width": 2100,
+    "height": 804
+  },
+  "zones": [
+    {
+      "id": 0,
+      "code": "Z-01",
+      "nom": "Hub",
+      "couleur": "#63b7e6"
+    },
+    {
+      "id": 1,
+      "code": "Z-02",
+      "nom": "Transformateurs",
+      "couleur": "#3fd69b"
+    },
+    {
+      "id": 2,
+      "code": "Z-03",
+      "nom": "Coursives",
+      "couleur": "#a7ddf5"
+    },
+    {
+      "id": 3,
+      "code": "Z-04",
+      "nom": "Profondeurs",
+      "couleur": "#8fb4ff"
+    },
+    {
+      "id": 4,
+      "code": "Z-05",
+      "nom": "Observatoire",
+      "couleur": "#c99aff"
+    }
+  ],
+  "types": {
+    "sas": "HUB",
+    "jonction": "NŒUD",
+    "combat": "COMBAT",
+    "enigme": "ÉNIGME",
+    "coffre": "CACHE",
+    "boss": "TERMINAL",
+    "economat": "ÉCONOMAT",
+    "repos": "REPOS",
+    "don": "BONBONNE",
+    "inconnu": "INCONNU"
+  },
+  "biomes": {
+    "cryo": {
+      "nom": "CRYO",
+      "mecanique": 1
+    },
+    "tempere": {
+      "nom": "TEMPÉRÉ",
+      "mecanique": null
+    },
+    "chaud": {
+      "nom": "CHAUD",
+      "mecanique": 2
+    },
+    "antichambre": {
+      "nom": "ANTICHAMBRE",
+      "mecanique": 3
+    },
+    "observatoire": {
+      "nom": "OBSERVATOIRE",
+      "mecanique": null
+    }
+  },
+  "modules": [
+    {
+      "id": "HUB",
+      "nom": "HUB",
+      "type": "sas",
+      "zone": 0,
+      "x": 263,
+      "y": 402,
+      "w": 112,
+      "h": 292,
+      "temp": 15,
+      "forme": "octogone",
+      "niveaux": 0,
+      "biome": "",
+      "desc": "Cœur de la station, amarré à l’arc de coque. On en part, on n’y revient qu’à la fin."
+    },
+    {
+      "id": "T1",
+      "nom": "TRANSFO GLACE",
+      "type": "enigme",
+      "zone": 1,
+      "x": 500,
+      "y": 210,
+      "w": 128,
+      "h": 128,
+      "temp": -25,
+      "forme": "octogone",
+      "niveaux": 6,
+      "biome": "cryo",
+      "desc": "Ne s’ouvre qu’avec l’orbe de solidification. Les faisceaux gardent les passages ; le froid vient de la coque."
+    },
+    {
+      "id": "T2",
+      "nom": "AUCUNE TRANSFO",
+      "type": "combat",
+      "zone": 1,
+      "x": 500,
+      "y": 402,
+      "w": 128,
+      "h": 128,
+      "temp": 18,
+      "forme": "octogone",
+      "niveaux": 6,
+      "biome": "tempere",
+      "desc": "Voie libre. Les dangers y sont fréquents, sans énigme à lire."
+    },
+    {
+      "id": "T3",
+      "nom": "TRANSFO GAZ",
+      "type": "combat",
+      "zone": 1,
+      "x": 500,
+      "y": 594,
+      "w": 128,
+      "h": 128,
+      "temp": 72,
+      "forme": "octogone",
+      "niveaux": 6,
+      "biome": "chaud",
+      "desc": "Ne s’ouvre qu’avec l’orbe de vaporisation. Chaudières à chaque bord."
+    },
+    {
+      "id": "C1",
+      "nom": "CRYOSTAT",
+      "type": "combat",
+      "zone": 2,
+      "x": 760,
+      "y": 210,
+      "w": 112,
+      "h": 112,
+      "temp": -10,
+      "forme": "octogone",
+      "niveaux": 6,
+      "biome": "cryo",
+      "orbe": "sublimation",
+      "cran": 1,
+      "desc": "Confinement supérieur : plus dur d’un cran, la mémoire y vaut double. Le froid mord depuis la coque, et une cache y dort — la voie froide paie tôt."
+    },
+    {
+      "id": "C2",
+      "nom": "CONDUITS",
+      "type": "enigme",
+      "zone": 2,
+      "x": 760,
+      "y": 402,
+      "w": 112,
+      "h": 112,
+      "temp": 26,
+      "forme": "octogone",
+      "niveaux": 6,
+      "biome": "tempere",
+      "desc": "La voie sûre : ni prime, ni piège. Les faisceaux gardent les passages."
+    },
+    {
+      "id": "C3",
+      "nom": "CHAUFFERIE",
+      "type": "combat",
+      "zone": 2,
+      "x": 760,
+      "y": 594,
+      "w": 112,
+      "h": 112,
+      "temp": 58,
+      "forme": "octogone",
+      "niveaux": 6,
+      "biome": "chaud",
+      "desc": "Les chaudières tournent encore. La voie chaude ne se paie pas ici — elle se paie au réacteur, et cher."
+    },
+    {
+      "id": "P1",
+      "nom": "PUITS FROID",
+      "type": "combat",
+      "zone": 3,
+      "x": 1020,
+      "y": 210,
+      "w": 112,
+      "h": 112,
+      "temp": -40,
+      "forme": "octogone",
+      "niveaux": 6,
+      "biome": "cryo",
+      "desc": "Le plus froid de la station : la coque n’y est plus chauffée depuis onze ans."
+    },
+    {
+      "id": "P2",
+      "nom": "SOUTES",
+      "type": "combat",
+      "zone": 3,
+      "x": 1020,
+      "y": 402,
+      "w": 112,
+      "h": 112,
+      "temp": 12,
+      "forme": "octogone",
+      "niveaux": 3,
+      "biome": "tempere",
+      "desc": "LA VOIE COURTE : trois salles au lieu de six. Moins de sas, donc moins de récompenses, et une rampe plus raide — on arrive plus tôt, plus pauvre."
+    },
+    {
+      "id": "P3",
+      "nom": "RÉACTEUR",
+      "type": "enigme",
+      "zone": 3,
+      "x": 1020,
+      "y": 594,
+      "w": 112,
+      "h": 112,
+      "temp": 80,
+      "forme": "octogone",
+      "niveaux": 6,
+      "biome": "chaud",
+      "orbe": "condensation",
+      "cran": 2,
+      "desc": "Confinement supérieur ×2 : deux crans de plus, la mémoire y vaut triple. La chaleur de la station vient d’ici, et une cache dort derrière — la voie chaude paie tard, et gros."
+    },
+    {
+      "id": "ANTI",
+      "nom": "ANTICHAMBRE",
+      "type": "enigme",
+      "zone": 4,
+      "x": 1280,
+      "y": 402,
+      "w": 120,
+      "h": 120,
+      "temp": 5,
+      "forme": "octogone",
+      "niveaux": 6,
+      "biome": "antichambre",
+      "desc": "L’approche de l’observatoire : les portes y sont toutes logiques, le froid de l’espace passe le plancher. Une respiration avant le terminal."
+    },
+    {
+      "id": "OBS",
+      "nom": "OBSERVATOIRE",
+      "type": "boss",
+      "zone": 4,
+      "x": 1520,
+      "y": 402,
+      "w": 166,
+      "h": 166,
+      "temp": 40,
+      "forme": "octogone-dome",
+      "niveaux": 6,
+      "biome": "observatoire",
+      "cran": 1,
+      "desc": "Module terminal, sous confinement supérieur : plus dur d’un cran, la mémoire y vaut double — pour tout le monde. Un télescope spatial y est amarré, et le sas du dehors est derrière."
+    }
+  ],
+  "liens": [
+    {
+      "de": "HUB",
+      "vers": "T1",
+      "type": "glace"
+    },
+    {
+      "de": "HUB",
+      "vers": "T2",
+      "type": "main"
+    },
+    {
+      "de": "HUB",
+      "vers": "T3",
+      "type": "vapeur"
+    },
+    {
+      "de": "T1",
+      "vers": "C1",
+      "type": "alt"
+    },
+    {
+      "de": "T1",
+      "vers": "C2",
+      "type": "alt"
+    },
+    {
+      "de": "T2",
+      "vers": "C1",
+      "type": "alt"
+    },
+    {
+      "de": "T2",
+      "vers": "C2",
+      "type": "main"
+    },
+    {
+      "de": "T2",
+      "vers": "C3",
+      "type": "alt"
+    },
+    {
+      "de": "T3",
+      "vers": "C2",
+      "type": "alt"
+    },
+    {
+      "de": "T3",
+      "vers": "C3",
+      "type": "alt"
+    },
+    {
+      "de": "C1",
+      "vers": "P1",
+      "type": "alt"
+    },
+    {
+      "de": "C1",
+      "vers": "P2",
+      "type": "alt"
+    },
+    {
+      "de": "C2",
+      "vers": "P1",
+      "type": "alt"
+    },
+    {
+      "de": "C2",
+      "vers": "P2",
+      "type": "main"
+    },
+    {
+      "de": "C2",
+      "vers": "P3",
+      "type": "alt"
+    },
+    {
+      "de": "C3",
+      "vers": "P2",
+      "type": "alt"
+    },
+    {
+      "de": "C3",
+      "vers": "P3",
+      "type": "alt"
+    },
+    {
+      "de": "P1",
+      "vers": "ANTI",
+      "type": "alt"
+    },
+    {
+      "de": "P2",
+      "vers": "ANTI",
+      "type": "main"
+    },
+    {
+      "de": "P3",
+      "vers": "ANTI",
+      "type": "alt"
+    },
+    {
+      "de": "ANTI",
+      "vers": "OBS",
+      "type": "main"
+    }
+  ],
+  "typesLiens": {
+    "main": {
+      "couleur": "#63b7e6",
+      "epaisseur": 4,
+      "coque": 26,
+      "condition": null
+    },
+    "alt": {
+      "couleur": "#7f9cb0",
+      "epaisseur": 2.5,
+      "coque": 18,
+      "tirets": "6 8",
+      "condition": null
+    },
+    "glace": {
+      "couleur": "#a7ddf5",
+      "epaisseur": 2.5,
+      "coque": 18,
+      "condition": "orbe == solidification",
+      "badge": "❄ GLACE"
+    },
+    "vapeur": {
+      "couleur": "#f2c98e",
+      "epaisseur": 2.5,
+      "coque": 18,
+      "condition": "orbe == vaporisation",
+      "badge": "💨 GAZ"
+    }
+  },
+  "decor": [
+    {
+      "id": "arc",
+      "type": "coque-croissant",
+      "ancrage": "HUB",
+      "exterieur": "M330 14 C -60 224, -60 534, 330 754",
+      "interieur": "C 130 534, 130 224, 330 14"
+    },
+    {
+      "id": "telescope",
+      "type": "telescope-hubble",
+      "ancrage": "OBS"
+    }
+  ],
+  "palette": {
+    "fond": "#030710",
+    "plaque": "#1b2838",
+    "plaqueSombre": "#0b1420",
+    "bord": "#324a62",
+    "couloirParoi": "#2a3d52",
+    "couloirSol": "#0b131e",
+    "couloirAnneau": "#3a5470",
+    "texte": "#d9ecf7",
+    "texteSecondaire": "#7f9cb0",
+    "chaud": "#e0685c",
+    "dome": [
+      "#8fb4ff",
+      "#3a52c4",
+      "#101a48"
+    ]
+  },
+  "regles": {
+    "depart": "HUB",
+    "objectif": "OBS",
+    "couloirHub": "un lien partant du HUB sort à y = clamp(cible.y, HUB.y-110, HUB.y+110) puis va en ligne droite vers la cible",
+    "temperatureCouleur": {
+      "<=0": "#a7ddf5",
+      "<30": "#63b7e6",
+      "<60": "#f2c98e",
+      "sinon": "#e0685c"
+    }
+  }
+}

@@ -272,7 +272,7 @@
         "fins": 1,
         "retenue": 0.25
       },
-      "desc": "Vanne d’injection entre les transformateurs et les coursives : la cuve peut y pousser le volume sans passer par le hub. Un tableau, puis les coursives. On y arrive avec moins de ressources."
+      "desc": "Nœud entre les transformateurs et les coursives : toute la colonne y converge. Un tableau, puis les coursives. Vanne d’injection : après une vraie fin, on peut y partir directement, avec moins de ressources."
     },
     {
       "id": "N2",
@@ -291,7 +291,7 @@
         "fins": 2,
         "retenue": 0.5
       },
-      "desc": "Vanne d’injection entre les coursives et les profondeurs. Un tableau, puis les profondeurs. On y arrive avec moins de ressources."
+      "desc": "Nœud entre les coursives et les profondeurs : toute la colonne y converge. Un tableau, puis les profondeurs. Vanne d’injection : après deux vraies fins, on peut y partir directement, avec moins de ressources."
     },
     {
       "id": "N3",
@@ -310,7 +310,7 @@
         "fins": 3,
         "retenue": 0.75
       },
-      "desc": "Dernière vanne d’injection avant l’antichambre. Un tableau, puis l’antichambre et l’observatoire. On y arrive avec bien moins de ressources."
+      "desc": "Nœud entre les profondeurs et l’antichambre : toute la colonne y converge. Un tableau, puis l’antichambre. Vanne d’injection : après trois vraies fins, on peut y partir directement, avec bien moins de ressources."
     }
   ],
   "liens": [
@@ -331,127 +331,87 @@
     },
     {
       "de": "T1",
-      "vers": "C1",
-      "type": "alt"
-    },
-    {
-      "de": "T1",
-      "vers": "C2",
+      "vers": "N1",
       "type": "alt"
     },
     {
       "de": "T2",
+      "vers": "N1",
+      "type": "main"
+    },
+    {
+      "de": "T3",
+      "vers": "N1",
+      "type": "alt"
+    },
+    {
+      "de": "N1",
       "vers": "C1",
       "type": "alt"
     },
     {
-      "de": "T2",
+      "de": "N1",
       "vers": "C2",
       "type": "main"
     },
     {
-      "de": "T2",
-      "vers": "C3",
-      "type": "alt"
-    },
-    {
-      "de": "T3",
-      "vers": "C2",
-      "type": "alt"
-    },
-    {
-      "de": "T3",
+      "de": "N1",
       "vers": "C3",
       "type": "alt"
     },
     {
       "de": "C1",
-      "vers": "P1",
-      "type": "alt"
-    },
-    {
-      "de": "C1",
-      "vers": "P2",
+      "vers": "N2",
       "type": "alt"
     },
     {
       "de": "C2",
+      "vers": "N2",
+      "type": "main"
+    },
+    {
+      "de": "C3",
+      "vers": "N2",
+      "type": "alt"
+    },
+    {
+      "de": "N2",
       "vers": "P1",
       "type": "alt"
     },
     {
-      "de": "C2",
+      "de": "N2",
       "vers": "P2",
       "type": "main"
     },
     {
-      "de": "C2",
-      "vers": "P3",
-      "type": "alt"
-    },
-    {
-      "de": "C3",
-      "vers": "P2",
-      "type": "alt"
-    },
-    {
-      "de": "C3",
+      "de": "N2",
       "vers": "P3",
       "type": "alt"
     },
     {
       "de": "P1",
-      "vers": "ANTI",
+      "vers": "N3",
       "type": "alt"
     },
     {
       "de": "P2",
-      "vers": "ANTI",
+      "vers": "N3",
       "type": "main"
     },
     {
       "de": "P3",
-      "vers": "ANTI",
-      "type": "alt"
-    },
-    {
-      "de": "ANTI",
-      "vers": "OBS",
-      "type": "main"
-    },
-    {
-      "de": "N1",
-      "vers": "C1",
-      "type": "alt"
-    },
-    {
-      "de": "N1",
-      "vers": "C2",
-      "type": "main"
-    },
-    {
-      "de": "N1",
-      "vers": "C3",
-      "type": "alt"
-    },
-    {
-      "de": "N2",
-      "vers": "P1",
-      "type": "alt"
-    },
-    {
-      "de": "N2",
-      "vers": "P2",
-      "type": "main"
-    },
-    {
-      "de": "N2",
-      "vers": "P3",
+      "vers": "N3",
       "type": "alt"
     },
     {
       "de": "N3",
       "vers": "ANTI",
+      "type": "main"
+    },
+    {
+      "de": "ANTI",
+      "vers": "OBS",
       "type": "main"
     }
   ],

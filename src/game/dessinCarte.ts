@@ -115,20 +115,10 @@ export type EtatModule =
 
 type Lecture = Pick<OptionsDessin, 'courant' | 'visites' | 'orbes' | 'retour' | 'fins'>
 
-/** UN NŒUD DE DÉPART SE MONTRE-T-IL ? La carte « gagne un nœud » à chaque
- *  vraie fin (bible §9) : avant, il n'est pas là. Ouvert, il s'offre au sas
- *  de lancement — et, la run partie du hub, il s'efface : posé au milieu
- *  d'une coursive, il se lisait comme une étape de la route alors qu'aucune
- *  coursive n'y mène. Celui d'où l'on est parti reste, comme tout chemin
- *  parcouru. L'éditeur, lui, voit tout. */
-export function noeudMontre(c: CarteStation, o: Pick<OptionsDessin, 'courant' | 'visites' | 'fins' | 'mode'>, m: ModuleCarte): boolean {
-  if (!m.depart || o.mode === 'editeur' || o.courant === null) return true
-  if (m.id === o.courant || o.visites.includes(m.id)) return true
-  return noeudOffert(c, o, m)
-}
-
-/** Le nœud s'offre ICI : on est au sas de lancement et les fins l'ouvrent. */
-function noeudOffert(c: CarteStation, o: Pick<OptionsDessin, 'courant' | 'visites' | 'fins'>, m: ModuleCarte): boolean {
+/** UN NŒUD DE DÉPART S'OFFRE ICI : on est au sas de lancement et les fins
+ *  l'ouvrent — le plan l'allume comme une porte, sans coursive qui y mène
+ *  depuis le hub (la bible : « une vraie fin débloque un nœud plus loin »). */
+export function noeudOffert(c: CarteStation, o: Pick<OptionsDessin, 'courant' | 'visites' | 'fins'>, m: ModuleCarte): boolean {
   return !!m.depart && o.courant === c.regles.depart && o.visites.length === 0 && (o.fins ?? 0) >= m.depart.fins
 }
 
@@ -539,10 +529,7 @@ interface LienDessine {
 function liensDessines(c: CarteStation, o: OptionsDessin): LienDessine[] {
   const out: LienDessine[] = []
   const joignables = encoreJoignables(c, o)
-  const caches = new Set(c.modules.filter((m) => !noeudMontre(c, o, m)).map((m) => m.id))
   c.liens.forEach((l, i) => {
-    // la coursive d'un nœud qui ne se montre pas s'efface avec lui
-    if (caches.has(l.de) || caches.has(l.vers)) return
     const t = traceLien(c, l)
     const st = c.typesLiens[l.type]
     if (!t || !st) return
@@ -870,7 +857,7 @@ export function dessinCarteSVG(c: CarteStation, o: OptionsDessin): string {
     coursives(c, L) +
     routes(L, o) +
     badges(c, L) +
-    `<g class="cs-modules">${c.modules.map((m, k) => (noeudMontre(c, o, m) ? module(c, m, k, o, joignables) : '')).join('')}</g>` +
+    `<g class="cs-modules">${c.modules.map((m, k) => module(c, m, k, o, joignables)).join('')}</g>` +
     brouillon +
     `</svg>`
   )

@@ -155,9 +155,9 @@ export interface ModuleCarte {
    *  multiplie la mémoire gravée à leur sas. 0 : l'ordinaire. */
   cran: number
   /** UN NŒUD DE DÉPART (bible du lore, §9 : « une vraie fin débloque un
-   *  nœud de départ plus loin ») : présent, le module est un point d'entrée
-   *  de la run, proposé au sas de lancement à côté des coursives du hub dès
-   *  que les fins jouées suffisent. Absent : un module ordinaire. */
+   *  nœud de départ plus loin ») : présent, le module est AUSSI un point
+   *  d'entrée de la run, proposé au sas de lancement à côté des coursives du
+   *  hub dès que les fins jouées suffisent. Absent : un module ordinaire. */
   depart?: DepartNoeud
   desc: string
 }
@@ -834,10 +834,7 @@ export function verifieCarte(c: CarteStation): VerdictCarte[] {
     if (ids.has(c.regles.objectif) && !vus.has(c.regles.objectif))
       v.push({ niveau: 'erreur', message: `l’objectif ${c.regles.objectif} est inatteignable depuis ${c.regles.depart}` })
     for (const m of c.modules)
-      // UN NŒUD DE DÉPART n'est atteignable par aucune coursive, et c'est
-      // voulu : on y entre par le sas de lancement, pas en marchant
-      if (m.depart) continue
-      else if (!vus.has(m.id)) v.push({ niveau: 'attention', message: `${m.id} n’est atteignable par aucune route depuis ${c.regles.depart}`, module: m.id })
+      if (!vus.has(m.id)) v.push({ niveau: 'attention', message: `${m.id} n’est atteignable par aucune route depuis ${c.regles.depart}`, module: m.id })
       else if (m.id !== c.regles.objectif && plusCourtVers(c, m.id, c.regles.objectif) === null)
         v.push({ niveau: 'attention', message: `depuis ${m.id}, l’objectif ${c.regles.objectif} est hors de portée — le joueur devra revenir sur ses pas`, module: m.id })
   }
@@ -849,9 +846,9 @@ export function verifieCarte(c: CarteStation): VerdictCarte[] {
 }
 
 /** LES NŒUDS DE DÉPART, vérifiés : un nœud doit MENER à l'objectif (sinon la
- *  run qui en part ne finit jamais), être UN tableau (bible §9 : « un nœud
- *  est un tableau »), et rester un point d'entrée — une coursive qui y
- *  entre le ferait traverser par les runs parties du hub. */
+ *  run qui en part ne finit jamais) et être UN tableau (bible §9 : « un nœud
+ *  est un tableau »). Les runs parties du hub le traversent aussi : toute
+ *  une colonne y converge (le concepteur, 29/11). */
 function verifieNoeuds(c: CarteStation): VerdictCarte[] {
   const v: VerdictCarte[] = []
   for (const m of c.modules) {
@@ -866,9 +863,6 @@ function verifieNoeuds(c: CarteStation): VerdictCarte[] {
       v.push({ niveau: 'erreur', message: `${m.id} : la part retenue d’un nœud va de 0 à 1 (${m.depart.retenue})`, module: m.id })
     if (m.niveaux !== 1)
       v.push({ niveau: 'attention', message: `${m.id} : un nœud de départ est un tableau — niveaux vaut ${m.niveaux}, attendu 1`, module: m.id })
-    const entrees = c.liens.filter((l) => l.vers === m.id).map((l) => l.de)
-    if (entrees.length > 0)
-      v.push({ niveau: 'attention', message: `${m.id} : nœud de départ où mène une coursive (${entrees.join(', ')}) — les runs parties du hub le traverseront aussi`, module: m.id })
   }
   return v
 }
@@ -891,27 +885,6 @@ export function rangDuNoeud(c: CarteStation, id: string): number {
   const reste = plusCourtVers(c, id, c.regles.objectif)
   if (!m || tout === null || reste === null) return 0
   return Math.max(0, tout - reste - Math.max(0, m.niveaux))
-}
-
-/** LES NŒUDS DE LA CARTE LIVRÉE, greffés sur une carte PUBLIÉE qui n'en a
- *  aucun. Pourquoi : la carte jouée est celle que le concepteur a publiée,
- *  et elle date d'avant les nœuds — sans greffe, la règle « une vraie fin
- *  débloque un nœud » n'aurait rien à débloquer tant qu'il n'a pas republié.
- *  Dès que la carte publiée porte UN nœud, elle seule fait foi. Un nœud
- *  dont une coursive vise un module absent de la publiée ne se greffe pas. */
-export function greffeNoeuds(publiee: CarteStation, livree: CarteStation): CarteStation {
-  if (publiee.modules.some((m) => m.depart)) return publiee
-  const ids = new Set(publiee.modules.map((m) => m.id))
-  const modules = [...publiee.modules]
-  const liens = [...publiee.liens]
-  for (const n of noeudsDepart(livree)) {
-    const sorties = liensDepuis(livree, n.id)
-    if (ids.has(n.id) || sorties.length === 0 || !sorties.every((l) => ids.has(l.vers) && publiee.typesLiens[l.type])) continue
-    modules.push({ ...n, depart: { ...n.depart! } })
-    liens.push(...sorties.map((l) => ({ ...l })))
-    ids.add(n.id)
-  }
-  return modules.length === publiee.modules.length ? publiee : { ...publiee, modules, liens }
 }
 
 /** LES RÈGLES DE ROUTE — ce que le générateur de carte de Slay the Spire

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { CARTE_LIVREE, cloneCarte, plusCourtVers } from './carteStation'
+import { cloneCarte, plusCourtVers } from './carteStation'
+import { CARTE_AVANT_NOEUDS } from './carteAvantNoeuds.fixture'
 import {
   choisitVoie,
   choixModules,
@@ -26,16 +27,16 @@ import {
   sauteAuDernierRang,
 } from './descenteCarte'
 
-const c = CARTE_LIVREE
+const c = CARTE_AVANT_NOEUDS
 // LA CARTE AVEC UN CUL-DE-SAC : la carte livrée n'en a plus (toute halte
 // continue vers les profondeurs), mais une carte de l'éditeur peut en
 // avoir — le retour sur ses pas reste une règle du jeu, et se teste ici sur
 // une cache nord dont on a coupé les coursives de sortie
-const sansSuite = cloneCarte(CARTE_LIVREE)
+const sansSuite = cloneCarte(CARTE_AVANT_NOEUDS)
 sansSuite.liens = sansSuite.liens.filter((l) => l.de !== 'P1')
 // LA CARTE AVEC UN « ? » : la carte livrée n'en a plus (l'inconnu vit dans la
 // mini-carte), mais l'éditeur peut en poser un ; le module se teste ici
-const avecInc = cloneCarte(CARTE_LIVREE)
+const avecInc = cloneCarte(CARTE_AVANT_NOEUDS)
 avecInc.modules.push({ ...avecInc.modules[5], id: 'INC', nom: '?', type: 'inconnu', niveaux: 1, biome: 'INC', cran: 0, x: 630, y: 402 })
 delete avecInc.modules[avecInc.modules.length - 1].orbe
 avecInc.liens.push({ de: 'T2', vers: 'INC', type: 'alt' }, { de: 'INC', vers: 'C2', type: 'alt' })
