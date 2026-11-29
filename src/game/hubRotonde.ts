@@ -520,8 +520,8 @@ export const TABLEAU_HUB_ROTONDE: LevelDef = {
       tone: 'mur',
     },
     {
-      x: 640,
-      y: 300,
+      x: 420,
+      y: 360,
       text:
         'RELEVÉ DE CUVE · FUITE 14\n' +
         'Niveau [constant]\n' +
@@ -533,8 +533,8 @@ export const TABLEAU_HUB_ROTONDE: LevelDef = {
       tone: 'froid',
     },
     {
-      x: 560,
-      y: -560,
+      x: 1300,
+      y: 150,
       text:
         'MODULE DE [REPÉRAGE]\n' +
         'Amarrage [manqué].\n' +
