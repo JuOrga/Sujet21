@@ -139,6 +139,19 @@ export function idLibre(s: ScenarioDef): string {
 }
 
 function conditionRemplie(r: RegleScenario, etat: EtatScenario): boolean {
+  return conditionTenue(r.condition, r.valeur, r.trophee, etat)
+}
+
+/** Une condition, hors de toute règle : le journal s'en sert pour livrer
+ *  ses fragments (game/journal.ts) — les mêmes mots, la même lecture,
+ *  rien à tenir en double. */
+export function conditionTenue(
+  condition: ConditionScenario,
+  valeur: number,
+  trophee: string,
+  etat: EtatScenario,
+): boolean {
+  const r = { condition, valeur, trophee }
   switch (r.condition) {
     case 'toujours':
       return true

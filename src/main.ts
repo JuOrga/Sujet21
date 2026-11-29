@@ -30,7 +30,6 @@ import {
   type ArticleHub,
 } from './game/hub'
 import { PAROI_REBOURS, TABLEAU_HUB_ROTONDE } from './game/hubRotonde'
-import { compteursFins, etapeMonde, lisEtapeApercu } from './game/etapeMonde'
 import {
   avanceRebours,
   casesRebours,
@@ -63,10 +62,11 @@ import {
   fragmentsVus,
   journalCourant,
   poseJournal,
-  prochainFragment,
+  fragmentAuMoment,
   pushJournal,
   deleteJournal,
   revelationAtteinte,
+  type MomentFragment,
 } from './game/journal'
 import {
   MECANIQUE_NOMS,
@@ -6423,10 +6423,29 @@ function etatScenario(): EtatScenario {
  * DÈS le déclenchement (sauter la cinématique ne la fait pas revenir).
  */
 function joueMoment(moment: MomentScenario): Promise<void> {
+  // le fragment du récit que ce moment livre (l'expédition bouclée livre
+  // le sien plus tôt, avec son bilan) — AVANT la règle, pour que la
+  // cinématique voie le compte de fragments à jour
+  if (moment !== 'premier-lancement' && moment !== 'expedition-achevee') livreFragment(moment)
   const regle = choisitRegle(scenario, moment, etatScenario(), chargeVues())
   if (!regle) return Promise.resolve()
   if (regle.uneFois) noteVue(regle.id)
   return lireCineParCode(regle.cine)
+}
+
+/**
+ * LE RÉCIT SE LIVRE AUSSI HORS DES EXPÉDITIONS : une fuite, l'arrivée au
+ * hub, le lancement d'une run peuvent servir un fragment (sa livraison,
+ * game/journal.ts) — avec 3 à 5 expéditions finies par partie, le récit
+ * ne se racontait jamais en entier. Jamais depuis un ESSAI d'éditeur ni
+ * avant l'acte 0 : le récit ne se livre qu'aux vraies descentes.
+ */
+function livreFragment(moment: MomentFragment): void {
+  if (!acteZeroPasse() || testLevel) return
+  const fragment = fragmentAuMoment(journalCourant(), records.decouvertesVues(), moment, etatScenario())
+  if (!fragment) return
+  records.noteDecouverte(fragment)
+  codex.marque(fragment)
 }
 
 // ---- LES SÉQUENCES IN-MAP : la mise en scène DANS le tableau. Le
@@ -16700,7 +16719,7 @@ function boucleExpedition(sasOutil: boolean): void {
   // sont devoir ou liberté, choisies dans la salle de l'Observatoire.
   if (!sasOutil && acteZeroPasse() && !testLevel) {
     const journal = journalCourant()
-    const fragment = prochainFragment(journal, records.decouvertesVues())
+    const fragment = fragmentAuMoment(journal, records.decouvertesVues(), 'expedition-achevee', etatScenario())
     if (fragment) {
       records.noteDecouverte(fragment)
       codex.marque(fragment)
