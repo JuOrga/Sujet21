@@ -1406,12 +1406,16 @@ vec4 terre(vec2 css) {
     vec4 tx = textureGrad(uTexCiel, uv, dx, dy);
     float atmo = uEtapeTerre.z;
     // SANS ATMOSPHÈRE (l'endgame de la liberté, cielEtapes.ts) : plus de
-    // bleu ni de nuages blancs, un sol nu, gris-brun. Provisoire : une
-    // vraie carte de la Terre nue la remplacera si le concepteur la veut.
+    // bleu ni de nuages blancs. Les teintes sont celles de la Terre nue
+    // peinte par le concepteur (29/11) : les terres couleur de rouille, les
+    // anciens océans en bassins gris sombre. Son image est une vue du globe,
+    // pas une carte : elle ne se plaque pas sur la sphère, d'où ce calcul.
     vec3 sol0 = tx.rgb;
     if (atmo < 0.999) {
       float l = dot(sol0, vec3(0.30, 0.55, 0.15));
-      sol0 = mix(vec3(0.42, 0.36, 0.31) * (0.35 + l * 0.9), sol0, atmo);
+      float ocean = smoothstep(0.02, 0.10, sol0.b - sol0.r);
+      vec3 nu = mix(vec3(0.62, 0.43, 0.29) * (0.45 + l * 1.1), vec3(0.19, 0.17, 0.15) * (0.7 + l * 0.8), ocean);
+      sol0 = mix(nu, sol0, atmo);
     }
     // le jour, avec un peu de lumière diffusée côté nuit du terminateur ;
     // et jamais tout à fait zéro : la nuit, la lune et la lueur de l'air

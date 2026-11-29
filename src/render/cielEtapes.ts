@@ -53,17 +53,20 @@ export interface CielEtape {
 const NEB = (n: number): string => `/assets/ciel/nebuleuse-${n}.webp`
 
 // Les valeurs sont un PREMIER RÉGLAGE, à juger à l'écran (?etape=1…4l).
+// La taille ici est celle du CARRÉ de l'image : l'anneau peint par le
+// concepteur (29/11) n'en occupe que la moitié à l'étape 1, presque tout à
+// l'étape 2, et déborde à l'étape 3.
 // La nébuleuse se tient en haut à gauche : le disque de la Terre est à
 // droite (TERRE_DEFAUTS, centreX 0,62), et en vue ISS l'horizon barre le
 // bas. Elle grandit vers le centre à mesure qu'elle approche.
 const ETAPE_1: CielEtape = {
   nebuleuse: NEB(1),
-  nebX: 0.2, nebY: 0.74, nebTaille: 0.24, nebForce: 0.55,
+  nebX: 0.22, nebY: 0.72, nebTaille: 0.42, nebForce: 0.55,
   lueur: 0.15, aurores: 0, atmosphere: 1, villes: 1,
 }
 const ETAPE_2: CielEtape = {
   nebuleuse: NEB(2),
-  nebX: 0.25, nebY: 0.68, nebTaille: 0.46, nebForce: 0.7,
+  nebX: 0.27, nebY: 0.66, nebTaille: 0.6, nebForce: 0.7,
   lueur: 0.45, aurores: 0.35, atmosphere: 1, villes: 1,
 }
 const ETAPE_3: CielEtape = {
