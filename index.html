@@ -6646,11 +6646,60 @@
          c'est le navigateur qui le met à l'échelle, pas nous. */
       #carte-editeur {
         position: fixed; inset: 0; z-index: 41; display: none;
-        grid-template-columns: min(calc(236px * var(--ui)), 26vw) 1fr min(calc(312px * var(--ui)), 34vw);
+        --bd-g: min(calc(236px * var(--ui)), 26vw);
+        --bd-d: min(calc(312px * var(--ui)), 34vw);
+        grid-template-columns: var(--bd-g) 1fr var(--bd-d);
         grid-template-rows: auto 1fr;
         background: var(--void); color: var(--ink); font-family: var(--font-mono);
       }
       #carte-editeur.visible { display: grid; }
+      /* ---- LES BANDEAUX REPLIABLES (editor/bandeaux.ts, 29/11/2026) ----
+         Le concepteur : « sur Steam Deck et iPad il faut pouvoir replier
+         les bandeaux verticaux de gauche et droite ». En 1280 × 800, les
+         deux colonnes prenaient 554 px sur 1280 : la scène n'en avait que
+         726. Une poignée à chaque bord de la scène ramène sa colonne à
+         zéro. La colonne reste DANS la grille (sa piste passe à 0) et dans
+         la page : la retirer décalerait la scène d'une case, et les
+         éditeurs lisent ses champs sans garde. La poignée fait 40 × 88 px :
+         une cible au doigt, mi-hauteur, loin du zoom (haut droit) et des
+         coordonnées (bas gauche). */
+      #editor.bd-replie-g,
+      #carte-editeur.bd-replie-g { --bd-g: 0px; }
+      #editor.bd-replie-d,
+      #carte-editeur.bd-replie-d { --bd-d: 0px; --bd-h: 0px; }
+      #editor.bd-replie-g > .ed-side:not(.ed-side--right),
+      #editor.bd-replie-d > .ed-side--right,
+      #carte-editeur.bd-replie-g > .ce-side:not(.ce-side--droite),
+      #carte-editeur.bd-replie-d > .ce-side--droite {
+        visibility: hidden; padding: 0; border: 0; min-width: 0; min-height: 0; overflow: hidden;
+      }
+      #editor .bd-poignee,
+      #carte-editeur .bd-poignee {
+        position: absolute; top: 50%; z-index: 6;
+        width: 40px; height: 88px; margin-top: -44px; padding: 0;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 26px; line-height: 1; letter-spacing: 0;
+        color: var(--specimen); background: rgba(9, 18, 30, 0.88);
+        border: 1px solid var(--line); touch-action: manipulation;
+      }
+      #editor .bd-poignee:hover,
+      #carte-editeur .bd-poignee:hover { border-color: var(--specimen); background: rgba(20, 40, 60, 0.95); }
+      #editor .bd-poignee--g,
+      #carte-editeur .bd-poignee--g { left: 0; border-left: 0; border-radius: 0 10px 10px 0; }
+      #editor .bd-poignee--d,
+      #carte-editeur .bd-poignee--d { right: 0; border-right: 0; border-radius: 10px 0 0 10px; }
+      /* l'atelier du joueur n'a pas de colonne de gauche : pas de poignée */
+      #editor.ed-joueur .bd-poignee--g { display: none; }
+      /* écran étroit : la colonne de droite passe SOUS la scène — sa
+         poignée descend au bas de la scène et pointe vers le bas */
+      @media (max-width: 900px) {
+        #editor .bd-poignee--d {
+          top: auto; bottom: 0; right: 50%; margin: 0 -44px 0 0;
+          width: 88px; height: 36px; border: 1px solid var(--line); border-bottom: 0;
+          border-radius: 10px 10px 0 0; transform: none;
+        }
+        #editor .bd-poignee--d { writing-mode: vertical-rl; }
+      }
       .ce-bar {
         grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center;
         gap: 8px 10px; padding: 7px 14px;
@@ -7383,10 +7432,9 @@
         /* les deux colonnes suivent l'échelle des textes : à 1,45 un panneau
            de 322 px ne tiendrait plus ses libellés — mais jamais plus du
            tiers de l'écran chacune, la cuve doit rester la pièce principale */
-        grid-template-columns:
-          min(calc(232px * var(--ui)), 26vw)
-          1fr
-          min(calc(322px * var(--ui)), 34vw);
+        --bd-g: min(calc(232px * var(--ui)), 26vw);
+        --bd-d: min(calc(322px * var(--ui)), 34vw);
+        grid-template-columns: var(--bd-g) 1fr var(--bd-d);
         /* la barre prend la hauteur qu'il lui faut (elle s'enroule) */
         grid-template-rows: auto 1fr;
         background: var(--void);
@@ -7477,7 +7525,7 @@
          chacun avec sa phrase. La salle gagne la largeur de la colonne. */
       #ed-dock { display: none; }
       #editor.ed-joueur {
-        grid-template-columns: 1fr min(calc(322px * var(--ui)), 34vw);
+        grid-template-columns: 1fr var(--bd-d);
       }
       #editor.ed-joueur > .ed-side:not(.ed-side--right) { display: none; }
       /* LA COLONNE BORNÉE (minmax(0, 1fr)), et pas une colonne implicite :
@@ -8387,13 +8435,15 @@
       @media (max-width: 900px) {
         #editor {
           /* même règle en écran étroit : la palette suit l'échelle */
-          grid-template-columns: min(calc(150px * var(--ui)), 34vw) 1fr;
+          --bd-g: min(calc(150px * var(--ui)), 34vw);
+          grid-template-columns: var(--bd-g) 1fr;
           /* la barre s'enroule ici plus qu'ailleurs (deux colonnes, écran
              court) : une rangée FIXÉE à 46 px la faisait déborder sur le
              haut des panneaux, qu'elle recouvrait — jusqu'à 3 lignes de
              boutons en ÉNORME sur iPad portrait. Elle prend sa hauteur,
              comme en grand écran. */
-          grid-template-rows: auto 1fr 210px;
+          --bd-h: 210px;
+          grid-template-rows: auto 1fr var(--bd-h);
         }
         .ed-side--right {
           grid-column: 1 / -1;
