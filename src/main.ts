@@ -2855,6 +2855,13 @@ const CARTES_GESTES: boolean = false
 //    la progression.
 const EVEIL_PAR_DEFAUT: boolean = false
 const NARRATION_HUB: boolean = false
+// L'OUVERTURE, elle, ÉCHAPPE à ce silence. Elle n'est pas de la narration
+// du hub : c'est la prémisse du lore (docs/ouverture.md), jouée une seule
+// fois dans la vie du joueur. Tant qu'elle passait par NARRATION_HUB, elle
+// ne se jouait JAMAIS — le concepteur, 29/11, après la mise en ligne du
+// lore : « Aucune cinématique est jouée au premier démarrage ». L'arrivée
+// au hub (« avant le hub ») et le départ restent sous NARRATION_HUB.
+const OUVERTURE_AU_PREMIER_LANCEMENT: boolean = true
 /** L'ACTE 0 EST-IL DERRIÈRE LE JOUEUR ? L'éveil joué, ou l'éveil qui ne se
  *  joue plus de lui-même. Sans la seconde branche, un nouveau venu restait
  *  avant l'acte 0 POUR TOUJOURS : la cuve des anciens hubs restait close, et
@@ -5865,8 +5872,11 @@ function entrerHub(): void {
   // LE SCÉNARIO : l'ouverture froide (une seule fois dans la vie du
   // joueur) puis l'arrivée au hub — elles s'enchaînent si les deux
   // s'appliquent. C'est ici que vit le fil narratif du roguelike.
-  if (NARRATION_HUB)
-    void joueMoment('premier-lancement').then(() => joueMoment('avant-hub'))
+  const ouverture =
+    NARRATION_HUB || OUVERTURE_AU_PREMIER_LANCEMENT
+      ? joueMoment('premier-lancement')
+      : Promise.resolve()
+  if (NARRATION_HUB) void ouverture.then(() => joueMoment('avant-hub'))
 }
 // L'AVIS DU JOUEUR SUR UNE SALLE (game/avisSalles.ts) : le CARNET du poste
 // — mes avis, et ceux qui attendent le magasin. La rangée du bilan

@@ -30,10 +30,17 @@ describe('le hub sans narration, l’éveil sans lancement automatique', () => {
     expect(SRC).toMatch(/if \(eveil\.etape !== 'off'\) lanceEveil\(true\)/)
   })
 
-  it('les moments joués à l’arrivée au hub passent par NARRATION_HUB', () => {
-    const appel = SRC.split('\n').findIndex((l) => l.includes("joueMoment('premier-lancement')"))
-    expect(appel).toBeGreaterThan(0)
-    expect(SRC.split('\n')[appel - 1]).toMatch(/if \(NARRATION_HUB\)/)
+  it('l’arrivée au hub (« avant le hub ») passe par NARRATION_HUB', () => {
+    expect(SRC).toMatch(/if \(NARRATION_HUB\) void ouverture\.then\(\(\) => joueMoment\('avant-hub'\)\)/)
+  })
+
+  // « Aucune cinématique est jouée au premier démarrage » (le concepteur,
+  // 29/11) : l'ouverture était tenue par NARRATION_HUB, baissé le 22/11.
+  it('l’ouverture se joue au premier lancement, même narration du hub baissée', () => {
+    expect(SRC).toMatch(/const OUVERTURE_AU_PREMIER_LANCEMENT: boolean = true/)
+    expect(SRC).toMatch(
+      /const ouverture =\n\s*NARRATION_HUB \|\| OUVERTURE_AU_PREMIER_LANCEMENT\n\s*\? joueMoment\('premier-lancement'\)/,
+    )
   })
 
   it('la cinématique du départ se tait avec elle : la run part tout de suite', () => {
