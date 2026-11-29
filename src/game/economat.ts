@@ -19,6 +19,22 @@ import {
   type ObstacleBox,
 } from './level'
 import { FORME_CAPSULE } from './formes'
+import { tubeAutomate } from './metaAssets'
+
+/** Où l'automate se tient : derrière la grille, centré sur sa chambre
+ *  (400 → 780). */
+const POSE_AUTOMATE = { x: 0, y: 590 }
+
+/** La colonne de pesée, en unités entières : le tube de l'image, arrondi. */
+function colonnePesee(): { minX: number; minY: number; maxX: number; maxY: number } {
+  const t = tubeAutomate(POSE_AUTOMATE.x, POSE_AUTOMATE.y)
+  return {
+    minX: Math.round(t.minX),
+    minY: Math.round(t.minY),
+    maxX: Math.round(t.maxX),
+    maxY: Math.round(t.maxY),
+  }
+}
 
 function box(
   minX: number,
@@ -143,15 +159,14 @@ export const TABLEAU_ECONOMAT: LevelDef = {
     box(420, GRILLE_Y, 700, GRILLE_Y + 60, MAT_WALL, 6),
     box(-700, GRILLE_Y + 60, -640, 800, MAT_WALL, 6),
     box(640, GRILLE_Y + 60, 700, 800, MAT_WALL, 6),
-    // L'OCCUPANT DE LA GRILLE : une masse DANS SA COLONNE, derrière les
-    // barreaux — hydrophile : ce qui aime retient. (Son dessin reste celui
-    // de l'ancien marchand tant que l'automate n'est pas dessiné.) La colonne est haute et étroite,
-    // accordée à la pièce dessinée du marchand (le décalque se pose dessus).
+    // LA COLONNE DE PESÉE de l'automate, derrière les barreaux —
+    // hydrophile : elle retient ce qu'on lui présente, comme une balance
+    // garde la matière le temps de la peser. Elle se TIRE du tube de verre
+    // de l'image livrée (metaAssets.tubeAutomate) : l'art et la salle disent
+    // la même chose. (Avant l'image du 29/11, elle faisait 160 × 380 u :
+    // l'ancienne capsule du Sujet 12 ; le tube dessiné en fait ~82 × 203.)
     {
-      minX: -80,
-      minY: 400,
-      maxX: 80,
-      maxY: 780,
+      ...colonnePesee(),
       material: MAT_HYDROPHILE,
       forme: FORME_CAPSULE,
     },
@@ -176,7 +191,8 @@ export const TABLEAU_ECONOMAT: LevelDef = {
     article: a.id,
     monnaie: 'condensat' as const,
   })),
-  marchand: { x: 0, y: 590 }, // au centre de la colonne (400 → 780)
+  // la figure est dite, pas déduite
+  marchand: { ...POSE_AUTOMATE, figure: 'automate' },
   labels: [
     {
       x: 0,

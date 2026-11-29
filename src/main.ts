@@ -668,13 +668,17 @@ import {
   ICONES_COLONNES,
   ICONES_RANGEES,
   ICONES_URL,
+  MARCHAND_HAUTEUR,
+  PIECE_MARCHAND,
   cadreAlcove,
   caseIcone,
   ceremonieDeMonnaie,
   decalsDuMeta,
+  figureMarchand,
   iconeMetaHTML,
   vuesEclat,
 } from './game/metaAssets'
+import { dessinePresence } from './render/presenceMarchand'
 import { sprite, spritesCharges } from './render/sprites'
 import {
   ETAL_ECONOMAT,
@@ -9904,7 +9908,7 @@ const laserEtat = {
 ;(window as unknown as { __laserEtat: typeof laserEtat }).__laserEtat =
   laserEtat
 // ---- LE DÉCOR AFFICHÉ : le décor POSÉ, plus les décalques que le méta
-// synthétise (l'alcôve d'un plot, le pupitre du banc, la masse du Sujet 12).
+// synthétise (l'alcôve d'un plot, le pupitre du banc, l'occupant du comptoir).
 // Le résultat se mémorise par tableau : la liste ne bouge pas d'une image à
 // l'autre, et il serait absurde de la reconstruire soixante fois par seconde.
 let decorMemoTableau: LevelDef | null = null
@@ -12081,25 +12085,18 @@ function drawMecanismes(vw: number, vh: number, dpr: number): void {
     g.fillStyle = `rgba(191,232,255,${0.5 + 0.3 * pouls})`
     g.fillText(plaquePupitre(q), cx, a.sy - t * 0.35)
   }
-  // le MARCHAND : une présence — l'anneau rose pâle pulse autour du point
-  if (level.marchand && !dansCacheVoilee(level.marchand.x, level.marchand.y)) {
+  // le MARCHAND : une présence, selon QUI tient le comptoir — l'automate
+  // cadence sa pesée, l'Aîné respire (render/presenceMarchand.ts)
+  const figure = figureMarchand(level)
+  if (level.marchand && figure && !dansCacheVoilee(level.marchand.x, level.marchand.y)) {
     const p = S(level.marchand.x, level.marchand.y)
-    const pouls = 0.75 + 0.25 * Math.sin(nowPastilles * 1.1)
-    const r = Math.max(10, 150 * z) * pouls
-    const grad = g.createRadialGradient(p.sx, p.sy, 0, p.sx, p.sy, r * 1.8)
-    grad.addColorStop(0, 'rgba(255,170,210,0.16)')
-    grad.addColorStop(1, 'rgba(255,170,210,0)')
-    g.fillStyle = grad
-    g.beginPath()
-    g.arc(p.sx, p.sy, r * 1.8, 0, Math.PI * 2)
-    g.fill()
-    g.beginPath()
-    g.arc(p.sx, p.sy, r, 0, Math.PI * 2)
-    g.setLineDash([2, 6])
-    g.strokeStyle = `rgba(255,190,220,${0.3 + 0.3 * pouls})`
-    g.lineWidth = 1.6
-    g.stroke()
-    g.setLineDash([])
+    const h = Math.max(24, MARCHAND_HAUTEUR * z)
+    dessinePresence(
+      g,
+      figure,
+      { sx: p.sx, sy: p.sy, w: h * PIECE_MARCHAND[figure].rapport, h },
+      nowPastilles,
+    )
   }
   // les ÉCLATS DE MÉMOIRE : le losange menthe qui tourne — l'information
   // cristallisée, visible à travers les voiles avec la SONDE seulement

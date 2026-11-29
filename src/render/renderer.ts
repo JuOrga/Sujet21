@@ -6529,12 +6529,13 @@ const FICHIER_DECAL: Record<DecalDef['kind'], string> = {
   'serre-ble-nain': 'serre-ble-nain',
   'serre-rampe': 'serre-rampe',
   'serre-rampe-a': 'serre-rampe-a',
-  // LE MÉTA (alcôve d'achat, pupitre du banc, masse du Sujet 12) : les
+  // LE MÉTA (alcôve d'achat, pupitre du banc, les deux marchands) : les
   // décalques sont SYNTHÉTISÉS depuis les données du tableau — un plot EST
   // son alcôve
   'meta-alcove': 'meta-alcove',
   'meta-banc': 'meta-banc',
-  'meta-marchand': 'meta-marchand',
+  'meta-automate': 'meta-automate',
+  'meta-aine': 'meta-aine',
   'sas-raccord': 'sas-raccord',
   'sas-raccord-v': 'sas-raccord-v',
   // LA TRAPPE D'UNE PORTE OUVERTE : synthétisée (porteBlindee.ts)

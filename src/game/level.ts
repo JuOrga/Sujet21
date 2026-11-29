@@ -376,7 +376,10 @@ export interface DecalDef {
     // liste des sortes que le format accepte dans un fichier
     | 'meta-alcove'
     | 'meta-banc'
-    | 'meta-marchand'
+    // LES DEUX MARCHANDS (bible du lore, §8) : l'automate de l'Économat et
+    // l'Aîné du comptoir — deux figures, deux images (FIGURES_MARCHAND)
+    | 'meta-automate'
+    | 'meta-aine'
     // LE SAS DE RACCORD : la pièce qui joint deux modules, vue de profil.
     // Posée à chaque jonction d'un couloir, elle masque la couture entre
     // deux coques. Deux orientations : le col vertical (un couloir qui
@@ -922,6 +925,13 @@ export interface RailDef {
   conduit?: boolean
 }
 
+/** Qui tient un comptoir (bible du lore, §8) : l'AUTOMATE de la station,
+ *  qui échange le condensat sans savoir à qui il a affaire, ou l'AÎNÉ,
+ *  alias « Sujet 1 », qui échange la mémoire — une part ancienne du volume,
+ *  ou un autre : le jeu ne tranche pas. */
+export type FigureMarchand = 'automate' | 'aine'
+export const FIGURES_MARCHAND: readonly FigureMarchand[] = ['automate', 'aine']
+
 export interface LevelDef {
   name: string
   code: string // code d'essai du protocole (21-A, 21-B…)
@@ -967,9 +977,12 @@ export interface LevelDef {
   // l'ENTRÉE dans le rectangle, une fois — on ressort et on revient pour
   // le rouvrir. La forme générale du banc, posable partout et en nombre.
   pupitres?: PupitreDef[]
-  // LE MARCHAND (l'automate derrière sa grille) : décor-repère de boutique,
-  // aucune physique — la silhouette luit derrière sa grille.
-  marchand?: { x: number; y: number }
+  // LE MARCHAND : décor-repère de boutique, aucune physique. Sa FIGURE dit
+  // qui tient le comptoir — l'automate de l'Économat (le condensat) ou
+  // l'Aîné (la mémoire). Absente, elle se déduit des plots du tableau
+  // (metaAssets.figureMarchand) : les copies de bibliothèque d'avant la
+  // distinction gardent ainsi le bon occupant sans être réécrites.
+  marchand?: { x: number; y: number; figure?: FigureMarchand }
   // LES STRUCTURES DE COQUE : le terrain de jeu lui-même, en modules
   // vides qu'on relie. Le chargement les EXPANSE en parois (elles passent
   // donc au budget des blocs) ; le mobilier, lui, reste dans `boxes`. Un
