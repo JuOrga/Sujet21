@@ -308,9 +308,13 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
       piste: 'cuve-tiede',
     },
     {
-      // le même plan, resserré : vingt échecs avant elle, et puis elle
+      // le même plan, resserré sur l'étiquette de la cuve. Le point du
+      // « 2.1 » est effacé : on lit 21, comme le titre, et la fin du jeu
+      // renversera cette lecture (docs/lore.md §8). « Vingt tentatives,
+      // vingt échecs » faisait du volume le suivant d'une série de clones,
+      // ce que la bible exclut (§5 : le même soi, jamais un suivant)
       image: '/assets/cine/ouverture-1.webp',
-      texte: 'Vingt tentatives. Vingt échecs. Puis vous.',
+      texte: 'Sur l’étiquette, un numéro à demi effacé : 21.',
       duree: 4.5,
       effet: 'pan-haut',
       fondu: 'aucun',
@@ -350,9 +354,13 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
       piste: '',
     },
     {
-      // ils partent — et personne ne vient chercher l'expérience ratée
+      // l'alerte a un nom : l'amarrage raté qui met la station en survie
+      // (docs/lore.md §4). C'est le point de départ de tout, et l'ouverture
+      // est le seul endroit où le dire. Ils évacuent le module, ils ne
+      // l'abandonnent pas : « personne ne vient vous chercher » contredisait
+      // le pompage
       image: '/assets/cine/ouverture-3.webp',
-      texte: 'Ils partent. Personne ne vient vous chercher.',
+      texte: 'L’amarrage a manqué. La station passe en survie. Ils évacuent.',
       duree: 4,
       effet: 'pan-gauche',
       fondu: 'aucun',
@@ -372,9 +380,11 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
     },
     {
       // le module après eux : la coupure au noir sépare les deux moitiés,
-      // et la piste bascule du tiède au glacial — le module s'est refroidi
+      // et la piste bascule du tiède au glacial — le module s'est refroidi,
+      // la survie coupe ce qui n'est pas vital. « Les portes ne se
+      // rouvriront pas » disait l'abandon ; ils reviendront, pour pomper
       image: '/assets/cine/depart-1.webp',
-      texte: 'Le module est vide. Les portes ne se rouvriront pas.',
+      texte: 'Le module est vide. Les lumières baissent, une à une.',
       duree: 5.5,
       effet: 'zoom-arriere',
       fondu: 'noir',
@@ -383,9 +393,13 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
       piste: 'cuve-glaciale',
     },
     {
-      // le même plan, glissé sur la cuve crevée : ce qu'on laisse derrière soi
+      // le même plan, glissé sur la cuve crevée. La règle de la boucle,
+      // dans la langue des scientifiques : un échec est une fuite, on la
+      // pompe, elle revient à la cuve (docs/lore.md §5). L'ancienne
+      // réplique (« personne ne reviendra chercher l'expérience ratée »)
+      // disait le contraire de ce que le jeu fait après chaque run
       image: '/assets/cine/depart-1.webp',
-      texte: 'Personne ne reviendra chercher l’expérience ratée.',
+      texte: 'Une fuite, ça se pompe. Tout revient à la cuve.',
       duree: 4,
       effet: 'pan-droite',
       fondu: 'aucun',
@@ -429,7 +443,7 @@ export const CINEMATIQUE_DEPART: CinematiqueDef = {
   planches: [
     {
       image: '/assets/cine/depart-1.webp',
-      texte: 'Le module est vide. Les portes ne se rouvriront pas.',
+      texte: 'Le module est vide. Les lumières baissent, une à une.',
       duree: 5.5,
       effet: 'zoom-arriere',
       fondu: 'noir',
@@ -438,9 +452,9 @@ export const CINEMATIQUE_DEPART: CinematiqueDef = {
       piste: 'cuve-glaciale',
     },
     {
-      // la cuve crevée au premier plan : ce qu'on laisse derrière soi
+      // la cuve crevée au premier plan : la même règle que l'ouverture
       image: '/assets/cine/depart-1.webp',
-      texte: 'Personne ne reviendra chercher l’expérience ratée.',
+      texte: 'Une fuite, ça se pompe. Tout revient à la cuve.',
       duree: 4,
       effet: 'pan-droite',
       fondu: 'aucun',
@@ -471,100 +485,17 @@ export const CINEMATIQUE_DEPART: CinematiqueDef = {
   ],
 }
 
-// ─── LA RÉVÉLATION : tout est raconté — le sceau du secteur 4 tombe.
-// Jouée par la règle « livre-revelation » au retour au module, quand le
-// dixième jalon du récit est servi. (Planches sur les images existantes :
-// le montage peut publier les siennes, les règles publiées priment.)
-export const CINEMATIQUE_REVELATION: CinematiqueDef = {
-  code: 'REVELATION',
-  titre: 'La révélation — le sceau tombe',
-  planches: [
-    {
-      image: '/assets/cine/ouverture-2.webp',
-      texte: 'Tout est consigné. Tout est lu. Il ne reste rien à cacher.',
-      duree: 5,
-      effet: 'zoom-avant',
-      fondu: 'noir',
-      bruitage: '',
-      ponctuation: '',
-      piste: 'cuve-glaciale',
-    },
-    {
-      image: '/assets/cine/ouverture-3.webp',
-      texte: 'Quelqu’un avait scellé cette porte en sachant ce qu’il faisait.',
-      duree: 4.5,
-      effet: 'tremblement',
-      fondu: 'aucun',
-      bruitage: 'impact-glace',
-      ponctuation: '',
-      piste: '',
-    },
-    {
-      image: '/assets/cine/depart-2.webp',
-      texte: 'Le sceau n’a plus de raison de tenir. Le secteur 4 s’ouvre.',
-      duree: 5.5,
-      effet: 'zoom-avant',
-      fondu: 'aucun',
-      bruitage: 'vortex-sas',
-      ponctuation: 'sting-collecte',
-      piste: '',
-    },
-  ],
-}
-
-// ─── LE MIROIR : la fin de l'arc — franchir le sas du secteur 4. Le
-// convoyeur, la montée, et le choix que personne n'a eu avant vous.
-export const CINEMATIQUE_MIROIR: CinematiqueDef = {
-  code: 'MIROIR',
-  titre: 'Le miroir — la fin de l’arc',
-  planches: [
-    {
-      image: '/assets/cine/depart-3.webp',
-      texte: 'La route du plasma mène au convoyeur. Le convoyeur mène là-haut.',
-      duree: 5.5,
-      effet: 'zoom-avant',
-      fondu: 'noir',
-      bruitage: 'vortex-sas',
-      ponctuation: '',
-      piste: 'cuve-glaciale',
-    },
-    {
-      image: '/assets/cine/ouverture-4.webp',
-      texte: 'Là-haut, un télescope achevé à un miroir près attend son œil.',
-      duree: 5,
-      effet: 'pan-haut',
-      fondu: 'aucun',
-      bruitage: '',
-      ponctuation: '',
-      piste: '',
-    },
-    {
-      image: '/assets/cine/ouverture-2.webp',
-      texte: 'Devenir l’œil qui regarde l’univers — ou rester ce que vous êtes devenu.',
-      duree: 6,
-      effet: 'zoom-arriere',
-      fondu: 'aucun',
-      bruitage: '',
-      ponctuation: '',
-      piste: '',
-    },
-    {
-      image: '/assets/cine/ouverture-1.webp',
-      texte: 'Personne n’a jamais eu ce choix avant vous. Personne ne vous le prendra.',
-      duree: 6,
-      effet: 'fixe',
-      fondu: 'blanc',
-      bruitage: '',
-      ponctuation: 'sting-collecte',
-      piste: '',
-    },
-  ],
-}
+// ─── LA RÉVÉLATION et LE MIROIR, retirées (docs/lore.md, 28/11/2026).
+// La première faisait tomber le sceau du secteur 4 sur « quelqu'un avait
+// scellé cette porte en sachant ce qu'il faisait » : il n'y a pas de
+// complot, et la porte comme le hub seront refaits. La seconde jouait
+// l'unique fin dans l'alcôve du secteur 4 ; les fins se choisissent
+// désormais dans la dernière salle de l'Observatoire, et chacune a son
+// carton. Un code publié sous l'un de ces noms à la table de montage
+// continuerait de se jouer : c'est là qu'il faudrait le retirer.
 
 /** Les cinématiques livrées avec le jeu (lecture seule à la table). */
 export const CINEMATIQUES_LIVREES: CinematiqueDef[] = [
   CINEMATIQUE_ESSAI,
-  CINEMATIQUE_REVELATION,
-  CINEMATIQUE_MIROIR,
   CINEMATIQUE_DEPART,
 ]
