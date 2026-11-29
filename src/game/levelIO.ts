@@ -2,6 +2,7 @@
 // C'est le format que produit l'éditeur et que relit le jeu — il doit rester
 // simple à écrire à la main et impossible à charger cassé.
 
+import { aDesPaliers } from './paliers'
 import {
   dansBoite,
   MAT_CHAUD,
@@ -378,7 +379,9 @@ function readLabel(o: Record<string, unknown>): WorldLabel | null {
   const text = str(o.text)
     .replace(/\r\n?/g, '\n')
     .replace(/[\u0000-\u0009\u000B-\u001F\u007F]/g, '')
-    .slice(0, 120)
+    // 120 signes suffisent à une pancarte ; un texte À PALIERS (paliers.ts)
+    // porte ses trois versions, il a droit à plus
+    .slice(0, aDesPaliers(str(o.text)) ? 600 : 120)
     .trim()
   // Pictogramme d'état (bible v3.1) : sans texte, mais jamais sans rien —
   // une étiquette est soit un texte, soit un pictogramme, soit les deux
@@ -408,6 +411,7 @@ function readLabel(o: Record<string, unknown>): WorldLabel | null {
     tone: TONES.includes(tone) ? tone : 'mur',
     rang: str(o.rang) === 'secteur' ? 'secteur' : undefined,
     picto,
+    scene: str(o.scene) === 'vitre' ? 'vitre' : undefined,
   }
 }
 

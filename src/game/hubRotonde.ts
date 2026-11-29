@@ -516,6 +516,57 @@ export const TABLEAU_HUB_ROTONDE: LevelDef = {
       cle: 'hub.table-depart',
       tone: 'sas',
     },
+    // ─── LES PALIERS DE COMPRÉHENSION (lore M3, game/paliers.ts) : des
+    // écrits des humains que le volume lit de mieux en mieux, run après
+    // run. Textes PROVISOIRES : la voix finale revient au concepteur.
+    {
+      x: 0,
+      y: -420,
+      // le « 21 » mal lu au palier 2, le « 2.1 » au 3 : PROPOSITION pour la
+      // révélation (bible §13, q. 2), à confirmer par le concepteur
+      text:
+        '§2 [CUVE] DE RÉCUPÉRATION|[SUJET 21] — CONTENANCE FIXE\n' +
+        '§3 CUVE DE RÉCUPÉRATION|SUJET 2.1 — CONTENANCE FIXE',
+      cle: 'hub.palier-cuve',
+      tone: 'mur',
+    },
+    {
+      x: 420,
+      y: 360,
+      text:
+        'RELEVÉ DE CUVE · FUITE 14\n' +
+        'Niveau [constant]\n' +
+        'après chaque [fuite].\n' +
+        'Le liquide revient [toujours]\n' +
+        'au même point.\n' +
+        'Mémoire de forme ? À vérifier.',
+      cle: 'hub.palier-releve',
+      tone: 'froid',
+    },
+    {
+      x: 1300,
+      y: 150,
+      text:
+        'MODULE DE [REPÉRAGE]\n' +
+        'Amarrage [manqué].\n' +
+        'Station en [mode survie].\n' +
+        'Acheminement du [miroir]\n' +
+        'vers l’Observatoire interrompu.',
+      cle: 'hub.palier-reperage',
+      tone: 'sas',
+    },
+    {
+      x: -660,
+      y: -110,
+      // la scène se comprend en GESTES : chaque palier écrit à la main
+      text:
+        '§1 Une forme passe derrière le verre. Elle s’arrête, puis repart.\n' +
+        '§2 Un humain. Il regarde la cuve, il trace des signes.\n' +
+        '§3 Une technicienne relève le niveau de la cuve. Elle note un mot, hésite, puis le raye.',
+      cle: 'hub.palier-vitre',
+      tone: 'froid',
+      scene: 'vitre',
+    },
     // ─── le bout de l'aile : l'après-accident
     {
       x: -1830,

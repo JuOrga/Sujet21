@@ -632,6 +632,16 @@ import {
   noteVue,
   sauveScenario,
 } from './game/scenario'
+import {
+  aDesPaliers,
+  annonceDePalier,
+  brancheMemoireAcquise,
+  forcePalier,
+  palierCourant,
+  palierDeRequete,
+  textePalier,
+  type Palier,
+} from './game/paliers'
 import { Records } from './game/records'
 import { coffre } from './game/coffre'
 import {
@@ -1117,6 +1127,10 @@ const coupelleFrisson: number[] = []
 
 // Registres du labo (§10) : records par tableau et historique des essais.
 const records = new Records(coffre.stockage)
+// LES PALIERS DE COMPRÉHENSION (paliers.ts) lisent la mémoire ACQUISE ;
+// `?palier=1|2|3` force un palier pour l'aperçu et les captures.
+brancheMemoireAcquise(() => records.memoireAcquise())
+forcePalier(palierDeRequete(location.search))
 // L'ATELIER DU JOUEUR dans le coffre (game/clesAtelier.ts) : ses salles et
 // son jeton d'auteur suivent la partie, l'export et le Steam Cloud. Ce que
 // le navigateur en tenait encore y passe une fois.
@@ -2263,7 +2277,34 @@ function poseLignes(hote: HTMLElement, texte: string): void {
   })
 }
 
+// LE PASSAGE D'UN PALIER (paliers.ts) se dit UNE fois, au hub : c'est là
+// que le volume relit les écrits qu'il connaît. Le dernier palier annoncé
+// se garde dans le coffre — il suit la partie, l'export et le Steam Cloud.
+const CLE_PALIER_ANNONCE = 'sujet21-palier-annonce'
+function annoncePalierAuHub(): void {
+  if (!salleHub()) return
+  const p = palierCourant()
+  let avant: Palier = 1
+  try {
+    const v = Number(coffre.stockage.getItem(CLE_PALIER_ANNONCE))
+    if (v === 2 || v === 3) avant = v
+  } catch {
+    // coffre illisible : on annonce, au pire, une fois de trop
+  }
+  const dit = annonceDePalier(avant, p)
+  if (!dit) return
+  try {
+    coffre.stockage.setItem(CLE_PALIER_ANNONCE, String(p))
+  } catch {
+    // stockage plein : l'annonce reviendra, sans dommage
+  }
+  toastFile.push({ nom: dit, icone: '◐', sur: 'COMPRÉHENSION' })
+}
+
 function buildWorldLabels(): void {
+  // différée : la première pose de salle a lieu avant que la file des
+  // toasts soit déclarée plus bas dans le module
+  setTimeout(annoncePalierAuHub, 0)
   worldLabelsHost.innerHTML = ''
   labelEls = level.labels.map((l) => {
     const span = document.createElement('span')
@@ -2301,8 +2342,30 @@ function buildWorldLabels(): void {
     // « SUR-TITRE|TITRE » : l'étiquette devient une PLAQUE de signalétique
     // sur deux lignes (petit sur-titre mono, titre en capitales), avec fond
     // et liseré teinté — la lisibilité d'un panneau, plus un texte qui flotte
-    if (l.text.includes('|')) {
-      const [sur, titre] = l.text.split('|')
+    // LA VITRE (lore M3) : un hublot où passe un humain. Ce qu'on en
+    // comprend dépend du palier — la silhouette floue, puis nette, et la
+    // légende (le texte à paliers) qui dit ce que le volume en saisit.
+    if (l.scene === 'vitre') {
+      const p = palierCourant()
+      span.classList.add('wl-vitre', `wl-palier-${p}`)
+      const cadre = document.createElement('i')
+      cadre.className = 'vitre-cadre'
+      const silhouette = document.createElement('b')
+      silhouette.className = 'vitre-silhouette'
+      cadre.appendChild(silhouette)
+      const legende = document.createElement('em')
+      poseLignes(legende, textePalier(l.text, p))
+      span.append(cadre, legende)
+      worldLabelsHost.appendChild(span)
+      return { span, x: l.x, y: l.y, w: 0, h: 0, secteur: false, place: false }
+    }
+    // LE PALIER DE COMPRÉHENSION (paliers.ts) : une pancarte écrite à
+    // paliers se lit selon la mémoire acquise ; sans crochets ni §, elle
+    // reste telle quelle — les pancartes de règle ne se brouillent jamais.
+    const texte = textePalier(l.text, palierCourant())
+    if (aDesPaliers(l.text)) span.classList.add('wl-palier', `wl-palier-${palierCourant()}`)
+    if (texte.includes('|')) {
+      const [sur, titre] = texte.split('|')
       span.classList.add('plaque')
       const i = document.createElement('i')
       poseLignes(i, sur)
@@ -2310,7 +2373,7 @@ function buildWorldLabels(): void {
       poseLignes(b, titre)
       span.append(i, b)
     } else {
-      poseLignes(span, l.text)
+      poseLignes(span, texte)
     }
     worldLabelsHost.appendChild(span)
     return {
@@ -9589,6 +9652,12 @@ const exposeSim = (): void => {
 exposeSim()
 const camera = new Camera()
 ;(window as unknown as { __cam: Camera }).__cam = camera
+// Sonde de test : relire les pancartes à un palier de compréhension donné
+// (paliers.ts) sans recharger le jeu — null rend le palier de la mémoire
+;(window as unknown as { __palier: (p: Palier | null) => void }).__palier = (p) => {
+  forcePalier(p)
+  buildWorldLabels()
+}
 ;(window as unknown as { __params: SimParams }).__params = params
 ;(window as unknown as { __audio: AudioFx }).__audio = audio
 // Sonde de test : injecter des zones dans le tableau courant sans l'éditeur
