@@ -71,6 +71,10 @@ export interface EntreeMemoire {
   facteurModule: number
   /** la salle était SCELLÉE à prime de mémoire : le sas grave double */
   primeDouble: boolean
+  /** une salle GÉNÉRÉE : sa graine change à chaque run, elle serait donc
+   *  toujours « première fois » et ses deux records tomberaient toujours —
+   *  elle ne grave que la traversée */
+  generee?: boolean
 }
 
 export interface MemoireDuSas {
@@ -79,15 +83,22 @@ export interface MemoireDuSas {
   detail: string
 }
 
-/** La mémoire qu'un sas grave : +5 la traversée, +5 la première fois, +2
+/** La mémoire qu'un sas grave : +5 la traversée, +2 la première fois, +1
  *  par record (le mur réparé y ajoute sa part), le tout multiplié par le
- *  confinement du module, puis doublé par une salle scellée. */
+ *  confinement du module, puis doublé par une salle scellée.
+ *  Réglage du 29/11/2026 (+5 / +2 jusque-là) : chaque première traversée
+ *  gravait 14 × le confinement, car les deux records y tombent forcément —
+ *  une première run bouclée montait à 460-670 de mémoire, et les paliers de
+ *  compréhension (game/paliers.ts) se franchissaient dès les premières runs.
+ *  Une salle générée ne touche ni la première fois ni les records. */
 export function memoireDuSas(e: EntreeMemoire): MemoireDuSas {
-  const records = (e.newVolume ? 2 : 0) + (e.newChrono ? 2 : 0) + Math.max(0, e.primeMur)
-  const base = 5 + (e.premiereFois ? 5 : 0) + records
+  const neuve = !e.generee
+  const records = neuve ? (e.newVolume ? 1 : 0) + (e.newChrono ? 1 : 0) + Math.max(0, e.primeMur) : 0
+  const premiere = neuve && e.premiereFois
+  const base = 5 + (premiere ? 2 : 0) + records
   const facteur = Number.isFinite(e.facteurModule) && e.facteurModule > 0 ? e.facteurModule : 1
   const parts = ['traversée +5']
-  if (e.premiereFois) parts.push('première fois +5')
+  if (premiere) parts.push('première fois +2')
   if (records > 0) parts.push(`record +${records}`)
   if (Math.abs(facteur - 1) > 1e-6) parts.push(`confinement ×${virgule(facteur, 2).replace(/,?0+$/, '')}`)
   if (e.primeDouble) parts.push('salle scellée ×2')

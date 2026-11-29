@@ -3288,12 +3288,16 @@ const TOAST_TEINTE: Record<ToastGenre, string> = {
 // et le toast doit disparaître AVEC elle. Le delta est plafonné à une
 // demi-seconde pour qu'un onglet caché ne consomme pas la file d'un coup.
 let toastTimer = 0
+// 5 depuis le 29/11/2026 (10 jusque-là) : les 12 trophées et les 33 fiches
+// du codex versaient ~450 de mémoire tôt dans le jeu, assez pour franchir le
+// premier palier de compréhension avant d'avoir compris quoi que ce soit
+const MEMOIRE_TROPHEE = 5
 let toastHorloge = 0
 trophees.onDebloque = (t) => {
-  toastFile.push({ nom: `${t.nom} · +10 mémoire`, icone: t.icone, trophee: t.id })
+  toastFile.push({ nom: `${t.nom} · +${MEMOIRE_TROPHEE} mémoire`, icone: t.icone, trophee: t.id })
   audio.collect()
   // chaque trophée grave sa mémoire — une seule fois, l'amont le garantit
-  gagneMemoireRun(10)
+  gagneMemoireRun(MEMOIRE_TROPHEE)
 }
 // Le CODEX partage la fanfare des trophées : même toast, autre étiquette —
 // et sa page (fiche d'essai, bouton CODEX) se remplit au fil des découvertes
@@ -22795,7 +22799,7 @@ function corpsImage(now: number): boolean {
     // LE MUR DES RECORDS réparé double la part des records (le banc
     // optique consigne mieux)
     const primeMur =
-      stationDebout('mur-records', records.estRepare('mur-records')) && (newVolume || newChrono) ? 2 : 0
+      stationDebout('mur-records', records.estRepare('mur-records')) && (newVolume || newChrono) ? 1 : 0
     // LE CONFINEMENT SUPÉRIEUR paie : la mémoire du sas se multiplie par
     // 1 + cran du module — « plus difficile, plus généreux » (§9.3)
     // (le calcul vit dans game/recolte.ts : le relevé de la salle en montre
@@ -22808,6 +22812,9 @@ function corpsImage(now: number): boolean {
       facteurModule: primeMemoireDu(moduleEnCours()),
       // LA PRIME DE MÉMOIRE : la salle scellée paie double au sas
       primeDouble: run.primeSalle === 'memoire',
+      // une salle générée (« G-… ») a une graine neuve à chaque run : sans
+      // ce drapeau, elle paierait première fois et records à chaque passage
+      generee: level.code.startsWith('G-'),
     })
     const memoireGravee = gagneMemoireRun(memSas.brut)
     // Publication au tableau d'honneur partagé : le serveur ne garde que le
