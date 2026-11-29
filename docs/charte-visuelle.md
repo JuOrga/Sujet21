@@ -15,11 +15,28 @@ le POURQUOI des seuils ; le script en est la vérité chiffrée.
 
 ## 1. Le monde
 
-**Un laboratoire orbital de 1970**, vu comme une machine et pas comme un
-décor de film : tôle rivée, joints de soudure, peinture usée, conduites à
-brides, chemins de câbles, caillebotis. Rien de lisse, rien de « tech »
-brillant, aucun hologramme, aucun écran plat : les écrans sont des tubes
-bombés, les voyants des ampoules sous verre.
+> **28/11/2026 — la charte « laboratoire orbital de 1970 » est
+> abandonnée** par le concepteur (voir la [bible du lore](lore.md) §2).
+> Le monde est celui de la **fusion et du bouclier**, sans référence aux
+> années 70. Ce paragraphe ne garde que ce qui ne dépend pas de l'époque ;
+> la nouvelle direction artistique reste **à décrire avec le concepteur**.
+> Les images déjà livrées ne se refont pas pour autant : elles restent la
+> référence de style des familles (§6) tant qu'aucune autre n'est fixée.
+
+**Une super station orbitale** — station de recherche et « cœur » du
+bouclier de plasma qui protégera la Terre du front de la supernova —
+**passée en mode survie** après l'amarrage manqué du télescope (bible
+§2 et §4). Elle se voit comme une machine et pas comme un décor de film :
+tôle rivée, joints de soudure, peinture usée, conduites à brides, chemins
+de câbles, caillebotis. Rien de lisse, rien de « tech » brillant, aucun
+hologramme. Le mode survie justifie ce que montrent déjà les tableaux :
+modules sombres, pannes, avaries, froid qui gagne.
+
+*À préciser par le concepteur* : la place visible de la fusion (tokamak,
+plasma) dans le décor ; la forme des écrans et des voyants (les images
+livrées montrent des tubes bombés et des ampoules sous verre, hérités de
+la charte abandonnée) ; ce qui distingue la station « avant » de la
+station en mode survie.
 
 **La cuve est vue du DESSUS, à plat** (orthographique, sans perspective ni
 fuite). Ce qui se pose dans la cuve — surfaces, décalques, luminaires —
@@ -77,10 +94,13 @@ Ces mots vont dans le **négatif** de tout prompt.
 
 ## 5. Le préambule des prompts — à coller en tête, tel quel
 
-En anglais, parce que les générateurs y répondent mieux :
+En anglais, parce que les générateurs y répondent mieux. Depuis le
+28/11/2026, il ne dit plus « retro-futuristic 1970s orbital laboratory »
+mais « worn industrial orbital research station » : l'époque est
+abandonnée (§1), le reste du préambule ne change pas.
 
 ```
-Retro-futuristic 1970s orbital laboratory, flat orthographic 2D game asset,
+Worn industrial orbital research station, flat orthographic 2D game asset,
 riveted steel panels with weld seams and worn paint, thick pipes with flanges,
 cable trays, catwalk grating. Muted cold palette: near-black night #030710,
 steel blue-grey #0a1420 to #2a3542, single cyan accent #63b7e6, amber only on
