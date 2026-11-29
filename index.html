@@ -10134,6 +10134,18 @@
       .mb-rapport h3 { margin: 0 0 4px; font-family: var(--font-display); font-size: calc(10px * var(--ui)); letter-spacing: 0.22em; font-weight: normal; color: #eef4f1; }
       .mb-rapport p { margin: 0; }
       .mb-rapport p:last-child { margin-top: 4px; opacity: 0.7; }
+      /* Sous le relevé, la fiche poussait le relevé jusqu'à mi-écran, sur
+         l'image (banc, 1280 × 720 : 45 % au lieu du tiers bas). Sur un
+         écran large, elle se pose donc À CÔTÉ de l'image, en haut à droite,
+         comme une fiche épinglée ; sur un écran étroit, elle reste dans le
+         fil, sous le relevé. */
+      @media (min-width: 900px) {
+        .mb-fin-descente .mb-rapport {
+          position: absolute; z-index: 2; top: calc(118px * var(--ui)); right: 28px;
+          width: min(400px, 34vw); font-size: calc(10.5px * var(--ui));
+          background: rgba(6, 12, 20, 0.82); backdrop-filter: blur(2px);
+        }
+      }
       .mb-rapport-p1 { opacity: 0.6; }
       .mb-rapport-p2 { opacity: 0.85; }
       .mb-fin-levier { position: relative; grid-column: 1 / -1; justify-self: center; min-width: min(360px, 100%); animation-delay: 1.2s; }
