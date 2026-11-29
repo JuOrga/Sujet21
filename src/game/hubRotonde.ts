@@ -242,6 +242,17 @@ export const STRUCTURES_ROTONDE: StructureDef[] = [
   ),
 ]
 
+/** LE COMPTE À REBOURS (lore, M1) : un panneau dressé sur la face nord du
+ *  hall, en travers de la bouche du comptoir — la paroi qu'on voit en
+ *  face en naissant dans la cuve, au plus haut du module à l'écran. Sa base
+ *  suit la face intérieure du hall ; il ne déborde pas les deux pans de mur
+ *  qui encadrent la bouche (la face plate fait ±437 u à l'intérieur, les
+ *  chanfreins à 460 u moins l'épaisseur). Pur décor : aucune boîte, aucun
+ *  contact — le corps passe dessous et le panneau s'efface alors
+ *  (compteAReboursVue.ts : opacitePanneau). Le hub sera refait : le panneau
+ *  suivra, il ne tient qu'à ces quatre nombres. */
+export const PAROI_REBOURS = { x: 0, y: HALL_INT, largeur: 840, hauteur: 300 }
+
 // ─── LES RENDEZ-VOUS ──────────────────────────────────────────────────────
 
 const carre = (cx: number, cy: number, demiX: number, demiY = demiX): Rect => ({

@@ -29,6 +29,19 @@ import {
   zonesDuHub,
   type ArticleHub,
 } from './game/hub'
+import { PAROI_REBOURS, TABLEAU_HUB_ROTONDE } from './game/hubRotonde'
+import { compteursFins, etapeMonde, lisEtapeApercu } from './game/etapeMonde'
+import {
+  avanceRebours,
+  casesRebours,
+  decompose,
+  ecrisRebours,
+  etatInitial,
+  lisRebours,
+  resteRebours,
+  type EtapeRebours,
+} from './game/compteARebours'
+import { dessinePanneauRebours, opacitePanneau } from './game/compteAReboursVue'
 import {
   REPARATIONS,
   appliqueReparations,
@@ -10088,6 +10101,42 @@ let gasIntentAvant = false
 // clignote pas quand le miroir tremble.
 const fxCanvas = document.getElementById('fx-canvas') as HTMLCanvasElement
 const fxCtx = fxCanvas.getContext('2d')!
+// LE COMPTE À REBOURS DU HUB (lore, M1 ; game/compteARebours.ts). Il coule
+// à chaque image, où que l'on soit — au hub, en run, derrière la fiche :
+// « le temps ne s'écoule que lorsque le jeu est ouvert » (le concepteur,
+// 28/11). Un onglet caché ne reçoit plus d'images : il ne compte pas.
+// L'APERÇU (?etape=1…4, etapeMonde.ts) montre une étape sans jouer ses
+// fins : il compte à part, depuis la valeur de l'étape, et n'écrit rien —
+// la sauvegarde du joueur reste celle de son étape.
+const reboursApercu = lisEtapeApercu(location.search)
+let rebours = reboursApercu ? etatInitial(reboursApercu.etape) : lisRebours()
+let reboursEcrit = 0
+function etapeRebours(): EtapeRebours {
+  return reboursApercu?.etape ?? etapeMonde(compteursFins())
+}
+function sauveRebours(): void {
+  if (!reboursApercu) ecrisRebours(rebours)
+}
+function avanceCompteARebours(dt: number, maintenant: number): void {
+  rebours = avanceRebours(rebours, etapeRebours(), dt)
+  // toutes les cinq secondes, et au départ de la page : une fermeture
+  // brutale ne perd que les dernières secondes
+  if (maintenant - reboursEcrit > 5000) {
+    reboursEcrit = maintenant
+    sauveRebours()
+  }
+}
+addEventListener('pagehide', sauveRebours)
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') sauveRebours()
+})
+/** Le panneau ne se dresse que dans la rotonde, le hub joué (les hubs
+ *  d'essai, ?hub=grand ou compact, n'en ont pas la place). Par le CODE,
+ *  pas par l'objet : l'entrée HUB3 de la bibliothèque, si elle existe,
+ *  passe devant le tableau du code (hub.hubDeBibliotheque). */
+function paroiRebours(): typeof PAROI_REBOURS | null {
+  return level.code === TABLEAU_HUB_ROTONDE.code ? PAROI_REBOURS : null
+}
 // LA BASCULE D'UN RAIL, LISSÉE. Un rail passe de PAROI à ligne de champ
 // ouverte quand l'arc s'engage sur lui, et l'inverse quand il retombe ou
 // que le corps se condense. Sauter d'un état à l'autre en une image ne se
@@ -10411,6 +10460,36 @@ let leveesHorloge = -1
 
 // La superposition des mécanismes : faisceaux, émetteurs, cibles, portes —
 // dessinée en 2D par-dessus la cuve, avec la même caméra que le rendu WebGL.
+// LE PANNEAU DU COMPTE À REBOURS (game/compteAReboursVue.ts) : sa base sur
+// l'arête de la paroi — au sommet du mur quand le relief est allumé, comme
+// les portes, sinon il resterait en arrière du mur qui le porte —, sa face
+// dressée vers le haut de l'écran, d'une hauteur du monde.
+function dessineCompteARebours(g: CanvasRenderingContext2D, vw: number, vh: number): void {
+  const paroi = paroiRebours()
+  if (!paroi) return
+  const z = camera.zoom
+  const f = fractionSommet(RELIEF_K[reliefChoix], z, HAUTEUR_BLOCS)
+  const ecran = (x: number, y: number): [number, number] => {
+    const sx = vw * 0.5 + (x - camera.x) * z
+    const sy = vh * 0.5 - (y - camera.y) * z
+    return f > 0 ? pointDuSommet(sx, sy, vw * 0.5, vh * 0.5, f) : [sx, sy]
+  }
+  const [gx, gy] = ecran(paroi.x - paroi.largeur / 2, paroi.y)
+  const [dx, dy] = ecran(paroi.x + paroi.largeur / 2, paroi.y)
+  const panneau = { gx, gy, dx, dy, h: paroi.hauteur * z }
+  const corps = {
+    x: vw * 0.5 + (sim.stats.centroidX - camera.x) * z,
+    y: vh * 0.5 - (sim.stats.centroidY - camera.y) * z,
+    r: sim.stats.rmsRadius * z,
+  }
+  dessinePanneauRebours(g, panneau, casesRebours(decompose(resteRebours(rebours))), {
+    arrete: rebours.etape === 4,
+    temps: rebours.ecoule,
+    opacite: opacitePanneau(panneau, corps),
+    titre: 'ARRIVÉE DU FRONT',
+  })
+}
+
 function drawMecanismes(vw: number, vh: number, dpr: number): void {
   const lasers = level.lasers ?? []
   const cibles = level.cibles ?? []
@@ -10433,7 +10512,8 @@ function drawMecanismes(vw: number, vh: number, dpr: number): void {
       (level.pupitres?.length ?? 0) +
       (level.bancMemoires ? 1 : 0) +
       (level.marchand ? 1 : 0) +
-      (fiolePastille ? 1 : 0) >
+      (fiolePastille ? 1 : 0) +
+      (paroiRebours() ? 1 : 0) >
     0
   const dprC = Math.min(dpr, 2)
   if (
@@ -10453,6 +10533,8 @@ function drawMecanismes(vw: number, vh: number, dpr: number): void {
     sy: vh * 0.5 - (y - camera.y) * camera.zoom,
   })
   const z = camera.zoom
+
+  dessineCompteARebours(g, vw, vh)
 
   // portes : des dalles blindées qui sortent du sol (render/porteBlindee.ts)
   // — debout quand closes, leur fente au ras du sol quand ouvertes, et entre
@@ -21957,6 +22039,9 @@ function corpsImage(now: number): boolean {
   const frameT0 = performance.now() // départ du CPU de cette frame (collecteur)
   const dtReal = Math.min((now - lastTime) / 1000, 0.1)
   lastTime = now
+  // la VRAIE durée, pas dtReal plafonné à 0,1 s : une image lente compte
+  // pour ce qu'elle a duré (avanceRebours écarte, lui, les trous de veille)
+  avanceCompteARebours(dtBrutMs / 1000, now)
   elapsed += dtReal
   if (dtReal > 0) fpsSmoothed += (1 / dtReal - fpsSmoothed) * 0.05
 
