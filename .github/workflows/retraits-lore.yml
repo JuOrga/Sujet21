@@ -1,0 +1,22 @@
+# Geste unique de la livraison du lore (29/11/2026) : retire le journal
+# publié et la cinématique ESSAI-3. Gâchette seulement, aucun autre
+# déclencheur : coût d'une exécution, une fois.
+name: retraits-lore
+on:
+  push:
+    branches: [retraits-lore-go]
+concurrency:
+  group: retraits-lore
+  cancel-in-progress: true
+jobs:
+  retirer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Retirer le journal publié et ESSAI-3
+        run: node ops/retraits-lore.mjs
+        env:
+          CLE_CONCEPTEUR: ${{ secrets.CLE_CONCEPTEUR }}
