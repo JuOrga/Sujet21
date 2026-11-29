@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { CLE_FINS } from './fins'
 import { compteursFins, coteFinal, etapeMonde, lisEtapeApercu } from './etapeMonde'
 
 describe('les étapes du monde (bible §6)', () => {
@@ -18,8 +19,19 @@ describe('les étapes du monde (bible §6)', () => {
     expect(etapeMonde({ devoir: 1.9, liberte: 0 })).toBe(2)
   })
 
-  it('reste à l’étape 1 tant que les compteurs de fins (L2) ne sont pas branchés', () => {
-    expect(etapeMonde(compteursFins())).toBe(1)
+  it('suit les fins sauvegardées (fins.ts), et reste à l’étape 1 sans sauvegarde', () => {
+    const memoire = new Map<string, string>()
+    const stockage = {
+      getItem: (k: string) => memoire.get(k) ?? null,
+      setItem: (k: string, v: string) => void memoire.set(k, v),
+      removeItem: (k: string) => void memoire.delete(k),
+    }
+    expect(etapeMonde(compteursFins(stockage))).toBe(1)
+    memoire.set(CLE_FINS, JSON.stringify({ devoir: 2, liberte: 1 }))
+    expect(etapeMonde(compteursFins(stockage))).toBe(3)
+    memoire.set(CLE_FINS, '{abîmée')
+    expect(etapeMonde(compteursFins(stockage))).toBe(1)
+    expect(etapeMonde(compteursFins(null))).toBe(1)
   })
 
   it('dit le côté de la fin finale, et seulement à l’endgame', () => {
