@@ -745,6 +745,7 @@ import type { Pane } from 'tweakpane'
 import { amorcePresets } from './bench/amorcePresets'
 import { creeGardeImage, type PanneImage } from './game/gardeBoucle'
 import { appelle } from './game/reseau'
+import { URL_APPLICATION, dansApplication } from './game/application'
 import { chargeCle, clePosee, rangeCle, verifieCle } from './game/cleConcepteur'
 import {
   audessusDuVide,
@@ -9534,6 +9535,15 @@ const ouvreMulti = (code?: string): void => {
   })
 }
 document.getElementById('home-multi')?.addEventListener('click', () => ouvreMulti())
+// APPLICATION : la page des zips, dans un nouvel onglet — le jeu reste
+// ouvert derrière. Dans l'application elle-même, la porte disparaît.
+{
+  const porte = document.getElementById('home-application')
+  if (porte) {
+    if (dansApplication(location.protocol)) porte.hidden = true
+    else porte.addEventListener('click', () => window.open(URL_APPLICATION, '_blank', 'noopener'))
+  }
+}
 // LES CRÉATIONS DES JOUEURS (game/ecranCreations.ts) : jouées hors de
 // l'expédition, par le même chemin que les essais de la planche
 const creationsEl = document.getElementById('creations') as HTMLDivElement
