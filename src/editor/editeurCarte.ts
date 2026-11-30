@@ -41,6 +41,7 @@ import {
 } from '../game/carteStation'
 import { GLYPHES, dessinCarteSVG, esc, type OptionsDessin } from '../game/dessinCarte'
 import { choixModules, entreModule as entreModuleCarte, type EtatCarteRun } from '../game/descenteCarte'
+import { installeBandeaux } from './bandeaux'
 import {
   Historique,
   ajouteLien,
@@ -119,6 +120,9 @@ export class EditeurCarte {
     this.brancheBarre()
     this.brancheScene()
     this.branchePanneaux()
+    // les deux colonnes se replient (Steam Deck, iPad) : le SVG de la carte
+    // se remet seul à l'échelle de la scène élargie
+    installeBandeaux(host, this.el('ce-cadre'), 'projet21.editeurCarte.bandeaux.v1')
     window.addEventListener('keydown', (e) => this.clavier(e))
   }
 
@@ -1249,7 +1253,7 @@ function gabarit(): string {
     `<div class="ce-group"><span class="k">Partage</span><div id="ce-partage" class="ce-liste"></div></div>` +
     `<div class="ce-group"><span class="k">Vérification</span><div id="ce-verdicts" class="ce-liste"></div></div>` +
     `</aside>` +
-    `<div class="ce-cadre"><div id="ce-scene" class="ce-scene" tabindex="-1"></div>` +
+    `<div class="ce-cadre" id="ce-cadre"><div id="ce-scene" class="ce-scene" tabindex="-1"></div>` +
     `<div class="ce-legende" id="ce-legende"></div></div>` +
     `<aside class="ce-side ce-side--droite" id="ce-panneau"></aside>`
   )

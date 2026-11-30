@@ -8,6 +8,8 @@ import { evenementsPlasma } from './game/plasmaFx'
 import { Codex, fichesCodex } from './game/codex'
 import { AtelierJournal } from './editor/atelierJournal'
 import { Regie } from './editor/regie'
+import { habilleListes } from './editor/listeDeroulante'
+import { facteurManette } from './editor/zoomVue'
 import { tirABlanc } from './game/tirABlanc'
 import { deleteReglage, fetchReglage, pushReglage } from './game/reglagesPartages'
 import { etatPlan, litPlanPublie, planAuDemarrage } from './game/planPartage'
@@ -6965,6 +6967,10 @@ for (const p of Array.from(
 // défilement vise le défilable SOUS LE CURSEUR (panneau gauche, panneau
 // droit, liste des tableaux…) — à défaut, le panneau de droite.
 const editeurHote = document.getElementById('editor') as HTMLElement
+// les listes déroulantes des deux éditeurs, dessinées dans la page : la
+// liste native s'ouvre mal sur le Steam Deck (editor/listeDeroulante.ts)
+habilleListes(editeurHote)
+habilleListes(document.getElementById('carte-editeur') as HTMLElement)
 let editeurDefilable: HTMLElement | null = null
 function defilableSous(depart: HTMLElement | null): HTMLElement | null {
   let n: HTMLElement | null = depart
@@ -6984,6 +6990,27 @@ editeurHote.addEventListener('pointermove', (e) => {
   editeurDefilable = defilableSous(e.target as HTMLElement)
 })
 function defileEditeur(dt: number): void {
+  // LA CARTE à la manette (Steam Deck : pas de roulette, et l'écran tactile
+  // ne pince pas en mode Jeu) — les mêmes gestes qu'en partie : RT zoome,
+  // LT dézoome (la croix ↕ aussi), le stick droit promène la vue, L3
+  // recadre. Seul l'éditeur de tableaux a une carte : l'atelier aussi.
+  if (editor) {
+    const f = facteurManette(
+      manette.rtVal,
+      manette.ltVal,
+      manette.zoomAvant,
+      manette.zoomArriere,
+      dt,
+    )
+    if (f !== 1) editor.zoomVue(f)
+    if (Math.abs(manette.panX) > 0.02 || Math.abs(manette.panY) > 0.02)
+      editor.deplaceVue(manette.panX * 900 * dt, manette.panY * 900 * dt)
+    if (manette.edge(BOUTON.L3)) editor.recadre()
+    // LB et RB replient ou déplient les colonnes de gauche et de droite
+    // (editor/bandeaux.ts) : la scène s'élargit sans lâcher la manette
+    if (manette.edge(BOUTON.LB)) editor.basculeBandeau('g')
+    if (manette.edge(BOUTON.RB)) editor.basculeBandeau('d')
+  }
   const vx = manette.dirX * manette.force
   const vy = manette.dirY * manette.force
   if (Math.abs(vx) < 0.02 && Math.abs(vy) < 0.02) return

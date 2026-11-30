@@ -232,6 +232,8 @@ import { iconeOutil } from './iconesAtelier'
 import { aideDe } from './aidesAtelier'
 import { defileLigne } from './defileLigne'
 import { CLE_ATELIER_META, CLE_ATELIER_SALLE, CLE_ATELIER_SALLES } from '../game/clesAtelier'
+import { zoomBorne } from './zoomVue'
+import { installeBandeaux, type Bandeaux, type Cote } from './bandeaux'
 import {
   empreinteSalle,
   etatDeSalle,
@@ -267,6 +269,12 @@ const STORE_KEY = 'projet21.editeur.v1'
 // C'est ce qui permet, à l'ouverture, de détecter qu'un autre appareil a
 // enregistré une version plus récente du même tableau.
 const META_KEY = 'projet21.editeur.meta.v1'
+// les plis de la colonne de droite que le concepteur a ouverts ou fermés :
+// il les retrouve tels qu'il les a laissés (la liste des tableaux, elle,
+// repart toujours repliée — on ne la déplie que pour changer de tableau)
+const PLIS_KEY = 'projet21.editeur.plis.v1'
+// les deux colonnes latérales repliées ou non (editor/bandeaux.ts)
+const BANDEAUX_KEY = 'projet21.editeur.bandeaux.v1'
 // les aides au placement (aimant de grille, alignement auto) : un réglage
 // de la MAIN, pas du tableau — il suit le concepteur d'une séance à l'autre
 const AIDES_KEY = 'projet21.editeur.aides.v1'
@@ -659,6 +667,8 @@ export class LevelEditor {
   private camX = 0
   private camY = 0
   private zoom = 0.3
+  /** Le zoom affiché à côté de ses boutons, dans la scène. */
+  private readonly zoomVal: HTMLElement | null
 
   // Doigts posés sur la carte : à DEUX, on pince — l'écart zoome la CARTE
   // (pas la page : sur iPad, le pincement du navigateur emportait tout
@@ -772,6 +782,8 @@ export class LevelEditor {
   // aucune bibliothèque officielle. Une seule instance : le DOM de
   // l'éditeur n'en supporte qu'une, le profil se choisit à l'ouverture.
   private joueur = false
+  /** les poignées qui replient les colonnes latérales (bandeaux.ts) */
+  private bandeaux: Bandeaux | null = null
   // RELIER : la porte (ou la chasse) qui attend sa commande — le prochain
   // clic sur la carte la désigne
   private relierVers: Sel = null
@@ -794,6 +806,7 @@ export class LevelEditor {
     this.host = host
     this.hooks = hooks
     this.canvas = host.querySelector('#ed-canvas') as HTMLCanvasElement
+    this.zoomVal = host.querySelector('#ed-zoom-val')
     this.ctx = this.canvas.getContext('2d')!
     // LA BULLE SAVANTE : au survol posé d'un élément, sa fiche (effet par
     // état, paramètres vifs) apparaît après un court délai — jamais pendant
@@ -1129,6 +1142,8 @@ export class LevelEditor {
     for (const g of Array.from(droite?.querySelectorAll(':scope > .ed-group') ?? [])) {
       const garde = g.querySelector('#ed-props, #ed-check, #ed-name')
       cache(g, j && !garde)
+      // l'atelier n'a que ces trois plis : fermés, la colonne serait vide
+      if (j && garde && g instanceof HTMLDetailsElement) g.open = true
       if (!g.querySelector('#ed-name')) continue
       for (const enfant of Array.from(g.children)) {
         const utile =
@@ -1383,6 +1398,34 @@ export class LevelEditor {
 
   private snapped(v: number): number {
     return this.snap ? Math.round(v / this.grid) * this.grid : Math.round(v)
+  }
+
+  /** Zoome la vue d'un facteur, centré sur le milieu de la vue — les
+   *  boutons + et − de la scène, et les gâchettes de la manette (main.ts). */
+  zoomVue(facteur: number): void {
+    this.zoom = zoomBorne(this.zoom, facteur)
+    this.draw()
+  }
+
+  /** Fait glisser la vue de (dx, dy) pixels d'écran — le stick droit. */
+  deplaceVue(dx: number, dy: number): void {
+    this.camX += dx / this.zoom
+    this.camY -= dy / this.zoom
+    this.draw()
+  }
+
+  /** Replie ou déplie une colonne latérale — LB et RB à la manette
+   *  (main.ts). Au profil joueur, la colonne de gauche n'existe pas : LB
+   *  ne fait rien plutôt que de basculer un état invisible. */
+  basculeBandeau(cote: Cote): void {
+    if (cote === 'g' && this.joueur) return
+    this.bandeaux?.bascule(cote)
+  }
+
+  /** Tout le tableau dans la vue — le bouton Recadrer, et L3. */
+  recadre(): void {
+    this.fitView()
+    this.draw()
   }
 
   private fitView(): void {
@@ -3510,10 +3553,7 @@ export class LevelEditor {
         const ctr = this.centreDoigts()
         if (d !== null && ctr !== null && this.pinceEcart > 1e-3) {
           const avant = this.toWorld(ctr.x - rect.left, ctr.y - rect.top)
-          this.zoom = Math.max(
-            0.05,
-            Math.min(3, this.zoom * (d / this.pinceEcart)),
-          )
+          this.zoom = zoomBorne(this.zoom, d / this.pinceEcart)
           const apres = this.toWorld(ctr.x - rect.left, ctr.y - rect.top)
           this.camX += avant.x - apres.x
           this.camY += avant.y - apres.y
@@ -3955,10 +3995,7 @@ export class LevelEditor {
           e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? 400 : 1)
         if (brut === 0) return
         const pas = Math.max(-3, Math.min(3, brut / 100))
-        this.zoom = Math.max(
-          0.05,
-          Math.min(3, this.zoom * Math.pow(1.12, -pas)),
-        )
+        this.zoom = zoomBorne(this.zoom, Math.pow(1.12, -pas))
         const after = this.toWorld(e.clientX - rect.left, e.clientY - rect.top)
         this.camX += before.x - after.x
         this.camY += before.y - after.y
@@ -5090,6 +5127,8 @@ export class LevelEditor {
 
     // Tableaux LIVRÉS : une copie s'ouvre comme brouillon — pour étudier la
     // construction des salles (miroirs, prisme, plasma…) ou en repartir.
+    this.bindPlis()
+    this.bandeaux = installeBandeaux(this.host, this.el('ed-stage'), BANDEAUX_KEY, () => this.draw())
     const selLivres = this.el<HTMLSelectElement>('ed-livres')
     // LE HUB JOUÉ en tête : la ROTONDE (code HUB3 = CODE_HUB, depuis le
     // 22/11). Publiée dans la bibliothèque sous ce code, sa copie REMPLACE
@@ -5139,6 +5178,7 @@ export class LevelEditor {
       this.fitView()
       this.syncForm()
       this.renderLibrary()
+      this.replieBibliotheque()
       this.commit(
         `Copie de ${lv.code} ouverte — « Enregistrer comme… » pour la publier à votre nom.`,
       )
@@ -5398,6 +5438,7 @@ export class LevelEditor {
         this.persist()
         this.validate()
         this.majLectureCode()
+        this.peintCourant()
       })
       this.el(id).addEventListener('change', () => this.histoire())
     }
@@ -5434,14 +5475,32 @@ export class LevelEditor {
       this.draw()
     })
     // Zoom aux boutons, centré sur la vue — pour quand la roulette fait
-    // défaut (pavé tactile, mobile, roulette capricieuse). Mêmes bornes que
-    // la roulette ; le centre de la vue ne bouge pas.
-    const zoomPar = (facteur: number): void => {
-      this.zoom = Math.max(0.05, Math.min(3, this.zoom * facteur))
-      this.draw()
+    // défaut (pavé tactile, Steam Deck, roulette capricieuse). Mêmes bornes
+    // que la roulette ; le centre de la vue ne bouge pas.
+    this.el('ed-zin').addEventListener('click', () => this.zoomVue(1.3))
+    this.el('ed-zout').addEventListener('click', () => this.zoomVue(1 / 1.3))
+    // LE MENU « PLUS » de la barre (index.html, .ed-plus) : il ne s'ouvre
+    // que lorsque la barre est repliée (écran de 1640 px ou moins) — sur
+    // grand écran, son bouton est masqué et ses gestes sont dans la barre
+    const plus = this.el<HTMLButtonElement>('ed-plus')
+    const plusBoite = plus.parentElement as HTMLElement
+    const plusOuvre = (oui: boolean): void => {
+      plusBoite.classList.toggle('ouvert', oui)
+      plus.setAttribute('aria-expanded', String(oui))
     }
-    this.el('ed-zin').addEventListener('click', () => zoomPar(1.3))
-    this.el('ed-zout').addEventListener('click', () => zoomPar(1 / 1.3))
+    plus.addEventListener('click', () => plusOuvre(!plusBoite.classList.contains('ouvert')))
+    // un geste du menu le referme ; les réglages (grille, aimant,
+    // alignement) le laissent ouvert : on en change souvent deux d'affilée
+    plusBoite.querySelector('.ed-plus-menu')?.addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).closest('button')) plusOuvre(false)
+    })
+    document.addEventListener(
+      'pointerdown',
+      (e) => {
+        if (!plusBoite.contains(e.target as Node)) plusOuvre(false)
+      },
+      true,
+    )
     this.el('ed-new').addEventListener('click', () => {
       // l'atelier range la salle en cours dans MES SALLES : rien ne se perd,
       // aucune question à poser
@@ -5757,6 +5816,7 @@ export class LevelEditor {
   }
 
   private renderLibrary(offline = false): void {
+    this.peintCourant()
     const host = this.el('ed-lib')
     if (offline) {
       host.innerHTML =
@@ -5862,6 +5922,107 @@ export class LevelEditor {
         () => void this.removeFromLibrary((b as HTMLElement).dataset.del ?? ''),
       )
     }
+    this.filtreBibliotheque()
+  }
+
+  /** LE BANDEAU DU TABLEAU OUVERT : le code, le rang dans la séquence et le
+   *  nom de la salle éditée. La liste étant repliée, c'est lui qui dit
+   *  « où suis-je » — et il suit la frappe du nom et du code. */
+  private peintCourant(): void {
+    const el = this.host.querySelector<HTMLElement>('#ed-lib-courant')
+    if (!el) return
+    const echappe = (t: string): string =>
+      t.replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    let rang = 0
+    let trouve = 0
+    for (const s of this.library) {
+      if (estCodeHub(s.level.code)) continue
+      rang++
+      if (s.id === this.openId) {
+        trouve = rang
+        break
+      }
+    }
+    const etat = !this.openId
+      ? '<i>brouillon</i>'
+      : trouve > 0
+        ? `<i>n° ${trouve}</i>`
+        : ''
+    el.innerHTML = `<b>${echappe(this.level.code)}</b>${etat}${echappe(this.level.name)}`
+    el.title = `${this.level.code} — ${this.level.name}`
+  }
+
+  /** La liste se replie d'elle-même une fois le tableau choisi : on ne
+   *  l'ouvre que pour changer de tableau (le concepteur, 29/11/2026). */
+  private replieBibliotheque(): void {
+    const pli = this.host.querySelector<HTMLDetailsElement>('#ed-lib-pli')
+    if (pli) pli.open = false
+  }
+
+  /** Le filtre de la liste : code, nom ou auteur, sans casse ni accents —
+   *  quatre-vingts tableaux ne se parcourent pas à la molette. */
+  private filtreBibliotheque(): void {
+    const champ = this.host.querySelector<HTMLInputElement>('#ed-lib-filtre')
+    const host = this.host.querySelector<HTMLElement>('#ed-lib')
+    if (!champ || !host) return
+    const plie = (t: string): string =>
+      t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    const q = plie(champ.value.trim())
+    let vus = 0
+    const lignes = Array.from(host.querySelectorAll<HTMLElement>('.ed-lib-row'))
+    for (const l of lignes) {
+      const garde = !q || plie(l.textContent ?? '').includes(q)
+      l.hidden = !garde
+      if (garde) vus++
+    }
+    let vide = host.querySelector<HTMLElement>('.ed-lib-vide')
+    if (q && lignes.length > 0 && vus === 0) {
+      if (!vide) {
+        vide = document.createElement('p')
+        vide.className = 'ed-lib-vide'
+        host.append(vide)
+      }
+      vide.textContent = `Aucun tableau ne répond à « ${champ.value.trim()} ».`
+    } else vide?.remove()
+  }
+
+  /** LES PLIS de la colonne de droite : chacun se souvient d'être ouvert
+   *  ou fermé (au profil concepteur — l'atelier du joueur garde les siens
+   *  ouverts) ; la liste des tableaux, elle, repart toujours repliée. */
+  private bindPlis(): void {
+    const lit = (): Record<string, boolean> => {
+      try {
+        const m = JSON.parse(localStorage.getItem(PLIS_KEY) ?? '{}') as unknown
+        return typeof m === 'object' && m !== null ? (m as Record<string, boolean>) : {}
+      } catch {
+        return {}
+      }
+    }
+    const memo = lit()
+    for (const d of Array.from(this.host.querySelectorAll<HTMLDetailsElement>('.ed-pli[data-pli]'))) {
+      const cle = d.dataset.pli ?? ''
+      if (typeof memo[cle] === 'boolean') d.open = memo[cle]
+      d.addEventListener('toggle', () => {
+        if (this.joueur) return
+        const m = lit()
+        m[cle] = d.open
+        try {
+          localStorage.setItem(PLIS_KEY, JSON.stringify(m))
+        } catch {
+          /* stockage refusé : les plis reprendront leur état par défaut */
+        }
+      })
+    }
+    const pli = this.host.querySelector<HTMLDetailsElement>('#ed-lib-pli')
+    pli?.addEventListener('toggle', () => {
+      if (!pli.open) return
+      // dépliée : le tableau ouvert se montre dans la liste, sans la
+      // faire défiler toute (block: 'nearest')
+      pli.querySelector('.ed-lib-row.open')?.scrollIntoView({ block: 'nearest' })
+    })
+    this.host
+      .querySelector('#ed-lib-filtre')
+      ?.addEventListener('input', () => this.filtreBibliotheque())
   }
 
   /** Sème les tableaux livrés absents : chaque copie s'insère À SA PLACE
@@ -5955,6 +6116,7 @@ export class LevelEditor {
     this.fitView()
     this.syncForm()
     this.renderLibrary()
+    this.replieBibliotheque()
     this.commit(`« ${entry.level.name} » ouvert.`)
   }
 
@@ -8196,6 +8358,7 @@ export class LevelEditor {
     // pour le joueur (profilJoueur.ts) — et pas de jauge de blocs
     const v = this.joueur ? verdictsJoueur(checkLevel(this.level)) : checkLevel(this.level)
     this.majJauge()
+    this.peintPastilleControle(v)
     if (v.length === 0) {
       host.innerHTML = this.joueur
         ? '<div class="ed-ok">Rien ne bloque : la salle peut être essayée.</div>'
@@ -8208,6 +8371,20 @@ export class LevelEditor {
           `<div class="ed-v ${x.niveau === 'erreur' ? 'err' : 'warn'}">${x.niveau === 'erreur' ? '✕' : '!'} ${x.message}</div>`,
       )
       .join('')
+  }
+
+  /** La pastille du pli CONTRÔLE : l'état du tableau se lit pli fermé. */
+  private peintPastilleControle(v: readonly { niveau: string }[]): void {
+    const el = this.host.querySelector<HTMLElement>('#ed-check-badge')
+    if (!el) return
+    const err = v.filter((x) => x.niveau === 'erreur').length
+    const alertes = v.length - err
+    el.className = `ed-pli-badge ${err ? 'err' : alertes ? 'warn' : 'ok'}`
+    el.textContent = err
+      ? `${err} erreur${err > 1 ? 's' : ''}`
+      : alertes
+        ? `${alertes} alerte${alertes > 1 ? 's' : ''}`
+        : 'valide'
   }
 
   /** LA JAUGE DU BUDGET : le moteur ne dessine que MAX_BOXES−1 blocs par
@@ -8241,6 +8418,10 @@ export class LevelEditor {
       c.width = Math.round(w * dpr)
       c.height = Math.round(h * dpr)
     }
+    // le zoom en pour cent, à côté de ses boutons : on sait où l'on en est
+    // (1 unité du monde = 1 pixel à 100 %)
+    const zoomTexte = `${Math.round(this.zoom * 100)} %`
+    if (this.zoomVal && this.zoomVal.textContent !== zoomTexte) this.zoomVal.textContent = zoomTexte
     const g = this.ctx
     g.setTransform(dpr, 0, 0, dpr, 0, 0)
     g.clearRect(0, 0, w, h)

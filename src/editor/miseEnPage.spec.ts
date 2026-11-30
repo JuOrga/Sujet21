@@ -51,3 +51,48 @@ describe('l’éditeur — les panneaux et la barre tiennent dans leur cadre', (
     expect(MAIN).toMatch(/function defileDeCote\(el: HTMLElement\): boolean \{\s*return \/\(auto\|scroll\)\/\.test\(getComputedStyle\(el\)\.overflowX\)/)
   })
 })
+
+// LA COLONNE DE DROITE refaite le 29/11/2026. Le concepteur : « la liste des
+// tableaux dans le bandeau de droite doit se replier et on ne la déplie qu'à
+// la main quand on veut changer de niveau ». Ces garde-fous tiennent ce qu'il
+// a demandé : sans eux, un attribut `open` ajouté par mégarde ou un oubli de
+// repli rendrait la liste dépliée sans qu'aucun test ne bouge.
+describe('l’éditeur — la colonne de droite et sa liste des tableaux', () => {
+  const ED = readFileSync(new URL('./editor.ts', import.meta.url), 'utf-8')
+  const colonne = HTML.slice(
+    HTML.indexOf('<aside class="ed-side ed-side--right">'),
+    HTML.indexOf('</aside>', HTML.indexOf('<aside class="ed-side ed-side--right">')),
+  )
+
+  it('la liste des tableaux vit dans un pli fermé au chargement', () => {
+    const pli = /<details class="[^"]*ed-pli-lib[^"]*" id="ed-lib-pli"([^>]*)>/.exec(colonne)
+    expect(pli, 'le pli de la liste manque').not.toBeNull()
+    expect(pli?.[1]).not.toMatch(/\bopen\b/)
+    expect(colonne.indexOf('id="ed-lib"')).toBeGreaterThan(colonne.indexOf('id="ed-lib-pli"'))
+  })
+
+  it('choisir un tableau (dans la liste ou parmi les modèles gravés) replie la liste', () => {
+    expect(ED).toMatch(/this\.renderLibrary\(\)\n\s*this\.replieBibliotheque\(\)\n\s*this\.commit\(`« \$\{entry\.level\.name\} » ouvert\.`\)/)
+    expect(ED).toMatch(/this\.renderLibrary\(\)\n\s*this\.replieBibliotheque\(\)\n\s*this\.commit\(\n\s*`Copie de/)
+  })
+
+  it('la liste repliée ne garde pas son état ouvert d’une session à l’autre', () => {
+    // les plis thématiques se souviennent (data-pli) ; celui de la liste non
+    expect(/<details[^>]*id="ed-lib-pli"[^>]*>/.exec(colonne)?.[0]).not.toContain('data-pli')
+  })
+
+  it('le profil joueur retrouve ses trois plis : sélection, contrôle, sa salle', () => {
+    // appliqueProfilDom garde les .ed-group qui portent ces champs : chaque
+    // pli doit rester un .ed-group direct de la colonne
+    for (const id of ['ed-props', 'ed-check', 'ed-name']) {
+      const avant = colonne.slice(0, colonne.indexOf(`id="${id}"`))
+      // le dernier pli ouvert avant le champ n'est pas encore refermé (les
+      // fermetures de premier niveau sont indentées de huit espaces)
+      expect(avant.lastIndexOf('<details class="ed-group ed-pli"')).toBeGreaterThan(avant.lastIndexOf('\n        </details>'))
+    }
+  })
+
+  it('une ligne filtrée se cache vraiment (le display: flex écrasait hidden)', () => {
+    expect(HTML).toContain('.ed-lib-row[hidden] { display: none; }')
+  })
+})
