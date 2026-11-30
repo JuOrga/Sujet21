@@ -23,6 +23,9 @@ export interface SourceProgramme {
   nom: string
   vs: string
   fs: string
+  /** Un PROGRAMME DE SECOURS : il tient la place de celui qu'il nomme tant
+   *  que celui-ci compile (voir `pret()` et COMPOSE_FS_LEGER). */
+  secoursDe?: string
 }
 
 export type Uniformes = Record<string, WebGLUniformLocation | null>
@@ -56,6 +59,7 @@ interface Entree {
   program: WebGLProgram
   vs: WebGLShader
   fs: WebGLShader
+  secoursDe?: string
 }
 
 export class Programmes {
@@ -69,6 +73,8 @@ export class Programmes {
   // compte est l'AVANCEMENT que l'écran de chargement montre, et le signe
   // de vie que la garde d'amorçage attend — voir avancement()
   private finis = new Set<string>()
+  // ceux dont le verdict est rendu et les uniformes relevés : utilisables
+  private releves = new Set<string>()
 
   constructor(gl: GLProgrammes, sources: SourceProgramme[]) {
     this.gl = gl
@@ -80,7 +86,7 @@ export class Programmes {
       gl.attachShader(program, vs)
       gl.attachShader(program, fs)
       gl.linkProgram(program)
-      this.entrees.push({ nom: s.nom, program, vs, fs })
+      this.entrees.push({ nom: s.nom, program, vs, fs, secoursDe: s.secoursDe })
     }
   }
 
@@ -124,10 +130,27 @@ export class Programmes {
    * sait ainsi lequel traîne.
    */
   avancement(): { fait: number; total: number; restants: string[] } {
-    const total = this.entrees.length
+    // un programme de secours ne se compte pas : il COUVRE celui qu'il
+    // remplace, qui compte pour fait dès que l'un des deux l'est
+    const requis = this.entrees.filter((e) => !e.secoursDe)
+    const total = requis.length
     if (this.prets) return { fait: total, total, restants: [] }
-    const restants = this.entrees.filter((e) => !this.finis.has(e.nom)).map((e) => e.nom)
+    const restants = requis.filter((e) => !this.couvert(e.nom)).map((e) => e.nom)
     return { fait: total - restants.length, total, restants }
+  }
+
+  /** Fini lui-même, ou tenu par un secours fini. */
+  private couvert(nom: string): boolean {
+    return (
+      this.finis.has(nom) || this.entrees.some((s) => s.secoursDe === nom && this.finis.has(s.nom))
+    )
+  }
+
+  /** Ce programme a-t-il son verdict et ses uniformes ? Un programme qui a
+   *  un secours peut répondre non alors que `pret()` dit déjà oui : c'est
+   *  le secours qui dessine (voir `pret()`). */
+  lie(nom: string): boolean {
+    return this.releves.has(nom)
   }
 
   /**
@@ -136,6 +159,14 @@ export class Programmes {
    * pilote travaille encore, et le verdict (erreur de compilation comprise)
    * ne tombe qu'une fois le travail fini.
    */
+  //
+  // LE SECOURS (29/11). Un programme qui a un secours (secoursDe) n'est pas
+  // attendu : dès que son secours est fini, `pret()` peut dire oui, et
+  // `lie()` dit lequel des deux dessine. Les questions continuent ensuite à
+  // chaque appel, pour ceux qui travaillent encore — le jour où le vrai
+  // finit, `lie()` passe à oui. Sans l'extension, il n'y a pas de secours
+  // qui tienne : le verdict fige le fil sur TOUT (le Renderer n'en déclare
+  // pas, voir son constructeur).
   pret(): boolean {
     if (this.prets) return true
     const gl = this.gl
@@ -144,11 +175,14 @@ export class Programmes {
       // qui travaille encore : le compte des finis est l'avancement montré
       // pendant l'attente (sept questions par image, pas une de plus)
       for (const e of this.entrees) {
-        if (gl.getProgramParameter(e.program, this.parallele.COMPLETION_STATUS_KHR)) {
+        if (
+          !this.releves.has(e.nom) &&
+          gl.getProgramParameter(e.program, this.parallele.COMPLETION_STATUS_KHR)
+        ) {
           this.finis.add(e.nom)
         }
       }
-      if (this.finis.size < this.entrees.length) return false
+      if (this.entrees.some((e) => !e.secoursDe && !this.couvert(e.nom))) return false
     } else if (this.imagesAttendues++ < 1) {
       // Sans l'extension, LINK_STATUS bloque le fil le temps de la
       // compilation : on laisse passer une image, que l'écran ait peint le
@@ -156,6 +190,7 @@ export class Programmes {
       return false
     }
     for (const e of this.entrees) {
+      if (this.releves.has(e.nom) || (this.parallele && !this.finis.has(e.nom))) continue
       if (!gl.getProgramParameter(e.program, gl.LINK_STATUS)) {
         throw new Error(`Programme ${e.nom} : ${this.detailEchec(e)}`)
       }
@@ -166,8 +201,9 @@ export class Programmes {
         if (info) map[info.name] = gl.getUniformLocation(e.program, info.name)
       }
       this.uniformesParNom[e.nom] = map
+      this.releves.add(e.nom)
     }
-    this.prets = true
+    this.prets = this.releves.size === this.entrees.length
     return true
   }
 

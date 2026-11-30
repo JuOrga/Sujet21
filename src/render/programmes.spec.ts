@@ -19,6 +19,9 @@ function glDeCarton(options: { parallele: boolean; lie?: boolean }) {
   // pilote les lie un à un, pas tous d'un coup)
   const programmes: object[] = []
   let finis = 0
+  // ceux que le pilote a finis HORS de l'ordre (le secours, plus léger,
+  // finit avant le gros qu'il remplace)
+  const finisHorsOrdre = new Set<number>()
   const uniformes = ['uBoxCount', 'uBoxes[0]']
   const gl = {
     VERTEX_SHADER: 1,
@@ -43,7 +46,8 @@ function glDeCarton(options: { parallele: boolean; lie?: boolean }) {
     getProgramParameter: (p: unknown, quoi: number) => {
       if (quoi === COMPLETION_STATUS_KHR) {
         questions.push('COMPLETION')
-        return fini || programmes.indexOf(p as object) < finis
+        const i = programmes.indexOf(p as object)
+        return fini || i < finis || finisHorsOrdre.has(i)
       }
       if (quoi === 3) {
         questions.push('LINK_STATUS')
@@ -58,7 +62,13 @@ function glDeCarton(options: { parallele: boolean; lie?: boolean }) {
     getActiveUniform: (_p: unknown, i: number) => ({ name: uniformes[i] }),
     getUniformLocation: (_p: unknown, nom: string) => ({ nom }),
   } as unknown as GLProgrammes
-  return { gl, questions, finit: () => (fini = true), finitUn: () => finis++ }
+  return {
+    gl,
+    questions,
+    finit: () => (fini = true),
+    finitUn: () => finis++,
+    finitLe: (i: number) => finisHorsOrdre.add(i),
+  }
 }
 
 const SOURCES = [
@@ -130,5 +140,67 @@ describe('Programmes — la compilation en coulisse', () => {
     expect(p.programme('splat')).toBeDefined()
     expect(p.uniformes('splat')).toEqual({}) // vide tant que ce n'est pas prêt
     expect(() => p.programme('ombre')).toThrow(/inconnu/)
+  })
+})
+
+// LE SECOURS (29/11) : sous Direct3D, la vraie composition compilait cinq
+// minutes au premier chargement (Chrome Windows, le PC du concepteur) — la
+// légère, dix secondes. Le jeu doit partir sur la légère, puis passer à la
+// vraie à l'image où elle est liée, sans jamais poser la question bloquante
+// (LINK_STATUS) à un programme qui travaille encore.
+describe('Programmes — le programme de secours', () => {
+  const AVEC_SECOURS = [
+    { nom: 'compose', vs: 'vs', fs: 'fs' },
+    { nom: 'splat', vs: 'vs', fs: 'fs' },
+    { nom: 'composeLeger', vs: 'vs', fs: 'fs-leger', secoursDe: 'compose' },
+  ]
+
+  it('dit prêt dès que le secours tient la place du gros, puis passe au gros', () => {
+    const { gl, questions, finitLe } = glDeCarton({ parallele: true })
+    const p = new Programmes(gl, AVEC_SECOURS)
+    finitLe(1) // splat
+    expect(p.pret()).toBe(false) // ni compose ni son secours
+    finitLe(2) // le secours
+    expect(p.pret()).toBe(true)
+    expect(p.lie('composeLeger')).toBe(true)
+    expect(p.lie('compose')).toBe(false)
+    expect(p.uniformes('compose')).toEqual({})
+    // le gros n'a reçu AUCUNE question bloquante : deux verdicts, splat et
+    // le secours
+    expect(questions.filter((q) => q === 'LINK_STATUS')).toHaveLength(2)
+    // l'écran de chargement n'a plus rien à attendre : le secours compte
+    expect(p.avancement()).toEqual({ fait: 2, total: 2, restants: [] })
+    expect(p.pret()).toBe(true)
+    expect(p.lie('compose')).toBe(false)
+    finitLe(0) // le gros finit enfin
+    expect(p.pret()).toBe(true)
+    expect(p.lie('compose')).toBe(true)
+    expect(p.uniformes('compose')).toEqual({
+      uBoxCount: { nom: 'uBoxCount' },
+      'uBoxes[0]': { nom: 'uBoxes[0]' },
+    })
+    // tout est lié : plus une question
+    const n = questions.length
+    expect(p.pret()).toBe(true)
+    expect(questions).toHaveLength(n)
+  })
+
+  it('le secours ne compte pas dans l’avancement, le gros si', () => {
+    const { gl, finitLe } = glDeCarton({ parallele: true })
+    const p = new Programmes(gl, AVEC_SECOURS)
+    expect(p.avancement()).toEqual({ fait: 0, total: 2, restants: ['compose', 'splat'] })
+    finitLe(0)
+    p.pret()
+    expect(p.avancement()).toEqual({ fait: 1, total: 2, restants: ['splat'] })
+  })
+
+  it('sans secours fini, le gros reste attendu comme avant', () => {
+    const { gl, finitLe } = glDeCarton({ parallele: true })
+    const p = new Programmes(gl, AVEC_SECOURS)
+    finitLe(1)
+    expect(p.pret()).toBe(false)
+    finitLe(0)
+    expect(p.pret()).toBe(true)
+    expect(p.lie('compose')).toBe(true)
   })
 })
