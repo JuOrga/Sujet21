@@ -1,0 +1,10 @@
+[configuration]
+
+entry_symbol = "fluide_init"
+compatibility_minimum = "4.5"
+
+[libraries]
+
+linux.x86_64 = "res://bin/libfluide.linux.template_release.x86_64.so"
+windows.x86_64 = "res://bin/libfluide.windows.template_release.x86_64.dll"
+web.wasm32 = "res://bin/libfluide.web.template_release.wasm32.nothreads.wasm"

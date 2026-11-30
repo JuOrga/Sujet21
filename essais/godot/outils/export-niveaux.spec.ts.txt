@@ -1,0 +1,22 @@
+import { it } from 'vitest'
+import { writeFileSync } from 'fs'
+import { TABLEAU_HUB_ROTONDE, ZONES_ROTONDE, PAROI_REBOURS } from './game/hubRotonde'
+import { niveauExpanse } from './game/structures'
+import { coquePieces, formeOutline, FORME_COQUE } from './game/formes'
+import * as L from './game/level'
+function conv(lv: any, extra: any = {}) {
+  const e = niveauExpanse(lv)
+  const solides: any[] = []
+  const sols: any[] = []
+  for (const b of e.boxes) {
+    const polys = b.forme === FORME_COQUE ? coquePieces(b as any) : [formeOutline(b as any, 48)]
+    if (b.forme === FORME_COQUE) sols.push({ minX: b.minX, minY: b.minY, maxX: b.maxX, maxY: b.maxY })
+    for (const p of polys) solides.push({ mat: b.material, skin: b.skin ?? 0, pts: p.flatMap((q: any) => [Math.round(q.x * 10) / 10, Math.round(q.y * 10) / 10]) })
+  }
+  if (!sols.length) sols.push(e.bounds)
+  return { name: e.name, journal: e.journal, bounds: e.bounds, spawn: e.spawn, exit: e.exit, labels: e.labels ?? [], sponges: e.sponges ?? [], sols, solides, ...extra }
+}
+it('dump', () => {
+  writeFileSync('/home/user/export/hub.json', JSON.stringify(conv(TABLEAU_HUB_ROTONDE, { zones: ZONES_ROTONDE, rebours: PAROI_REBOURS })))
+  for (const k of ['TABLEAU_1', 'TABLEAU_2', 'TABLEAU_3', 'TABLEAU_4']) writeFileSync('/home/user/export/' + k + '.json', JSON.stringify(conv((L as any)[k])))
+})

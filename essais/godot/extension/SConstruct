@@ -1,0 +1,12 @@
+#!/usr/bin/env python
+# Construit l'extension du fluide. godot-cpp est cloné À CÔTÉ (voir LISEZ-MOI) :
+#   scons -C extension platform=linux target=template_release GODOT_CPP=../../../../godot-cpp
+import os
+
+godot_cpp = ARGUMENTS.get("GODOT_CPP", os.environ.get("GODOT_CPP", "../../../../godot-cpp"))
+env = SConscript(os.path.join(godot_cpp, "SConstruct"))
+env.Append(CPPPATH=["src/"])
+sources = Glob("src/*.cpp")
+sortie = "../bin/libfluide{}{}".format(env["suffix"], env["SHLIBSUFFIX"])
+lib = env.SharedLibrary(sortie, source=sources)
+Default(lib)

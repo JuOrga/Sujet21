@@ -1,0 +1,6 @@
+# le cache de l'éditeur Godot se reconstruit à l'ouverture
+.godot/
+# les objets de compilation de l'extension
+extension/src/*.o
+extension/src/*.os
+extension/.sconsign.dblite
