@@ -12,7 +12,50 @@ vitrée et le compte à rebours) et une salle (« Le sas », tableau 1 : parois
 hydrophobes, hydrophile, éponge). On passe de l'un à l'autre par les sorties,
 comme dans le jeu.
 
-## Jouer
+## La salle vide (toute la physique)
+
+C'est ce qui s'ouvre au lancement (`scenes/labo.tscn`). Une salle sans décor
+ni objectif, avec un exemplaire de chaque élément physique du jeu
+(`scripts/labo_plan.gd`). Le solveur n'est plus la version allégée du
+premier essai : c'est **`src/sim/solver.ts` porté en entier en C++**
+(`extension/src/solveur_jeu.cpp`), fonction par fonction, mêmes réglages.
+
+| Geste | Souris / clavier | Manette (Steam Deck) |
+| --- | --- | --- |
+| Éjecter (en eau) | maintenir le clic gauche vers où le jet part | stick : vers où l'on veut aller |
+| Dash (en vapeur) / tir d'éclat (en glace) | viser au clic, lâcher pour lancer | viser au stick, le relâcher pour lancer |
+| Geler / dégeler | F | LB |
+| Vapeur / condenser | G | RB |
+| Se rassembler | clic droit (vers le point) ou Espace | A |
+| Vortex | V (au curseur) | Y |
+| Vue d'ensemble | Tab | Select |
+| Recommencer | R | Start |
+| Le hub, la salle « Le sas » | H, S (et L pour revenir ici) | — |
+
+**Couvert** : le liquide (pression, cohésion, viscosité), l'éjection et son
+recul, le rassemblement, la glace (gel volontaire et par la plaque froide,
+blocs rigides qui tournent et rebondissent, soudure à la plaque, givre qui
+engourdit, éclats tirés), la vapeur (péage de 20 %, dashs comptés, souffle
+qui perle, expansion, turbulence, pertes au repos, aux mailles et dans la
+chaudière, rosée qui se recondense au froid), l'hydrophile, l'hydrophobe,
+l'amorti des parois neutres, la grille, la membrane, le rideau, la
+chaudière (le corps bascule en vapeur quand 95 % de lui baigne dans
+son aura, comme main.ts), le surchauffeur, l'éponge (elle boit, se gorge et devient mur),
+les puits de gravité, les chasses, le vortex, l'aspiration du sas,
+l'identité du corps et la dispersion.
+
+**Pas couvert** : les rails, conduits et le plasma ; les lasers, miroirs,
+cibles et portes asservies ; les coupelles ; l'aspiration du vide ; les
+formes autres que rectangle (tourné ou non) et disque (coques, arcs,
+capsules, coins) ; le
+refroidissement progressif du vaisseau (`chill` reste à 0) ; les cartes et
+instruments embarqués. Le tir d'éclat est activé (`glaceTir` 0,1, la valeur
+du mini-jeu des cibles) alors que le jeu ne l'active que dans ce mini-jeu.
+
+Banc sans écran (`outils/banc-labo.gd`) : 15 comportements joués et mesurés,
+~1 ms par pas de physique pour 900 particules.
+
+## Jouer (hub et salle « Le sas »)
 
 | Geste | Souris / clavier | Manette (Steam Deck) |
 | --- | --- | --- |
@@ -66,5 +109,6 @@ scons platform=windows target=template_release GODOT_CPP=/chemin/godot-cpp use_m
 scons platform=web     target=template_release threads=no GODOT_CPP=/chemin/godot-cpp
 ```
 
-Captures et vidéo sans écran : `outils/capture.sh <dossier> <images> [salle]`
+Captures et vidéo sans écran : `outils/capture.sh <dossier> <images> [salle|hub]`
+(sans troisième argument : la visite scriptée de la salle vide)
 (mode « Movie Maker » de Godot, geste scripté rejoué à l'identique).

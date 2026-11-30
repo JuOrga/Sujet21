@@ -56,6 +56,9 @@ func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	if "--salle" in args:
 		niveau_courant = "salle"
+	# venu de la salle vide (labo.gd) par H ou S
+	if Engine.has_meta("niveau"):
+		niveau_courant = Engine.get_meta("niveau")
 	charge(niveau_courant)
 	if "--capture" in args:
 		_capture(args)
@@ -385,7 +388,7 @@ func _monte_interface() -> void:
 	hud_litres = _label(hud, mono, 20, Vector2(24, 52), Color(0.55, 0.85, 1.0))
 	hud_perf = _label(hud, mono, 14, Vector2(24, 82), Color(0.5, 0.6, 0.65))
 	hud_aide = _label(hud, mono, 14, Vector2(24, 0), Color(0.6, 0.7, 0.75, 0.8))
-	hud_aide.text = "Souris : maintenir le clic pour éjecter vers le curseur · clic droit / Espace : se rassembler\nManette : stick = direction · A = se rassembler · R / Start : recommencer · H : hub · S : salle"
+	hud_aide.text = "Souris : maintenir le clic pour éjecter vers le curseur · clic droit / Espace : se rassembler\nManette : stick = direction · A = se rassembler · R / Start : recommencer · H : hub · S : salle · L : salle vide (toute la physique)"
 	hud_aide.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	hud_aide.position = Vector2(24, -64)
 	fondu = ColorRect.new()
@@ -416,6 +419,8 @@ func _unhandled_input(e: InputEvent) -> void:
 				charge("hub")
 			KEY_S:
 				charge("salle")
+			KEY_L:
+				get_tree().change_scene_to_file("res://scenes/labo.tscn")
 	if e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_START:
 		charge(niveau_courant)
 

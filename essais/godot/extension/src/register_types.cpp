@@ -1,4 +1,5 @@
 #include "fluide_pbf.h"
+#include "solveur_jeu.h"
 
 #include <gdextension_interface.h>
 #include <godot_cpp/core/class_db.hpp>
@@ -10,6 +11,7 @@ using namespace godot;
 void initialise_fluide(ModuleInitializationLevel niveau) {
 	if (niveau != MODULE_INITIALIZATION_LEVEL_SCENE) return;
 	GDREGISTER_CLASS(FluidePBF);
+	GDREGISTER_CLASS(SolveurJeu);
 }
 
 void termine_fluide(ModuleInitializationLevel niveau) {}

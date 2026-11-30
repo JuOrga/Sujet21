@@ -5,7 +5,7 @@ config_version=5
 [application]
 
 config/name="Sujet 21 — essai Godot"
-run/main_scene="res://scenes/principal.tscn"
+run/main_scene="res://scenes/labo.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
 [display]

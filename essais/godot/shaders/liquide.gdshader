@@ -13,6 +13,9 @@ uniform vec2 centre_ecran = vec2(0.5);
 uniform float rayon_ecran = 0.1;
 uniform float vivant = 0.35;
 uniform float relief = 1.0;
+// La salle vide lit le canal vert comme le GIVRE au lieu de la vitesse :
+// l'eau qui s'approche du froid blanchit avant de prendre (labo.gd).
+uniform bool givre_mode = false;
 
 float lit(vec2 uv) {
 	return texture(champ, uv).r / reduction;
@@ -69,6 +72,9 @@ void fragment() {
 	vec3 lent = vec3(0.07, 0.30, 0.48);
 	vec3 vif = vec3(0.55, 0.85, 0.95);
 	vec3 eau = mix(lent, vif, vit);
+	if (givre_mode) {
+		eau = mix(lent, vec3(0.78, 0.90, 0.97), vit * 0.75);
+	}
 	eau = mix(eau * 0.40, eau, joueur); // l'eau égarée, plus sombre
 
 	// la réfraction : le décor vu au travers, déplacé par la pente
