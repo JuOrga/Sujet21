@@ -4,7 +4,9 @@ import {
   PAS_BAISSE,
   PAS_HAUSSE,
   PLAFOND_DPR,
+  PLANCHER_DENSITE,
   echelleDepart,
+  plancherEchelle,
   viseEchelle,
 } from './resolution'
 
@@ -136,5 +138,37 @@ describe('L’échelle de rendu adaptative', () => {
     expect(viseEchelle(1, 0, 60)).toBe(null)
     expect(viseEchelle(1, 60, 0)).toBe(null)
     expect(viseEchelle(1, Number.NaN, 60)).toBe(null)
+  })
+
+  it('le plancher suit la DENSITÉ de l’écran : un PC garde « faible »', () => {
+    expect(plancherEchelle(1)).toBe(ECHELLE_MIN) // un PC : rien ne change
+    expect(plancherEchelle(0.8)).toBe(ECHELLE_MIN) // un zoom arrière n'y gagne rien
+    expect(plancherEchelle(1.5)).toBe(0.4)
+    expect(plancherEchelle(2)).toBe(0.3) // iPad, téléphones
+    expect(plancherEchelle(3)).toBe(0.3) // la densité est plafonnée à 2
+    expect(plancherEchelle(Number.NaN)).toBe(ECHELLE_MIN)
+    // sur un écran dense, l'image ne descend jamais sous 0,6 pixel par
+    // pixel CSS (le PC, lui, reste à « faible », 0,5 : c'est voulu)
+    for (const d of [1.25, 1.5, 2, 3]) {
+      expect(Math.min(d, PLAFOND_DPR) * plancherEchelle(d)).toBeGreaterThanOrEqual(PLANCHER_DENSITE - 0.01)
+    }
+  })
+
+  it('l’iPad du 29/11 : bloqué à 17 im/s en « faible », il descend et remonte à ~45', () => {
+    // le rapport du hub (rotonde) : 1,26 Mpx en « faible », 17 im/s, le GPU
+    // attendu ~60 ms par image — soit ~47 ms/Mpx, plus du double du 29/08
+    const IPAD_HUB = appareil(47, 1.257, 2)
+    expect(IPAD_HUB(0.5)).toBeGreaterThan(15) // mesuré 17
+    expect(IPAD_HUB(0.5)).toBeLessThan(19)
+    // l'ancien plancher le laissait là, à 17 im/s : c'est le défaut
+    let e = echelleDepart(1.257e6 * PLAFOND_DPR ** 2)
+    for (let i = 0; i < 30; i++) e = viseEchelle(e, IPAD_HUB(e), 60)?.echelle ?? e
+    expect(e).toBe(ECHELLE_MIN)
+    // avec le plancher de son écran, il va jusqu'à 0,3 et y gagne une cadence
+    // jouable (ESTIMÉE par la proportionnalité, pas mesurée sur l'appareil)
+    e = echelleDepart(1.257e6 * PLAFOND_DPR ** 2)
+    for (let i = 0; i < 30; i++) e = viseEchelle(e, IPAD_HUB(e), 60, plancherEchelle(2))?.echelle ?? e
+    expect(e).toBe(0.3)
+    expect(IPAD_HUB(e)).toBeGreaterThan(44)
   })
 })
