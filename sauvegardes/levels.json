@@ -603,11 +603,13 @@
     {
       "id": "le-berceau",
       "auteur": "JU",
-      "majAt": "2026-08-26T17:23:23.666Z",
+      "majAt": "2026-11-29T13:23:47.168Z",
+      "codeAuteur": "JU",
+      "codeAt": "2026-08-26T17:23:23.666Z",
       "level": {
         "name": "Le berceau",
         "code": "21AA-100",
-        "journal": "Étalonnage, cellule 1. Première dérive libre : chaque impulsion éjecte une part de lui-même — il l’a compris au deuxième essai, et depuis il économise ses gouttes comme un vieux pilote son carburant. — Dr N. Véga",
+        "journal": "[Étalonnage], cellule 1. Première dérive libre du lot. Chaque impulsion [éjecte] une part du volume ; dès le deuxième essai, les pertes chutent de moitié. « Effet d’apprentissage » ? Le terme est impropre pour un fluide. Noter seulement : [consommation en baisse]. — Contrôle de production",
         "bounds": {
           "minX": -1200,
           "minY": -750,
@@ -981,13 +983,13 @@
     {
       "id": "la-membrane",
       "auteur": "JU",
-      "majAt": "2026-11-27T20:40:43.793Z",
+      "majAt": "2026-11-29T13:23:48.355Z",
       "codeAuteur": "JU",
       "codeAt": "2026-08-26T22:03:54.367Z",
       "level": {
         "name": "La membrane",
         "code": "21AF-101",
-        "journal": "Cellule 7, cloison osmotique. Gelé, il a heurté la membrane comme un poing frappe une porte. Redevenu liquide, il l’a traversée comme si elle n’existait pas. La cloison choisit son état à sa place — c’est la première paroi qui lui donne un ordre, et il a obéi en trois secondes. — Dr N. Véga",
+        "journal": "Cellule 7, cloison [osmotique]. À l’état de glace, l’échantillon bute ; redevenu liquide, il traverse sans résistance. La cloison impose l’état : c’est le premier dispositif qui [trie] le produit au lieu de le retenir. Délai de transition relevé : [trois secondes]. — Contrôle de production",
         "bounds": {
           "minX": -1200,
           "minY": -550,
@@ -1559,11 +1561,13 @@
     {
       "id": "le-premier-gel",
       "auteur": "JU",
-      "majAt": "2026-08-26T21:59:15.262Z",
+      "majAt": "2026-11-29T13:23:49.314Z",
+      "codeAuteur": "JU",
+      "codeAt": "2026-08-26T21:59:15.262Z",
       "level": {
         "name": "Le premier gel",
         "code": "21AD-131",
-        "journal": "Cellule 4, plaques cryogéniques. Le froid devait être une punition : tout ce qui s’attarde se fige, et tout ce qui se fige s’amarre. Il a foncé sur la plaque à pleine vitesse — arrêt net, pas une goutte perdue — a visé la fenêtre depuis son amarre, s’est dégelé, et l’a passée d’une seule impulsion. Le châtiment est devenu son frein de précision. — Dr N. Véga",
+        "journal": "Cellule 4, plaques [cryogéniques]. Prévue comme zone de pénalité : ce qui s’attarde gèle, ce qui gèle s’amarre. Relevé inverse : l’échantillon arrive à pleine vitesse, se fige net [sans perte], repart dégelé vers la fenêtre. Le froid lui sert de frein. Reclasser la cellule en [poste d’arrêt]. — Contrôle de production",
         "bounds": {
           "minX": -1200,
           "minY": -750,
@@ -1713,11 +1717,13 @@
     {
       "id": "le-rideau",
       "auteur": "JU",
-      "majAt": "2026-08-26T22:05:03.960Z",
+      "majAt": "2026-11-29T13:23:49.904Z",
+      "codeAuteur": "JU",
+      "codeAt": "2026-08-26T22:05:03.960Z",
       "level": {
         "name": "Le rideau",
         "code": "21AG-111",
-        "journal": "Cellule 8, rideau lamellaire. L’eau s’y écrase, la vapeur s’y émiette — mais un bloc lancé l’écarte comme une épaule ouvre une porte battante. Il s’est gelé, s’est jeté, et le rideau a claqué derrière lui. Nous avons entendu le claquement depuis la salle d’observation. — Dr N. Véga",
+        "journal": "Cellule 8, [rideau lamellaire]. L’eau s’y écrase, la vapeur s’y émiette ; seul un bloc de [glace] lancé écarte les lames. Le claquement s’entend jusqu’à la salle d’observation. Prévoir des [bouchons d’oreille] pour le quart de nuit. — Quart d’observation",
         "bounds": {
           "minX": -1200,
           "minY": -750,
@@ -1865,13 +1871,13 @@
     {
       "id": "le-rebond-2",
       "auteur": "BOIZ",
-      "majAt": "2026-09-21T19:34:50.469Z",
+      "majAt": "2026-11-29T13:23:50.430Z",
       "codeAuteur": "JU",
       "codeAt": "2026-08-30T20:41:17.421Z",
       "level": {
         "name": "Le rebond vboiz",
         "code": "101",
-        "journal": "Cellule 2, revêtement répulsif. Il a touché la paroi une fois, par curiosité — repoussé sans une goutte perdue. Au troisième passage il jouait au billard avec nos cloisons. Le rebond ne lui coûte rien : c’est nous qu’il use. — Dr N. Véga",
+        "journal": "Cellule 2, revêtement [hydrophobe]. Le fluide touche la paroi et repart sans perte mesurable. Au troisième passage, les trajectoires enchaînent les rebonds comme une bille sur un billard. Le revêtement s’use plus vite que l’échantillon : [commander des plaques]. — Maintenance",
         "bounds": {
           "minX": -1200,
           "minY": -750,
@@ -2036,13 +2042,13 @@
     {
       "id": "l-ancrage-2",
       "auteur": "JU",
-      "majAt": "2026-08-30T20:43:23.099Z",
+      "majAt": "2026-11-29T13:23:50.900Z",
       "codeAuteur": "JU",
       "codeAt": "2026-08-30T20:42:19.887Z",
       "level": {
         "name": "L’ancrage",
         "code": "101",
-        "journal": "Cellule 3, revêtement mouillant. La surface le retient — il s’y colle, y rampe, s’y repose. S’en arracher lui coûte une impulsion : il ne s’arrache donc que lorsqu’il a fini de viser. Nous lui avons offert des ancres ; il en a fait des affûts. — Dr N. Véga",
+        "journal": "Cellule 3, revêtement [mouillant]. La surface retient le fluide : il s’y étale, y glisse, s’y immobilise. S’en détacher coûte une impulsion. Les décollements surviennent presque toujours [dans l’axe de la sortie]. Biais du montage, à vérifier. — Quart d’observation",
         "bounds": {
           "minX": -1200,
           "minY": -750,
@@ -2190,13 +2196,13 @@
     {
       "id": "le-premier-gel-2",
       "auteur": "BOIZ",
-      "majAt": "2026-11-25T15:38:58.181Z",
+      "majAt": "2026-11-29T13:23:51.375Z",
       "codeAuteur": "JU",
       "codeAt": "2026-08-30T20:45:24.471Z",
       "level": {
         "name": "Le premier gel vboiz",
         "code": "101",
-        "journal": "Cellule 4, plaques cryogéniques. Le froid devait être une punition : tout ce qui s’attarde se fige, et tout ce qui se fige s’amarre. Il a foncé sur la plaque à pleine vitesse — arrêt net, pas une goutte perdue — a visé la fenêtre depuis son amarre, s’est dégelé, et l’a passée d’une seule impulsion. Le châtiment est devenu son frein de précision. — Dr N. Véga",
+        "journal": "Cellule 4, plaques [cryogéniques]. Prévue comme zone de pénalité : ce qui s’attarde gèle, ce qui gèle s’amarre. Relevé inverse : l’échantillon arrive à pleine vitesse, se fige net [sans perte], repart dégelé vers la fenêtre. Le froid lui sert de frein. Reclasser la cellule en [poste d’arrêt]. — Contrôle de production",
         "bounds": {
           "minX": -1200,
           "minY": -750,
@@ -2514,13 +2520,13 @@
     {
       "id": "la-buveuse",
       "auteur": "JU",
-      "majAt": "2026-08-30T20:48:45.059Z",
+      "majAt": "2026-11-29T13:23:52.385Z",
       "codeAuteur": "JU",
       "codeAt": "2026-08-30T20:48:45.059Z",
       "level": {
         "name": "La buveuse",
         "code": "212",
-        "journal": "Cellule 6, mousse absorbante. Il a nourri l’éponge du bout d’une goutte, a regardé les pores se gorger et durcir, puis a choisi le plus mince des murs et l’a saturé d’un coup : une brèche permanente, payée une seule fois. Il ne subit pas le péage. Il l’achète. — Dr N. Véga",
+        "journal": "Cellule 6, mousse [absorbante]. L’éponge boit le fluide jusqu’à saturation, puis durcit. Relevé : une seule paroi saturée, la plus mince, et le passage reste ouvert pour la suite. Coût en volume minimal. [Hasard] ou géométrie favorable : l’essai sera [répété]. — Quart d’observation",
         "bounds": {
           "minX": -1200,
           "minY": -750,
@@ -2842,13 +2848,13 @@
     {
       "id": "le-rideau-2",
       "auteur": "JU",
-      "majAt": "2026-08-30T21:03:41.515Z",
+      "majAt": "2026-11-29T13:23:52.839Z",
       "codeAuteur": "JU",
       "codeAt": "2026-08-30T21:03:41.515Z",
       "level": {
         "name": "Le rideau",
         "code": "111",
-        "journal": "Cellule 8, rideau lamellaire. L’eau s’y écrase, la vapeur s’y émiette — mais un bloc lancé l’écarte comme une épaule ouvre une porte battante. Il s’est gelé, s’est jeté, et le rideau a claqué derrière lui. Nous avons entendu le claquement depuis la salle d’observation. — Dr N. Véga",
+        "journal": "Cellule 8, [rideau lamellaire]. L’eau s’y écrase, la vapeur s’y émiette ; seul un bloc de [glace] lancé écarte les lames. Le claquement s’entend jusqu’à la salle d’observation. Prévoir des [bouchons d’oreille] pour le quart de nuit. — Quart d’observation",
         "bounds": {
           "minX": -1200,
           "minY": -750,
@@ -2996,13 +3002,13 @@
     {
       "id": "les-regimes",
       "auteur": "BOIZ",
-      "majAt": "2026-09-23T13:12:53.991Z",
+      "majAt": "2026-11-29T13:23:53.321Z",
       "codeAuteur": "JU",
       "codeAt": "2026-08-30T21:05:11.391Z",
       "level": {
         "name": "Les régimes",
         "code": "111",
-        "journal": "Cellule 9, régimes imposés. Un hublot fendu glace tout ce qui passe devant ; une conduite rompue vaporise. Il n’a pas lutté contre les régimes : il les a utilisés — armure de glace gratuite ici, souffle gratuit là. Les accidents de la station sont devenus ses outils de travail. — Dr N. Véga",
+        "journal": "Cellule 9, [régimes imposés]. Un hublot fendu glace tout ce qui passe, une conduite rompue vaporise. Depuis le [mode survie], ces avaries ne sont plus réparées : elles font partie du parcours. Le fluide les traverse dans [l’état qu’elles imposent], sans dommage. — Maintenance, mode survie",
         "bounds": {
           "minX": -1200,
           "minY": -750,
@@ -3314,13 +3320,13 @@
     {
       "id": "le-sas",
       "auteur": "JU",
-      "majAt": "2026-08-30T21:12:58.254Z",
+      "majAt": "2026-11-29T13:23:53.767Z",
       "codeAuteur": "JU",
       "codeAt": "2026-08-30T21:12:58.254Z",
       "level": {
         "name": "Le sas",
         "code": "101",
-        "journal": "Cohésion nominale. L’échantillon dérive vers le collecteur avec une constance… inhabituelle. Sept essais, sept trajectoires identiques. — Dr N. Véga",
+        "journal": "[Cohésion nominale]. L’échantillon dérive vers le [collecteur] avec une constance… inhabituelle. Sept essais, [sept trajectoires] identiques. Vérifier les ventilateurs du sas. — Quart d’observation",
         "bounds": {
           "minX": -1200,
           "minY": -750,
@@ -3416,13 +3422,13 @@
     {
       "id": "tryptique-celule-liquide-et-glace",
       "auteur": "BOIZ",
-      "majAt": "2026-08-29T14:31:14.660Z",
+      "majAt": "2026-11-29T13:23:54.229Z",
       "codeAuteur": "JU",
       "codeAt": "2026-08-27T23:09:32.815Z",
       "level": {
         "name": "tryptique celule liquide et glace",
         "code": "21TY-232",
-        "journal": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+        "journal": "Triptyque de cellules : [glace], [eau], glace. Chaque compartiment impose son état, et les verrous optiques demandent souvent l’inverse. Le fluide alterne sans perte notable. L’essai visait à user le lot ; c’est le [banc] qui a cédé le premier. — Contrôle de production",
         "bounds": {
           "minX": -1200,
           "minY": -750,
@@ -4912,13 +4918,13 @@
     {
       "id": "la-voie-de-la-fusion",
       "auteur": "BOIZ",
-      "majAt": "2026-09-29T15:20:00.191Z",
+      "majAt": "2026-11-29T13:23:55.245Z",
       "codeAuteur": "BOIZ",
       "codeAt": "2026-08-28T18:23:34.841Z",
       "level": {
         "name": "la voie de la fusion",
         "code": "21GE-112",
-        "journal": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+        "journal": "Voie de [fusion] : zones de gel en série, puis le vide à nu derrière la paroi éventrée. La glace porte le fluide là où l’eau serait aspirée. Ce secteur a perdu son plancher pendant l’[accident]. Ne pas y envoyer d’équipe : [le vide aspire]. — Maintenance, mode survie",
         "bounds": {
           "minX": -1200,
           "minY": -750,
@@ -5399,13 +5405,13 @@
     {
       "id": "nouveau-tableau-2",
       "auteur": "BOIZ",
-      "majAt": "2026-09-20T17:05:39.998Z",
+      "majAt": "2026-11-29T13:23:55.746Z",
       "codeAuteur": "BOIZ",
       "codeAt": "2026-08-28T14:28:36.205Z",
       "level": {
         "name": "Hydroéchangette",
         "code": "21AC-111",
-        "journal": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+        "journal": "Cellule d’[échange] : revêtements répulsifs et mouillants en alternance, deux éponges en péage. Le fluide paie le passage en volume, puis en [récupère] une part sur les surfaces mouillantes. Bilan presque nul. La comptabilité de la station appréciera. — Contrôle de production",
         "bounds": {
           "minX": -1700,
           "minY": -800,
@@ -5595,11 +5601,13 @@
     {
       "id": "crop-circle",
       "auteur": "JU",
-      "majAt": "2026-08-26T21:58:35.275Z",
+      "majAt": "2026-11-29T13:23:56.224Z",
+      "codeAuteur": "JU",
+      "codeAt": "2026-08-26T21:58:35.275Z",
       "level": {
         "name": "crop circle",
         "code": "AH",
-        "journal": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+        "journal": "Figure montée pour tester la [diffusion] en anneau : membranes et rideau mêlés, en cercles. Le fluide en suit la spirale sans consigne. Effet de pente du plancher, probablement. [Niveler le plancher] avant le prochain essai. — Quart d’observation",
         "bounds": {
           "minX": -3000,
           "minY": -2500,
@@ -5742,11 +5750,13 @@
     {
       "id": "le-premier-souffle",
       "auteur": "JU",
-      "majAt": "2026-08-26T22:00:35.148Z",
+      "majAt": "2026-11-29T13:23:56.681Z",
+      "codeAuteur": "JU",
+      "codeAt": "2026-08-26T22:00:35.148Z",
       "level": {
         "name": "Le premier souffle",
         "code": "21AE-131",
-        "journal": "Cellule 5, conduite d’air. Il a léché la chaudière, s’est défait en vapeur, et l’évent l’a laissé passer comme une rumeur. Ce que le souffle a semé en route a perlé sur le dépôt froid — et il est revenu le boire. Rien ne se perd. Nous devrions graver cette phrase. — Dr N. Véga",
+        "journal": "Cellule 5, conduite d’[air]. Au contact de la chaudière, le fluide passe en vapeur et franchit l’évent. Ce que le souffle disperse se condense sur le dépôt froid, où le volume se [reforme]. Bilan de masse : [rien ne se perd]. Le lot est conforme. — Contrôle de production",
         "bounds": {
           "minX": -1200,
           "minY": -750,
@@ -5904,13 +5914,13 @@
     {
       "id": "conduis-de-ventillation",
       "auteur": "JU",
-      "majAt": "2026-11-27T17:34:59.580Z",
+      "majAt": "2026-11-29T13:23:57.233Z",
       "codeAuteur": "BOIZ",
       "codeAt": "2026-08-25T14:39:28.644Z",
       "level": {
         "name": "conduis de ventillation",
         "code": "21E-102",
-        "journal": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+        "journal": "Conduit de [ventilation] reconverti en banc optique : deux émetteurs, trois récepteurs, un rail de champ. La ventilation, elle, ne tourne plus depuis le [mode survie]. Le fluide y circule mieux que l’air. — Maintenance, mode survie",
         "bounds": {
           "minX": -1200,
           "minY": -855,
@@ -6692,13 +6702,13 @@
     {
       "id": "travailencours",
       "auteur": "BOIZ",
-      "majAt": "2026-08-28T18:17:16.636Z",
+      "majAt": "2026-11-29T13:23:57.697Z",
       "codeAuteur": "BOIZ",
       "codeAt": "2026-08-27T15:39:05.758Z",
       "level": {
         "name": "équilibre",
         "code": "21AC-102",
-        "journal": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+        "journal": "Banc d’[équilibre] : autant de surfaces mouillantes que répulsives, en damier. Le fluide reste en suspens entre les deux, retenu ici, repoussé là. Tension superficielle : [stable] à quatre décimales. Une surface de miroir n’en demande pas plus. — Contrôle optique",
         "bounds": {
           "minX": -1200,
           "minY": -950,
@@ -7148,13 +7158,13 @@
     {
       "id": "travailencours-2",
       "auteur": "BOIZ",
-      "majAt": "2026-11-25T15:58:24.136Z",
+      "majAt": "2026-11-29T13:23:58.210Z",
       "codeAuteur": "BOIZ",
       "codeAt": "2026-08-29T14:37:01.118Z",
       "level": {
         "name": "voie de la vaporisation",
         "code": "21-?",
-        "journal": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+        "journal": "Voie de [vaporisation] : chaudière en tête, bornes de surchauffe en relais, évents en sortie. Le fluide doit passer en vapeur pour avancer, puis se [recondenser] pour finir. Pertes à la condensation : à peine mesurables. — Contrôle de production",
         "bounds": {
           "minX": -1200,
           "minY": -750,
@@ -7493,13 +7503,13 @@
     {
       "id": "la-serre",
       "auteur": "BOIZ",
-      "majAt": "2026-10-15T14:03:33.552Z",
+      "majAt": "2026-11-29T13:23:58.648Z",
       "codeAuteur": "JU",
       "codeAt": "2026-08-30T21:15:55.772Z",
       "level": {
         "name": "La serre",
         "code": "531",
-        "journal": "Les parois mouillantes devaient l’immobiliser. Il s’en sert comme de prises d’escalade : il se colle, il vise, il s’arrache. Le protocole lui a appris la patience. — Dr N. Véga",
+        "journal": "Les parois [mouillantes] devaient immobiliser le fluide. Il s’y colle, s’en détache, s’y recolle plus loin : la progression ressemble à une [escalade]. Image de quart, sans valeur au rapport. Temps de traversée [en baisse] à chaque essai. — Quart d’observation",
         "bounds": {
           "minX": -1220,
           "minY": -900,
@@ -7813,13 +7823,13 @@
     {
       "id": "la-traversee-des-etats",
       "auteur": "BOIZ",
-      "majAt": "2026-11-25T16:11:58.088Z",
+      "majAt": "2026-11-29T13:23:59.225Z",
       "codeAuteur": "BOIZ",
       "codeAt": "2026-09-20T16:52:34.447Z",
       "level": {
         "name": "2laser pour 4 cibles",
         "code": "21AA-522",
-        "journal": "Miroir, prisme, arc : trois salles, trois verrous, un seul échantillon. Il a changé d’état à chaque porte, dans l’ordre exact, comme s’il relisait nos plans par-dessus mon épaule. Je signe le rapport : ce n’est plus un échantillon. C’est un équipier. — Dr N. Véga",
+        "journal": "Miroir, prisme, arc : trois salles, [trois verrous], un seul échantillon. Le fluide a changé d’état à chaque porte, [dans l’ordre] attendu par le protocole. Probabilité d’une telle séquence par simple dérive : faible. Une hypothèse est notée en marge, puis [rayée]. — Contrôle optique",
         "bounds": {
           "minX": -1200,
           "minY": -750,
@@ -8317,13 +8327,13 @@
     {
       "id": "l-ecole-des-parois",
       "auteur": "BOIZ",
-      "majAt": "2026-11-26T16:04:29.559Z",
+      "majAt": "2026-11-29T13:23:59.761Z",
       "codeAuteur": "EXPÉDITION L",
       "codeAt": "2026-08-14T22:36:26.537Z",
       "level": {
         "name": "L’école des parois",
         "code": "21-S1",
-        "journal": "Première leçon. La PAROI absorbe tout — même la lumière. L’HYDROPHOBE le repousse : il rebondit sans mouiller. L’HYDROPHILE le retient : il s’y colle, y rampe, et paie une impulsion pour s’en arracher. Trois surfaces, trois caractères. — Dr N. Véga",
+        "journal": "Premier banc des [surfaces]. La PAROI absorbe tout, même la lumière. L’HYDROPHOBE repousse le fluide sans le mouiller. L’HYDROPHILE le retient, et s’en détacher coûte une impulsion. [Trois surfaces], trois comportements, à reproduire sur tout le lot. — Contrôle de production",
         "bounds": {
           "minX": -1200,
           "minY": -950,
@@ -8617,11 +8627,13 @@
     {
       "id": "l-ecole-des-climats",
       "auteur": "EXPÉDITION L",
-      "majAt": "2026-08-14T22:36:26.923Z",
+      "majAt": "2026-11-29T13:24:00.413Z",
+      "codeAuteur": "EXPÉDITION L",
+      "codeAt": "2026-08-14T22:36:26.923Z",
       "level": {
         "name": "L’école des climats",
         "code": "21-S2",
-        "journal": "Deuxième leçon, les climats : le FROID le fige, le CHAUD le disperse, l’ÉVENT n’arrête que ses formes denses — et l’ÉPONGE boit ce qu’on lui abandonne. Il a passé l’évent en vapeur et s’est recomposé sur le dépôt froid, comme s’il lisait les étiquettes. — Dr N. Véga",
+        "journal": "Deuxième banc, les [climats]. Le FROID fige, le CHAUD disperse, l’ÉVENT n’arrête que les formes denses, l’ÉPONGE boit ce qu’on lui laisse. Le fluide est passé en vapeur sous l’évent et s’est [recomposé] sur le dépôt froid. Étiquettes du banc à refaire : [illisibles] depuis la panne d’éclairage. — Contrôle de production",
         "bounds": {
           "minX": -1200,
           "minY": -750,
@@ -8841,13 +8853,13 @@
     {
       "id": "le-berceau-2",
       "auteur": "EXPÉDITION L",
-      "majAt": "2026-11-18T16:39:10.222Z",
+      "majAt": "2026-11-29T13:24:01.396Z",
       "codeAuteur": "EXPÉDITION L",
       "codeAt": "2026-11-18T16:39:10.222Z",
       "level": {
         "name": "Le berceau",
         "code": "21-01",
-        "journal": "Étalonnage, cellule 1. Première dérive libre : chaque impulsion éjecte une part de lui-même — il l’a compris au deuxième essai, et depuis il économise ses gouttes comme un vieux pilote son carburant. — Dr N. Véga",
+        "journal": "[Étalonnage], cellule 1. Première dérive libre du lot. Chaque impulsion [éjecte] une part du volume ; dès le deuxième essai, les pertes chutent de moitié. « Effet d’apprentissage » ? Le terme est impropre pour un fluide. Noter seulement : [consommation en baisse]. — Contrôle de production",
         "bounds": {
           "minX": -1200,
           "minY": -750,
@@ -8990,13 +9002,13 @@
     {
       "id": "l-ancrage-3",
       "auteur": "EXPÉDITION L",
-      "majAt": "2026-11-18T16:39:11.815Z",
+      "majAt": "2026-11-29T13:24:02.049Z",
       "codeAuteur": "EXPÉDITION L",
       "codeAt": "2026-11-18T16:39:11.815Z",
       "level": {
         "name": "L’ancrage",
         "code": "21-03",
-        "journal": "Cellule 3, revêtement mouillant. La surface le retient — il s’y colle, y rampe, s’y repose. S’en arracher lui coûte une impulsion : il ne s’arrache donc que lorsqu’il a fini de viser. Nous lui avons offert des ancres ; il en a fait des affûts. — Dr N. Véga",
+        "journal": "Cellule 3, revêtement [mouillant]. La surface retient le fluide : il s’y étale, y glisse, s’y immobilise. S’en détacher coûte une impulsion. Les décollements surviennent presque toujours [dans l’axe de la sortie]. Biais du montage, à vérifier. — Quart d’observation",
         "bounds": {
           "minX": -1200,
           "minY": -750,
@@ -9309,13 +9321,13 @@
     {
       "id": "le-premier-souffle-3",
       "auteur": "EXPÉDITION L",
-      "majAt": "2026-11-18T16:39:13.245Z",
+      "majAt": "2026-11-29T13:24:02.957Z",
       "codeAuteur": "EXPÉDITION L",
       "codeAt": "2026-11-18T16:39:13.245Z",
       "level": {
         "name": "Le premier souffle",
         "code": "21-05",
-        "journal": "Cellule 5, conduite d’air. Il a léché la chaudière, s’est défait en vapeur, et l’évent l’a laissé passer comme une rumeur. Ce que le souffle a semé en route a perlé sur le dépôt froid — et il est revenu le boire. Rien ne se perd. Nous devrions graver cette phrase. — Dr N. Véga",
+        "journal": "Cellule 5, conduite d’[air]. Au contact de la chaudière, le fluide passe en vapeur et franchit l’évent. Ce que le souffle disperse se condense sur le dépôt froid, où le volume se [reforme]. Bilan de masse : [rien ne se perd]. Le lot est conforme. — Contrôle de production",
         "bounds": {
           "minX": -1200,
           "minY": -750,
@@ -9480,13 +9492,13 @@
     {
       "id": "le-sas-2",
       "auteur": "EXPÉDITION L",
-      "majAt": "2026-11-18T16:39:14.737Z",
+      "majAt": "2026-11-29T13:24:03.493Z",
       "codeAuteur": "EXPÉDITION L",
       "codeAt": "2026-11-18T16:39:14.737Z",
       "level": {
         "name": "Le sas",
         "code": "21-A",
-        "journal": "Cohésion nominale. L’échantillon dérive vers le collecteur avec une constance… inhabituelle. Sept essais, sept trajectoires identiques. — Dr N. Véga",
+        "journal": "[Cohésion nominale]. L’échantillon dérive vers le [collecteur] avec une constance… inhabituelle. Sept essais, [sept trajectoires] identiques. Vérifier les ventilateurs du sas. — Quart d’observation",
         "bounds": {
           "minX": -1200,
           "minY": -750,
@@ -9582,11 +9594,13 @@
     {
       "id": "la-chambre-froide",
       "auteur": "EXPÉDITION L",
-      "majAt": "2026-08-14T22:36:28.140Z",
+      "majAt": "2026-11-29T13:24:03.985Z",
+      "codeAuteur": "EXPÉDITION L",
+      "codeAt": "2026-08-14T22:36:28.140Z",
       "level": {
         "name": "La chambre froide",
         "code": "21-B",
-        "journal": "Installation de plaques cryogéniques sur demande. Si l’échantillon « choisit » ses trajectoires, le froid les lui fera payer. Note : il a appris à s’en servir. — Dr N. Véga",
+        "journal": "Pose de plaques [cryogéniques] à la demande du contrôle, pour pénaliser les trajectoires trop directes. Résultat : l’échantillon s’y fige et s’arrête juste avant la sortie. Le froid n’est donc pas une contrainte pour ce lot. Note : [reprendre le cahier des charges]. — Quart d’observation",
         "bounds": {
           "minX": -1200,
           "minY": -750,
@@ -9693,11 +9707,13 @@
     {
       "id": "le-conduit",
       "auteur": "EXPÉDITION L",
-      "majAt": "2026-08-14T22:36:28.638Z",
+      "majAt": "2026-11-29T13:24:04.444Z",
+      "codeAuteur": "EXPÉDITION L",
+      "codeAt": "2026-08-14T22:36:28.638Z",
       "level": {
         "name": "Le conduit",
         "code": "21-C",
-        "journal": "Les évents retiennent l’eau et la glace. Ce matin, l’échantillon a traversé le premier à l’état de vapeur. Je demande le passage en confinement de niveau 3. — Dr N. Véga",
+        "journal": "Les évents retiennent l’eau et la glace. Ce matin, l’échantillon a franchi le premier à l’état de [vapeur], hors de toute consigne. Demande de passage en [confinement de niveau 3] déposée. Réponse du poste central : pas de personnel disponible, [mode survie]. — Quart d’observation",
         "bounds": {
           "minX": -1200,
           "minY": -750,
@@ -9951,13 +9967,13 @@
     {
       "id": "les-regimes-2",
       "auteur": "EXPÉDITION L",
-      "majAt": "2026-11-18T16:39:16.143Z",
+      "majAt": "2026-11-29T13:24:05.417Z",
       "codeAuteur": "EXPÉDITION L",
       "codeAt": "2026-11-18T16:39:16.143Z",
       "level": {
         "name": "Les régimes",
         "code": "21-09",
-        "journal": "Cellule 9, régimes imposés. Un hublot fendu glace tout ce qui passe devant ; une conduite rompue vaporise. Il n’a pas lutté contre les régimes : il les a utilisés — armure de glace gratuite ici, souffle gratuit là. Les accidents de la station sont devenus ses outils de travail. — Dr N. Véga",
+        "journal": "Cellule 9, [régimes imposés]. Un hublot fendu glace tout ce qui passe, une conduite rompue vaporise. Depuis le [mode survie], ces avaries ne sont plus réparées : elles font partie du parcours. Le fluide les traverse dans [l’état qu’elles imposent], sans dommage. — Maintenance, mode survie",
         "bounds": {
           "minX": -1200,
           "minY": -750,
@@ -10218,13 +10234,13 @@
     {
       "id": "la-halte",
       "auteur": "EXPÉDITION L",
-      "majAt": "2026-11-18T16:39:19.133Z",
+      "majAt": "2026-11-29T13:24:06.505Z",
       "codeAuteur": "EXPÉDITION L",
       "codeAt": "2026-11-18T16:39:19.133Z",
       "level": {
         "name": "La halte",
         "code": "21-10",
-        "journal": "Cellule 10, bornes de surchauffe. Chaque borne frôlée en vapeur rend UNE impulsion de nuage — une seule, puis elle s’éteint. Il a tracé sa route de borne en borne comme un pilote lit ses balises, et il est arrivé au dépôt avec de la réserve. Nous appelions ça une halte. Lui, un ravitaillement. — Dr N. Véga",
+        "journal": "Cellule 10, bornes de [surchauffe]. Chaque borne frôlée en vapeur rend une poussée, une seule, puis s’éteint. La trajectoire relevée passe de borne en borne et arrive au dépôt [avec de la réserve]. Nous appelions ce poste une halte. Le tableau de bord dit [ravitaillement]. — Maintenance",
         "bounds": {
           "minX": -1200,
           "minY": -750,
@@ -10396,11 +10412,13 @@
     {
       "id": "le-depot-de-givre",
       "auteur": "EXPÉDITION L",
-      "majAt": "2026-08-14T22:36:29.875Z",
+      "majAt": "2026-11-29T13:24:07.007Z",
+      "codeAuteur": "EXPÉDITION L",
+      "codeAt": "2026-08-14T22:36:29.875Z",
       "level": {
         "name": "Le dépôt de givre",
         "code": "21-F",
-        "journal": "Le givre des plaques n’est pas du givre. C’est LUI — ce que les évents lui arrachent perle sur les parois froides, et il revient le boire. Rien ne se perd. Ça m’inquiète. — Dr N. Véga",
+        "journal": "Le givre des plaques n’est pas du givre : c’est le [produit]. Ce que les évents arrachent perle sur les parois froides, puis rejoint la masse principale. [Rien ne se perd]. Ça m’inquiète, sans que je sache dire pourquoi. — Quart d’observation",
         "bounds": {
           "minX": -1200,
           "minY": -750,
@@ -10513,11 +10531,13 @@
     {
       "id": "la-cuve-thermique",
       "auteur": "EXPÉDITION L",
-      "majAt": "2026-08-14T22:36:30.326Z",
+      "majAt": "2026-11-29T13:24:07.438Z",
+      "codeAuteur": "EXPÉDITION L",
+      "codeAt": "2026-08-14T22:36:30.326Z",
       "level": {
         "name": "La cuve thermique",
         "code": "21-D",
-        "journal": "Une chaudière et une cryobaie dans la même cuve : trois chemins, trois états. L’échantillon a pris les trois en trois essais. Ce n’est plus une fuite, c’est une démonstration. — Dr N. Véga",
+        "journal": "Une chaudière et une cryobaie dans la même cuve : [trois chemins], trois états. L’échantillon a emprunté les trois en trois essais, sans répétition. Le rapport parle de [fuite contrôlée] ; le terme est discuté au briefing, puis [conservé]. — Contrôle de production",
         "bounds": {
           "minX": -1200,
           "minY": -750,
@@ -10635,13 +10655,13 @@
     {
       "id": "la-voie-lumineuse",
       "auteur": "EXPÉDITION L",
-      "majAt": "2026-11-18T16:39:19.968Z",
+      "majAt": "2026-11-29T13:24:07.907Z",
       "codeAuteur": "EXPÉDITION L",
       "codeAt": "2026-11-18T16:39:19.968Z",
       "level": {
         "name": "La voie lumineuse",
         "code": "21-11",
-        "journal": "Cellule 11, éclairage réduit. Nous avons éteint la salle pour mesurer sa dépendance au visuel. Il a suivi les flaques de lumière comme des pierres de gué, s’est posé dans chacune, et n’a jamais dévié dans le noir. La lumière n’est pas un décor. C’est une carte, et il la lit. — Dr N. Véga",
+        "journal": "Cellule 11, [éclairage réduit]. Salle éteinte pour mesurer la dépendance du fluide au rayonnement. Il progresse de flaque de lumière en flaque de lumière, sans écart dans le noir. Hypothèse retenue : [sensibilité thermique] des zones éclairées. L’autre hypothèse n’est pas [consignée]. — Contrôle optique",
         "bounds": {
           "minX": -1200,
           "minY": -750,
@@ -10773,11 +10793,13 @@
     {
       "id": "la-salle-des-miroirs",
       "auteur": "EXPÉDITION L",
-      "majAt": "2026-08-14T22:36:30.738Z",
+      "majAt": "2026-11-29T13:24:08.354Z",
+      "codeAuteur": "EXPÉDITION L",
+      "codeAt": "2026-08-14T22:36:30.738Z",
       "level": {
         "name": "La salle des miroirs",
         "code": "21-H",
-        "journal": "Nous avons monté un émetteur pour cartographier la cuve. L’échantillon s’est figé dans le faisceau — et l’a renvoyé sur le récepteur. Il a recommencé sept fois. Ce n’est pas un réflexe. C’est un miroir. Il l’a toujours été. — Dr N. Véga",
+        "journal": "Émetteur monté pour cartographier la cuve. Figé dans le faisceau, l’échantillon l’a [renvoyé] sur le récepteur, sept fois. Planéité mesurée à la surface de la glace : [conforme au cahier des charges]. C’est pour cela qu’il a été produit : le [télescope] attend son miroir. — Contrôle optique",
         "bounds": {
           "minX": -1200,
           "minY": -750,
@@ -11020,11 +11042,13 @@
     {
       "id": "la-voie-de-plasma",
       "auteur": "EXPÉDITION L",
-      "majAt": "2026-08-14T22:36:31.634Z",
+      "majAt": "2026-11-29T13:24:09.273Z",
+      "codeAuteur": "EXPÉDITION L",
+      "codeAt": "2026-08-14T22:36:31.634Z",
       "level": {
         "name": "La voie de plasma",
         "code": "21-J",
-        "journal": "Dans la vapeur, le faisceau devient un arc — et l’arc suit nos rails de champ comme un courant docile. Il s’est ionisé lui-même, et il a voyagé SUR la ligne, par-dessus le mur. Nous ne le testons plus. Nous l’équipons. — Dr N. Véga",
+        "journal": "En vapeur, le faisceau [ionise] le fluide, et l’arc suit les rails de champ comme un courant. Le nuage voyage sur la ligne, [par-dessus le mur]. Usage imprévu : les rails servaient aux essais de [fusion], pas au transport du lot. — Maintenance",
         "bounds": {
           "minX": -1200,
           "minY": -750,
@@ -11355,11 +11379,13 @@
     {
       "id": "a-travers-l-event",
       "auteur": "EXPÉDITION L",
-      "majAt": "2026-08-14T22:36:32.361Z",
+      "majAt": "2026-11-29T13:24:10.188Z",
+      "codeAuteur": "EXPÉDITION L",
+      "codeAt": "2026-08-14T22:36:32.361Z",
       "level": {
         "name": "À travers l’évent",
         "code": "21-L",
-        "journal": "L’évent l’arrête net à l’état liquide. Mais en vapeur il le traverse comme une rumeur passe une porte close — et le rail a porté son nuage jusqu’au bout de la ligne, même après que le faisceau l’a perdu. Le champ se souvient de lui. — Dr N. Véga",
+        "journal": "L’évent arrête le fluide à l’état liquide. En vapeur, il le laisse passer, et le rail porte le nuage jusqu’au bout de la ligne, même après la perte du faisceau. [Rémanence du champ], à documenter. Les techniciens disent que « [le champ se souvient] ». Expression à proscrire du rapport. — Maintenance",
         "bounds": {
           "minX": -1200,
           "minY": -750,
@@ -11668,13 +11694,13 @@
     {
       "id": "la-traversee-des-etats-2",
       "auteur": "EXPÉDITION L",
-      "majAt": "2026-11-18T16:39:21.452Z",
+      "majAt": "2026-11-29T13:24:11.152Z",
       "codeAuteur": "EXPÉDITION L",
       "codeAt": "2026-11-18T16:39:21.452Z",
       "level": {
         "name": "La traversée des états",
         "code": "21-M",
-        "journal": "Miroir, prisme, arc : trois salles, trois verrous, un seul échantillon. Il a changé d’état à chaque porte, dans l’ordre exact, comme s’il relisait nos plans par-dessus mon épaule. Je signe le rapport : ce n’est plus un échantillon. C’est un équipier. — Dr N. Véga",
+        "journal": "Miroir, prisme, arc : trois salles, [trois verrous], un seul échantillon. Le fluide a changé d’état à chaque porte, [dans l’ordre] attendu par le protocole. Probabilité d’une telle séquence par simple dérive : faible. Une hypothèse est notée en marge, puis [rayée]. — Contrôle optique",
         "bounds": {
           "minX": -1200,
           "minY": -750,
@@ -11917,11 +11943,13 @@
     {
       "id": "la-derive",
       "auteur": "EXPÉDITION L",
-      "majAt": "2026-08-14T22:36:33.064Z",
+      "majAt": "2026-11-29T13:24:11.610Z",
+      "codeAuteur": "EXPÉDITION L",
+      "codeAt": "2026-08-14T22:36:33.064Z",
       "level": {
         "name": "La dérive",
         "code": "21-G",
-        "journal": "Nous avons retiré les cloisons du secteur : sans appui, il devra se dépenser. Il a gelé, ricoché deux fois, et traversé sans perdre une goutte. Le protocole est terminé. Lui non. — Dr N. Véga",
+        "journal": "Cloisons du secteur retirées : sans appui, le fluide doit dépenser du volume. Il gèle, ricoche deux fois, traverse [sans perte]. Le protocole d’étalonnage est terminé, le lot est [conforme]. Il ne reste qu’à amarrer le [télescope]. — Contrôle de production",
         "bounds": {
           "minX": -1200,
           "minY": -750,
@@ -12028,13 +12056,13 @@
     {
       "id": "travailencours-3",
       "auteur": "BOIZ",
-      "majAt": "2026-11-23T16:25:58.565Z",
+      "majAt": "2026-11-29T13:24:12.139Z",
       "codeAuteur": "BOIZ",
       "codeAt": "2026-08-30T01:36:48.330Z",
       "level": {
         "name": "hydroloop",
         "code": "21-101",
-        "journal": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+        "journal": "Boucle [hydraulique] : deux surfaces mouillantes, deux répulsives, deux évents. C’est le circuit de recyclage d’eau de la station, détourné pour les essais [faute de pièces]. Le fluide y tourne sans s’en lasser. Image de quart, à ne pas reprendre au rapport. — Maintenance, mode survie",
         "bounds": {
           "minX": -1400,
           "minY": -750,
@@ -12392,11 +12420,13 @@
     {
       "id": "test-tableau-ju",
       "auteur": "JU",
-      "majAt": "2026-08-10T17:37:00.674Z",
+      "majAt": "2026-11-29T13:24:13.189Z",
+      "codeAuteur": "JU",
+      "codeAt": "2026-08-10T17:37:00.674Z",
       "level": {
         "name": "test tableau ju",
         "code": "21-?",
-        "journal": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+        "journal": "Cellule de [réglage] : trois bandes imposées, eau, vapeur, puis libre. Elle sert à étalonner les capteurs avant les vrais essais ; aucune conclusion à en tirer. Le fluide l’a traversée quand même, [deux fois] plus vite que prévu. — Contrôle de production",
         "bounds": {
           "minX": -1200,
           "minY": -750,
@@ -12996,13 +13026,13 @@
     {
       "id": "la-membrane-2",
       "auteur": "EXPÉDITION L",
-      "majAt": "2026-08-27T00:14:08.426Z",
+      "majAt": "2026-11-29T13:24:14.193Z",
       "codeAuteur": "EXPÉDITION L",
       "codeAt": "2026-08-27T00:14:08.426Z",
       "level": {
         "name": "La membrane",
         "code": "21-07",
-        "journal": "Cellule 7, cloison osmotique. Gelé, il a heurté la membrane comme un poing frappe une porte. Redevenu liquide, il l’a traversée comme si elle n’existait pas. La cloison choisit son état à sa place — c’est la première paroi qui lui donne un ordre, et il a obéi en trois secondes. — Dr N. Véga",
+        "journal": "Cellule 7, cloison [osmotique]. À l’état de glace, l’échantillon bute ; redevenu liquide, il traverse sans résistance. La cloison impose l’état : c’est le premier dispositif qui [trie] le produit au lieu de le retenir. Délai de transition relevé : [trois secondes]. — Contrôle de production",
         "bounds": {
           "minX": -1200,
           "minY": -750,
@@ -13562,13 +13592,13 @@
     {
       "id": "nouveau-tableau-5",
       "auteur": "BOIZ",
-      "majAt": "2026-09-20T16:51:22.509Z",
+      "majAt": "2026-11-29T13:24:15.125Z",
       "codeAuteur": "BOIZ",
       "codeAt": "2026-08-31T15:41:17.543Z",
       "level": {
         "name": "serre miroir",
         "code": "21-502",
-        "journal": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+        "journal": "Serre [miroir] : quatre émetteurs, quatre récepteurs, des miroirs fixes en relais. Le fluide complète le circuit là où les miroirs fixes ne suffisent pas. Sa surface rivalise avec nos meilleurs [polis]. Encourageant pour la commande. — Contrôle optique",
         "bounds": {
           "minX": -1200,
           "minY": -1000,
@@ -13926,13 +13956,13 @@
     {
       "id": "nouveau-tableau-6",
       "auteur": "BOIZ",
-      "majAt": "2026-09-15T15:58:24.648Z",
+      "majAt": "2026-11-29T13:24:15.579Z",
       "codeAuteur": "BOIZ",
       "codeAt": "2026-09-15T15:58:24.648Z",
       "level": {
         "name": "hydrohemicycle ",
         "code": "21HC-212",
-        "journal": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+        "journal": "Hémicycle : une coque en arc, un émetteur et un rail le long de la courbe. Ancien module d’observation, déclassé après l’[alerte d’amarrage]. De là, on voyait la [Terre]. On la voit toujours. — Maintenance",
         "bounds": {
           "minX": -1200,
           "minY": -1700,
@@ -14349,13 +14379,13 @@
     {
       "id": "travailencours-4",
       "auteur": "BOIZ",
-      "majAt": "2026-09-07T17:44:56.625Z",
+      "majAt": "2026-11-29T13:24:16.138Z",
       "codeAuteur": "BOIZ",
       "codeAt": "2026-09-07T17:44:56.625Z",
       "level": {
         "name": "La fêlure ",
         "code": "21SE-202",
-        "journal": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+        "journal": "La [fêlure] : la coque est fendue, et la fente impose ses régimes, vapeur ici, gel là. Le faisceau traverse la cellule par la fêlure elle-même. Réparation [reportée] : mode survie, priorité au cœur du [bouclier]. — Maintenance, mode survie",
         "bounds": {
           "minX": -1200,
           "minY": -810,
@@ -14857,13 +14887,13 @@
     {
       "id": "hardglace",
       "auteur": "BOIZ",
-      "majAt": "2026-09-26T13:06:37.177Z",
+      "majAt": "2026-11-29T13:24:16.610Z",
       "codeAuteur": "BOIZ",
       "codeAt": "2026-09-15T15:57:41.137Z",
       "level": {
         "name": "3bands",
         "code": "21BA-313",
-        "journal": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+        "journal": "Trois [bandes] imposées, trois verrous optiques. La glace est exigée deux fois sur trois. Le fluide y passe plus de temps gelé que liquide, sans altération de sa [planéité]. Résultat noté en vert au tableau. — Contrôle optique",
         "bounds": {
           "minX": -1300,
           "minY": -960,
@@ -15300,13 +15330,13 @@
     {
       "id": "essai-propultion",
       "auteur": "BOIZ",
-      "majAt": "2026-09-23T15:45:45.703Z",
+      "majAt": "2026-11-29T13:24:17.055Z",
       "codeAuteur": "BOIZ",
       "codeAt": "2026-09-15T15:57:30.759Z",
       "level": {
         "name": "lamérisation",
         "code": "21LA-203",
-        "journal": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+        "journal": "Essai de [propulsion] sur surfaces répulsives. Chaque rebond relance le fluide plus loin, en lames successives. Distance parcourue avec une seule impulsion : [record du banc]. Le banc n’avait pas de record jusqu’ici. — Contrôle de production",
         "bounds": {
           "minX": -1700,
           "minY": -960,
@@ -15600,13 +15630,13 @@
     {
       "id": "nouveau-tableau-7",
       "auteur": "BOIZ",
-      "majAt": "2026-10-16T14:03:28.108Z",
+      "majAt": "2026-11-29T13:24:17.533Z",
       "codeAuteur": "BOIZ",
       "codeAt": "2026-09-15T15:56:44.785Z",
       "level": {
         "name": "test claquement de porte",
         "code": "21CL-112",
-        "journal": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+        "journal": "Essai de [porte rapide] couplée à un puits de gravité. La plaque « REGROUPEZ-VOUS ICI » vient de l’ancien exercice d’évacuation ; personne ne l’a décrochée. Le fluide s’y [rassemble] avant chaque ouverture. Effet du puits, sans doute. — Quart d’observation",
         "bounds": {
           "minX": -1140,
           "minY": -750,
@@ -15836,13 +15866,13 @@
     {
       "id": "nouveau-tableau-8",
       "auteur": "BOIZ",
-      "majAt": "2026-09-14T12:35:23.341Z",
+      "majAt": "2026-11-29T13:24:17.999Z",
       "codeAuteur": "BOIZ",
       "codeAt": "2026-09-09T19:39:56.922Z",
       "level": {
         "name": "déminur",
         "code": "21-?",
-        "journal": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+        "journal": "Damier de [miroirs] et de cachettes, chiffres peints au sol : un ancien jeu des équipes de nuit, converti en banc optique. Chaque case dit ce qui l’entoure. Sur vingt essais, le fluide n’a [jamais] ouvert une case piégée. Les équipes de nuit le prennent [mal]. — Quart d’observation",
         "bounds": {
           "minX": -980,
           "minY": -710,
@@ -17396,13 +17426,13 @@
     {
       "id": "patchinko",
       "auteur": "BOIZ",
-      "majAt": "2026-09-18T16:09:36.551Z",
+      "majAt": "2026-11-29T13:24:18.446Z",
       "codeAuteur": "BOIZ",
       "codeAt": "2026-09-17T20:07:20.291Z",
       "level": {
         "name": "patchinko",
         "code": "21-?",
-        "journal": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+        "journal": "Chute libre dans une forêt de picots [répulsifs]. Le fluide rebondit d’obstacle en obstacle, en pluie de gouttes. Trajectoire imprévisible par construction : c’était le but. En bas, les gouttes se [regroupent], toutes. Le but n’est pas atteint. — Contrôle de production",
         "bounds": {
           "minX": -2160,
           "minY": -5400,
@@ -18574,13 +18604,13 @@
     {
       "id": "nouveau-tableau-9",
       "auteur": "JU",
-      "majAt": "2026-11-27T16:09:32.350Z",
+      "majAt": "2026-11-29T13:24:19.396Z",
       "codeAuteur": "BOIZ",
       "codeAt": "2026-09-20T14:15:56.581Z",
       "level": {
         "name": "unstuck yourself",
         "code": "21US-101",
-        "journal": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+        "journal": "Cellule de [décollement] : surfaces qui retiennent, zones qui figent. On mesure le temps que met le fluide à se libérer d’une prise. Premier essai : longtemps. Dixième : [presque rien]. Les plaques s’encrassent peut-être. [Nettoyer] et recommencer. — Contrôle de production",
         "bounds": {
           "minX": -1200,
           "minY": -810,
@@ -19578,13 +19608,13 @@
     {
       "id": "echangette-2",
       "auteur": "BOIZ",
-      "majAt": "2026-09-26T13:04:45.399Z",
+      "majAt": "2026-11-29T13:24:20.310Z",
       "codeAuteur": "BOIZ",
       "codeAt": "2026-09-23T16:26:41.339Z",
       "level": {
         "name": "echangette",
         "code": "21EU-102",
-        "journal": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+        "journal": "Petit poste d’[échange thermique] : chaudière, plaques froides, éponges. Le fluide cède du volume ici, en reprend là. Un circuit d’économie, en somme, comme celui de l’[Économat]. Sauf que l’Économat, lui, ne rend jamais rien. — Maintenance",
         "bounds": {
           "minX": -1200,
           "minY": -850,
@@ -20347,13 +20377,13 @@
     {
       "id": "nouveau-tableau-12",
       "auteur": "BOIZ",
-      "majAt": "2026-09-24T19:41:47.244Z",
+      "majAt": "2026-11-29T13:24:21.172Z",
       "codeAuteur": "BOIZ",
       "codeAt": "2026-09-24T19:40:48.562Z",
       "level": {
         "name": "suivre le courant",
         "code": "21PC-601",
-        "journal": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+        "journal": "Couloir de [chasses] : huit buses de poussée en relais. Le fluide est porté de l’une à l’autre sans jamais se déchirer. Conçu pour ramener les fuites vers le [collecteur]. Il fait exactement cela. — Maintenance",
         "bounds": {
           "minX": -1200,
           "minY": -750,
@@ -21092,13 +21122,13 @@
     {
       "id": "nouveau-tableau-14",
       "auteur": "BOIZ",
-      "majAt": "2026-10-14T15:32:50.544Z",
+      "majAt": "2026-11-29T13:24:22.190Z",
       "codeAuteur": "BOIZ",
       "codeAt": "2026-10-01T12:53:42.954Z",
       "level": {
         "name": "Gravityloop",
         "code": "21-?",
-        "journal": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+        "journal": "Boucle à deux [puits] : le fluide orbite autour du premier, puis se laisse lancer vers le second. Les plaques froides de la sortie le figent en fin de course. Économie d’impulsions sur le dernier tiers : [totale]. — Contrôle de production",
         "bounds": {
           "minX": -1500,
           "minY": -599,
@@ -21414,13 +21444,13 @@
     {
       "id": "nouveau-tableau-15",
       "auteur": "BOIZ",
-      "majAt": "2026-10-08T14:02:05.013Z",
+      "majAt": "2026-11-29T13:24:22.660Z",
       "codeAuteur": "BOIZ",
       "codeAt": "2026-10-08T13:06:47.199Z",
       "level": {
         "name": "voie du vide",
         "code": "21-?",
-        "journal": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+        "journal": "Voie du [vide] : trois trous dans le plancher, ouverts sur le dehors depuis l’accident. Ce qui s’attarde au-dessus est aspiré. Les pertes d’ici partent dehors : il faudra les [pomper] depuis l’extérieur de la coque. Sortie d’équipe : [refusée]. — Maintenance, mode survie",
         "bounds": {
           "minX": -1200,
           "minY": -750,
@@ -21646,13 +21676,13 @@
     {
       "id": "nouveau-tableau-16",
       "auteur": "BOIZ",
-      "majAt": "2026-11-23T16:02:59.747Z",
+      "majAt": "2026-11-29T13:24:23.074Z",
       "codeAuteur": "BOIZ",
       "codeAt": "2026-10-08T14:15:40.788Z",
       "level": {
         "name": "logic",
         "code": "21-?",
-        "journal": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+        "journal": "Banc [logique] : cinq faisceaux, quatre portes, chaque récepteur commande le suivant. Un circuit de calcul fait de lumière et de fluide. On demande au fluide de [fermer le circuit]. Il le ferme. Ce n’est pas la même chose que le comprendre. — Contrôle optique",
         "bounds": {
           "minX": -1200,
           "minY": -395,
@@ -22435,13 +22465,13 @@
     {
       "id": "nouveau-tableau-17",
       "auteur": "BOIZ",
-      "majAt": "2026-10-13T15:59:25.247Z",
+      "majAt": "2026-11-29T13:24:24.060Z",
       "codeAuteur": "BOIZ",
       "codeAt": "2026-10-13T13:36:29.065Z",
       "level": {
         "name": "E2",
         "code": "21-?",
-        "journal": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+        "journal": "Étage [E2] : cellule de synthèse, un peu de tout, une verrière sur le dehors. Le fluide y enchaîne surchauffe, faisceau et rail sans temps mort. C’est ici qu’on faisait passer les [visites], quand il y avait des visites. — Quart d’observation",
         "bounds": {
           "minX": -1200,
           "minY": -750,
@@ -23108,13 +23138,13 @@
     {
       "id": "nouveau-tableau",
       "auteur": "BOIZ",
-      "majAt": "2026-10-16T13:48:20.218Z",
+      "majAt": "2026-11-29T13:24:24.901Z",
       "codeAuteur": "BOIZ",
       "codeAt": "2026-10-15T14:49:19.676Z",
       "level": {
         "name": "courant miroir",
         "code": "21-?",
-        "journal": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+        "journal": "Courant [miroir] : sept chasses portent le fluide le long d’une rangée de miroirs fixes. À chaque passage, sa surface s’ajoute à celles des miroirs, et le faisceau [touche]. Le lot s’aligne sur l’optique de la station : c’est ce qu’on attend de lui. — Contrôle optique",
         "bounds": {
           "minX": -1200,
           "minY": -1000,
@@ -23498,13 +23528,13 @@
     {
       "id": "nouveau-tableau-19",
       "auteur": "BOIZ",
-      "majAt": "2026-10-19T14:30:26.869Z",
+      "majAt": "2026-11-29T13:24:25.370Z",
       "codeAuteur": "BOIZ",
       "codeAt": "2026-10-16T14:13:20.993Z",
       "level": {
         "name": "prisme",
         "code": "21-?",
-        "journal": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+        "journal": "Second banc [prismatique], près de la verrière. Trois récepteurs, un seul émetteur : il faut plier le faisceau trois fois. À l’état liquide, le fluide dévie la lumière avec la régularité d’un [verre taillé]. L’atelier d’optique a demandé une copie du relevé. — Contrôle optique",
         "bounds": {
           "minX": -1200,
           "minY": -950,
@@ -24040,13 +24070,13 @@
     {
       "id": "mise-en-tubev2",
       "auteur": "BOIZ",
-      "majAt": "2026-10-21T14:00:53.797Z",
+      "majAt": "2026-11-29T13:24:26.320Z",
       "codeAuteur": "BOIZ",
       "codeAt": "2026-10-20T15:16:49.284Z",
       "level": {
         "name": "mise en bac",
         "code": "21-?",
-        "journal": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+        "journal": "Mise en [bac] : la plaque dit « REMPLIR CECI », et c’est tout le protocole. Le bac se remplit, les plaques froides figent le contenu, les faisceaux le vérifient. Conditionnement du lot pour le [transport vers le télescope]. Transport [suspendu]. — Contrôle de production",
         "bounds": {
           "minX": -1200,
           "minY": -750,
@@ -24281,13 +24311,13 @@
     {
       "id": "nouveau-tableau-22",
       "auteur": "BOIZ",
-      "majAt": "2026-11-02T16:21:14.845Z",
+      "majAt": "2026-11-29T13:24:26.774Z",
       "codeAuteur": "BOIZ",
       "codeAt": "2026-10-26T14:21:57.592Z",
       "level": {
         "name": "mise en coupelle",
         "code": "21-?",
-        "journal": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+        "journal": "Mise en [coupelle] : six coupelles à remplir jusqu’au trait avant que le canal s’allume. Chaque dose est mesurée, prélevée, perdue pour le volume principal : un échantillon par laboratoire de la station. Il n’en reste [que deux] en service. — Contrôle de production",
         "bounds": {
           "minX": -1200,
           "minY": -750,
@@ -24576,13 +24606,13 @@
     {
       "id": "cuve-de-confinement",
       "auteur": "BOIZ",
-      "majAt": "2026-11-18T16:06:50.677Z",
+      "majAt": "2026-11-29T13:24:27.242Z",
       "codeAuteur": "BOIZ",
       "codeAt": "2026-11-18T15:49:56.862Z",
       "level": {
         "name": "cuve de confinement",
         "code": "21-?",
-        "journal": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+        "journal": "[Cuve de confinement] : une porte, un faisceau, un récepteur. Le dispositif le plus simple de la station, et le plus ancien : il a servi aux premiers essais, juste après la [vague]. Il contient encore ce qu’on y met. [Pour l’instant]. — Maintenance",
         "bounds": {
           "minX": -1200,
           "minY": -750,
