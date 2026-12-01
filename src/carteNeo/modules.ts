@@ -34,6 +34,9 @@ type Piece = (typeof PIECES)[number]
 const images = new Map<Piece, HTMLImageElement>()
 export function chargeModules(): void {
   for (const p of PIECES) {
+    // une seule fois : la carte et la grille du jeu (grilleJeu.ts) la
+    // demandent toutes deux, et une image redemandée repart « pas prête »
+    if (images.has(p)) continue
     const im = new Image()
     im.src = `assets/coque2d-${p}.webp`
     images.set(p, im)
@@ -43,6 +46,8 @@ const prete = (p: Piece): HTMLImageElement | null => {
   const im = images.get(p)
   return im && im.complete && im.naturalWidth ? im : null
 }
+/** Ce qu'il faut pour peindre un caisson et une trappe est-il arrivé ? */
+export const caissonsPrets = (): boolean => (['cellule-neutre', 'tempere-tole', 'chaud-tole', 'tempere-trappe'] as const).every((p) => prete(p) !== null)
 
 let motifs: Partial<Record<'tempere' | 'chaud', CanvasPattern>> = {}
 function tole(g: CanvasRenderingContext2D, sorte: 'tempere' | 'chaud'): CanvasPattern | null {
@@ -86,16 +91,24 @@ function pans(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: n
 // Il est cuit 25 % PLUS GRAND qu'il ne s'affiche, et réutilisé tant qu'il
 // reste assez fin : le zoom au survol (×1,12) ne le recuit donc jamais. Le
 // recuire en plein zoom faisait un à-coup (retour du concepteur, 01/12).
+//
+// PLUSIEURS PALIERS se gardent côte à côte : le jeu peint les mêmes caissons
+// sur ses propres toiles (grilleJeu.ts), à d'autres échelles que la carte.
+// Avec un seul palier par rangée, chacun aurait recuit celui de l'autre à
+// chaque passage de la salle à la carte — l'à-coup, de retour.
 const COQUE_MARGE = 30
-const coques = new Map<string, { toile: HTMLCanvasElement; w: number; h: number; palier: number }>()
-function coqueCaisson(g: CanvasRenderingContext2D, rangee: Rangee | 'anti', w: number, h: number): { toile: HTMLCanvasElement; w: number; h: number } | null {
+const PALIERS_GARDES = 4
+type Coque = { toile: HTMLCanvasElement; w: number; h: number; palier: number }
+const coques = new Map<string, Coque[]>()
+function coqueCaisson(g: CanvasRenderingContext2D, rangee: Rangee | 'anti', w: number, h: number, palierMax = Infinity): Coque | null {
   const sorte = rangee === 'bas' ? 'chaud' : 'tempere'
   const tr = g.getTransform()
-  const besoin = Math.max(16, h * Math.hypot(tr.a, tr.b))
+  const besoin = Math.min(palierMax, Math.max(16, h * Math.hypot(tr.a, tr.b)))
   const cle = `${rangee}|${(w / h).toFixed(3)}`
-  const deja = coques.get(cle)
+  const lot = coques.get(cle) ?? []
   // assez fin, et pas démesuré (un redimensionnement de la fenêtre)
-  if (deja && deja.palier >= besoin && deja.palier <= besoin * 2) return deja
+  const deja = lot.find((c) => c.palier >= besoin && c.palier <= besoin * 2)
+  if (deja) return deja
   const palier = Math.ceil((besoin * 1.25) / 16) * 16
   const motif = tole(g, sorte)
   if (!motif) return null
@@ -136,7 +149,9 @@ function coqueCaisson(g: CanvasRenderingContext2D, rangee: Rangee | 'anti', w: n
   }
   c.restore()
   const cq = { toile, w, h, palier }
-  coques.set(cle, cq)
+  lot.push(cq)
+  if (lot.length > PALIERS_GARDES) lot.shift()
+  coques.set(cle, lot)
   return cq
 }
 
@@ -185,6 +200,11 @@ export interface EtatCaisson {
    *  intérieur — la serre, la chaufferie, le cryo — au lieu de la cellule
    *  neutre. Absent : une salle de la mini-carte, qui dit sa mécanique. */
   biome?: string
+  /** la finesse à laquelle la tôle se cuit au plus, en pixels de hauteur du
+   *  caisson. La toile fine du jeu compte ~9 px par unité : sans plafond, un
+   *  caisson qu'on aperçoit à peine au bord de l'écran s'y serait cuit en
+   *  ~2 000 × 1 800 px, par rangée */
+  palierMax?: number
 }
 
 /** UN CAISSON DE BIOME, centré en (x, y), de largeur w et hauteur h. */
@@ -202,7 +222,7 @@ export function peintCaisson(
   const pan = h * 0.14
 
   // l'ombre, la caisse, sa tôle et son volume : cuits d'avance
-  const cq = coqueCaisson(g, rangee, w, h)
+  const cq = coqueCaisson(g, rangee, w, h, e.palierMax)
   if (cq) {
     const r = w / cq.w, M = COQUE_MARGE
     g.drawImage(cq.toile, x - (cq.w / 2 + M) * r, y - (cq.h / 2 + M) * r, (cq.w + 2 * M) * r, (cq.h + 2 * M) * r)
@@ -439,11 +459,11 @@ export function peintAntichambre(g: CanvasRenderingContext2D, x: number, y: numb
 }
 
 /** UN NŒUD : un sas rond, la trappe du jeu. Sa roue tourne quand il s'ouvre. */
-export function peintSas(g: CanvasRenderingContext2D, x: number, y: number, r: number, t: number, vif: boolean, tourne: boolean): void {
+export function peintSas(g: CanvasRenderingContext2D, x: number, y: number, r: number, t: number, vif: boolean, tourne: boolean, flou = 1): void {
   const trappe = prete('tempere-trappe')
   g.save()
   g.shadowColor = 'rgba(0,0,0,0.7)'
-  g.shadowBlur = 10
+  g.shadowBlur = 10 * flou
   g.translate(x, y)
   if (tourne) g.rotate(Math.sin(t * 1.5) * 0.4)
   if (trappe) g.drawImage(cuite(trappe, vif ? 'brightness(1.6)' : 'brightness(1.1)', 256).toile, -r, -r, 2 * r, 2 * r)

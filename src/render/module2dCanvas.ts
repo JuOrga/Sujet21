@@ -486,8 +486,16 @@ export interface Fenetre {
   k: number
 }
 
-/** PEINDRE le module sur une toile neuve — entière, ou une fenêtre plus fine. */
-export function peintModule2d(mp: MiseEnPage, p: Pieces, fen?: Fenetre): HTMLCanvasElement {
+/** UNE AUTRE GRILLE que celle du moteur : elle reçoit la toile (en pixels de
+ *  la toile de base) et le grossissement de la fenêtre peinte. */
+export type PeintreGrille = (c: CanvasRenderingContext2D, K: number) => void
+
+/** PEINDRE le module sur une toile neuve — entière, ou une fenêtre plus fine.
+ *  `grille` : qui peint le réseau À LA PLACE des tubes et des cellules du
+ *  moteur — la carte peinte y pose ses coursives et ses caissons
+ *  (carteNeo/grilleJeu.ts). Sans elle, l'ancien réseau, qui reste celui du
+ *  repli sur l'ancien plan. */
+export function peintModule2d(mp: MiseEnPage, p: Pieces, fen?: Fenetre, grille?: PeintreGrille): HTMLCanvasElement {
   const toile = document.createElement('canvas')
   toile.width = fen ? Math.round(fen.l * fen.k) : mp.largeur
   toile.height = fen ? Math.round(fen.h * fen.k) : mp.hauteur
@@ -715,6 +723,15 @@ export function peintModule2d(mp: MiseEnPage, p: Pieces, fen?: Fenetre): HTMLCan
     }
     c.restore()
   }
+  // UNE AUTRE GRILLE prend ici toute la place du réseau du moteur — sa lueur
+  // ambre comprise, qui n'est pas de sa langue ; les équipements du toit se
+  // posent ensuite, comme toujours
+  if (grille) {
+    if (!capsules) peintCadre()
+    grille(c, K)
+    peintEquipements()
+    return toile
+  }
   // LA LUEUR DES SALLES PRATICABLES sur la coque : ambre pour celles qu'on
   // peut ouvrir maintenant, bleue pour la suite — d'un coup d'œil, la partie
   // du module encore devant soi est éclairée, le reste dans la nuit
@@ -833,14 +850,18 @@ export function peintModule2d(mp: MiseEnPage, p: Pieces, fen?: Fenetre): HTMLCan
     if (hors(k.x - k.l / 2 - m, k.y - k.h / 2 - m, k.x + k.l / 2 + m, k.y + k.h / 2 + m)) continue
     peintCellule(c, pieceCellule, capsules, k, K)
   }
-  // LES ÉQUIPEMENTS, debout sur les bords hauts
-  for (const e of mp.equipements) {
-    if (hors(e.x, e.y - 0.6 * D, e.x, e.y)) continue
-    const im = brut(`equipement-${e.nom}`)
-    const k = D / PX_EQUIPEMENT
-    c.drawImage(im, e.x - (im.width * k) / 2, e.y - im.height * k + 0.02 * D, im.width * k, im.height * k)
-  }
+  peintEquipements()
   return toile
+
+  // LES ÉQUIPEMENTS, debout sur les bords hauts
+  function peintEquipements(): void {
+    for (const e of mp.equipements) {
+      if (hors(e.x, e.y - 0.6 * D, e.x, e.y)) continue
+      const im = brut(`equipement-${e.nom}`)
+      const k = D / PX_EQUIPEMENT
+      c.drawImage(im, e.x - (im.width * k) / 2, e.y - im.height * k + 0.02 * D, im.width * k, im.height * k)
+    }
+  }
 
   // LE CADRE DE COQUE. Les bords, coins et angles rentrants avaient été
   // peints un à un, à des échelles différentes (les coins à 0,55 – 0,7 fois

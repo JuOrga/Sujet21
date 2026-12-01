@@ -539,6 +539,32 @@ source de `main.ts` :
   carte incompatible). Une salle chargée sans passer par une porte (descente
   reprise) s'ouvre sur son plan large.
 
+**Le module autour de la salle parle la langue de la carte (01/12/2026, plus
+tard le même soir).** En dézoomant d'un tableau, le moteur montre la coque du
+biome — la même que derrière la mini-carte — mais il y peignait encore SON
+réseau : tubes droits à angles, pastilles à écusson, cellules barrées. Retour
+du concepteur : « ce n'est plus vraiment en accord, surtout les chemins et les
+icônes ». Désormais, dès que la carte peinte est celle du jeu,
+`peintModule2d` reçoit une `grille` (`carteNeo/grilleJeu.ts`) qui prend la
+place de ses tubes et de ses cellules, et cette grille est peinte par
+`peintGrille` (`carteNeo/module.ts`) — le geste même de la mini-carte, qui
+passe par lui elle aussi. Deux poses, un seul dessin : il ne peut plus y avoir
+deux langues.
+
+- Ce que le jeu montre est la mini-carte **telle qu'on la retrouvera en
+  sortant de la salle** (`vueDeRetour`) : chemin joué plein, portes du rang
+  suivant allumées, le reste éteint. La salle jouée tient la place de son
+  caisson, à taille réelle ; ses coursives s'arrêtent sous ses bords.
+- Les nœuds tombent sur les rangs et les voies de la coque (`poseEnJeu`,
+  testé contre `miseEnPage`). Une salle plus haute que large **pousse** les
+  caissons de son rang : le pas des voies était réglé pour les petites
+  cellules d'avant.
+- La toile du jeu est une image arrêtée (`fixe`) : ni pouls, ni chevron, ni
+  pastille. Le flou des ombres suit la finesse de la toile (`flou`).
+- Le repli (`?carte-ancienne`, carte publiée non livrée) garde l'ancien
+  réseau, avec l'ancien plan : chacun reste entier dans sa langue.
+- Le banc : `tools/banc-module2d/capture.cjs toile sortie.png "biome=chaud&neo=1"`.
+
 **Vérifier dans le vrai jeu, sans carte graphique.** Le banc ne passe pas par
 `main.ts` : il ne voit pas ces nœuds. Pour les voir, jouer la vraie partie
 sans tête en neutralisant les appels de dessin WebGL (la logique tourne alors

@@ -12,6 +12,10 @@
 // Les réglages de l'adresse : biome, forme, rangs, voies, rang, voie, joues,
 // hr (hauteur / largeur de la salle), icones=0, saut (rangs franchis d'un
 // coup), genre=entree, temps (l'horloge du shader), w, h.
+// En `toile` seulement : neo=1 peint la grille de la carte peinte (coursives
+// et caissons, carteNeo/grilleJeu.ts) à la place des tubes et des cellules
+// du moteur, comme en jeu ; teinte=haut|milieu|bas|anti|obs, depot=rang-voie,
+// fen=1 (la fenêtre fine autour de la salle).
 const { chromium } = require('playwright')
 ;(async () => {
   const [mode, out, query = '', ts = '-1', w = mode === 'film' ? '640' : '1600', h = mode === 'film' ? '400' : '900', cols = '4'] = process.argv.slice(2)

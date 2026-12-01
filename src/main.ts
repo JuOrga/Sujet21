@@ -144,6 +144,7 @@ import {
 } from './game/voiesModule'
 import { armeAuToucher, viseePuisEntree } from './game/porteArmee'
 import { CarteEnJeu, carteCompatible, cielDeCeremonie, type FicheStation, type PorteNeo, type SourceStation } from './carteNeo/enJeu'
+import { chargeGrilleJeu, grilleJeuPrete, miniCarteDAttente, peintGrilleEnJeu, teinteDuModule } from './carteNeo/grilleJeu'
 import { CLE_MANQUES, inventairePool, litManques, noteManque, type Manque } from './game/manques'
 import {
   arriveRafales,
@@ -392,7 +393,7 @@ import {
   type PositionSalle,
   type VueModule2d,
 } from './render/module2d'
-import { chargePiecesModule2d, peintCelluleSeule, peintModule2d, type Pieces } from './render/module2dCanvas'
+import { chargePiecesModule2d, peintCelluleSeule, peintModule2d, type PeintreGrille, type Pieces } from './render/module2dCanvas'
 import { MAX_BOXES, Renderer } from './render/renderer'
 import { HAUTEUR_BLOCS } from './render/hauteurs'
 import { fractionSommet, hauteurAppui, pointDuSommet, pointPose } from './render/reliefParois'
@@ -1895,9 +1896,9 @@ function avecDepot(m: ModuleCarte): boolean {
  *  Lue UNE fois, au chargement de la salle (restart) : pendant la
  *  cérémonie, la run a déjà compté la salle franchie, et peut même avoir
  *  changé de module. */
-function vueModule2d(): { vue: VueModule2d; reel: boolean } {
+function vueModule2d(): { vue: VueModule2d; reel: boolean; mini: MiniCarte | null } {
   const mini = miniCarteDuModule()
-  if (!mini || mini.rangs.length === 0) return { vue: vueGenerique(), reel: false }
+  if (!mini || mini.rangs.length === 0) return { vue: vueGenerique(), reel: false, mini: null }
   const rang = Math.min(carteRun.niveau, mini.rangs.length - 1)
   const tr = carteRun.trace[rang]
   const voie = typeof tr === 'number' ? tr : (derniereVoie(carteRun) ?? Math.floor(mini.voies / 2))
@@ -1917,20 +1918,47 @@ function vueModule2d(): { vue: VueModule2d; reel: boolean } {
       },
     },
     reel: true,
+    mini,
   }
 }
 /** LA SALLE CHARGÉE, relevée une fois au chargement (restart) : sa position
  *  (module2d.ts, transitionPermise), et tout ce que la coque en montre — sa
  *  mini-carte, la forme de son module. Rien n'y est relu à chaque image. */
-let salle2d: (PositionSalle & { vue: VueModule2d; reel: boolean; forme: FormeModule; biome: string; num: number }) | null = null
+let salle2d:
+  | (PositionSalle & {
+      vue: VueModule2d
+      reel: boolean
+      forme: FormeModule
+      biome: string
+      num: number
+      /** la mini-carte du module et sa teinte sur le plan : ce que la grille
+       *  de la carte peinte en montre (carteNeo/grilleJeu.ts) */
+      mini: MiniCarte
+      teinte: ReturnType<typeof teinteDuModule>
+      /** la carte peinte est-elle celle du jeu ? Alors sa grille est aussi
+       *  celle du module (majModule2d) */
+      neo: boolean
+    })
+  | null = null
 let salle2dNum = 0
 function releveSalle2d(): void {
   const m = moduleEnCours()
-  const { vue, reel } = vueModule2d()
+  const { vue, reel, mini } = vueModule2d()
   // le biome donne la forme du module ET sa teinte (module2dCanvas, THEMES)
   // — à l'essai, celui que le TABLEAU porte (carteStation.ts, biomeDeSalle)
   const biome = biomeDeSalle(carte, m?.biome, level.biome, testLevel !== null)
-  salle2d = { module: m?.id ?? '', niveau: carteRun.niveau, vue, reel, forme: formeDuBiome(biome), biome, num: ++salle2dNum }
+  salle2d = {
+    module: m?.id ?? '',
+    niveau: carteRun.niveau,
+    vue,
+    reel,
+    forme: formeDuBiome(biome),
+    biome,
+    num: ++salle2dNum,
+    mini: mini ?? miniCarteDAttente(vue),
+    teinte: teinteDuModule(m),
+    neo: carteNeoActive(),
+  }
 }
 // les pièces se chargent à la première salle ; un échec se retente au bout
 // de dix secondes (une seule image manquante laissait le module invisible
@@ -1944,6 +1972,7 @@ let module2dMonde: { monde: Rect2d; proche: Rect2d } | null = null
 // LA TOILE FINE SUIT LA VUE (module2d.ts, fenetreVue) : la mise en page de la
 // salle, la fenêtre fine en place, et depuis quand la caméra est arrêtée
 let module2dMp: MiseEnPage | null = null
+let module2dGrille: PeintreGrille | undefined
 let module2dFenetre: FenetreMonde | null = null
 let module2dCam: SuiviCamera | null = null
 type Rect2d = { minX: number; minY: number; maxX: number; maxY: number }
@@ -1959,7 +1988,20 @@ function demandePiecesModule2d(): void {
 function majModule2d(b: Rect2d): void {
   demandePiecesModule2d()
   if (!piecesModule2d || !salle2d) return
-  const cle = `${b.minX},${b.minY},${b.maxX},${b.maxY}|${salle2d.num}`
+  // LA GRILLE DU MODULE PARLE LA LANGUE DE LA CARTE. Dès que la carte peinte
+  // est celle du jeu, le module autour de la salle montre SES coursives et
+  // SES caissons, pas les tubes droits ni les pastilles du moteur : on vient
+  // de choisir sa salle sur la mini-carte, et en dézoomant du tableau on
+  // retombait sur un autre dessin du même module (retour du concepteur,
+  // 01/12 : « surtout les chemins et les icônes »). Ses pièces arrivent
+  // d'ordinaire avec la carte ; si elles manquent encore (un essai de
+  // l'éditeur n'est pas passé par elle), la coque se peint NUE, et la toile
+  // se repeint à leur arrivée — jamais l'ancien réseau en attendant, qui
+  // aurait été un écran de l'ancien système de plus.
+  const neo = salle2d.neo
+  if (neo) chargeGrilleJeu()
+  const grillePrete = neo && grilleJeuPrete()
+  const cle = `${b.minX},${b.minY},${b.maxX},${b.maxY}|${salle2d.num}|${neo ? (grillePrete ? 'carte' : 'nue') : 'moteur'}`
   const T = COQUE_EPAISSEUR
   const avecCoque = { minX: b.minX - T, minY: b.minY - T, maxX: b.maxX + T, maxY: b.maxY + T }
   if (cle !== module2dCle) {
@@ -1967,11 +2009,13 @@ function majModule2d(b: Rect2d): void {
     module2dVersion++
     // une forme FIXE par type de module (module2d.ts, formeDuBiome)
     const mp = miseEnPage(avecCoque, salle2d.vue, salle2d.forme, salle2d.biome)
+    const { vue, mini, teinte } = salle2d
+    const grille: PeintreGrille | undefined = !neo ? undefined : grillePrete ? (c, K) => peintGrilleEnJeu(c, K, mp, vue, mini, teinte) : () => {}
     // et, autour de la salle, une toile plus fine : la toile entière était
     // floue dès qu'on zoomait (aperçu du 02/10)
     const fp = fenetreProche(mp)
-    const toile = peintModule2d(mp, piecesModule2d)
-    const proche = peintModule2d(mp, piecesModule2d, fp)
+    const toile = peintModule2d(mp, piecesModule2d, undefined, grille)
+    const proche = peintModule2d(mp, piecesModule2d, fp, grille)
     renderer.setModule2d({
       toile,
       monde: mp.monde,
@@ -1993,6 +2037,7 @@ function majModule2d(b: Rect2d): void {
     toile.width = toile.height = proche.width = proche.height = 0
     module2dMonde = { monde: mp.monde, proche: fp.monde }
     module2dMp = mp
+    module2dGrille = grille
     module2dFenetre = fp
   }
   suisVueModule2d(b, avecCoque)
@@ -2021,7 +2066,7 @@ function suisVueModule2d(salle: Rect2d, coque: Rect2d): void {
   if (vueCouverte(module2dFenetre, mp, vue, px)) return
   const fv = fenetreVue(mp, vue, px)
   if (!fv) return
-  const proche = peintModule2d(mp, piecesModule2d, fv)
+  const proche = peintModule2d(mp, piecesModule2d, fv, module2dGrille)
   module2dFenetre = fv
   module2dMonde = { monde: module2dMonde.monde, proche: fv.monde }
   renderer.setModule2d({ version: module2dVersion, ...module2dMonde, procheToile: proche, salle, coque })
