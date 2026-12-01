@@ -45,6 +45,7 @@ import { STYLE } from './style'
 import { cielDeLEtape } from '../render/cielEtapes'
 import { compteursFins, lisEtapeApercu, type CoteFinal, type EtapeMonde } from '../game/etapeMonde'
 import { chargeVaisseau } from './vaisseau'
+import { Descente } from './descente'
 import { chargeModules, prechauffeModules } from './modules'
 
 const carte = CARTE_LIVREE
@@ -131,7 +132,7 @@ racine.innerHTML = `
   <canvas id="cn-toile"></canvas>
   <header class="cn-tete">
     <div class="cn-titre">
-      <span class="cn-sur">PLAN DE LA STATION</span>
+      <span class="cn-sur" id="cn-sur">PLAN DE LA STATION</span>
       <h1 id="cn-lieu">HUB</h1>
       <span class="cn-sous" id="cn-sous"></span>
     </div>
@@ -139,6 +140,7 @@ racine.innerHTML = `
   </header>
   <aside class="cn-fiche" id="cn-fiche" hidden></aside>
   <footer class="cn-pied" id="cn-pied"></footer>
+  <div class="cn-actions" id="cn-actions"></div>
   <div class="cn-voile" id="cn-fin" hidden></div>
   <details class="cn-essai" id="cn-essai">
     <summary>ESSAI</summary>
@@ -219,7 +221,8 @@ function eclat(x: number, y: number, couleur: string, n = 40, vitesse = 160): vo
 }
 
 function va(id: string): void {
-  if (voyage) return
+  // un module en cours : le plan se regarde, il ne se choisit qu'au sas
+  if (voyage || descente.actif()) return
   const c = choix().find((x) => x.id === id)
   if (!c) return
   if (c.orbe) {
@@ -240,19 +243,30 @@ function arrive(): void {
   if (lien !== null) run.parcourues.add(lien)
   run.courant = vers
   const m = moduleParId(carte, vers)!
-  // le dépôt se rend au premier biome à salles où l'on entre
-  if (run.depot && m.niveaux > 0) {
-    const [x, y] = [m.x, m.y]
-    eclat(x, y, TEINTES.depot.c, 70, 220)
-    toast(`DÉPÔT RETROUVÉ · +${run.depot.cl} cL de condensat · +5 mémoire`)
-    run.depot = null
-  }
   eclat(m.x, m.y, teinteDe(m).c, 60, 200)
   voyage = null
   vise = null
   viseAuDoigt = null
+  // UN MODULE DE SALLES : on plonge dans sa cuve, la mini-carte s'ouvre
+  // (descente.ts). Le dépôt de condensat n'est plus rendu à l'arrivée : il
+  // attend dans SA salle, la première du module, comme en jeu
+  if (m.niveaux > 0) descente.entre(m)
+  else majInterface()
+}
+
+/** Le sas du module passé : le plan reprend la main. */
+function sortieDuModule(id: string): void {
+  const m = moduleParId(carte, id)!
+  eclat(m.x, m.y, teinteDe(m).c, 50, 180)
   majInterface()
-  if (vers === carte.regles.objectif) setTimeout(montreFin, 900)
+  if (id === carte.regles.objectif) setTimeout(montreFin, 500)
+}
+
+/** LE DÉPÔT RENDU, dans sa salle. */
+function rendDepot(): void {
+  if (!run.depot) return
+  toast(`DÉPÔT RETROUVÉ · +${run.depot.cl} cL de condensat · +5 mémoire`)
+  run.depot = null
 }
 
 // ---- L'interface HTML : titre, orbes, fiche, pied, essai ----------------------
@@ -265,9 +279,24 @@ const NOM_ORBE: Record<string, string> = { solidification: 'Solidification', vap
 
 function majInterface(): void {
   majCiel()
+  // dans un module, la tête et le pied disent le module ou le tableau
+  const en = descente.entete()
+  const actions = racine.querySelector<HTMLElement>('#cn-actions')!
+  if (en) {
+    racine.querySelector('#cn-sur')!.textContent = en.sur
+    racine.querySelector('#cn-lieu')!.textContent = en.lieu
+    racine.querySelector('#cn-sous')!.innerHTML = en.sous
+    racine.querySelector('#cn-pied')!.innerHTML = en.pied
+    actions.innerHTML = en.actions
+    peintEssai()
+    return
+  }
+  actions.innerHTML = ''
+  racine.querySelector('#cn-sur')!.textContent = 'PLAN DE LA STATION'
   const m = moduleParId(carte, run.courant)!
   racine.querySelector('#cn-lieu')!.textContent = m.nom
-  const salles = run.visites.reduce((s, id) => s + (moduleParId(carte, id)?.niveaux ?? 0), 0)
+  // le module où l'on est compte : on n'est revenu au plan qu'après son sas
+  const salles = [...run.visites, run.courant].reduce((s, id) => s + (moduleParId(carte, id)?.niveaux ?? 0), 0)
   const reste = cheminLePlusCourt(carte, run.courant, carte.regles.objectif)
   const restantes = reste ? reste.slice(1).reduce((s, id) => s + (moduleParId(carte, id)?.niveaux ?? 0), 0) : 0
   racine.querySelector('#cn-sous')!.textContent =
@@ -362,6 +391,7 @@ function placeFiche(id: string): void {
 }
 
 fiche.addEventListener('click', (e) => {
+  if (descente.clicFiche(e.target as HTMLElement)) return
   const b = (e.target as Element).closest<HTMLElement>('[data-go]')
   if (b) va(b.dataset.go!)
 })
@@ -399,6 +429,8 @@ function recommence(nouvelleGraine = false): void {
   if (nouvelleGraine) prec.graine = String(Math.floor(Math.random() * 1e6))
   run = nouvelleRun(prec)
   run.plan = tirePlan(run.graine)
+  descente.mod = null
+  descente.z = 0
   volume = posVolume(run.courant)
   voyage = null
   vise = null
@@ -446,6 +478,34 @@ racine.querySelector('#cn-essai-corps')!.addEventListener('change', (e) => {
 })
 if (W >= 900 && !params.has('capture')) (racine.querySelector('#cn-essai') as HTMLDetailsElement).open = true
 
+// ---- La descente dans les modules ----------------------------------------------
+
+const descente = new Descente({
+  g,
+  ecran: () => ({ W, H, dpr }),
+  camStation: () => cam,
+  graine: () => run.graine,
+  plan: () => run.plan,
+  orbes: () => run.orbes,
+  depot: () => run.depot,
+  rendDepot,
+  sallesAvant: () => run.visites.reduce((s, id) => s + (moduleParId(carte, id)?.niveaux ?? 0), 0),
+  peintCiel: (t) => {
+    g.setTransform(dpr, 0, 0, dpr, 0, 0)
+    ciel.peint(g, W, H, t, souris)
+  },
+  peintStation: (ctx, base, t, dt, fige) => peintCoucheStation(ctx, base, t, dt, fige),
+  sortie: sortieDuModule,
+  majInterface,
+  fiche,
+})
+
+racine.querySelector('#cn-actions')!.addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLElement>('[data-act]')
+  if (b) descente.action(b.dataset.act!)
+})
+toile.addEventListener('wheel', (e) => descente.molette(e), { passive: false })
+
 // ---- Les gestes ---------------------------------------------------------------
 
 function moduleSous(x: number, y: number): string | null {
@@ -475,10 +535,12 @@ function vise_(id: string | null): void {
 toile.addEventListener('pointermove', (e) => {
   souris.x = e.clientX / W - 0.5
   souris.y = e.clientY / H - 0.5
+  if (e.pointerType === 'mouse' && descente.survol(e.clientX, e.clientY)) return
   if (e.pointerType === 'mouse') vise_(moduleSous(e.clientX, e.clientY))
 })
 toile.addEventListener('pointerleave', () => vise_(null))
 toile.addEventListener('pointerdown', (e) => {
+  if (descente.tape(e.clientX, e.clientY, e.pointerType !== 'mouse')) return
   const id = moduleSous(e.clientX, e.clientY)
   if (!id) {
     vise_(null)
@@ -496,6 +558,7 @@ toile.addEventListener('pointerdown', (e) => {
 })
 
 window.addEventListener('keydown', (e) => {
+  if (descente.touche(e)) return
   const ouverts = choix()
   if (!ouverts.length) return
   if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
@@ -510,6 +573,54 @@ window.addEventListener('keydown', (e) => {
     va(vise)
   } else if (e.key === 'Escape') vise_(null)
 })
+
+/** LA STATION, peinte dans `g` sous la transformation `base` — à l'écran,
+ *  ou dans la couche que la descente agrandit pendant un zoom. */
+function peintCoucheStation(g: CanvasRenderingContext2D, base: DOMMatrix, t: number, dt: number, fige = false): void {
+  const vue: Vue = {
+    carte,
+    etats: etats(),
+    vise,
+    projection: vise ? cheminLePlusCourt(carte, vise, carte.regles.objectif) ?? [] : [],
+    parcourues: run.parcourues,
+    departs: departsOfferts(),
+    depot: run.depot,
+    volume,
+    voyage,
+    eclosion: Math.min(1, t / 1.6),
+    retirage,
+  }
+  g.setTransform(base.multiply(new DOMMatrix([cam.s, 0, 0, cam.s, cam.ox, cam.oy])))
+  peintStation(g, vue, t, zooms)
+  if (secousse) {
+    const m = moduleParId(carte, secousse.id)!
+    const k = Math.sin(secousse.t * 60) * 6 * (1 - secousse.t / 0.4)
+    g.save()
+    g.strokeStyle = `rgba(255,90,90,${1 - secousse.t / 0.4})`
+    g.lineWidth = 4
+    g.beginPath()
+    g.arc(m.x + k, m.y, rayon(m) + 12, 0, 6.283)
+    g.stroke()
+    g.restore()
+  }
+  // la photo de la plongée (descente.ts) ne garde pas les étincelles : figées
+  // puis agrandies ×10, elles y faisaient de grosses bulles
+  if (fige) {
+    peintVolume(g, volume.x, volume.y, t)
+    return
+  }
+  // le retirage : un scintillement sur les colonnes 2 et 3
+  const depuis = t - retirage
+  if (depuis < 1.2)
+    for (const m of carte.modules) {
+      const p = placeDe(m.id)
+      if (p.genre === 'biome' && p.colonne !== 1 && Math.random() < 0.5)
+        particules.push({ x: m.x + (Math.random() - 0.5) * 90, y: m.y + (Math.random() - 0.5) * 90, vx: 0, vy: -40, vie: 0.6, max: 0.6, r: 1.5 + Math.random() * 2, c: '#ffffff' })
+    }
+  peintParticules(g, particules, dt)
+  peintVolume(g, volume.x, volume.y, t)
+
+}
 
 // ---- La boucle ------------------------------------------------------------------
 
@@ -558,50 +669,13 @@ function image(): void {
   }
 
   prechauffeModules()
-  g.setTransform(dpr, 0, 0, dpr, 0, 0)
-  ciel.peint(g, W, H, t, souris)
-
-  const vue: Vue = {
-    carte,
-    etats: etats(),
-    vise,
-    projection: vise ? cheminLePlusCourt(carte, vise, carte.regles.objectif) ?? [] : [],
-    parcourues: run.parcourues,
-    departs: departsOfferts(),
-    depot: run.depot,
-    volume,
-    voyage,
-    eclosion: Math.min(1, t / 1.6),
-    retirage,
-  }
-  g.setTransform(dpr * cam.s, 0, 0, dpr * cam.s, dpr * cam.ox, dpr * cam.oy)
   // la secousse d'un module verrouillé qu'on a voulu forcer
   if (secousse) {
     secousse.t += dt
     if (secousse.t > 0.4) secousse = null
   }
-  peintStation(g, vue, t, zooms)
-  if (secousse) {
-    const m = moduleParId(carte, secousse.id)!
-    const k = Math.sin(secousse.t * 60) * 6 * (1 - secousse.t / 0.4)
-    g.save()
-    g.strokeStyle = `rgba(255,90,90,${1 - secousse.t / 0.4})`
-    g.lineWidth = 4
-    g.beginPath()
-    g.arc(m.x + k, m.y, rayon(m) + 12, 0, 6.283)
-    g.stroke()
-    g.restore()
-  }
-  // le retirage : un scintillement sur les colonnes 2 et 3
-  const depuis = t - retirage
-  if (depuis < 1.2)
-    for (const m of carte.modules) {
-      const p = placeDe(m.id)
-      if (p.genre === 'biome' && p.colonne !== 1 && Math.random() < 0.5)
-        particules.push({ x: m.x + (Math.random() - 0.5) * 90, y: m.y + (Math.random() - 0.5) * 90, vx: 0, vy: -40, vie: 0.6, max: 0.6, r: 1.5 + Math.random() * 2, c: '#ffffff' })
-    }
-  peintParticules(g, particules, dt)
-  peintVolume(g, volume.x, volume.y, t)
+  descente.avance(dt)
+  descente.peint(t, dt)
 
   requestAnimationFrame(image)
 }
@@ -619,6 +693,7 @@ void document.fonts.ready.then(() => {
   vise: (id: string | null) => vise_(id),
   va,
   run: () => run,
+  descente,
   regle: (r: Partial<Pick<Run, 'fins'>> & { orbes?: string[]; depot?: boolean }) => {
     if (r.fins !== undefined) run.fins = r.fins
     if (r.orbes) run.orbes = new Set(r.orbes)
