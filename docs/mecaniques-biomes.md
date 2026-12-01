@@ -1,0 +1,200 @@
+# Les mécaniques par biome — la progression voulue
+
+> La conception arrêtée avec le concepteur le 01/12/2026 : quel état chaque
+> rangée de la carte exige, quelles mécaniques chaque biome présente, ce que
+> le tableau d'un nœud en reprend. **Rien de ceci n'est encore dans le
+> code** : ce document dit où l'on va, et ce que la carte et la bibliothèque
+> d'aujourd'hui en sont loin. La carte est décrite dans
+> [`carte-station.md`](carte-station.md), ce qu'une route met en jeu dans
+> [`routes.md`](routes.md).
+
+Chaque ligne porte son statut : **décidé** (le concepteur l'a dit),
+**proposé** (avancé en réponse, pas encore validé), **mesuré** (un chiffre
+relevé, avec sa date).
+
+## Un mot d'abord : « mécanique » veut dire deux choses
+
+Dans le code, la *mécanique* d'un tableau est sa **famille d'état** — le
+chiffre du code atelier (0 eau, 1 glace, 2 vapeur, 3 toutes), celui que la
+mini-carte tisse et que la pioche filtre. Dans ce document, une *mécanique*
+est un **élément posé dans la salle** : l'éponge, le rideau, l'évent. Les
+deux se croisent — la rangée fixe la famille d'état, le biome fixe les
+éléments — et il faudra deux noms distincts le jour où le code portera les
+deux.
+
+## 1. La rangée fait l'état — décidé
+
+| Rangée | Modules | Ce que les tableaux exigent |
+| --- | --- | --- |
+| **Haut** | T1, C1, P1 | une transformation en **glace, manuelle** |
+| **Milieu** | T2, C2, P2 | **rien** : tout se résout en liquide |
+| **Bas** | T3, C3, P3 | une transformation en **gaz, manuelle** |
+
+Au milieu, la glace et le gaz restent permis à qui les possède — jamais
+nécessaires (proposé : les verrouiller ôterait au joueur avancé une façon
+d'exprimer sa maîtrise).
+
+**La carte n'y est qu'à moitié.** La première colonne suit déjà la règle
+(TRANSFO GLACE, AUCUNE TRANSFO, TRANSFO GAZ, deux cadenas d'orbe au départ
+du hub). Mais depuis les nœuds 1 et 2, les coursives vers C1, C3, P1 et P3
+sont libres : on entre au cryostat sans savoir geler. **Quatre cadenas
+manquent** — un réglage de l'éditeur de carte, les types de coursive
+`glace` et `vapeur` existent.
+
+## 2. Les mécaniques et leurs rangées — décidé
+
+Le schéma du concepteur (01/12) : seize mécaniques, chacune avec les
+rangées où elle peut paraître.
+
+| Mécanique | Haut (glace) | Milieu (liquide) | Bas (gaz) |
+| --- | :-: | :-: | :-: |
+| Aura froide (plaque froide) | ● | | tolérée |
+| Rideau lamellaire | ● | | |
+| Zone glace | ● | | |
+| Évent | | | ● |
+| Chaudière | | | ● |
+| Surchauffeur | | | ● |
+| Zone gaz | | | ● |
+| Membrane | ● | ● | ● |
+| Zone eau | ● | ● | ● |
+| Hydrophobe | ● | ● | ● |
+| Hydrophile | ● | ● | ● |
+| Laser (cibles, portes, miroirs, rails) | ● | ● | ● |
+| Éponge | ● | ● | ● |
+| Vide | ● | ● | ● |
+| Puits de gravité | ● | ● | ● |
+| Courant | ● | ● | ● |
+
+- **L'aura froide est tolérée en bas** (décidé) : presque tous les tableaux
+  à gaz écrits en portent une, pour recondenser. Sans cette tolérance,
+  aucun n'était éligible à la rangée du bas.
+- **La membrane et la zone eau ne font rien au milieu** tant que tout s'y
+  joue en liquide : un filtre que seule l'eau passe, une zone qui remet en
+  eau. Elles ne se proposent donc qu'en haut et en bas (proposé).
+- **La coupelle et le tir de glace** ne sont pas dans le schéma : laissés
+  de côté. Ce sont les deux candidats si une quatrième colonne s'ouvre un
+  jour (§6).
+
+## 3. Deux mécaniques par biome — décidé ; la grille — proposée
+
+Chaque biome présente **deux mécaniques**. Six salles par biome en donnent
+trois par mécanique : la montrer, la varier, la combiner.
+
+Le concepteur veut **une part d'aléatoire, cohérente avec les règles**
+(décidé). La proposition :
+
+- **La colonne 1 est fixe** — c'est l'école, elle doit rester la même pour
+  qu'on apprenne.
+- **Les colonnes 2 et 3 se tirent** à la graine de la run (ou du jour, pour
+  la descente du jour). En haut et en bas, une paire vaut une mécanique
+  **d'état** plus une mécanique **commune** ; au milieu, deux communes.
+- **Trois garde-fous** : jamais deux fois la même paire dans une run ;
+  chaque mécanique d'état sort au moins une fois dans sa rangée ; les zones
+  forcées et le puits de gravité ne sortent pas avant la colonne 3.
+- **La paire se lit sur la carte**, au survol du biome, avant de choisir —
+  sinon l'aléatoire est une surprise subie, pas un choix de route.
+
+La grille de référence — la colonne 1 telle quelle, les colonnes 2 et 3
+comme exemple d'un tirage :
+
+| | Colonne 1 (fixe) | Colonne 2 | Colonne 3 |
+| --- | --- | --- | --- |
+| **Haut** | rideau + hydrophobe | aura froide + membrane | zone glace + puits de gravité |
+| **Milieu** | hydrophile + hydrophobe | laser + éponge | courant + vide |
+| **Bas** | évent + surchauffeur | chaudière + membrane | zone gaz + zone eau |
+
+Pourquoi ces paires : en haut, geler et rebondir pour passer le rideau,
+puis la membrane qui oblige à refondre pendant que l'aura regèle, puis la
+zone qui retire le pilotage et le puits qui courbe la trajectoire. En bas,
+l'évent et le dash, puis la chaudière face à la membrane, puis un réacteur
+qui impose ses états — la zone eau y remet en liquide, il faut se
+revaporiser à la main et payer 20 % du volume à chaque fois, ce qui va à
+son confinement +2.
+
+**Les soutes n'ont que trois salles** pour deux mécaniques : les passer à
+six, ou n'y garder qu'une mécanique (à trancher).
+
+## 4. Le nœud reprend sa colonne — décidé ; sa forme — proposée
+
+Le tableau d'un nœud contient **jusqu'aux six mécaniques des trois biomes
+de la colonne qui le précède** — pas seulement celles du biome qu'on vient
+de traverser (décidé). Avec un tirage, il reprend ce qui a réellement été
+tiré.
+
+- **Le cumul s'arrête à six** (proposé) : douze au nœud 2 et dix-huit au
+  nœud 3 seraient illisibles — la médiane des tableaux écrits est de trois
+  éléments, seize sur quatre-vingt-huit en dépassent six (mesuré le 01/12).
+  Les mécaniques des colonnes passées reviennent dans les biomes suivants,
+  pas dans le nœud.
+- **Le nœud doit garder une voie en liquide seul** (proposé). Les trois
+  nœuds sont sur la rangée du milieu ; un joueur sans orbe y arrive, et le
+  rideau ou l'évent le bloqueraient. La forme : trois voies parallèles, une
+  par rangée, la liquide toujours praticable — « Les 3 voies » et
+  « tryptique » sont déjà bâtis ainsi.
+- **Le nœud est aussi un départ.** Après une vraie fin, on peut y commencer
+  la run avec moins de ressources (bible du lore, §9) : une raison de plus
+  de le borner à six.
+
+## 5. Trois colonnes, et l'antichambre regroupe tout — décidé
+
+On démarre à **trois colonnes**. L'**antichambre** reste un biome unique,
+traversé par tous, qui **regroupe toutes les mécaniques** — sa fiche de
+biome dit déjà « toutes ». L'observatoire reste le terminal.
+
+Une run compte 33 salles sur la carte livrée (30 par les soutes) : trois
+biomes de six, trois nœuds d'un tableau, l'antichambre et l'observatoire
+(compté sur `carteStation.json` le 01/12).
+
+## 6. La quatrième colonne — écartée pour l'instant
+
+Posée le 01/12, non retenue. Ce qu'elle coûterait, pour le jour où la
+question revient :
+
+- **en durée** : six salles et un nœud de plus, 40 salles au lieu de 33 ;
+- **en mécaniques** : 24 cases au lieu de 18 — il manque une mécanique
+  propre à la glace (trois pour quatre biomes) et une commune au milieu
+  (sept utiles pour huit cases) ; la coupelle et le tir de glace les
+  combleraient ;
+- **en salles** : 72 au minimum au lieu de 54 ;
+- **en lore** : trois nœuds de départ pour trois vraies fins — un quatrième
+  nœud n'aurait pas de fin pour l'ouvrir.
+
+Si elle revient, la piste était de **découper l'antichambre en trois
+rangées** plutôt que d'ajouter une colonne : la run reste à 33 salles et
+les trois nœuds gardent leur sens. Une colonne s'ajoute dans l'éditeur de
+carte, sans toucher au code.
+
+## 7. Où en est la bibliothèque — mesuré le 01/12/2026
+
+Relevé sur les 88 tableaux de la branche `sauvegardes` (commit du 30/11),
+dont 86 jouables (hors hub et mini-jeu), en lisant les éléments de chaque
+tableau — la lecture est automatique, aucun étiquetage à la main.
+
+- **Aucun tableau ne porte de biome** : les 88 sont universels.
+- **Une salle est éligible à une rangée** si elle ne contient que des
+  mécaniques permises dans cette rangée, et — en haut et en bas — au moins
+  une mécanique d'état. Avec l'aura froide tolérée en bas : **12 au
+  milieu, 25 en haut, 18 en bas**.
+- **40 tableaux sur 86 mêlent glace et gaz** : ils ne vont à aucune
+  rangée, mais aux nœuds et à l'antichambre.
+- **Il faut 54 salles au minimum** (neuf biomes de six), davantage pour
+  que les trois voies d'un rang offrent un vrai choix.
+- **Le milieu est le plus pauvre**, alors qu'il est la seule route d'un
+  joueur sans orbe.
+- **Des mécaniques sans salle à elles** : le courant (0 salle éligible),
+  la zone gaz (0), le puits de gravité (1), le vide (1). Tant qu'elles
+  manquent, le tirage devrait les écarter.
+- **Les salles générées ne connaissent que sept familles** de maillons
+  (grille, rideau, membrane, porte, et, rail, nor — `FAMILLES_OPT` de
+  `generateur.ts`) : ni l'éponge, ni le puits, ni le courant, ni la
+  coupelle. Elles ne peuvent pas, en l'état, servir une paire quelconque.
+
+## 8. Le chantier — proposé, en attente d'accord
+
+En deux temps, une PR vers `dev` par étape :
+
+1. **Le tirage et son affichage** : les quatre cadenas manquants, la paire
+   de chaque biome (fixe en colonne 1, tirée ensuite), sa lecture sur la
+   carte, l'éligibilité d'une salle par son contenu.
+2. **Les salles manquantes**, le milieu d'abord, et les tableaux des trois
+   nœuds.
