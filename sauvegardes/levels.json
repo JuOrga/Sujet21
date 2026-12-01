@@ -8626,8 +8626,8 @@
     },
     {
       "id": "l-ecole-des-climats",
-      "auteur": "EXPÉDITION L",
-      "majAt": "2026-11-29T13:24:00.413Z",
+      "auteur": "BOIZ",
+      "majAt": "2026-12-01T17:11:03.986Z",
       "codeAuteur": "EXPÉDITION L",
       "codeAt": "2026-08-14T22:36:26.923Z",
       "level": {
@@ -8635,124 +8635,149 @@
         "code": "21-S2",
         "journal": "Deuxième banc, les [climats]. Le FROID fige, le CHAUD disperse, l’ÉVENT n’arrête que les formes denses, l’ÉPONGE boit ce qu’on lui laisse. Le fluide est passé en vapeur sous l’évent et s’est [recomposé] sur le dépôt froid. Étiquettes du banc à refaire : [illisibles] depuis la panne d’éclairage. — Contrôle de production",
         "bounds": {
-          "minX": -1200,
-          "minY": -750,
-          "maxX": 1200,
-          "maxY": 750
+          "minX": -800,
+          "minY": -1200,
+          "maxX": 860,
+          "maxY": 1200
         },
         "spawn": {
-          "x": -950,
-          "y": 0,
+          "x": -680,
+          "y": 1080,
           "n": 900
         },
         "exit": {
-          "minX": 1040,
-          "minY": -120,
-          "maxX": 1180,
-          "maxY": 120
+          "minX": -140,
+          "minY": -1180,
+          "maxX": 0,
+          "maxY": -1040
         },
         "boxes": [
           {
-            "minX": -240,
-            "minY": -520,
-            "maxX": 40,
-            "maxY": -460,
-            "material": 4
+            "minX": 860,
+            "minY": -1280,
+            "maxX": 1360,
+            "maxY": -580,
+            "material": 0
           },
           {
-            "minX": 140,
-            "minY": -750,
-            "maxX": 180,
-            "maxY": -160,
+            "minX": -800,
+            "minY": 440,
+            "maxX": 300,
+            "maxY": 500,
+            "material": 0
+          },
+          {
+            "minX": 800,
+            "minY": -1200,
+            "maxX": 860,
+            "maxY": -110,
+            "material": 0
+          },
+          {
+            "minX": 800,
+            "minY": 290,
+            "maxX": 860,
+            "maxY": 1200,
+            "material": 0
+          },
+          {
+            "minX": -800,
+            "minY": -320,
+            "maxX": -270,
+            "maxY": -260,
+            "material": 0
+          },
+          {
+            "minX": 330,
+            "minY": -320,
+            "maxX": 800,
+            "maxY": -260,
+            "material": 0
+          },
+          {
+            "minX": 800,
+            "minY": -110,
+            "maxX": 860,
+            "maxY": 290,
+            "material": 2
+          },
+          {
+            "minX": 650,
+            "minY": -260,
+            "maxX": 800,
+            "maxY": -110,
+            "forme": 3,
+            "p0": 1,
+            "material": 2
+          },
+          {
+            "minX": 300,
+            "minY": 440,
+            "maxX": 800,
+            "maxY": 500,
             "material": 7
           },
           {
-            "minX": 140,
-            "minY": 160,
-            "maxX": 180,
-            "maxY": 750,
+            "minX": -800,
+            "minY": 90,
+            "maxX": -600,
+            "maxY": 440,
+            "forme": 3,
+            "p0": 3,
+            "material": 2
+          },
+          {
+            "minX": -270,
+            "minY": -320,
+            "maxX": 330,
+            "maxY": -260,
             "material": 8
           },
           {
-            "minX": 220,
-            "minY": -80,
-            "maxX": 380,
-            "maxY": -20,
-            "material": 6
+            "minX": -190,
+            "minY": 800,
+            "maxX": -130,
+            "maxY": 1200,
+            "material": 2
           },
           {
-            "minX": 640,
-            "minY": -750,
-            "maxX": 680,
-            "maxY": 750,
-            "material": 5
+            "minX": 240,
+            "minY": 500,
+            "maxX": 300,
+            "maxY": 800,
+            "material": 2
           },
           {
-            "minX": 780,
-            "minY": -320,
-            "maxX": 920,
-            "maxY": -260,
-            "material": 4
+            "minX": -800,
+            "minY": 800,
+            "maxX": -590,
+            "maxY": 860,
+            "material": 2
           }
         ],
-        "sponges": [
-          {
-            "minX": -620,
-            "minY": -750,
-            "cols": 2,
-            "rows": 20,
-            "cellSize": 24,
-            "capacityPerCell": 5
-          }
-        ],
+        "sponges": [],
         "labels": [
           {
-            "x": -570,
-            "y": -200,
-            "text": "ÉPONGE — BOIT",
-            "tone": "eponge"
-          },
-          {
-            "x": -100,
-            "y": -580,
-            "text": "PLAQUE FROIDE — FIGE",
-            "tone": "froid"
-          },
-          {
-            "x": 160,
-            "y": -420,
-            "text": "MEMBRANE — SEULE L’EAU PASSE",
-            "tone": "phile"
-          },
-          {
-            "x": 160,
-            "y": 420,
-            "text": "RIDEAU — SEULE LA GLACE PASSE",
-            "tone": "froid"
-          },
-          {
-            "x": 300,
-            "y": 40,
-            "text": "CHAUDIÈRE — DISPERSE",
-            "tone": "chaud"
-          },
-          {
-            "x": 660,
-            "y": -420,
-            "text": "ÉVENT — SEULE LA VAPEUR PASSE",
-            "tone": "grille"
-          },
-          {
-            "x": 850,
-            "y": -380,
-            "text": "DÉPÔT FROID",
-            "tone": "froid"
-          },
-          {
-            "x": 1110,
-            "y": 160,
+            "x": -60,
+            "y": -1120,
             "text": "SAS",
             "tone": "sas"
+          }
+        ],
+        "zones": [
+          {
+            "minX": -800,
+            "minY": -260,
+            "maxX": 800,
+            "maxY": 440,
+            "force": "glace"
+          },
+          {
+            "minX": -800,
+            "minY": -1040,
+            "maxX": 800,
+            "maxY": -320,
+            "force": "vapeur"
           }
         ]
       }
