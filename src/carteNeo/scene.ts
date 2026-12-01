@@ -809,8 +809,8 @@ export function peintDepot(g: CanvasRenderingContext2D, x: number, y: number, r:
   g.restore()
 }
 
-function caisson(e: Etat, vif: boolean, code: string, eclat: number): EtatCaisson {
-  return { vif, eclat, eteint: e === 'visite' || e === 'hors', ouvert: e === 'choix', code: `MOD ${code}` }
+function caisson(e: Etat, vif: boolean, code: string, eclat: number, biome: string): EtatCaisson {
+  return { vif, eclat, eteint: e === 'visite' || e === 'hors', ouvert: e === 'choix', code: `MOD ${code}`, ...(biome ? { biome } : {}) }
 }
 
 /** Les lumières qui montent et descendent en douceur, module par module :
@@ -866,7 +866,7 @@ function peintModule(g: CanvasRenderingContext2D, v: Vue, m: ModuleCarte, t: num
     // un caisson pressurisé, plus une cuve : le retour du concepteur
     // (01/12) — « là ce sont des bulles qui contiennent du liquide »
     const k = r / 52
-    peintCaisson(g, m.x, m.y, 150 * k, 110 * k, p.rangee!, caisson(e, vif, m.id, fondu(`${m.id}|eclat`, vif ? 1 : 0, t)), t)
+    peintCaisson(g, m.x, m.y, 150 * k, 110 * k, p.rangee!, caisson(e, vif, m.id, fondu(`${m.id}|eclat`, vif ? 1 : 0, t), m.biome), t)
     voileCaisson(g, m.x, m.y, 150 * k, 110 * k, voile)
     if (m.cran) pastille(g, `+${m.cran}`, m.x + 66 * k, m.y - 55 * k, '#ff7480', 'rgba(40,6,10,0.9)')
   } else if (p.genre === 'noeud') {
@@ -887,7 +887,7 @@ function peintModule(g: CanvasRenderingContext2D, v: Vue, m: ModuleCarte, t: num
     g.globalAlpha = corps
   } else if (p.genre === 'antichambre') {
     // un caisson plus grand, coiffé de machinerie : tout s'y mêle
-    peintAntichambre(g, m.x, m.y, r / 58, caisson(e, vif, 'ANTI', fondu(`${m.id}|eclat`, vif ? 1 : 0, t)), t)
+    peintAntichambre(g, m.x, m.y, r / 58, caisson(e, vif, 'ANTI', fondu(`${m.id}|eclat`, vif ? 1 : 0, t), m.biome), t)
     voileCaisson(g, m.x, m.y, 168 * (r / 58), 132 * (r / 58), voile)
   } else if (p.genre === 'observatoire') {
     // le télescope, amarré au-dessus

@@ -48,6 +48,7 @@ import { ICONES_NOEUD, iconeDuNoeud, type MiniCarte, type NoeudVoie } from '../g
 import { peintCaisson, peintSas as peintTrappe } from './modules'
 import { cuite, motif as motifCuit } from './cuisson'
 import type { Rangee } from '../game/carteNeoRegles'
+import { PAS_X, PAS_Y, fondPret, geometrieBiome, type GeoBiome } from './biomes'
 import {
   TEINTES,
   chevron,
@@ -159,10 +160,14 @@ export interface PlanModule {
   sas: [number, number]
   coque: { x0: number; x1: number; y0: number; y1: number }
   monde: { x: number; y: number; w: number; h: number }
+  /** LE BIOME DERRIÈRE LA MINI-CARTE (biomes.ts) : la vraie coque du jeu,
+   *  posée sous les caissons. Absent : le caisson générique d'avant. */
+  fond?: GeoBiome
 }
 
-export const PAS_X = 226
-export const PAS_Y = 150
+// la grille est celle de la coque du jeu (biomes.ts) : les caissons tombent
+// sur ses rangs et ses voies
+export { PAS_X, PAS_Y }
 /** LE CAISSON D'UNE SALLE : les proportions de ceux du plan (150 × 110),
  *  un peu plus petit. Sa baie (modules.ts) fait 62 % × 60 % du caisson,
  *  remontée de 6 % : c'est par elle qu'on zoome sur le tableau. */
@@ -172,11 +177,34 @@ export function baieDe(x: number, y: number, k = 1): { x: number; y: number; w: 
   return { x, y: y - CAISSON.h * k * 0.06, w: CAISSON.w * k * 0.62, h: CAISSON.h * k * 0.6 }
 }
 
-export function planModule(mc: MiniCarte): PlanModule {
+export function planModule(mc: MiniCarte, biome?: string | null): PlanModule {
   const n = Math.max(1, mc.rangs.length)
-  const x0 = 0, X0 = 200
+  const X0 = 200
   const x = (r: number): number => X0 + r * PAS_X
   const y = (v: number): number => 168 + v * PAS_Y
+  if (biome) {
+    // LE MODULE EST SON BIOME : la coque du jeu donne le corps (où vivent
+    // les salles) et le cadre (ce qu'on montre d'elle — ses dômes, son
+    // berceau, l'équipement de son toit ; la pointe d'une tour peut passer
+    // sous le titre, elle ne commande pas l'échelle)
+    const geo = geometrieBiome(biome, n, x(0), y(1))
+    const c = geo.corps, t = geo.toile
+    const coque = { x0: c.x, x1: c.x + c.w, y0: c.y, y1: c.y + c.h }
+    const gauche = Math.max(t.x, coque.x0 - 330), droite = Math.min(t.x + t.w, coque.x1 + 330)
+    const haut = Math.max(t.y, coque.y0 - 150), bas = Math.min(t.y + t.h, coque.y1 + 170)
+    return {
+      n,
+      x,
+      y,
+      r: R_SALLE,
+      entree: [x(0) - 126, y(1)],
+      sas: [x(n - 1) + 126, y(1)],
+      coque,
+      monde: { x: gauche, y: haut, w: droite - gauche, h: bas - haut },
+      fond: geo,
+    }
+  }
+  const x0 = 0
   const x1 = x(n - 1) + 196
   const coque = { x0, x1, y0: 40, y1: 168 + 2 * PAS_Y + 128 }
   return {
@@ -506,6 +534,21 @@ const coques = new Map<string, { toile: HTMLCanvasElement; ech: number }>()
 const COTE_MAX = 4096
 
 function peintCoque(g: CanvasRenderingContext2D, p: PlanModule, v: VueModule, t: number): void {
+  // LE BIOME, s'il est cuit : sa coque, un voile pour que les caissons s'en
+  // détachent, le nom au pochoir. Sinon le caisson générique, le temps
+  // qu'il arrive (descente.ts le demande à l'entrée, et attend)
+  const fond = p.fond && fondPret(p.fond)
+  if (fond) {
+    g.drawImage(fond.toile, fond.x, fond.y, fond.w, fond.h)
+    const c = p.coque
+    const nuit = g.createLinearGradient(0, c.y0, 0, c.y1)
+    nuit.addColorStop(0, 'rgba(4,8,14,0.26)')
+    nuit.addColorStop(0.5, 'rgba(4,8,14,0.12)')
+    nuit.addColorStop(1, 'rgba(4,8,14,0.32)')
+    g.fillStyle = nuit
+    g.fillRect(c.x0, c.y0, c.x1 - c.x0, c.y1 - c.y0)
+    return
+  }
   const m = p.monde
   const tr = g.getTransform()
   const vraie = Math.hypot(tr.a, tr.b)

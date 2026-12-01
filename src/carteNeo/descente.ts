@@ -42,11 +42,13 @@ import {
   courbeEntre,
   teinteNoeud,
   PRIMES,
+  type EtatNoeud,
   type Foyer,
   type PlanModule,
   type VueModule,
   type VueSalle,
 } from './module'
+import { demandeFond, fondEnCours } from './biomes'
 import { TEINTES, ease, peintParticules, peintVolume, point, rayon, teinteDe, type Camera, type Particule } from './scene'
 
 
@@ -70,7 +72,31 @@ export interface HoteDescente {
   sortie: (id: string) => void
   majInterface: () => void
   fiche: HTMLElement
+  /** EN JEU (enJeu.ts) : la mini-carte n'invente plus rien — le tissage, la
+   *  trace et les portes viennent de la run, et ouvrir une porte rend la
+   *  main au jeu. Absent : la page d'essai, qui simule tout. */
+  jeu?: PontDescente
 }
+
+export interface PontDescente {
+  /** les voies que le jeu propose à ce rang (les portes qu'il a fabriquées) */
+  portes: () => readonly number[]
+  /** le tableau derrière la porte de cette voie, pour l'aperçu du zoom */
+  niveau: (voie: number) => LevelDef | null
+  /** la fiche d'un nœud, dite par le jeu (null : celle de la mini-carte) */
+  fiche: (nd: NoeudVoie, etat: EtatNoeud) => string | null
+  /** le volume est à la porte et le zoom est fait : le jeu ouvre */
+  ouvre: (voie: number) => void
+}
+
+/** Comment on arrive sur la mini-carte d'un module, en jeu. */
+export type Arrivee =
+  /** du plan de la station : on plonge par la baie du module */
+  | 'plongee'
+  /** d'une salle qu'on vient de jouer : on dézoome de son tableau, le chemin s'allume */
+  | 'retour'
+  /** sans transition (une halte dans la cérémonie, une reprise) */
+  | 'direct'
 
 interface ModRun {
   m: ModuleCarte
@@ -93,6 +119,8 @@ export class Descente {
   private moletteA = -1e9
   /** Les images de préparation qui restent avant la plongée (voir `peint`). */
   private prepa = 0
+  /** Les images passées à attendre le biome du module (voir `prepare`). */
+  private attenteFond = 0
   /** La station figée pendant la plongée (voir `stationFigee`). */
   private cliche: {
     cle: string
@@ -160,8 +188,14 @@ export class Descente {
     // le même plan se retisse à l'identique, le dépôt se pose par-dessus
     const depot = this.h.depot() !== null && mc.rangs.length > 0
     if (depot) mc = injecteDepot(mc)
+    this.pose(m, mc, depot)
+    this.plonge()
+  }
+
+  /** Le module posé, tel que la vue le lit (aucune transition lancée). */
+  private pose(m: ModuleCarte, mc: MiniCarte, depot: boolean): NonNullable<Descente['mod']> {
     const p = placeDe(m.id)
-    const plan = planModule(mc)
+    const plan = planModule(mc, m.biome)
     this.mod = {
       m,
       plan,
@@ -181,7 +215,20 @@ export class Descente {
       versSas: false,
       depot,
     }
+    this.anim = null
+    this.vise = null
+    this.viseAuDoigt = null
+    // le biome derrière la mini-carte : d'ordinaire déjà cuit pendant qu'on
+    // lisait le plan (prepareBiome) ; sinon il passe en tête, et la plongée
+    // l'attend (prepare)
+    if (plan.fond) demandeFond(plan.fond, this.echelleModule(plan), true)
+    return this.mod
+  }
+
+  /** La plongée depuis le plan de la station. */
+  private plonge(): void {
     this.z = 0
+    this.attenteFond = 0
     // la plongée part dans cinq images : le temps de photographier la
     // station, de chauffer le module, puis la première tuile des abords,
     // chacun sur son image (voir prepare)
@@ -189,13 +236,94 @@ export class Descente {
     this.h.majInterface()
   }
 
+  /** EN JEU : montrer la mini-carte d'un module tel que la run le tient —
+   *  son tissage, le chemin joué, et la façon d'y arriver. */
+  montre(
+    m: ModuleCarte,
+    mc: MiniCarte,
+    o: { trace: readonly number[]; niveau: number; arrivee: Arrivee; depot: boolean; joue?: LevelDef | null },
+  ): void {
+    const mod = this.pose(m, mc, o.depot)
+    const n = Math.max(0, Math.min(o.niveau, mc.rangs.length))
+    const trace = o.trace.slice(0, n)
+    mod.vue.trace = trace
+    mod.vue.niveau = n
+    this.prepa = 0
+    if (o.arrivee === 'plongee') {
+      this.plonge()
+      return
+    }
+    mod.vue.eclosion = 1
+    const dernier = n > 0 ? mc.rangs[n - 1]?.[trace[n - 1]] : undefined
+    if (o.arrivee === 'retour' && dernier) {
+      // LE RETOUR D'UNE SALLE : on repart de son tableau, réussi, et l'on
+      // dézoome — la salle se range dans le chemin, qui s'allume
+      mod.vue.trace = trace.slice(0, n - 1)
+      mod.vue.niveau = n - 1
+      mod.salle = { nd: dernier, niveau: o.joue ?? null, reussite: 1, teinte: mod.vue.teinte, rang: n - 1, voie: dernier.voie }
+      this.z = 2
+      this.anime(1, 1.05, () => {
+        mod.vue.trace = trace
+        mod.vue.niveau = n
+        const [x, y] = posNoeud(mod.plan, dernier.rang, dernier.voie)
+        eclat(mod.particules, x, y, teinteNoeud(dernier), 50, 180)
+        mod.salle = null
+        this.h.majInterface()
+      })
+    } else this.z = 1
+    this.h.majInterface()
+  }
+
+  /** EN JEU : le module est traversé — le volume gagne le sas, puis on
+   *  remonte au plan (l'hôte l'apprend par `sortie`). */
+  sortParLeSas(): void {
+    this.versLeSas()
+  }
+
+  /** Fermer la vue du module sans transition (l'hôte reprend le plan). */
+  quitte(): void {
+    this.mod = null
+    this.anim = null
+    this.z = 0
+    this.prepa = 0
+    this.cliche = null
+  }
+
+  /** Les pixels d'écran par unité du monde d'un module, au palier du module. */
+  private echelleModule(plan: PlanModule): number {
+    const { W, H, dpr } = this.h.ecran()
+    const haut = W < 700 ? 130 : H < 520 ? 60 : 118
+    const bas = H < 520 ? 44 : 84
+    return Math.min((W - 24) / plan.monde.w, (H - haut - bas) / plan.monde.h) * dpr
+  }
+
+  /** CUIRE D'AVANCE le biome d'un module qu'on pourrait choisir : la page
+   *  l'appelle pour chaque module joignable pendant qu'on lit le plan. */
+  prepareBiome(m: ModuleCarte): void {
+    if (m.niveaux <= 0 || !m.biome) return
+    const plan = planModule({ voies: 3, rangs: Array.from({ length: m.niveaux }, () => []) } as unknown as MiniCarte, m.biome)
+    if (plan.fond) demandeFond(plan.fond, this.echelleModule(plan))
+  }
+
   private choisit(r: number, v: number): void {
     const mod = this.mod
     if (!mod || this.palier() !== 'module' || mod.vue.trajet) return
-    if (r !== mod.vue.niveau || !portes(mod.vue.mc, r, mod.vue.trace).includes(v)) return
+    if (r !== mod.vue.niveau || !this.portesOuvertes().includes(v)) return
     mod.vue.trajet = { de: posVolumeModule(mod.plan, mod.vue), vers: posNoeud(mod.plan, r, v), t: 0 }
     this.h.fiche.hidden = true
     this.vise = null
+  }
+
+  /** Les portes du rang : celles de la mini-carte, et en jeu celles que le
+   *  jeu a su fabriquer (un nœud sans salle jouable n'a pas de porte). */
+  portesOuvertes(): number[] {
+    const mod = this.mod
+    if (!mod) return []
+    const p = portes(mod.vue.mc, mod.vue.niveau, mod.vue.trace)
+    const jeu = this.h.jeu
+    if (!jeu) return p
+    const offertes = jeu.portes()
+    return p.filter((v) => offertes.includes(v))
   }
 
   private versLeSas(): void {
@@ -210,6 +338,20 @@ export class Descente {
     const mod = this.mod!
     const nd = mod.vue.mc.rangs[r][v]
     let niveau: LevelDef | null = null
+    const jeu = this.h.jeu
+    if (jeu) {
+      // EN JEU : une salle s'ouvre par sa baie — le zoom montre SON tableau,
+      // puis le jeu la charge ; une halte ou une rencontre n'a pas de
+      // tableau, le jeu prend la main à la porte
+      const lv = nd.nature === 'salle' ? jeu.niveau(v) : null
+      if (!lv) {
+        jeu.ouvre(v)
+        return
+      }
+      mod.salle = { nd, niveau: lv, reussite: null, teinte: mod.vue.teinte, rang: r, voie: v }
+      this.anime(2, 0.8, () => jeu.ouvre(v))
+      return
+    }
     if (nd.nature === 'salle') {
       const n = this.h.sallesAvant() + r
       try {
@@ -312,6 +454,36 @@ export class Descente {
     return true
   }
 
+  /** Viser un nœud (« rang-voie », « sas ») ou rien, du dehors. */
+  viseCle(id: string | null): void {
+    if (this.palier() !== 'module') return
+    this.viseNoeud(id)
+  }
+  /** Engager un nœud du dehors : entrer par une porte, passer le sas. */
+  engageCle(id: string): void {
+    if (this.palier() !== 'module') return
+    this.engage(id)
+  }
+  /** Où sont les nœuds À L'ÉCRAN, au palier du module (pixels CSS). */
+  ciblesEcran(): { cle: string; x: number; y: number; w: number; h: number; etat: EtatNoeud | 'sas'; nd: NoeudVoie | null }[] {
+    const mod = this.mod
+    if (!mod) return []
+    const c = this.camModule()
+    const j = joignables(mod.vue.mc, mod.vue.niveau, mod.vue.trace)
+    const ouvertes = new Set(this.portesOuvertes())
+    const l: ReturnType<Descente['ciblesEcran']> = []
+    for (const rang of mod.vue.mc.rangs)
+      for (const nd of rang) {
+        const [nx, ny] = posNoeud(mod.plan, nd.rang, nd.voie)
+        let e = etatNoeud(mod.vue, nd, j)
+        if (e === 'porte' && !ouvertes.has(nd.voie)) e = 'ferme'
+        l.push({ cle: cleNoeud(nd.rang, nd.voie), x: (nx - CAISSON.w / 2) * c.s + c.ox, y: (ny - CAISSON.h / 2) * c.s + c.oy, w: CAISSON.w * c.s, h: CAISSON.h * c.s, etat: e, nd })
+      }
+    const [sx, sy] = mod.plan.sas
+    l.push({ cle: 'sas', x: (sx - 40) * c.s + c.ox, y: (sy - 40) * c.s + c.oy, w: 80 * c.s, h: 80 * c.s, etat: 'sas', nd: null })
+    return l
+  }
+
   private engage(id: string): void {
     if (id === 'sas') return this.versLeSas()
     const [r, v] = id.split('-').map(Number)
@@ -412,7 +584,7 @@ export class Descente {
       const [r, v] = id.split('-').map(Number)
       const nd = mod.vue.mc.rangs[r][v]
       ;[x, y] = posNoeud(mod.plan, r, v)
-      html = this.ficheNoeud(nd)
+      html = this.h.jeu?.fiche(nd, etatNoeud(mod.vue, nd, joignables(mod.vue.mc, mod.vue.niveau, mod.vue.trace))) ?? this.ficheNoeud(nd)
     }
     f.innerHTML = html
     f.hidden = false
@@ -730,6 +902,10 @@ export class Descente {
    *  au caisson. */
   private prepare(mod: NonNullable<Descente['mod']>, W: number, H: number, dpr: number, t: number, dt: number): void {
     const foyer = baieStation(mod.m, this.h.camStation())
+    // LE BIOME D'ABORD : s'il cuit encore (une bande par image), on l'attend
+    // — une demi-seconde au plus, après quoi le caisson générique fait
+    // l'affaire et le biome le remplacera dès qu'il sera là
+    if (this.prepa === 5 && mod.plan.fond && fondEnCours(mod.plan.fond) && this.attenteFond++ < 30) return
     if (this.prepa === 4) {
       const cle = this.cleCliche(foyer, W, H, dpr)
       if (this.cliche?.cle !== cle) this.prepareCliche(cle, foyer, W, H, dpr, t)

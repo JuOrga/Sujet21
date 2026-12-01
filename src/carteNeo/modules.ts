@@ -17,6 +17,7 @@
 
 import type { Rangee } from '../game/carteNeoRegles'
 import { cuite, motif } from './cuisson'
+import { apercuBiome } from './biomes'
 
 const PIECES = [
   'cellule-neutre',
@@ -180,6 +181,10 @@ export interface EtatCaisson {
   ouvert: boolean
   /** le code peint au pochoir sur la tôle */
   code: string
+  /** LE BIOME QU'ON VOIT PAR LA BAIE (un module de la station) : son vrai
+   *  intérieur — la serre, la chaufferie, le cryo — au lieu de la cellule
+   *  neutre. Absent : une salle de la mini-carte, qui dit sa mécanique. */
+  biome?: string
 }
 
 /** UN CAISSON DE BIOME, centré en (x, y), de largeur w et hauteur h. */
@@ -247,7 +252,23 @@ export function peintCaisson(
   g.roundRect(bx, by, bw, bh, 5)
   g.clip()
   const cel = prete('cellule-neutre')
-  if (cel) {
+  // L'APERÇU DU BIOME (biomes.ts) : déjà à sa teinte et à ses trois éclats,
+  // cuits d'avance — tant qu'il n'est pas prêt, la cellule neutre tient la place
+  const vue = e.biome ? (e2: 'calme' | 'vif' | 'eteint') => apercuBiome(e.biome!, e2) : null
+  const duBiome = !!vue?.('calme')
+  if (duBiome) {
+    if (e.eteint) g.drawImage(vue!('eteint')!, bx, by, bw, bh)
+    else {
+      const k = eclatDe(e)
+      if (k < 1) g.drawImage(vue!('calme')!, bx, by, bw, bh)
+      if (k > 0.01) {
+        const a = g.globalAlpha
+        g.globalAlpha = a * k
+        g.drawImage(vue!('vif')!, bx, by, bw, bh)
+        g.globalAlpha = a
+      }
+    }
+  } else if (cel) {
     // la cellule cadrée sur son intérieur (l'image porte son propre cadre) ;
     // allumée, la version vive se pose par-dessus en fondu
     const pose = (filtre: string): void => {
@@ -271,10 +292,12 @@ export function peintCaisson(
     g.fillRect(bx, by, bw, bh)
   }
   if (!e.eteint) {
-    // la teinte de la salle
-    g.globalCompositeOperation = 'multiply'
-    g.fillStyle = L.teinte
-    g.fillRect(bx, by, bw, bh)
+    // la teinte de la salle — l'aperçu d'un biome porte déjà la sienne
+    if (!duBiome) {
+      g.globalCompositeOperation = 'multiply'
+      g.fillStyle = L.teinte
+      g.fillRect(bx, by, bw, bh)
+    }
     g.globalCompositeOperation = 'screen'
     const lampe = g.createRadialGradient(x, by, 2, x, by + bh * 0.4, bw * 0.7)
     lampe.addColorStop(0, `${L.lueur}${0.25 + 0.3 * eclatDe(e)})`)
