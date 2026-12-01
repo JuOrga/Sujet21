@@ -212,9 +212,11 @@ export class Ciel {
       const N = n.width
       c.drawImage(this.nebuleuse, 0, 0, N, N)
       c.globalCompositeOperation = 'destination-in'
-      const m = c.createRadialGradient(N / 2, N / 2, N * 0.16, N / 2, N / 2, N / 2)
+      // un fondu sur le dernier dixième seulement : les anneaux des étapes 2
+      // et 3 remplissent l'image jusqu'au bord, et un fondu plus large les
+      // effaçait — on ne voyait plus que trois ciels (retour du concepteur)
+      const m = c.createRadialGradient(N / 2, N / 2, N * 0.4, N / 2, N / 2, N / 2)
       m.addColorStop(0, 'rgba(0,0,0,1)')
-      m.addColorStop(0.7, 'rgba(0,0,0,0.6)')
       m.addColorStop(1, 'rgba(0,0,0,0)')
       c.fillStyle = m
       c.fillRect(0, 0, N, N)
