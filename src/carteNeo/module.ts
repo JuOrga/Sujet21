@@ -46,6 +46,7 @@ import {
 } from '../game/level'
 import { ICONES_NOEUD, iconeDuNoeud, type MiniCarte, type NoeudVoie } from '../game/voiesModule'
 import { peintCaisson, peintSas as peintTrappe } from './modules'
+import { cuite, motif as motifCuit } from './cuisson'
 import type { Rangee } from '../game/carteNeoRegles'
 import {
   TEINTES,
@@ -91,8 +92,32 @@ export function chargePiecesModule(): void {
   for (const p of PIECES) {
     if (images.has(p)) continue
     const im = new Image()
+    im.onload = () => setTimeout(() => prechauffe(p, im), 0)
     im.src = `assets/coque2d-${p}.webp`
     images.set(p, im)
+  }
+}
+
+// Les pièces cuites d'avance, dès leur arrivée : cuire un filtre coûte (une
+// image de 512 px passée au filtre), et ces cuissons tombaient toutes sur la
+// première image de la plongée — un à-coup de ~140 ms mesuré sans tête
+// (01/12). Chacune se cuit ici, à part, quand la page n'a rien d'autre à faire.
+function prechauffe(p: Piece, im: HTMLImageElement): void {
+  const filtres = p.startsWith('equipement-')
+    ? ['brightness(1.75) contrast(1.1)']
+    : p.includes('-bout-')
+      ? ['brightness(1.35)']
+      : p.includes('-bord-')
+        ? ['brightness(1.2)']
+        : p.startsWith('detail-')
+          ? ['brightness(0.85)']
+          : p === 'tempere-trappe'
+            ? ['brightness(1.6)', 'brightness(0.9) saturate(0.6)']
+            : []
+  for (const f of filtres) cuite(im, f)
+  if (p.endsWith('-tole')) {
+    const g = document.createElement('canvas').getContext('2d')!
+    for (const e of p === 'tempere-tole' ? [0.1, 0.05] : [0.07]) motif(g, p, e)
   }
 }
 const prete = (p: Piece): HTMLImageElement | null => {
@@ -251,10 +276,15 @@ export function peintIcone(g: CanvasRenderingContext2D, nom: string, x: number, 
   g.scale(s / 24, s / 24)
   g.lineCap = 'round'
   g.lineJoin = 'round'
-  g.shadowColor = 'rgba(0,0,0,0.9)'
-  g.shadowBlur = 6
+  // pas d'ombre floue : un liseré sombre sous chaque trait détache l'icône
+  // de la baie pour une fraction du prix (l'ombre se recalculait par trait,
+  // par nœud, à chaque image)
   for (const tr of traits) {
     const p = new Path2D(tr.d)
+    g.globalAlpha = (tr.opacite ?? 1) * 0.8
+    g.strokeStyle = 'rgba(0,0,0,0.9)'
+    g.lineWidth = (tr.ep ?? 0) + 3
+    g.stroke(p)
     g.globalAlpha = tr.opacite ?? 1
     if (tr.plein) {
       g.fillStyle = couleur
@@ -276,22 +306,21 @@ function poseParPied(g: CanvasRenderingContext2D, p: Piece, ax: number, ay: numb
   if (!im) return
   const w = im.naturalWidth * s, h = im.naturalHeight * s
   g.save()
-  g.filter = 'brightness(1.75) contrast(1.1)'
   g.translate(ax, ay)
   if (bas) g.scale(1, -1)
-  g.drawImage(im, -w / 2, -h, w, h)
+  g.drawImage(cuite(im, 'brightness(1.75) contrast(1.1)').toile, -w / 2, -h, w, h)
   g.restore()
 }
 
 function poseCentre(g: CanvasRenderingContext2D, p: Piece, cx: number, cy: number, w: number, h: number, filtre = 'brightness(1.3)'): void {
   const im = prete(p)
   if (!im) return
-  g.save()
-  g.filter = filtre
-  g.drawImage(im, cx - w / 2, cy - h / 2, w, h)
-  g.restore()
+  g.drawImage(cuite(im, filtre).toile, cx - w / 2, cy - h / 2, w, h)
 }
 
+// La tôle d'origine fait jusqu'à 1536 px : posée en motif réduit à 5–10 %,
+// elle se re-filtrait à chaque remplissage (le second coupable du lag de la
+// carte, 01/12). Le carreau est cuit à sa taille d'usage, une fois.
 const motifs = new Map<string, CanvasPattern>()
 function motif(g: CanvasRenderingContext2D, p: Piece, echelle: number): CanvasPattern | null {
   const cle = `${p}@${echelle}`
@@ -299,9 +328,7 @@ function motif(g: CanvasRenderingContext2D, p: Piece, echelle: number): CanvasPa
   if (m) return m
   const im = prete(p)
   if (!im) return null
-  const pat = g.createPattern(im, 'repeat')
-  if (!pat) return null
-  pat.setTransform(new DOMMatrix().scale(echelle))
+  const pat = motifCuit(g, im, echelle)
   motifs.set(cle, pat)
   return pat
 }
@@ -324,7 +351,7 @@ function silhouetteModule(g: CanvasRenderingContext2D, c: PlanModule['coque'], m
 /** LA COQUE DU MODULE : un caisson bâti des pièces du jeu, ses bouts — le
  *  col d'amarrage côté station, la trappe du sas au bout —, son équipement
  *  dehors, et dedans trois ponts, un par voie. */
-function peintCoque(g: CanvasRenderingContext2D, p: PlanModule, v: VueModule, t: number): void {
+function peintCoqueFixe(g: CanvasRenderingContext2D, p: PlanModule, v: VueModule): void {
   const c = p.coque
   const chaud = v.rangee === 'bas'
   const th = chaud ? 'chaud' : 'tempere'
@@ -344,17 +371,14 @@ function peintCoque(g: CanvasRenderingContext2D, p: PlanModule, v: VueModule, t:
   // les bouts : à gauche le col qui vient de la station, à droite le sas
   const hBout = (c.y1 - c.y0) * 0.86
   const bg = prete(`${th}-bout-gauche` as Piece), bd = prete(`${th}-bout-droit` as Piece)
-  g.save()
-  g.filter = 'brightness(1.35)'
   if (bg) {
     const w = (bg.naturalWidth / bg.naturalHeight) * hBout
-    g.drawImage(bg, c.x0 - w * 0.62, (c.y0 + c.y1) / 2 - hBout / 2, w, hBout)
+    g.drawImage(cuite(bg, 'brightness(1.35)').toile, c.x0 - w * 0.62, (c.y0 + c.y1) / 2 - hBout / 2, w, hBout)
   }
   if (bd) {
     const w = (bd.naturalWidth / bd.naturalHeight) * hBout
-    g.drawImage(bd, c.x1 - w * 0.38, (c.y0 + c.y1) / 2 - hBout / 2, w, hBout)
+    g.drawImage(cuite(bd, 'brightness(1.35)').toile, c.x1 - w * 0.38, (c.y0 + c.y1) / 2 - hBout / 2, w, hBout)
   }
-  g.restore()
 
   // l'ombre portée sur le ciel, puis la tôle
   g.save()
@@ -390,17 +414,15 @@ function peintCoque(g: CanvasRenderingContext2D, p: PlanModule, v: VueModule, t:
   // les bords haut et bas : la pièce du jeu, en frise
   const bh = prete(`${th}-bord-haut` as Piece), bb = prete(`${th}-bord-bas` as Piece)
   const hb = 46
-  g.save()
-  g.filter = 'brightness(1.2)'
   for (const [im, y, bas] of [[bh, c.y0, false], [bb, c.y1 - hb, true]] as const) {
     if (!im) continue
     const w = (im.naturalWidth / im.naturalHeight) * hb
+    const { toile: cu } = cuite(im, 'brightness(1.2)')
     for (let x = c.x0; x < c.x1; x += w - 1) {
-      if (bas) g.drawImage(im, 0, im.naturalHeight * 0.55, im.naturalWidth, im.naturalHeight * 0.45, x, y + hb * 0.45, w, hb * 0.55)
-      else g.drawImage(im, 0, 0, im.naturalWidth, im.naturalHeight * 0.45, x, y, w, hb * 0.45)
+      if (bas) g.drawImage(cu, 0, cu.height * 0.55, cu.width, cu.height * 0.45, x, y + hb * 0.45, w, hb * 0.55)
+      else g.drawImage(cu, 0, 0, cu.width, cu.height * 0.45, x, y, w, hb * 0.45)
     }
   }
-  g.restore()
 
   // les ponts : un plancher sous chaque voie, une coursive de service
   for (let vv = 0; vv < 3; vv++) {
@@ -464,8 +486,55 @@ function peintCoque(g: CanvasRenderingContext2D, p: PlanModule, v: VueModule, t:
   g.stroke()
   g.restore()
 
-  // les hublots du bord, qui s'allument en vague de l'entrée vers le sas :
-  // le sens de la marche, sans une flèche
+  // le nom du module, au pochoir sur la tôle
+  g.save()
+  g.font = '11px Michroma, sans-serif'
+  g.fillStyle = hexA(tr.c, 0.55)
+  g.textBaseline = 'middle'
+  g.fillText(v.nom.split('').join(' '), c.x0 + 58, c.y0 + 24)
+  g.restore()
+}
+
+// LA COQUE CUITE. Peinte à chaque image, elle coûtait plus que tout le reste
+// du module : l'ombre portée floue de 50 px, la tôle, les frises, les
+// cloisons rivetées, les pièces. Rien de tout cela ne bouge : on la peint une
+// fois dans une toile hors écran, par palier d'échelle à l'écran (une
+// marche tous les ×√2, pour rester net pendant le zoom sans repeindre à
+// chaque image), et on la pose d'un drawImage. Seuls les hublots, qui
+// s'allument en vague, restent peints en direct.
+const coques = new Map<string, { toile: HTMLCanvasElement; ech: number }>()
+const COTE_MAX = 4096
+
+function peintCoque(g: CanvasRenderingContext2D, p: PlanModule, v: VueModule, t: number): void {
+  const m = p.monde
+  const tr = g.getTransform()
+  const vraie = Math.hypot(tr.a, tr.b)
+  let ech = Math.SQRT2 ** Math.ceil(Math.log(Math.max(0.25, vraie)) / Math.log(Math.SQRT2))
+  ech = Math.min(ech, COTE_MAX / m.w, COTE_MAX / m.h)
+  // les pièces arrivent en différé : tant qu'il en manque, la clé change et
+  // la coque se recuit quand elles sont là (sinon elle resterait sans tôle)
+  const pretes = PIECES.reduce((n, pc) => n + (prete(pc) ? 1 : 0), 0)
+  const cle = `${p.n}|${v.rangee}|${v.teinte.c}|${v.nom}|${ech.toFixed(3)}|${pretes}`
+  let cu = coques.get(cle)
+  if (!cu) {
+    if (coques.size > 12) coques.clear()
+    const toile = document.createElement('canvas')
+    toile.width = Math.max(1, Math.ceil(m.w * ech))
+    toile.height = Math.max(1, Math.ceil(m.h * ech))
+    const c = toile.getContext('2d')!
+    c.setTransform(ech, 0, 0, ech, -m.x * ech, -m.y * ech)
+    peintCoqueFixe(c, p, v)
+    cu = { toile, ech }
+    coques.set(cle, cu)
+  }
+  g.drawImage(cu.toile, m.x, m.y, cu.toile.width / cu.ech, cu.toile.height / cu.ech)
+  peintHublots(g, p, v, t)
+}
+
+/** Les hublots du bord, qui s'allument en vague de l'entrée vers le sas :
+ *  le sens de la marche, sans une flèche. */
+function peintHublots(g: CanvasRenderingContext2D, p: PlanModule, v: VueModule, t: number): void {
+  const c = p.coque, tr = v.teinte
   for (let x = c.x0 + 80; x < c.x1 - 70; x += 38) {
     const a = 0.5 + 0.5 * Math.sin(t * 2.4 - x * 0.02)
     for (const y of [c.y0, c.y1]) {
@@ -475,13 +544,6 @@ function peintCoque(g: CanvasRenderingContext2D, p: PlanModule, v: VueModule, t:
       g.fill()
     }
   }
-  // le nom du module, au pochoir sur la tôle
-  g.save()
-  g.font = '11px Michroma, sans-serif'
-  g.fillStyle = hexA(tr.c, 0.55)
-  g.textBaseline = 'middle'
-  g.fillText(v.nom.split('').join(' '), c.x0 + 58, c.y0 + 24)
-  g.restore()
 }
 
 /** Une couleur #rrggbb à l'opacité a. */
@@ -650,7 +712,7 @@ export function peintNoeud(
     g.strokeStyle = vif ? te : hexA(te, 0.55)
     g.lineWidth = 3
     g.shadowColor = te
-    g.shadowBlur = vif ? 16 : 4
+    g.shadowBlur = vif ? 16 : 0
     if (nd.nature === 'evenement') peintLosange(g, x, y, r * 1.32)
     else {
       g.beginPath()
@@ -704,10 +766,10 @@ function peintSas(g: CanvasRenderingContext2D, x: number, y: number, ouvert: boo
   g.save()
   g.translate(x, y)
   if (im) {
-    g.filter = ouvert ? 'brightness(1.6)' : 'brightness(0.9) saturate(0.6)'
+    const cu = cuite(im, ouvert ? 'brightness(1.6)' : 'brightness(0.9) saturate(0.6)').toile
     // la roue tourne quand elle s'ouvre
     g.rotate(ouvert ? Math.sin(t * 1.2) * 0.15 : 0)
-    g.drawImage(im, -r * (vise ? 1.1 : 1), -r * (vise ? 1.1 : 1), 2 * r * (vise ? 1.1 : 1), 2 * r * (vise ? 1.1 : 1))
+    g.drawImage(cu, -r * (vise ? 1.1 : 1), -r * (vise ? 1.1 : 1), 2 * r * (vise ? 1.1 : 1), 2 * r * (vise ? 1.1 : 1))
   } else {
     g.fillStyle = '#16212e'
     g.beginPath()
@@ -928,8 +990,11 @@ export function peintSalle(g: CanvasRenderingContext2D, vs: VueSalle, W: number,
         g.fillStyle = hexA(c, bx.material === MAT_MEMBRANE || bx.material === MAT_RIDEAU ? 0.35 : 0.55)
         g.fillRect(x, y, w, h)
         if (bx.material === MAT_CHAUD || bx.material === MAT_SURCHAUFFEUR || bx.material === MAT_FROID) {
-          g.shadowColor = c
-          g.shadowBlur = 14 + 6 * Math.sin(t * 3 + x)
+          // la lueur qui respire, en trait large translucide : une ombre
+          // floue par pavé chaud coûtait cher sur les salles qui en ont des dizaines
+          g.strokeStyle = hexA(c, 0.18 + 0.1 * Math.sin(t * 3 + x))
+          g.lineWidth = 7
+          g.strokeRect(x, y, w, h)
         }
         g.strokeStyle = c
         g.lineWidth = 1.5

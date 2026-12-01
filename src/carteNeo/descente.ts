@@ -28,6 +28,7 @@ import {
   chargePiecesModule,
   cleNoeud,
   compose,
+  echelleFinale,
   etatNoeud,
   hexA,
   joignables,
@@ -89,6 +90,8 @@ export class Descente {
   z = 0
   private anim: { de: number; vers: number; t: number; duree: number; fin?: () => void } | null = null
   private moletteA = -1e9
+  /** La station figée pendant la plongée (voir `stationFigee`). */
+  private cliche: { cle: string; a: HTMLCanvasElement; b: HTMLCanvasElement; r: Foyer } | null = null
   private couche = document.createElement('canvas')
   private cc = this.couche.getContext('2d')!
   private vise: string | null = null
@@ -617,11 +620,57 @@ export class Descente {
     g.restore()
   }
 
+  /** LA STATION FIGÉE PENDANT LA PLONGÉE. Peinte en direct à travers le
+   *  zoom, la station coûtait de plus en plus cher à mesure qu'on
+   *  approchait de la baie : la tôle, les caissons et les pièces agrandis
+   *  ×5 à ×20, repeints à chaque image (la coque de la station se recuit
+   *  dès que la transformation change). Mesuré sans tête, PC 1280 × 720 :
+   *  ~80 ms par image au début de la plongée, jusqu'à ~970 ms à la fin
+   *  (01/12). Rien ne bouge sur la station pendant 0,8 s de plongée qui
+   *  vaille ce prix : on la photographie au premier pas — l'écran entier
+   *  à sa résolution, plus les abords de la baie en fin — et le zoom ne
+   *  fait plus que poser ces deux images. */
+  private stationFigee(ctx: CanvasRenderingContext2D, base: DOMMatrix, foyer: Foyer, W: number, H: number, dpr: number, t: number): void {
+    const cle = `${this.mod?.m.id}|${W}|${H}|${dpr}|${foyer.x.toFixed(1)}|${foyer.y.toFixed(1)}|${foyer.w.toFixed(1)}`
+    if (this.cliche?.cle !== cle) {
+      const S1 = echelleFinale(foyer, W, H)
+      // les abords : ce qu'on voit encore de la station au moment où elle
+      // commence à s'effacer, assez fin pour ne pas baver
+      const Sb = Math.pow(S1, 0.4)
+      const rw = Math.min(W, W / Sb), rh = Math.min(H, H / Sb)
+      const r = { x: Math.max(0, Math.min(W - rw, foyer.x - rw / 2)), y: Math.max(0, Math.min(H - rh, foyer.y - rh / 2)), w: rw, h: rh }
+      const kb = Math.min(dpr * Math.pow(S1, 0.75), 1280 / r.w, 1280 / r.h)
+      const a = this.cliche?.a ?? document.createElement('canvas')
+      a.width = Math.round(W * dpr)
+      a.height = Math.round(H * dpr)
+      const ga = a.getContext('2d')!
+      ga.clearRect(0, 0, a.width, a.height)
+      this.h.peintStation(ga, new DOMMatrix().scale(dpr), t, 0)
+      const b = this.cliche?.b ?? document.createElement('canvas')
+      b.width = Math.max(1, Math.round(r.w * kb))
+      b.height = Math.max(1, Math.round(r.h * kb))
+      const gb = b.getContext('2d')!
+      gb.clearRect(0, 0, b.width, b.height)
+      this.h.peintStation(gb, new DOMMatrix().scale(kb).translate(-r.x, -r.y), t, 0)
+      this.cliche = { cle, a, b, r }
+    }
+    const { a, b, r } = this.cliche
+    ctx.save()
+    ctx.setTransform(base.scale(1 / dpr))
+    ctx.drawImage(a, 0, 0, W, H)
+    // les abords par-dessus : on vide d'abord leur place, sinon les parties
+    // translucides de la station s'y verraient deux fois
+    ctx.clearRect(r.x, r.y, r.w, r.h)
+    ctx.drawImage(b, r.x, r.y, r.w, r.h)
+    ctx.restore()
+  }
+
   peint(t: number, dt: number): void {
     const g = this.h.g
     const { W, H, dpr } = this.h.ecran()
     const mod = this.mod
     const base = new DOMMatrix().scale(dpr)
+    if (this.z <= 0 || this.z >= 1) this.cliche = null
     if (!mod || this.z <= 0) {
       this.h.peintCiel(t)
       this.h.peintStation(g, base, t, dt)
@@ -633,7 +682,7 @@ export class Descente {
       const foyer = baieStation(mod.m, c)
       compose(
         g, dpr, W, H, this.z, foyer,
-        (b, a) => this.parent((ctx, bb) => this.h.peintStation(ctx, bb, t, dt), b, a),
+        (b, a) => this.parent((ctx, bb) => this.stationFigee(ctx, bb, foyer, W, H, dpr, t), b, a),
         (b) => this.peintModule(g, b, t, dt),
         mod.vue.teinte.c,
         hexA(mod.vue.teinte.fonce, 0.92),
