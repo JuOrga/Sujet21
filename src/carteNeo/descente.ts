@@ -656,7 +656,9 @@ export class Descente {
     }
     const { a, b, r } = this.cliche
     ctx.save()
-    ctx.setTransform(base.scale(1 / dpr))
+    // base mène déjà des points de l’écran (en px CSS) aux pixels de la
+    // couche : la photo, faite en px CSS, se pose dessous telle quelle
+    ctx.setTransform(base)
     ctx.drawImage(a, 0, 0, W, H)
     // les abords par-dessus : on vide d'abord leur place, sinon les parties
     // translucides de la station s'y verraient deux fois
