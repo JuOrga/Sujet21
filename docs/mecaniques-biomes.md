@@ -171,22 +171,47 @@ concepteur les a toutes tranchées.
   Elle regroupe tout : c'est **l'examen général**. Son confinement reste à
   zéro pour compenser, sa description est à réécrire.
 
-### Les noms — proposés
+### Les noms — réalignés sur les douze biomes (01/12, 21 h 45)
 
-Les colonnes 2 et 3 ont déjà des noms de lieux ; seule la colonne 1 en
-manque. Le concepteur a avancé **LA SERRE**. Elle appelle une colonne du
-*support de vie* — là où la station garde, lave et fait pousser :
+Une première proposition (la glacière, les bassins, la serre en bas) est
+**retirée** : entre-temps le concepteur a choisi **douze biomes**, quatre
+par rangée, dessinés chacun comme un module entier vu en coupe (fil
+« Créer les visuels des 12 biomes »). Les noms de la carte livrée qui n'y
+figurent pas — TRANSFO GLACE, AUCUNE TRANSFO, TRANSFO GAZ, CONDUITS,
+SOUTES — disparaissent.
 
-| | Colonne 1 — support de vie | Colonne 2 — coursives | Colonne 3 — profondeurs |
-| --- | --- | --- | --- |
-| **Haut** | **LA GLACIÈRE** (TRANSFO GLACE) | CRYOSTAT | PUITS FROID |
-| **Milieu** | **LES BASSINS** (AUCUNE TRANSFO) | CONDUITS | SOUTES |
-| **Bas** | **LA SERRE** (TRANSFO GAZ) | CHAUFFERIE | RÉACTEUR |
+Le repère : colonnes 1 à 3, puis 4 l'antichambre et 5 l'observatoire ;
+rangées A (haut, glace), B (milieu, liquide), C (bas, gaz).
 
-La zone Z-02 « Transformateurs » deviendrait « Support de vie ». Les trois
-nœuds gardent leur nom (NŒUD DES COURSIVES, DES PROFONDEURS, DE
-L'ANTICHAMBRE). La serre est à 72 °C sur la carte livrée : la ramener vers
-50 °C, une serre ne bout pas.
+**L'affectation proposée**, la colonne 1 fixe comme ses mécaniques :
+
+| | 1 | 2 | 3 | En réserve |
+| --- | --- | --- | --- | --- |
+| **A — glace** | BAIE DES ÉCHANGEURS | CRYOSTAT | PUITS FROID | DORTOIR GELÉ |
+| **B — liquide** | SERRE | STATION DE POMPAGE | LABORATOIRE | COLLECTEURS, INFIRMERIE |
+| **C — gaz** | CHAUFFERIE | TOKAMAK | RÉACTEUR | — |
+
+- **Ce qui tient à l'emplacement, pas au nom** : le confinement +1 et la
+  cache en 2A, le confinement +2 et la cache en 3C. Le cryostat et le
+  réacteur gardent donc ce qu'ils portaient.
+- **La réserve sert l'aléatoire** : en colonnes 2 et 3, le biome d'une case
+  peut se tirer parmi ceux de sa rangée, comme sa paire. La colonne 1 ne
+  bouge pas.
+- **Le bas monte en chaleur** : chaufferie, tokamak, réacteur.
+
+**La serre — à trancher.** Dans le jeu, la serre est déjà faite : c'est le
+module du biome tempéré, donc de toute la rangée du milieu, case 1B
+comprise (`render/module2d.ts`, le cylindre de culture, le vert que la
+charte lui réserve). La liste des douze la range pourtant en bas, côté
+gaz. Deux issues :
+
+- **Elle reste en 1B** (proposé ci-dessus). Rien à refaire ; la paire fixe
+  de la case, hydrophile + hydrophobe, lui va — l'eau qui s'accroche, l'eau
+  qui perle. Le bas n'a alors plus de réserve, le milieu en a deux.
+- **Elle passe en 1C.** Une réserve par rangée, comme la liste le
+  prévoyait, et 1B devient les collecteurs. Mais la serre est à revoir :
+  sa lumière (l'ambre de la rangée du bas contre son vert), sa chaleur, et
+  une paire évent + surchauffeur qui parle mal à une serre.
 
 ## 6. La quatrième colonne — écartée pour l'instant
 
