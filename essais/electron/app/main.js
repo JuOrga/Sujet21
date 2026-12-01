@@ -160,6 +160,14 @@ ipcMain.on('sujet21:pret', (_e, m) => {
     }, 4000)
   }
 })
+// QUITTER LE JEU : on ferme la fenêtre plutôt que app.quit() d'emblée —
+// la page reçoit pagehide et enregistre ce qu'elle enregistre au départ ;
+// la dernière fenêtre fermée, window-all-closed quitte l'application.
+ipcMain.on('sujet21:quitter', (e) => {
+  const f = BrowserWindow.fromWebContents(e.sender)
+  if (f) f.close()
+  else app.quit()
+})
 ipcMain.on('sujet21:plein-ecran', (e) => {
   const f = BrowserWindow.fromWebContents(e.sender)
   if (f) f.setFullScreen(!f.isFullScreen())
