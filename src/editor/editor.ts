@@ -248,6 +248,7 @@ import {
   versEmpreinte,
   type SalleAtelier,
 } from './sallesAtelier'
+import { FILTRE_SALLES_DES, MOTS_BANDEAU, MOTS_PARTAGE, clePlis, lisPlis, pastillePartage, pliOuvert, type EtatPartage } from './plisColonne'
 import {
   FAMILLES_JOUEUR,
   cleDOutil,
@@ -269,10 +270,7 @@ const STORE_KEY = 'projet21.editeur.v1'
 // C'est ce qui permet, à l'ouverture, de détecter qu'un autre appareil a
 // enregistré une version plus récente du même tableau.
 const META_KEY = 'projet21.editeur.meta.v1'
-// les plis de la colonne de droite que le concepteur a ouverts ou fermés :
-// il les retrouve tels qu'il les a laissés (la liste des tableaux, elle,
-// repart toujours repliée — on ne la déplie que pour changer de tableau)
-const PLIS_KEY = 'projet21.editeur.plis.v1'
+// (les plis de la colonne de droite, retenus par profil : editor/plisColonne.ts)
 // les deux colonnes latérales repliées ou non (editor/bandeaux.ts)
 const BANDEAUX_KEY = 'projet21.editeur.bandeaux.v1'
 // les aides au placement (aimant de grille, alignement auto) : un réglage
@@ -981,6 +979,9 @@ export class LevelEditor {
       return
     }
     this.chargeSalle(level, s.cle, s.creationId, s.base)
+    // comme la liste des tableaux du concepteur : la salle choisie, MES
+    // SALLES se replie — on ne la déplie que pour changer de salle
+    this.replieBibliotheque()
     this.status(`« ${level.name} » ouverte.`)
   }
 
@@ -1046,7 +1047,13 @@ export class LevelEditor {
     const esc = (t: string): string =>
       t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
     const liste = lisSalles(this.sa().getItem(ATELIER_SALLES_KEY))
-    const mots = { brouillon: 'brouillon', publiee: 'publiée', retouchee: 'publiée · retouches en attente' }
+    const mots = MOTS_PARTAGE
+    // le filtre ne paraît qu'à partir de huit salles (plisColonne.ts)
+    const champ = this.host.querySelector<HTMLInputElement>('#ed-lib-filtre')
+    if (champ) {
+      champ.hidden = liste.length < FILTRE_SALLES_DES
+      if (champ.hidden) champ.value = ''
+    }
     el.innerHTML =
       `<span class="ed-ms-titre">MES SALLES <small>(${liste.length})</small></span>` +
       (liste.length === 0
@@ -1079,6 +1086,14 @@ export class LevelEditor {
         this.peintMesSalles()
       })
     }
+    this.filtreBibliotheque()
+  }
+
+  /** Où en est le partage de la salle OUVERTE (telle qu'elle est à l'écran,
+   *  pas telle que le coffre l'a rangée au geste d'avant). */
+  private etatPartage(): EtatPartage {
+    if (!this.openId) return 'brouillon'
+    return memeVersion(this.base, serializeLevel(this.level)) ? 'publiee' : 'retouchee'
   }
 
   /** L'ENCART « VOTRE SALLE » : où en est la salle — toujours enregistrée
@@ -1088,16 +1103,25 @@ export class LevelEditor {
   private peintEtatSalle(): void {
     const el = this.host.querySelector<HTMLElement>('#ed-etat-salle')
     if (!el) return
+    const pastille = this.host.querySelector<HTMLElement>('#ed-pub-badge')
     if (!this.joueur) {
       el.innerHTML = ''
+      if (pastille) pastille.textContent = ''
       return
+    }
+    const etat = this.etatPartage()
+    // la pastille du pli PUBLICATION : l'état du partage se lit pli fermé
+    if (pastille) {
+      const p = pastillePartage(etat)
+      pastille.className = `ed-pli-badge ${p.classe}`.trim()
+      pastille.textContent = p.texte
     }
     const enregistree = '<p class="ok">Enregistrée sur ce poste — automatiquement, à chaque geste.</p>'
     let partage: string
-    if (!this.openId) {
+    if (etat === 'brouillon') {
       partage =
         '<p class="attente">Pas encore publiée.</p><p>Pour la publier : <b>ESSAYER ET PUBLIER</b>, puis atteindre la sortie — une salle se publie quand vous avez prouvé qu’elle se traverse. <b>ESSAYER</b> seul la teste sans rien publier.</p>'
-    } else if (memeVersion(this.base, serializeLevel(this.level))) {
+    } else if (etat === 'publiee') {
       partage = '<p class="ok">Publiée : elle est dans les Créations de la communauté, à jour.</p>'
     } else {
       partage =
@@ -1111,6 +1135,7 @@ export class LevelEditor {
       : ''
     el.innerHTML = enregistree + avis + pub + partage
     this.peintMesSalles()
+    this.peintCourant()
   }
 
   /** Montre ou cache ce que le profil réserve. Rien n'est retiré du DOM :
@@ -1140,18 +1165,18 @@ export class LevelEditor {
     // le nom et la description seulement
     const droite = this.host.querySelector('.ed-side--right')
     for (const g of Array.from(droite?.querySelectorAll(':scope > .ed-group') ?? [])) {
-      const garde = g.querySelector('#ed-props, #ed-check, #ed-name')
+      // l'atelier a cinq blocs : le bandeau de la salle ouverte (MES SALLES
+      // repliée dedans), la sélection, le contrôle, sa salle, la publication
+      const garde = g.querySelector('#ed-mes-salles, #ed-props, #ed-check, #ed-name, #ed-etat-salle')
+      // (le pli Publication, propre au joueur, se cache au concepteur par
+      // le CSS : l'éditeur naît concepteur sans passer par ici)
       cache(g, j && !garde)
-      // l'atelier n'a que ces trois plis : fermés, la colonne serait vide
-      if (j && garde && g instanceof HTMLDetailsElement) g.open = true
       if (!g.querySelector('#ed-name')) continue
       for (const enfant of Array.from(g.children)) {
         const utile =
           enfant.classList.contains('k') ||
           enfant.querySelector('#ed-name') ||
-          enfant.id === 'ed-journal' ||
-          enfant.id === 'ed-etat-salle' ||
-          enfant.id === 'ed-mes-salles'
+          enfant.id === 'ed-journal'
         cache(enfant, j && !utile)
       }
       const titre = g.querySelector(':scope > .k')
@@ -1168,6 +1193,24 @@ export class LevelEditor {
       const nom = g.querySelector('#ed-name') as HTMLInputElement | null
       if (nom) nom.maxLength = j ? 40 : -1
     }
+    // LE BANDEAU : « Tableau ouvert » et la bibliothèque pour le concepteur,
+    // « Salle ouverte » et MES SALLES pour le joueur — un seul pli, replié à
+    // chaque bascule (on ne le déplie que pour changer de salle)
+    cache(this.host.querySelector('#ed-lib'), j)
+    cache(this.host.querySelector('.ed-lib-livres'), j)
+    const teteK = this.host.querySelector<HTMLElement>('#ed-lib-tete-k')
+    if (teteK) teteK.textContent = j ? 'Salle ouverte' : 'Tableau ouvert'
+    const tete = this.host.querySelector<HTMLElement>('#ed-lib-tete')
+    if (tete) tete.title = j ? 'Déplier pour changer de salle' : 'Déplier pour changer de tableau'
+    const filtre = this.host.querySelector<HTMLInputElement>('#ed-lib-filtre')
+    if (filtre) {
+      filtre.value = ''
+      filtre.hidden = false // l'atelier le cache sous huit salles (peintMesSalles)
+      filtre.placeholder = j ? 'filtrer : nom de la salle…' : 'filtrer : code, nom, auteur…'
+      filtre.setAttribute('aria-label', j ? 'Filtrer mes salles' : 'Filtrer les tableaux')
+    }
+    this.replieBibliotheque()
+    this.appliquePlis()
     this.peintDock()
     this.peintEtatSalle()
     // les libellés que l'atelier renomme : l'original se garde pour le retour
@@ -5439,6 +5482,10 @@ export class LevelEditor {
         this.validate()
         this.majLectureCode()
         this.peintCourant()
+        // l'atelier : le bandeau, la pastille et MES SALLES suivent la
+        // frappe (un nom retouché, et « publiée » devient « retouches en
+        // attente » — l'encart ne le disait qu'au geste suivant)
+        if (this.joueur) this.peintEtatSalle()
       })
       this.el(id).addEventListener('change', () => this.histoire())
     }
@@ -5528,6 +5575,7 @@ export class LevelEditor {
       this.fitView()
       this.syncForm()
       this.renderLibrary()
+      this.replieBibliotheque()
       this.commit(this.joueur ? 'Nouvelle salle — la précédente est rangée dans MES SALLES.' : 'Tableau vierge.')
     })
     // ---- Le panneau du GÉNÉRATEUR : les réglages voyagent dans le code ----
@@ -5933,6 +5981,15 @@ export class LevelEditor {
     if (!el) return
     const echappe = (t: string): string =>
       t.replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    if (this.joueur) {
+      // l'atelier : pas de code ni de rang — le NOM, puis où en est le
+      // partage, aux mots de MES SALLES et à la couleur de la pastille
+      const etat = this.etatPartage()
+      const nom = this.level.name || 'Sans nom'
+      el.innerHTML = `<b>${echappe(nom)}</b><i class="${pastillePartage(etat).classe}">${MOTS_BANDEAU[etat]}</i>`
+      el.title = `${nom} — ${MOTS_PARTAGE[etat]}`
+      return
+    }
     let rang = 0
     let trouve = 0
     for (const s of this.library) {
@@ -5963,13 +6020,14 @@ export class LevelEditor {
    *  quatre-vingts tableaux ne se parcourent pas à la molette. */
   private filtreBibliotheque(): void {
     const champ = this.host.querySelector<HTMLInputElement>('#ed-lib-filtre')
-    const host = this.host.querySelector<HTMLElement>('#ed-lib')
+    // l'atelier filtre MES SALLES, le concepteur sa bibliothèque
+    const host = this.host.querySelector<HTMLElement>(this.joueur ? '#ed-mes-salles' : '#ed-lib')
     if (!champ || !host) return
     const plie = (t: string): string =>
       t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
     const q = plie(champ.value.trim())
     let vus = 0
-    const lignes = Array.from(host.querySelectorAll<HTMLElement>('.ed-lib-row'))
+    const lignes = Array.from(host.querySelectorAll<HTMLElement>(this.joueur ? 'li' : '.ed-lib-row'))
     for (const l of lignes) {
       const garde = !q || plie(l.textContent ?? '').includes(q)
       l.hidden = !garde
@@ -5982,47 +6040,66 @@ export class LevelEditor {
         vide.className = 'ed-lib-vide'
         host.append(vide)
       }
-      vide.textContent = `Aucun tableau ne répond à « ${champ.value.trim()} ».`
+      vide.textContent = `${this.joueur ? 'Aucune salle' : 'Aucun tableau'} ne répond à « ${champ.value.trim()} ».`
     } else vide?.remove()
   }
 
   /** LES PLIS de la colonne de droite : chacun se souvient d'être ouvert
-   *  ou fermé (au profil concepteur — l'atelier du joueur garde les siens
-   *  ouverts) ; la liste des tableaux, elle, repart toujours repliée. */
+   *  ou fermé, PAR PROFIL (plisColonne.ts) — le concepteur et le joueur
+   *  partagent ce DOM, pas leurs habitudes ; la liste des tableaux (ou MES
+   *  SALLES), elle, repart toujours repliée. */
   private bindPlis(): void {
-    const lit = (): Record<string, boolean> => {
-      try {
-        const m = JSON.parse(localStorage.getItem(PLIS_KEY) ?? '{}') as unknown
-        return typeof m === 'object' && m !== null ? (m as Record<string, boolean>) : {}
-      } catch {
-        return {}
-      }
-    }
-    const memo = lit()
-    for (const d of Array.from(this.host.querySelectorAll<HTMLDetailsElement>('.ed-pli[data-pli]'))) {
+    for (const d of this.plis()) {
       const cle = d.dataset.pli ?? ''
-      if (typeof memo[cle] === 'boolean') d.open = memo[cle]
+      // le défaut de la page, avant qu'un profil n'y touche
+      d.dataset.pliDefaut = d.open ? '1' : '0'
       d.addEventListener('toggle', () => {
-        if (this.joueur) return
-        const m = lit()
+        const m = lisPlis(this.litPlis())
+        // rien à retenir si le pli est déjà dans l'état que le profil lui
+        // connaît (appliquePlis vient de l'y mettre, ou c'est son défaut)
+        if (pliOuvert(m, cle, this.joueur, d.dataset.pliDefaut !== '0') === d.open) return
         m[cle] = d.open
         try {
-          localStorage.setItem(PLIS_KEY, JSON.stringify(m))
+          localStorage.setItem(clePlis(this.joueur), JSON.stringify(m))
         } catch {
           /* stockage refusé : les plis reprendront leur état par défaut */
         }
       })
     }
+    this.appliquePlis()
     const pli = this.host.querySelector<HTMLDetailsElement>('#ed-lib-pli')
     pli?.addEventListener('toggle', () => {
       if (!pli.open) return
       // dépliée : le tableau ouvert se montre dans la liste, sans la
       // faire défiler toute (block: 'nearest')
-      pli.querySelector('.ed-lib-row.open')?.scrollIntoView({ block: 'nearest' })
+      pli.querySelector('.ed-lib-row.open, .ed-mes-salles li.on')?.scrollIntoView({ block: 'nearest' })
     })
     this.host
       .querySelector('#ed-lib-filtre')
       ?.addEventListener('input', () => this.filtreBibliotheque())
+  }
+
+  private plis(): HTMLDetailsElement[] {
+    return Array.from(this.host.querySelectorAll<HTMLDetailsElement>('.ed-pli[data-pli]'))
+  }
+
+  private litPlis(): string | null {
+    try {
+      return localStorage.getItem(clePlis(this.joueur))
+    } catch {
+      return null
+    }
+  }
+
+  /** Remet chaque pli dans l'état que le profil COURANT avait laissé — à
+   *  l'ouverture, et à chaque bascule de profil. L'écouteur « toggle » qui
+   *  suit n'écrit rien : l'état posé est déjà celui du coffre. */
+  private appliquePlis(): void {
+    const memo = lisPlis(this.litPlis())
+    for (const d of this.plis()) {
+      if (d.dataset.pliDefaut === undefined) continue // bindPlis n'est pas encore passé
+      d.open = pliOuvert(memo, d.dataset.pli ?? '', this.joueur, d.dataset.pliDefaut !== '0')
+    }
   }
 
   /** Sème les tableaux livrés absents : chaque copie s'insère À SA PLACE
