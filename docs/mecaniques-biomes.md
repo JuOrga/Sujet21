@@ -303,7 +303,13 @@ nœud s'assemble de **trois tronçons** (un par rangée, choisi selon la
 mécanique tirée), le tronçon liquide toujours praticable. « Les 3 voies »
 et « tryptique » en sont les modèles.
 
-## 8. Le chantier — proposé, en attente d'accord
+## 8. Le chantier — accordé le 02/12 à 0 h 42
+
+Le concepteur a donné son accord pour commencer (« ok pour commencer le
+chantier »). Le code ne se fait pas dans la branche de ce document : chaque
+étape a sa branche issue de `dev` et sa PR. Restent proposés, sans
+réponse, et donc à ne pas trancher en codant : la forme du tableau du
+nœud, le cumul borné à six, les mécaniques réservées au milieu.
 
 En deux temps, une PR vers `dev` par étape :
 
