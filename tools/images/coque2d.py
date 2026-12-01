@@ -30,8 +30,10 @@ planche des équipements et le couloir. Le moteur les lit dans public/assets/coq
     python3 tools/images/coque2d.py serre      (le cylindre de culture)
     python3 tools/images/coque2d.py equipements (ce qui se dresse sur la coque)
     python3 tools/images/coque2d.py tempere    (tout le reste)
+    python3 tools/images/coque2d.py cryostat   (le module entier d'un des douze biomes, par son nom)
 """
 
+import json
 import sys
 
 from pathlib import Path
@@ -307,6 +309,88 @@ def chaud() -> None:
         ecrit(b + n, reduit(sombre_sauf_braise(lit_alpha(b + n), SOMBRE_CHAUD)), 1)
 
 
+# LES DOUZE BIOMES DE LA CARTE (01/12, assets-ia §40) : dix modules de plus,
+# sortis de tools/images/blender/biomes.py — la serre et la chaufferie ont
+# déjà leur coque. Un premier essai livrait par biome un JEU DE PIÈCES aux
+# gabarits de la chaufferie, monté sur la même forme : dix fois la même
+# station à la couleur près (« on voit que c'est organisé pareil », retour du
+# 01/12). Chaque biome est désormais UN MODULE ENTIER, vu en coupe, avec sa
+# silhouette à lui : une seule image, et ses repères pour y poser la mini-carte.
+BIOMES12 = ('cryostat', 'echangeurs', 'puits', 'dortoir', 'collecteurs', 'pompage', 'laboratoire', 'infirmerie', 'turbines', 'tokamak')
+# rendus clairs pour que le débruiteur ait de quoi lire, les modules sont
+# assombris ici — sauf ce qui luit. 0,78 : la valeur des planches validées le 01/12.
+SOMBRE_MODULE = 0.78
+# LES VIGNETTES — la baie de chaque module, sur la carte de la station. Un
+# cadrage trois sur deux, serré sur LA pièce qui fait reconnaître le biome :
+# une baie fait une centaine de pixels à l'écran, il n'y tient qu'une forme.
+# (x, z) du centre et largeur, en largeurs de salle, dans le repère des
+# compositions (x = 0 au premier rang, z = 0 à la voie du milieu, z vers le
+# haut) : le cadrage survit à un nouveau rendu, même si l'image change de taille.
+VIGNETTE = (600, 400)
+VIGNETTES = {
+    'cryostat': (3.375, 1.75, 2.6),        # le grand silo et sa jauge
+    'echangeurs': (2.7, 0.0, 3.0),         # les ventilateurs entre deux murs d'ailettes
+    'puits': (3.375, -2.5, 2.4),           # le puits qui plonge sous la quille
+    'dortoir': (3.375, 0.3, 2.0),          # les alvéoles de part et d'autre du tronc froid
+    'collecteurs': (5.0, 2.3, 3.6),        # les tuyaux d'orgue et leurs niveaux
+    'pompage': (1.35, 1.55, 2.9),          # la grande sphère, pleine
+    'laboratoire': (5.4, -1.95, 2.7),      # la sphère d'observation et sa goutte
+    'infirmerie': (4.68, -0.41, 3.0),      # la croix, les lits, les cuves de soin
+    'turbines': (2.45, 0.8, 3.9),          # la ligne d'arbre, ouverte
+    'tokamak': (3.375, 0.0, 6.2),          # l'anneau
+}
+REPERES = RACINE / 'src/render/coqueModules.json'
+
+
+def sombre_sauf_lueur(a: np.ndarray, k: float) -> np.ndarray:
+    """sombre_sauf_braise, pour toute teinte : ce qui luit n'est plus
+    seulement chaud (un bain d'azote est bleu, un plasma rose). Garde son
+    éclat ce qui est clair ET saturé, et ce qui est très clair quelle que
+    soit sa teinte (le cœur d'une lueur, qui sature vers le blanc ; une
+    arête de givre au soleil)."""
+    rgb = a[..., :3]
+    mx, mn = rgb.max(2), rgb.min(2)
+    clair = np.clip((mx - 0.45) / 0.25, 0, 1)
+    sature = np.clip(((mx - mn) / np.maximum(mx, 1e-6) - 0.25) / 0.25, 0, 1)
+    vif = np.clip((mx - 0.8) / 0.15, 0, 1)
+    b = a.copy()
+    b[..., :3] *= (k + (1 - k) * np.maximum(clair * sature, vif))[..., None]
+    return b
+
+
+def module(nom: str) -> None:
+    """LE MODULE ENTIER D'UN BIOME : son rendu, tel que Blender l'écrit
+    (masters/images/coque2d/modules/<nom>-module.png, détouré par son film
+    transparent), et ses repères, dernière ligne du journal posé à côté
+    (<nom>-journal.jsonl). L'image sort à sa taille de rendu — 320 px par
+    largeur de salle, ce qu'il faut à la mini-carte, pas au gros plan sur la
+    salle jouée. Les repères rejoignent src/render/coqueModules.json : sans
+    eux, rien ne dit où tombe le rang 0 dans une image dont la silhouette
+    déborde de partout."""
+    src = SOURCES / 'modules'
+    a = np.asarray(Image.open(src / f'{nom}-module.png').convert('RGBA')).astype(float) / 255
+    ecrit(f'module-{nom}', sombre_sauf_lueur(a, SOMBRE_MODULE), 1)
+    r = json.loads((src / f'{nom}-journal.jsonl').read_text(encoding='utf-8').strip().split('\n')[-1])['ancres']
+    reperes = json.loads(REPERES.read_text(encoding='utf-8')) if REPERES.exists() else {}
+    reperes[nom] = {
+        'largeur': a.shape[1], 'hauteur': a.shape[0], 'pxParSalle': r['px_par_salle'], 'rangs': r.get('rangs', 6),
+        'rang0X': round(r['rang0_x'], 2), 'voieMilieuY': round(r['voie_milieu_y'], 2),
+        'pasRang': round(r['pas_rang'], 2), 'pasVoie': round(r['pas_voie'], 2),
+    }
+    # LA VIGNETTE : ce que la baie du module montre sur la carte de la station.
+    # Prise dans l'image du module, PAS rendue à part : en plongeant par la
+    # baie on arrive sur ce qu'on y voyait (le repère dit où elle a été prise)
+    cx, cz, l = VIGNETTES[nom]
+    px = r['px_par_salle']
+    h = l * VIGNETTE[1] / VIGNETTE[0]
+    x0, y0 = round(r['rang0_x'] + (cx - l / 2) * px), round(r['voie_milieu_y'] - (cz + h / 2) * px)
+    x1, y1 = x0 + round(l * px), y0 + round(h * px)
+    assert 0 <= x0 and 0 <= y0 and x1 <= a.shape[1] and y1 <= a.shape[0], f'la vignette de {nom} sort de son image'
+    ecrit(f'vignette-{nom}', sombre_sauf_lueur(a[y0:y1, x0:x1], SOMBRE_MODULE), VIGNETTE[0] / (x1 - x0))
+    reperes[nom]['vignette'] = {'x': x0, 'y': y0, 'l': x1 - x0, 'h': y1 - y0}
+    REPERES.write_text(json.dumps({k: reperes[k] for k in sorted(reperes)}, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+
+
 def tempere() -> None:
     """Tout ce qui n'est pas la chaufferie : le module tempéré, la serre, les
     équipements, les détails, le tube."""
@@ -356,6 +440,11 @@ def main() -> None:
         serre()
     if not quoi or 'equipements' in quoi:
         equipements()
+    # un biome ne se refait que nommé : ses sources (masters, non versionnés)
+    # ne sont pas sur toutes les machines
+    for nom in quoi:
+        if nom in BIOMES12:
+            module(nom)
 
 
 if __name__ == '__main__':
