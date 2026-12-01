@@ -44,6 +44,7 @@ import {
 import { STYLE } from './style'
 import { chargeVaisseau } from './vaisseau'
 import { Descente } from './descente'
+import { chargeModules } from './modules'
 
 const carte = CARTE_LIVREE
 const params = new URLSearchParams(location.search)
@@ -153,6 +154,7 @@ const ciel = new Ciel()
 ciel.nebuleuse = new Image()
 ciel.nebuleuse.src = 'assets/ciel/nebuleuse-1.webp'
 chargeVaisseau()
+chargeModules()
 
 let W = 0, H = 0, dpr = 1
 let cam: Camera = { s: 1, ox: 0, oy: 0 }

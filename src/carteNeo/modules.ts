@@ -1,0 +1,376 @@
+// LES MODULES EUX-MÊMES — des caissons de vaisseau, pas des bulles.
+//
+// Second retour du concepteur (01/12) : « ce sont les éléments, modules etc.
+// eux-mêmes qui doivent rappeler des modules / biomes de vaisseau ; là ce
+// sont des bulles qui contiennent du liquide ». La coque autour ne suffisait
+// pas : chaque biome était une cuve ronde.
+//
+// Un biome est désormais un CAISSON PRESSURISÉ vu de côté : sa tôle (celle
+// du biome, tempérée ou chaude), ses deux sas latéraux par où arrivent les
+// coursives, et une baie qui laisse voir la salle — la cellule du module 2D
+// du jeu, éclairée à la lumière de la rangée : givre en haut, eau au sol au
+// milieu, vapeur et braises en bas. Un nœud est un SAS rond, l'antichambre
+// un caisson plus grand coiffé de machinerie, le hub la cuve du jeu.
+//
+// Comme pour la coque (vaisseau.ts), aucune pièce n'est redessinée : ce
+// sont les rendus de tools/images/coque2d.py (public/assets/coque2d-*.webp).
+
+import type { Rangee } from '../game/carteNeoRegles'
+
+const PIECES = [
+  'cellule-neutre',
+  'tempere-trappe',
+  'chaud-trappe',
+  'detail-cuve',
+  'detail-aerations',
+  'chaud-machinerie',
+  'tempere-tole',
+  'chaud-tole',
+] as const
+type Piece = (typeof PIECES)[number]
+
+const images = new Map<Piece, HTMLImageElement>()
+export function chargeModules(): void {
+  for (const p of PIECES) {
+    const im = new Image()
+    im.src = `assets/coque2d-${p}.webp`
+    images.set(p, im)
+  }
+}
+const prete = (p: Piece): HTMLImageElement | null => {
+  const im = images.get(p)
+  return im && im.complete && im.naturalWidth ? im : null
+}
+
+let motifs: Partial<Record<'tempere' | 'chaud', CanvasPattern>> = {}
+function tole(g: CanvasRenderingContext2D, sorte: 'tempere' | 'chaud'): CanvasPattern | null {
+  if (motifs[sorte]) return motifs[sorte]!
+  const im = prete(`${sorte}-tole`)
+  if (!im) return null
+  const m = g.createPattern(im, 'repeat')!
+  // plus serrée que la coque : un caisson est une pièce plus fine
+  m.setTransform(new DOMMatrix().scale(sorte === 'chaud' ? 0.05 : 0.075))
+  motifs = { ...motifs, [sorte]: m }
+  return m
+}
+
+/** La lumière d'une salle, par rangée : ce que la baie laisse voir. */
+const LUMIERE: Record<Rangee | 'anti', { teinte: string; lueur: string; rgb: string }> = {
+  haut: { teinte: '#a9dcff', lueur: 'rgba(170,230,255,', rgb: '170,230,255' },
+  milieu: { teinte: '#6fb4ff', lueur: 'rgba(80,170,255,', rgb: '80,170,255' },
+  bas: { teinte: '#ffaa66', lueur: 'rgba(255,150,70,', rgb: '255,150,70' },
+  anti: { teinte: '#b5c4ff', lueur: 'rgba(170,180,255,', rgb: '170,180,255' },
+}
+
+function pans(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, p: number): void {
+  const a = x - w / 2, b = x + w / 2, c = y - h / 2, d = y + h / 2
+  g.beginPath()
+  g.moveTo(a + p, c)
+  g.lineTo(b - p, c)
+  g.lineTo(b, c + p)
+  g.lineTo(b, d - p)
+  g.lineTo(b - p, d)
+  g.lineTo(a + p, d)
+  g.lineTo(a, d - p)
+  g.lineTo(a, c + p)
+  g.closePath()
+}
+
+export interface EtatCaisson {
+  /** la salle est-elle éclairée (choix, courant, visé) */
+  vif: boolean
+  /** déjà traversé : les lumières sont coupées */
+  eteint: boolean
+  /** on peut y aller : les feux des sas clignotent */
+  ouvert: boolean
+  /** le code peint au pochoir sur la tôle */
+  code: string
+}
+
+/** UN CAISSON DE BIOME, centré en (x, y), de largeur w et hauteur h. */
+export function peintCaisson(
+  g: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  rangee: Rangee | 'anti',
+  e: EtatCaisson,
+  t: number,
+): void {
+  const L = LUMIERE[rangee]
+  const sorte = rangee === 'bas' ? 'chaud' : 'tempere'
+  const pan = h * 0.14
+
+  // l'ombre, puis la caisse
+  g.save()
+  g.shadowColor = 'rgba(0,0,0,0.75)'
+  g.shadowBlur = 18
+  g.shadowOffsetY = 6
+  pans(g, x, y, w, h, pan)
+  g.fillStyle = '#121a24'
+  g.fill()
+  g.restore()
+
+  g.save()
+  pans(g, x, y, w, h, pan)
+  g.clip()
+  const motif = tole(g, sorte)
+  if (motif) {
+    g.fillStyle = motif
+    g.fillRect(x - w / 2, y - h / 2, w, h)
+  }
+  // le volume du cylindre : une arête claire en haut, l'ombre dessous
+  const vol = g.createLinearGradient(0, y - h / 2, 0, y + h / 2)
+  vol.addColorStop(0, 'rgba(220,235,255,0.22)')
+  vol.addColorStop(0.12, 'rgba(220,235,255,0.04)')
+  vol.addColorStop(0.7, 'rgba(0,0,0,0.25)')
+  vol.addColorStop(1, 'rgba(0,0,0,0.6)')
+  g.fillStyle = vol
+  g.fillRect(x - w / 2, y - h / 2, w, h)
+  // la lumière de la salle déborde sur la tôle autour de la baie
+  if (!e.eteint) {
+    const deb = g.createRadialGradient(x, y - h * 0.04, h * 0.2, x, y, w * 0.6)
+    deb.addColorStop(0, `${L.lueur}${e.vif ? 0.32 : 0.12})`)
+    deb.addColorStop(1, `${L.lueur}0)`)
+    g.fillStyle = deb
+    g.fillRect(x - w / 2, y - h / 2, w, h)
+  }
+  // la rangée du haut est givrée : du blanc sur les arêtes
+  if (rangee === 'haut') {
+    const givre = g.createLinearGradient(0, y - h / 2, 0, y - h / 2 + 12)
+    givre.addColorStop(0, 'rgba(235,250,255,0.55)')
+    givre.addColorStop(1, 'rgba(235,250,255,0)')
+    g.fillStyle = givre
+    g.fillRect(x - w / 2, y - h / 2, w, 12)
+  }
+  // la rangée du bas chauffe : un rougeoiement par en dessous
+  if (rangee === 'bas' && !e.eteint) {
+    const braise = g.createLinearGradient(0, y + h / 2 - 16, 0, y + h / 2)
+    braise.addColorStop(0, 'rgba(255,120,40,0)')
+    braise.addColorStop(1, `rgba(255,120,40,${0.3 + 0.1 * Math.sin(t * 3)})`)
+    g.fillStyle = braise
+    g.fillRect(x - w / 2, y + h / 2 - 16, w, 16)
+  }
+  g.restore()
+
+  // le profilé de la caisse
+  g.save()
+  pans(g, x, y, w, h, pan)
+  const arete = g.createLinearGradient(0, y - h / 2, 0, y + h / 2)
+  arete.addColorStop(0, '#a9c0d6')
+  arete.addColorStop(0.5, '#4d6378')
+  arete.addColorStop(1, '#25313f')
+  g.strokeStyle = arete
+  g.lineWidth = 2.5
+  g.stroke()
+  g.restore()
+
+  // LA BAIE : on voit dans la salle
+  const bw = w * 0.62, bh = h * 0.6, bx = x - bw / 2, by = y - h * 0.06 - bh / 2
+  g.save()
+  g.beginPath()
+  g.roundRect(bx, by, bw, bh, 5)
+  g.clip()
+  const cel = prete('cellule-neutre')
+  if (cel) {
+    g.filter = e.eteint ? 'brightness(0.35) saturate(0.3)' : `brightness(${e.vif ? 1.9 : 1.25})`
+    // la cellule cadrée sur son intérieur (l'image porte son propre cadre)
+    const sx = cel.naturalWidth * 0.06, sy = cel.naturalHeight * 0.08
+    g.drawImage(cel, sx, sy, cel.naturalWidth - 2 * sx, cel.naturalHeight - 2 * sy, bx, by, bw, bh)
+    g.filter = 'none'
+  } else {
+    g.fillStyle = '#0b1420'
+    g.fillRect(bx, by, bw, bh)
+  }
+  if (!e.eteint) {
+    // la teinte de la salle
+    g.globalCompositeOperation = 'multiply'
+    g.fillStyle = L.teinte
+    g.fillRect(bx, by, bw, bh)
+    g.globalCompositeOperation = 'screen'
+    const lampe = g.createRadialGradient(x, by, 2, x, by + bh * 0.4, bw * 0.7)
+    lampe.addColorStop(0, `${L.lueur}${e.vif ? 0.55 : 0.25})`)
+    lampe.addColorStop(1, `${L.lueur}0)`)
+    g.fillStyle = lampe
+    g.fillRect(bx, by, bw, bh)
+    g.globalCompositeOperation = 'source-over'
+    peintSalle(g, rangee, bx, by, bw, bh, t + x * 0.01, e.vif)
+  }
+  // le reflet de la vitre
+  const reflet = g.createLinearGradient(bx, by, bx + bw * 0.6, by + bh)
+  reflet.addColorStop(0, 'rgba(255,255,255,0.16)')
+  reflet.addColorStop(0.35, 'rgba(255,255,255,0.03)')
+  reflet.addColorStop(1, 'rgba(255,255,255,0)')
+  g.fillStyle = reflet
+  g.fillRect(bx, by, bw, bh)
+  g.restore()
+  // son cadre
+  g.save()
+  g.beginPath()
+  g.roundRect(bx, by, bw, bh, 5)
+  g.strokeStyle = '#0a0f16'
+  g.lineWidth = 4
+  g.stroke()
+  g.strokeStyle = 'rgba(170,195,220,0.45)'
+  g.lineWidth = 1
+  g.stroke()
+  g.restore()
+
+  // LES DEUX SAS, de part et d'autre : c'est par eux qu'arrivent les coursives
+  const trappe = prete(sorte === 'chaud' ? 'chaud-trappe' : 'tempere-trappe')
+  const ts = h * 0.44
+  if (trappe)
+    for (const sx2 of [x - w / 2, x + w / 2]) {
+      g.save()
+      g.filter = e.eteint ? 'brightness(0.6)' : 'brightness(1.35)'
+      g.drawImage(trappe, sx2 - ts / 2, y - ts / 2, ts, ts)
+      g.restore()
+      // son feu : il clignote quand le sas s'ouvre pour vous
+      const feu = e.ouvert ? 0.5 + 0.5 * Math.sin(t * 6) : e.eteint ? 0 : 0.35
+      if (feu > 0) {
+        g.save()
+        g.globalCompositeOperation = 'lighter'
+        g.fillStyle = e.ouvert ? `rgba(120,255,190,${feu})` : `${L.lueur}${feu})`
+        g.beginPath()
+        g.arc(sx2, y - ts / 2 - 3, 2.4, 0, 6.283)
+        g.fill()
+        g.restore()
+      }
+    }
+
+  // le bandeau de feux au-dessus de la baie
+  for (let i = 0; i < 5; i++) {
+    const lx = x - bw / 2 + 6 + (i * (bw - 12)) / 4
+    const a = e.eteint ? 0.08 : 0.4 + 0.45 * Math.max(0, Math.sin(t * 2.4 - i * 0.9))
+    g.fillStyle = `rgba(${L.rgb},${a})`
+    g.fillRect(lx - 3, y - h / 2 + 5, 6, 2)
+  }
+  // les aérations, en bas à gauche, et le code au pochoir, en bas à droite
+  const aer = prete('detail-aerations')
+  if (aer) {
+    g.save()
+    g.globalAlpha *= 0.85
+    g.drawImage(aer, x - w / 2 + pan * 0.9, y + h / 2 - h * 0.24, h * 0.22, h * 0.19)
+    g.restore()
+  }
+  g.save()
+  g.font = '600 9px "IBM Plex Mono", monospace'
+  g.textAlign = 'right'
+  g.fillStyle = e.eteint ? 'rgba(200,210,220,0.25)' : 'rgba(225,235,245,0.6)'
+  g.fillText(e.code, x + w / 2 - pan * 0.9, y + h / 2 - 7)
+  g.restore()
+}
+
+/** Ce qui se passe dans la salle, derrière la vitre. */
+function peintSalle(g: CanvasRenderingContext2D, r: Rangee | 'anti', x: number, y: number, w: number, h: number, t: number, vif: boolean): void {
+  g.save()
+  if (r === 'haut') {
+    // du givre sur la vitre, et des cristaux qui tombent
+    const v = g.createRadialGradient(x + w / 2, y + h / 2, h * 0.3, x + w / 2, y + h / 2, w * 0.62)
+    v.addColorStop(0, 'rgba(230,248,255,0)')
+    v.addColorStop(1, 'rgba(230,248,255,0.5)')
+    g.fillStyle = v
+    g.fillRect(x, y, w, h)
+    g.fillStyle = 'rgba(240,252,255,0.85)'
+    for (let k = 0; k < 9; k++) {
+      const u = (t * 0.12 + k * 0.137) % 1
+      g.fillRect(x + ((k * 0.31 + Math.sin(t + k) * 0.03) % 1) * w, y + u * h, 1.4, 1.4)
+    }
+  } else if (r === 'milieu') {
+    // l'eau au sol de la salle : on y voit le liquide, pas une bulle
+    const surface = y + h * 0.74
+    g.beginPath()
+    g.moveTo(x, y + h)
+    for (let i = 0; i <= 16; i++) g.lineTo(x + (w * i) / 16, surface + Math.sin(i * 0.9 + t * 1.6) * 1.6)
+    g.lineTo(x + w, y + h)
+    g.closePath()
+    const eau = g.createLinearGradient(0, surface, 0, y + h)
+    eau.addColorStop(0, `rgba(170,225,255,${vif ? 0.95 : 0.7})`)
+    eau.addColorStop(0.2, 'rgba(60,160,255,0.75)')
+    eau.addColorStop(1, 'rgba(10,50,120,0.85)')
+    g.fillStyle = eau
+    g.fill()
+  } else if (r === 'bas') {
+    // la vapeur qui monte, et des braises
+    g.globalCompositeOperation = 'screen'
+    for (let k = 0; k < 4; k++) {
+      const u = (t * 0.18 + k * 0.25) % 1
+      g.fillStyle = `rgba(255,210,170,${0.22 * (1 - u)})`
+      g.beginPath()
+      g.ellipse(x + w * (0.2 + 0.2 * k), y + h - u * h, 10 + u * 10, 5 + u * 4, 0, 0, 6.283)
+      g.fill()
+    }
+    g.fillStyle = 'rgba(255,170,80,0.9)'
+    for (let k = 0; k < 6; k++) {
+      const u = (t * 0.4 + k * 0.17) % 1
+      g.fillRect(x + w * ((k * 0.37) % 1), y + h - u * h, 1.5, 1.5)
+    }
+  } else {
+    // l'antichambre : les trois lumières s'y mêlent et tournent
+    g.globalCompositeOperation = 'screen'
+    const cg = g.createConicGradient(t * 0.5, x + w / 2, y + h / 2)
+    cg.addColorStop(0, 'rgba(143,225,255,0.35)')
+    cg.addColorStop(0.33, 'rgba(58,168,255,0.35)')
+    cg.addColorStop(0.66, 'rgba(255,160,77,0.35)')
+    cg.addColorStop(1, 'rgba(143,225,255,0.35)')
+    g.fillStyle = cg
+    g.fillRect(x, y, w, h)
+  }
+  g.restore()
+}
+
+/** L'ANTICHAMBRE : un caisson plus grand, coiffé de sa machinerie. */
+export function peintAntichambre(g: CanvasRenderingContext2D, x: number, y: number, s: number, e: EtatCaisson, t: number): void {
+  const mach = prete('chaud-machinerie')
+  if (mach) {
+    const w = 130 * s, h = (w * mach.naturalHeight) / mach.naturalWidth
+    g.save()
+    g.filter = e.eteint ? 'brightness(0.5)' : 'brightness(1.3)'
+    g.drawImage(mach, x - w / 2, y - 66 * s - h + 6, w, h)
+    g.restore()
+  }
+  peintCaisson(g, x, y, 168 * s, 132 * s, 'anti', e, t)
+}
+
+/** UN NŒUD : un sas rond, la trappe du jeu. Sa roue tourne quand il s'ouvre. */
+export function peintSas(g: CanvasRenderingContext2D, x: number, y: number, r: number, t: number, vif: boolean, tourne: boolean): void {
+  const trappe = prete('tempere-trappe')
+  g.save()
+  g.shadowColor = 'rgba(0,0,0,0.7)'
+  g.shadowBlur = 10
+  g.translate(x, y)
+  if (tourne) g.rotate(Math.sin(t * 1.5) * 0.4)
+  g.filter = vif ? 'brightness(1.6)' : 'brightness(1.1)'
+  if (trappe) g.drawImage(trappe, -r, -r, 2 * r, 2 * r)
+  else {
+    g.fillStyle = '#1b2735'
+    g.beginPath()
+    g.arc(0, 0, r, 0, 6.283)
+    g.fill()
+  }
+  g.restore()
+}
+
+/** LE HUB : la cuve du jeu, dressée, à la teinte du volume. */
+export function peintCuveHub(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, t: number, vif: boolean): void {
+  const cuve = prete('detail-cuve')
+  g.save()
+  g.translate(x, y)
+  g.rotate(-Math.PI / 2)
+  g.shadowColor = 'rgba(0,0,0,0.7)'
+  g.shadowBlur = 16
+  g.filter = `brightness(${(vif ? 1.45 : 1.2) + 0.08 * Math.sin(t * 1.4)})`
+  if (cuve) g.drawImage(cuve, -h / 2, -w / 2, h, w)
+  g.filter = 'none'
+  g.shadowBlur = 0
+  // le vert de la pièce devient le turquoise du volume — sur le verre
+  // seulement : teinter toute l'image aurait viré l'acier au violet
+  g.beginPath()
+  g.rect(-h * 0.3, -w * 0.2, h * 0.6, w * 0.4)
+  g.clip()
+  g.globalCompositeOperation = 'color'
+  g.fillStyle = '#3fd6e0'
+  g.fillRect(-h / 2, -w / 2, h, w)
+  g.restore()
+}

@@ -202,28 +202,6 @@ export function peintVaisseau(g: CanvasRenderingContext2D, c: CarteStation, t: n
     }
   }
 
-  // les baies : chaque module loge dans un logement sombre, liseré d'acier
-  for (const mm of c.modules) {
-    const p = placeDe(mm.id)
-    if (p.genre !== 'biome' && p.genre !== 'antichambre') continue
-    const r = p.genre === 'biome' ? 74 : 82
-    g.save()
-    g.beginPath()
-    g.roundRect(mm.x - r, mm.y - r, 2 * r, 2 * r + 46, 14)
-    const fond = g.createRadialGradient(mm.x, mm.y, r * 0.4, mm.x, mm.y, r * 1.4)
-    fond.addColorStop(0, 'rgba(2,5,10,0.92)')
-    fond.addColorStop(1, 'rgba(6,10,18,0.75)')
-    g.fillStyle = fond
-    g.fill()
-    g.strokeStyle = 'rgba(120,150,180,0.28)'
-    g.lineWidth = 1.5
-    g.stroke()
-    // le bandeau lumineux en haut de la baie, à la teinte de la rangée
-    const teinte = p.rangee === 'haut' ? '143,225,255' : p.rangee === 'bas' ? '255,160,77' : p.genre === 'antichambre' ? '159,192,255' : '58,168,255'
-    g.fillStyle = `rgba(${teinte},${0.35 + 0.1 * Math.sin(t * 1.5 + mm.x)})`
-    g.fillRect(mm.x - r + 18, mm.y - r + 3, 2 * r - 36, 2)
-    g.restore()
-  }
   g.restore()
 
   // le profilé du bord : acier épais, une arête claire, une gorge sombre
