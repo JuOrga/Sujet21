@@ -143,6 +143,7 @@ import {
   REPERES_VOIE,
 } from './game/voiesModule'
 import { armeAuToucher, viseePuisEntree } from './game/porteArmee'
+import { CarteEnJeu, carteCompatible, cielDeCeremonie, type FicheStation, type PorteNeo, type SourceStation } from './carteNeo/enJeu'
 import { CLE_MANQUES, inventairePool, litManques, noteManque, type Manque } from './game/manques'
 import {
   arriveRafales,
@@ -7817,9 +7818,43 @@ function peintLegendeStation(): void {
   if (l) l.innerHTML = legendeCarteHTML(carte)
 }
 
+/** LE PLAN DE L'ÉCRAN « LA STATION » EST LE MÊME QUE CELUI DE LA CÉRÉMONIE
+ *  (carteNeo/enJeu.ts), en lecture seule : on y vise un module pour lire sa
+ *  fiche, on n'y choisit rien. L'ancien plan SVG reste le repli d'une carte
+ *  que le nouveau ne sait pas peindre (carteNeoActive). */
+let stationNeo: CarteEnJeu | null = null
+function montreStationNeo(): boolean {
+  if (!stationEl || !carteNeoActive()) {
+    stationEl?.classList.remove('st-neo')
+    return false
+  }
+  stationEl.classList.add('st-neo')
+  stationNeo ??= new CarteEnJeu(
+    stationEl,
+    { ...ENV_CARTE_NEO, tropTot: () => false, encore: () => !stationEl.hidden, cachee: () => {} },
+    'ecran',
+  )
+  const m = moduleEnCours()
+  const total = longueurRun()
+  stationNeo.montreStation(
+    sourceStationNeo(
+      'LA STATION · <b>COMPLEXE ORBITAL MÉDUSE</b>',
+      enRunCarte()
+        ? `${m && m.niveaux > 0 ? `Salle ${Math.min(m.niveaux, carteRun.niveau + 1)} / ${m.niveaux} du module · ` : ''}salle ${Math.min(total, voieRang + 1)} / ${total} de la descente`
+        : 'Au module d’accueil — visez un module pour le lire',
+      true,
+    ),
+  )
+  return true
+}
+
 function renderStation(): void {
   const hote = document.getElementById('station-plan')
   if (!hote) return
+  if (montreStationNeo()) {
+    hote.innerHTML = ''
+    return
+  }
   hote.innerHTML = dessinCarteSVG(carte, optionsStation())
   const cadre = cadreCarte(carte, 'jeu')
   hote.style.setProperty('--cadre', `${cadre.w} / ${cadre.h}`)
@@ -7843,18 +7878,21 @@ function ouvreStation(v: boolean): void {
   if (!stationEl) return
   if (v) {
     stationVise = null
+    // l'écran affiché AVANT le plan : caché, il n'a pas de taille, et la
+    // carte peinte se dresserait dans une toile d'un pixel
+    stationEl.hidden = false
     renderStation()
     // le plan couvre l'écran : on fige, sauf si la partie l'était déjà
     if (hasPlayed && !input.paused) {
       input.togglePause()
       stationAPose = true
     }
-    stationEl.hidden = false
     // une fois l'écran affiché : caché, le plan n'a pas de taille à défiler
     const plan = document.getElementById('station-plan')
     if (plan) centrePlanSurIci(plan)
   } else {
     stationEl.hidden = true
+    stationNeo?.cache()
     if (stationAPose && input.paused) input.togglePause()
     stationAPose = false
   }
@@ -16713,6 +16751,28 @@ function appliqueProvisions(): void {
 let miseEnBonbonne = false
 const mbVeil = document.getElementById('mb-veil') as HTMLDivElement
 const mbScene = document.getElementById('mb-scene') as HTMLDivElement
+// LE CIEL DU PLAN DERRIÈRE CHAQUE ÉTAPE (carteNeo/enJeu.ts, cielDeCeremonie) :
+// repeint quand le voile s'ouvre — quel que soit le chemin qui l'ouvre, d'où
+// l'observateur plutôt qu'un appel à chaque « mbVeil.hidden = false »
+{
+  const fond = mbVeil.querySelector<HTMLElement>('.mb-fond')
+  if (fond) {
+    const mbCiel = cielDeCeremonie(fond, () => cielEtapeVu(), () => !mbVeil.hidden)
+    new MutationObserver(() => {
+      if (!mbVeil.hidden) mbCiel.montre()
+    }).observe(mbVeil, { attributes: true, attributeFilter: ['hidden'] })
+  }
+}
+// LA NOUVELLE CARTE (plus bas : « LA NOUVELLE CARTE DANS LA CÉRÉMONIE ») — son
+// état se déclare ici, avec le voile : fermeMiseEnBonbonne et mbCartes le
+// lisent, et ils peuvent être appelés avant que le fichier n'ait atteint le
+// bloc de la carte.
+let carteNeoJeu: CarteEnJeu | null = null
+const carteAncienne = new URLSearchParams(location.search).has('carte-ancienne')
+/** Le retour sur la mini-carte ne dézoome d'un tableau que si l'on sort
+ *  d'une salle : après une halte ou une rencontre, la mini-carte est là
+ *  sans détour (mbApresHalte le dit ici). */
+let carteNeoDepuisHalte = false
 const mbTimers: number[] = []
 
 // ---- LE FEU, LE FLASH ET LA SECOUSSE : les trois ponctuations de la scène.
@@ -17047,6 +17107,7 @@ function mbEl(id: string): HTMLElement {
 }
 
 function fermeMiseEnBonbonne(): void {
+  carteNeoCache()
   for (const t of mbTimers) clearTimeout(t)
   mbTimers.length = 0
   mbVeil.hidden = true
@@ -17793,6 +17854,8 @@ function mbVerseXp(avantXp: number): void {
  * choix de salle le réemploient tour à tour : il ne doit rien garder de
  * l'étape précédente — ni disposition, ni mise en scène en cours. */
 function mbCartes(): HTMLElement {
+  // toute étape qui prend l'hôte des cartes reprend aussi la scène au plan
+  carteNeoCache()
   const h = mbEl('mb-cartes')
   h.classList.remove('mb-draft', 'mb-isole', 'mb-elu', 'mb-station', 'mb-trio', 'mb-bannir')
   h.style.removeProperty('--n')
@@ -18193,6 +18256,141 @@ function mbMontreSallesDuModule(): void {
   else mbMontreFin()
 }
 
+// ==== LA NOUVELLE CARTE DANS LA CÉRÉMONIE (carteNeo/enJeu.ts) ================
+// Le plan de la station et la mini-carte des modules ne sont plus un SVG posé
+// dans la scène de la cérémonie : c'est la carte peinte, plein écran, par-
+// dessus elle. Le jeu lui fournit ce qu'il sait (les coursives offertes, le
+// tissage, les portes) et reprend la main quand le volume est arrivé.
+//
+// L'ANCIEN PLAN RESTE LE REPLI : la nouvelle carte place ses modules par leur
+// identifiant, elle ne sait peindre que la carte livrée. Une carte PUBLIÉE qui
+// ajoute ou renomme un module (cartePartage.ts), un module sans tissage, ou
+// l'adresse ?carte-ancienne retombent sur le SVG, qui peint tout.
+function carteNeoActive(): boolean {
+  return !carteAncienne && carteCompatible(carte)
+}
+const ENV_CARTE_NEO = {
+  ciel: () => cielEtapeVu(),
+  sansAnimation: () => sansAnimation(),
+  pieces: () => piecesModule2d,
+  tropTot: (ouvertA: number) => gesteTropTot(performance.now(), ouvertA),
+  ponctue: (quoi: 'choix' | 'refus') => {
+    if (quoi === 'choix') bande.ponctuation('sting-collecte', 0.7)
+  },
+  apercu: (toile: HTMLCanvasElement, lv: LevelDef) => dessineMiniCarte(toile, lv),
+  // LE FILET : la carte ne reste à l'écran que tant que la cérémonie en est
+  // à l'une de ses deux étapes — une étape qui prendrait la scène sans
+  // passer par mbCartes la ferme quand même
+  encore: () => miseEnBonbonne && (mbEtape === 'carte' || mbEtape === 'salles'),
+  cachee: () => {
+    mbScene.style.display = ''
+  },
+}
+function carteNeo(): CarteEnJeu {
+  carteNeoJeu ??= new CarteEnJeu(mbVeil, ENV_CARTE_NEO)
+  // la scène de la cérémonie s'efface dessous : ses boutons ne doivent plus
+  // être des cibles pour la manette pendant que la carte couvre l'écran
+  mbScene.style.display = 'none'
+  return carteNeoJeu
+}
+function carteNeoCache(): void {
+  if (carteNeoJeu?.visible()) carteNeoJeu.cache()
+}
+
+/** CE QUE LE PLAN MONTRE : l'état de la run, tel que l'ancien plan le lisait
+ *  (choixModules, moduleEffectif) — la fiche d'un module dit la même chose
+ *  qu'avant : sa nature, ce qu'on y trouve, la route, pourquoi on ne peut
+ *  pas y aller. */
+function sourceStationNeo(sur: string, sous: string, lectureSeule: boolean): SourceStation {
+  const enRun = !lectureSeule || enRunCarte()
+  const orbes = orbesAcquis()
+  const etat = enRun ? carteRun : { ...carteRun, module: carte.regles.depart, visites: [] as string[] }
+  const choix = enRun ? choixModules(carte, carteRun, orbes, finsJouees()) : []
+  const depot = enRun && !run.depotModule ? depotEnAttente() : null
+  // un « ? » révélé se peint sous sa nature
+  const vue = { ...carte, modules: carte.modules.map((m) => moduleEffectif(carte, etat, m) ?? m) }
+  const lienDe = (x: (typeof choix)[number]): number | null => {
+    if (x.noeud) return null
+    const k = carte.liens.findIndex((l) =>
+      x.retour ? l.de === x.module.id && l.vers === etat.module : l.de === etat.module && l.vers === x.module.id,
+    )
+    return k >= 0 ? k : null
+  }
+  const fiche = (id: string): FicheStation => {
+    const mod = moduleEffectif(carte, etat, moduleParId(carte, id)) ?? carte.modules[0]
+    const x = choix.find((c) => c.module.id === id)
+    const ouvert = !!x && !x.orbeManquant
+    const acces: FicheStation['acces'] =
+      id === etat.module
+        ? { texte: mod.niveaux > 0 && enRun ? `vous êtes ici · salle ${Math.min(mod.niveaux, carteRun.niveau + 1)} / ${mod.niveaux}` : 'vous êtes ici', ton: 'ici' }
+        : x
+          ? x.orbeManquant
+            ? { texte: `verrouillé — il faut l’orbe : ${nomOrbe(x.orbeManquant)}`, ton: 'verrou' }
+            : x.retour
+              ? { texte: 'revenir sur ses pas — l’objectif est hors de portée d’ici', ton: 'ok' }
+              : x.noeud && mod.depart
+                ? { texte: `départ plus loin — ${rangDuNoeud(carte, mod.id)} salles sautées, ${Math.round(mod.depart.retenue * 100)} % des ressources retenues`, ton: 'depart' }
+                : { texte: `${nomLien(carte, x.lien.type)} — ouverte`, ton: 'ok' }
+          : {
+              texte: ETATS_DITS[etatModule(carte, { courant: etat.module, visites: etat.visites, orbes, retour: choix.find((c) => c.retour)?.module.id ?? null }, mod.id)],
+              ton: 'neutre',
+            }
+    const projection = ouvert ? projectionDepuis(carte, mod.id) : null
+    return {
+      nom: mod.nom,
+      cran: mod.cran > 0 ? `CONFINEMENT +${mod.cran} · MÉMOIRE ×${primeMemoireDu(mod)}` : null,
+      nature:
+        (mod.type === 'inconnu'
+          ? 'Nature inconnue — se révèle à l’entrée'
+          : `${carte.types[mod.type]} · ${mod.niveaux > 0 ? `${mod.niveaux} salle${mod.niveaux > 1 ? 's' : ''}` : 'sans salle'}`) + ` · ${mod.temp} °C`,
+      trouve: ouvert && mod.niveaux > 0 ? typesDuModuleVise(mod) : [],
+      route: projection ? ditProjection(carte, projection) : '',
+      note: ouvert && depot && depotRecoit(mod) ? `votre dépôt de ${depot.cl} cL vous y attend, et ${MEMOIRE_DEPOT} de mémoire` : null,
+      acces,
+    }
+  }
+  const ouvertes = choix.filter((x) => !x.orbeManquant).length
+  return {
+    carte: vue,
+    courant: etat.module,
+    visites: etat.visites,
+    choix: choix.map((x) => ({ id: x.module.id, lien: lienDe(x), verrou: !!x.orbeManquant, depart: !!x.noeud })),
+    orbes: (['solidification', 'vaporisation'] as const).map((o) => ({
+      nom: nomOrbe(o),
+      acquis: orbes.includes(o),
+      rangee: o === 'solidification' ? ('haut' as const) : ('bas' as const),
+    })),
+    depot: depot ? { cl: depot.cl } : null,
+    sur,
+    sous,
+    pied: enRun
+      ? `<span><b>${ouvertes}</b> coursive${ouvertes > 1 ? 's' : ''} ouverte${ouvertes > 1 ? 's' : ''}</span>` +
+        `<span>descente <b>${voieRang}</b> / ${longueurRun()} salles</span>` +
+        (depot ? `<span class="cn-depot">◆ votre dépôt de ${depot.cl} cL attend dans le prochain module de salles</span>` : '')
+      : `<span>${carte.modules.length} modules · objectif : ${htmlSafe(moduleParId(carte, carte.regles.objectif)?.nom ?? '?')}</span>`,
+    lectureSeule,
+    fiche,
+    entre: (id) => entreModuleRun(id),
+  }
+}
+
+/** Pour le banc de capture : ouvrir le plan de la cérémonie sans jouer
+ *  jusqu'au sas (le jeu sans tête rend deux images par seconde). */
+;(window as unknown as { __carteCeremonie: (raison?: 'depart' | 'suite') => void }).__carteCeremonie = (raison = 'depart') =>
+  montreCarteRun(raison)
+
+/** La ligne de contexte du plan, selon ce qui l'a ouvert. */
+function contexteCarte(raison: 'depart' | 'suite'): string {
+  const m = moduleEnCours()
+  return raison === 'depart'
+    ? 'Le sas est franchi — objectif : l’observatoire'
+    : m && choixModules(carte, carteRun, orbesAcquis(), finsJouees()).every((x) => x.retour)
+      ? 'Cul-de-sac : on revient sur ses pas'
+      : m && m.niveaux > 0
+        ? 'Module traversé — la coursive suivante se choisit ici'
+        : 'Une coursive à choisir'
+}
+
 /** LA CARTE DANS LA CÉRÉMONIE. Le module épuisé (ou le sas de lancement
  *  franchi), le plan de la station se déploie et la coursive suivante se
  *  choisit d'un clic — un module fermé dit l'orbe qui manque, un module
@@ -18223,6 +18421,18 @@ function mbMontreCarte(raison: 'depart' | 'suite'): void {
   mbEl('mb-etal').hidden = true
   mbEl('mb-passer').hidden = true
   const m = moduleEnCours()
+  if (carteNeoActive()) {
+    // LE MODULE QU'ON VIENT DE TRAVERSER : sa mini-carte se referme par le
+    // sas, et l'on remonte au plan — le zoom de l'aller, à rebours
+    const mini = m && m.niveaux > 0 && moduleFini(carte, carteRun) ? miniCarteDuModule() : null
+    const sortDe = m && mini && mini.rangs.length > 0 && carteRun.trace.length >= mini.rangs.length ? { module: m, mc: mini, trace: carteRun.trace } : undefined
+    mbEl('mb-cartes').innerHTML = ''
+    carteNeo().montreStation(
+      sourceStationNeo('PLAN DE LA STATION · <b>CHOISISSEZ LA COURSIVE</b>', contexteCarte(raison), false),
+      sortDe,
+    )
+    return
+  }
   mbEl('mb-choix-titre').textContent =
     raison === 'depart'
       ? 'LE SAS EST FRANCHI — CHOISISSEZ UNE COURSIVE'
@@ -19055,6 +19265,115 @@ function mbMontreSallesVoie(cartes: CarteVoie[]): void {
     (run.confinementDu > 0 ? ` · STATION RÉVEILLÉE +${run.confinementDu}` : '') +
     (descenteDuJour() ? ' · DESCENTE DU JOUR' : '') +
     stadeNeuf
+  // LES MANQUES DU POOL se notent quand le choix se prend, une fois : ce
+  // sont les trous que ce choix a réellement présentés au joueur
+  let manquesNotes = false
+  const noteLesManques = (): void => {
+    if (manquesNotes) return
+    manquesNotes = true
+    for (const c of cartes) if (c.manqueNote) noteManqueDuPool(c.manqueNote)
+  }
+  /** Ce que le choix d'une porte inscrit dans la run — le même pour les
+   *  portes de la scène et pour celles de la mini-carte peinte. */
+  const prendHalte = (c: CarteVoie): void => {
+    noteLesManques()
+    if (c.voie !== undefined) carteRun = choisitVoie(carteRun, c.voie)
+    run.dansDepot = false
+  }
+  const prendSalle = (c: CarteVoie): void => {
+    noteLesManques()
+    // la porte ouverte s'inscrit dans la trace : la salle suivante
+    // ne s'ouvrira que depuis ce nœud de la mini-carte
+    if (c.voie !== undefined) carteRun = choisitVoie(carteRun, c.voie)
+    // LA PRIME DE LA PORTE : la salle scellée se jouera pour ce qu'elle paie
+    run.primeSalle = c.prime ?? null
+    // la porte du dépôt : l'auréole se posera dans la salle
+    run.dansDepot = c.depot === true
+    // LE CONFINEMENT PROMIS EST SERVI : les trois portes ont été
+    // fabriquées avec ces crans en plus, la dette s'éteint ici —
+    // sinon la station resterait fâchée pour le reste de la run
+    run.confinementDu = 0
+    if (c.generee) {
+      voieGenereeChoisie = c.lv
+      noteSalleElue(c.lv!) // le butin retient l'élue : rejouable, publiable
+    } else salleChoisie = c.lv
+  }
+  const mini = miniCarteDuModule()
+  // LA MINI-CARTE PEINTE (carteNeo) : le module en coupe, son biome derrière,
+  // les portes du rang à viser dessus. Elle demande que chaque porte tienne
+  // une voie du tissage ; sinon les portes de la scène, comme avant.
+  const voiesDesPortes = cartes.map((c) => c.voie)
+  if (
+    m &&
+    mini &&
+    mini.rangs.length > 0 &&
+    carteNeoActive() &&
+    voiesDesPortes.every((v) => v !== undefined) &&
+    new Set(voiesDesPortes).size === cartes.length &&
+    carteRun.trace.length >= carteRun.niveau
+  ) {
+    const depuisHalte = carteNeoDepuisHalte
+    const portesNeo: PorteNeo[] = cartes.map((c) => {
+      const d = c.nature ? NOMS_NOEUD[c.nature] : null
+      return {
+        voie: c.voie!,
+        lv: c.nature ? null : c.lv,
+        fiche: d
+          ? { titre: d.titre, sous: d.texte, lignes: [d.etiquette], depot: null }
+          : {
+              titre: c.lv!.code,
+              sous: c.lv!.name,
+              lignes: [
+                c.cahier ? `DIFF ${c.cahier.difficulte}` : '',
+                // la mécanique ne se dit que si la salle en demande une seule
+                c.cahier && (c.cahier.mecanique === 1 || c.cahier.mecanique === 2) ? MECANIQUE_NOMS[c.cahier.mecanique].toUpperCase() : '',
+                c.prime ? `PRIME ${NOMS_PRIME[c.prime].toUpperCase()}` : '',
+                c.figure ? `FIGURE ${c.figure.toUpperCase()}` : '',
+                c.generee || c.depot ? '' : 'TABLEAU DU POOL',
+              ].filter(Boolean),
+              depot: c.depot ? c.etiquette.replace(/^VOTRE DÉPÔT — /, '').toLowerCase() : null,
+            },
+        ouvre: () => {
+          if (!miseEnBonbonne) return
+          if (c.nature) {
+            prendHalte(c)
+            ouvreNoeud(c.nature)
+            return
+          }
+          prendSalle(c)
+          fermeMiseEnBonbonne()
+          avanceSalle()
+        },
+      }
+    })
+    mbReleveHors()
+    mbEl('mb-etal').hidden = true
+    mbEl('mb-passer').hidden = true
+    mbEl('mb-cartes').innerHTML = ''
+    const depotIci = cartes.some((c) => c.depot)
+    carteNeo().montreModule({
+      module: m,
+      mc: mini,
+      trace: carteRun.trace,
+      niveau: carteRun.niveau,
+      depot: avecDepot(m),
+      arrivee: !depuisHalte && carteRun.niveau > 0 ? 'retour' : 'direct',
+      joue: !depuisHalte && carteRun.niveau > 0 ? level : null,
+      sur: `${htmlSafe(carte.types[m.type].toUpperCase())} · <b>CHOISISSEZ LA SALLE SUIVANTE</b>`,
+      sous:
+        `Salle ${Math.min(m.niveaux, carteRun.niveau + 1)} / ${m.niveaux} · descente ${rangSuivant} / ${longueurRun()}` +
+        (m.cran > 0 ? ` · confinement +${m.cran} · mémoire ×${primeMemoireDu(m)}` : '') +
+        (run.confinementDu > 0 ? ` · station réveillée +${run.confinementDu}` : '') +
+        (descenteDuJour() ? ' · descente du jour' : '') +
+        stadeNeuf.toLowerCase(),
+      pied:
+        `<span><b>${cartes.length}</b> porte${cartes.length > 1 ? 's' : ''} à ce rang</span>` +
+        (depotIci ? `<span class="cn-depot">◆ votre dépôt attend derrière l’une d’elles</span>` : ''),
+      portes: portesNeo,
+      station: sourceStationNeo('PLAN DE LA STATION', '', true),
+    })
+    return
+  }
   // L'ÉTAPE ÉPURÉE : ni le relevé de la salle jouée, ni la jauge de
   // maîtrise, ni le rang des jauges, ni la consigne. Le joueur les a lus à
   // l'étape d'avant ; ici, ils empilaient ~180 px au-dessus des portes, qui
@@ -19074,7 +19393,6 @@ function mbMontreSallesVoie(cartes: CarteVoie[]): void {
   // LA MINI-CARTE À VOIES du module, au-dessus des portes : le chemin déjà
   // ouvert, les portes de ce rang allumées, et ce qu'elles ouvrent ensuite
   // — on choisit une porte en voyant où elle mène
-  const mini = miniCarteDuModule()
   if (mini && cartes.some((c) => c.voie !== undefined)) {
     const voies = document.createElement('div')
     voies.className = 'mb-voies'
@@ -19091,14 +19409,6 @@ function mbMontreSallesVoie(cartes: CarteVoie[]): void {
     // porte ferme : elle l'éteint (allume, plus bas)
     host.appendChild(voies)
   }
-  // LES MANQUES DU POOL se notent quand le choix se prend, une fois : ce
-  // sont les trous que ce choix a réellement présentés au joueur
-  let manquesNotes = false
-  const noteLesManques = (): void => {
-    if (manquesNotes) return
-    manquesNotes = true
-    for (const c of cartes) if (c.manqueNote) noteManqueDuPool(c.manqueNote)
-  }
   cartes.forEach((c, i) => {
     const porte = c.nature
       ? mbPorteNoeud(
@@ -19106,9 +19416,7 @@ function mbMontreSallesVoie(cartes: CarteVoie[]): void {
           c.etiquette,
           c.nature,
           () => {
-            noteLesManques()
-            if (c.voie !== undefined) carteRun = choisitVoie(carteRun, c.voie)
-            run.dansDepot = false
+            prendHalte(c)
             ouvreNoeud(c.nature!)
           },
           c.voie,
@@ -19123,24 +19431,7 @@ function mbMontreSallesVoie(cartes: CarteVoie[]): void {
             ...(c.prime ? { prime: c.prime } : {}),
             ...(c.figure ? { figure: c.figure } : {}),
           },
-          () => {
-            noteLesManques()
-            // la porte ouverte s'inscrit dans la trace : la salle suivante
-            // ne s'ouvrira que depuis ce nœud de la mini-carte
-            if (c.voie !== undefined) carteRun = choisitVoie(carteRun, c.voie)
-            // LA PRIME DE LA PORTE : la salle scellée se jouera pour ce qu'elle paie
-            run.primeSalle = c.prime ?? null
-            // la porte du dépôt : l'auréole se posera dans la salle
-            run.dansDepot = c.depot === true
-            // LE CONFINEMENT PROMIS EST SERVI : les trois portes ont été
-            // fabriquées avec ces crans en plus, la dette s'éteint ici —
-            // sinon la station resterait fâchée pour le reste de la run
-            run.confinementDu = 0
-            if (c.generee) {
-              voieGenereeChoisie = c.lv
-              noteSalleElue(c.lv!) // le butin retient l'élue : rejouable, publiable
-            } else salleChoisie = c.lv
-          },
+          () => prendSalle(c),
         )
     // VISER UNE PORTE MONTRE CE QU'ELLE FERME sur la mini-carte : la
     // coursive qui y entre s'allume, son repère aussi, et ce que les autres
@@ -19551,7 +19842,11 @@ function mbApresHalte(): void {
   run.recolte.haltes += 1
   sauveRun()
   if (moduleFini(carte, carteRun)) mbMontreBilanModule()
-  else mbMontreSallesDuModule()
+  else {
+    carteNeoDepuisHalte = true
+    mbMontreSallesDuModule()
+  }
+  carteNeoDepuisHalte = false
 }
 
 /** LA CÉRÉMONIE S'OUVRE EN PLEINE RUN, sans bilan : après l'économat-nœud,
@@ -23892,7 +24187,12 @@ function corpsImage(now: number): boolean {
     g(par.cuveSuivi, par.cuveZoom),
   )
   const renderT0 = performance.now()
-  renderer.render(
+  // LA CARTE PEINTE COUVRE TOUT L'ÉCRAN (carteNeo/enJeu.ts) : le tableau
+  // dessous ne se voit pas, on ne le rend pas — la carte se repeint à chaque
+  // image, et rendre en plus une scène cachée lui prenait son temps d'image.
+  // La simulation, elle, n'est pas touchée : la première image rendue au
+  // retour est celle de l'instant.
+  if (!(carteNeoJeu?.visible() || stationNeo?.visible())) renderer.render(
     sim,
     camera,
     params,

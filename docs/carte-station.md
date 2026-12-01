@@ -481,3 +481,53 @@ Paramètres utiles : `graine=…` (rejoue les mêmes paires), `orbes` (glace et
 gaz acquis), `fins=1..3` (départs plus loin), `depot` (un dépôt attend).
 Le cadenas se lit ici par la RANGÉE, à chaque colonne ; la carte livrée ne
 cadenasse encore que les deux sorties du hub.
+
+## La nouvelle carte, dans le jeu (01/12/2026)
+
+Le concepteur a validé l'essai (« c'est bien ») et demandé qu'il **remplace**
+le plan du jeu. Depuis, le plan de la cérémonie, la mini-carte des modules et
+l'écran LA STATION sont la carte peinte ; l'ancien plan SVG (`dessinCarte.ts`)
+ne sert plus qu'à l'éditeur de carte et de **repli**.
+
+| Fichier | Rôle |
+| --- | --- |
+| `src/carteNeo/enJeu.ts` | La carte montée dans le jeu : `CarteEnJeu` (plan, plongée, mini-carte, retour d'une salle, sortie par le sas), `carteCompatible` (le repli), `cielDeCeremonie` (le ciel du plan derrière les autres étapes). |
+| `src/carteNeo/biomes.ts` | La coque 2D du biome (celle qu'on voit autour d'une salle, `render/module2d.ts`) cuite en fond de la mini-carte, et son aperçu dans la baie de chaque module du plan. |
+| `src/carteNeo/descente.ts` | Le zoom station → module → tableau. En jeu, son `jeu` (PontDescente) remplace tout ce que l'essai simulait. |
+| `tools/banc-carte-neo/` | Le banc : la carte pilotée par une fausse run, sans le moteur (`/tools/banc-carte-neo/index.html` sur le serveur de développement). |
+
+**Qui décide quoi.** La carte ne décide rien : `main.ts` lui donne les
+coursives offertes (`choixModules`, cadenas et départs plus loin compris), le
+tissage du module (`miniCarteDuModule`, dépôt compris), le chemin joué et les
+portes qu'il a fabriquées (`propositionsVoie`). Elle rend la main par deux
+appels : `entre(id)` quand le volume est arrivé au module (→ `entreModuleRun`),
+`ouvre()` quand il est à la porte et que le zoom sur le tableau est fait (la
+même suite qu'un clic sur une porte d'avant : la trace, la prime, le dépôt,
+puis `fermeMiseEnBonbonne` et `avanceSalle`, ou `ouvreNoeud` pour une halte).
+
+**L'enchaînement.** Plan → le volume file dans la coursive → on plonge par la
+baie du module → mini-carte, le biome derrière → une porte : le zoom montre
+son tableau, la salle se charge. Au retour de la salle (bilan, versement,
+tirage : inchangés), la mini-carte revient EN DÉZOOMANT du tableau joué ; après
+une halte, sans détour. Le module traversé, son bilan, puis le volume gagne le
+sas et l'on remonte au plan. « Moins d'animations » saute chaque transition.
+
+**Les gestes** passent par des boutons transparents posés sur la toile, un par
+module ou par nœud : la manette (`navigueMenu`), le clavier, le doigt (premier
+toucher : la fiche ; second, ou son bouton : on y va) et la lecture d'écran
+marchent sans règle à part. La fiche ne prend aucun geste : posée à côté du
+module visé, elle couvrait son voisin.
+
+**Le repli sur l'ancien plan.** La carte peinte place ses modules par leur
+identifiant (`placeDe`) : elle ne sait peindre que la carte livrée. Une carte
+publiée qui ajoute ou renomme un module, des portes sans voie de tissage, ou
+l'adresse `?carte-ancienne` gardent le SVG et les portes en vignettes.
+
+**Ce que la fiche d'un module dit en jeu** : ce que le jeu sait (nature,
+salles, « on y trouve », route, dépôt), PAS les paires de mécaniques de
+l'essai (`carteNeoRegles.ts`, `tirePlan`) — le jeu ne tire pas encore ses
+salles d'après elles. `?carte-neo` les montre toujours.
+
+**La fluidité.** Pendant que la carte couvre l'écran, le tableau dessous
+n'est plus rendu (`main.ts`, autour de `renderer.render`). Le ciel posé
+derrière les autres étapes est figé, peint trois fois à l'ouverture.

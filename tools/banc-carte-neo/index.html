@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Banc — la carte dans le jeu</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #02040b; color: #dbe8f6; font-family: 'IBM Plex Mono', monospace; }
+      #mb-veil { position: fixed; inset: 0; }
+      #salle { position: fixed; inset: 0; display: grid; place-items: center; text-align: center; }
+      #salle[hidden] { display: none; }
+      #salle button { font: inherit; padding: 10px 18px; margin: 6px; }
+    </style>
+  </head>
+  <body>
+    <div id="mb-veil"></div>
+    <div id="salle" hidden></div>
+    <script type="module" src="./banc.ts"></script>
+  </body>
+</html>
