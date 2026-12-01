@@ -20,6 +20,7 @@
 import type { CarteStation, ModuleCarte } from '../game/carteStation'
 import { placeDe, type Rangee } from '../game/carteNeoRegles'
 import { peintVaisseau } from './vaisseau'
+import { cielDeLEtape, type CielEtape } from '../render/cielEtapes'
 import { peintAntichambre, peintCaisson, peintCuveHub, peintSas, type EtatCaisson } from './modules'
 
 export const TEINTES: Record<Rangee | 'noeud' | 'anti' | 'obs' | 'hub' | 'depot', { c: string; clair: string; fonce: string }> = {
@@ -148,10 +149,35 @@ function traceEntre(g: CanvasRenderingContext2D, c: Courbe, t0: number, t1: numb
 interface Etoile { x: number; y: number; r: number; p: number; v: number; couche: number }
 interface Poussiere { x: number; y: number; vx: number; vy: number; r: number; a: number }
 
+/** LE CIEL DERRIÈRE LA STATION SUIT CELUI DU HUB (retour du concepteur,
+ *  01/12 : « inclure la mécanique de l'écran de fond du hub qui évolue,
+ *  derrière la station également »). Même source que le ciel TERRE du jeu
+ *  (render/cielEtapes.ts) : la nébuleuse de l'étape — plus proche, plus
+ *  grande, plus vive à chaque fin —, plus de nébuleuse à l'endgame, et la
+ *  Terre qui perd son atmosphère et ses villes après la liberté. */
 export class Ciel {
   private etoiles: Etoile[] = []
   private poussieres: Poussiere[] = []
-  nebuleuse: HTMLImageElement | null = null
+  private villes: { a: number; r: number; s: number }[] = []
+  private nebuleuse: HTMLImageElement | null = null
+  etape: CielEtape = cielDeLEtape(1, null)
+
+  /** Passe au ciel d'une étape ; la nébuleuse ne se charge qu'à son tour. */
+  regle(c: CielEtape): void {
+    if (c === this.etape && (this.nebuleuse || !c.nebuleuse)) return
+    const avant = this.etape.nebuleuse
+    this.etape = c
+    if (c.nebuleuse !== avant || (!this.nebuleuse && c.nebuleuse)) {
+      this.fondue = null
+      this.nebuleuse = null
+      if (c.nebuleuse) {
+        const im = new Image()
+        // le chemin du jeu est absolu (/assets/…) ; l'essai le prend tel quel
+        im.src = c.nebuleuse.replace(/^\//, '')
+        this.nebuleuse = im
+      }
+    }
+  }
   /** la nébuleuse fondue sur ses bords, faite une fois : l'image est un
    *  carré, et ses coins se voyaient tourner sur le noir */
   private fondue: HTMLCanvasElement | null = null
@@ -161,6 +187,7 @@ export class Ciel {
     const r = (): number => ((s = (s * 16807) % 2147483647) / 2147483647)
     for (let i = 0; i < 420; i++)
       this.etoiles.push({ x: r(), y: r(), r: r() < 0.06 ? 1.6 + r() : 0.4 + r() * 0.9, p: r() * 6.28, v: 0.5 + r() * 2, couche: i % 3 })
+    for (let i = 0; i < 90; i++) this.villes.push({ a: (r() - 0.5) * 1.3, r: 0.9 + r() * 0.065, s: 0.8 + r() * 1.2 })
     for (let i = 0; i < 60; i++)
       this.poussieres.push({ x: r(), y: r(), vx: (r() - 0.5) * 0.004, vy: -0.002 - r() * 0.004, r: 0.6 + r() * 1.8, a: 0.05 + r() * 0.12 })
   }
@@ -190,14 +217,17 @@ export class Ciel {
       c.fillRect(0, 0, N, N)
       this.fondue = n
     }
-    if (this.fondue) {
-      // pas plus d'une fois et demie sa taille native : agrandie davantage,
-      // la nébuleuse devenait floue (retour du concepteur, 01/12)
-      const taille = Math.min(Math.max(w, h) * 0.95, (this.fondue.width * 1.5) / Math.min(2, window.devicePixelRatio || 1))
+    const E = this.etape
+    if (this.fondue && E.nebuleuse) {
+      // sa place, sa taille et son éclat : ceux du ciel du hub à cette étape
+      // (y vers le haut, là-bas). Pas plus d'une fois et demie sa taille
+      // native : agrandie davantage, la nébuleuse devenait floue (retour du
+      // concepteur, 01/12)
+      const taille = Math.min(E.nebTaille * Math.max(w, h), (this.fondue.width * 1.5) / Math.min(2, window.devicePixelRatio || 1))
       g.save()
       g.globalCompositeOperation = 'screen'
-      g.globalAlpha = 0.5
-      g.translate(w * 0.72 + Math.sin(t * 0.03) * 20 - souris.x * 10, h * 0.32 - souris.y * 8)
+      g.globalAlpha = 0.2 + 0.36 * E.nebForce
+      g.translate(E.nebX * w + Math.sin(t * 0.03) * 20 - souris.x * 10, (1 - E.nebY) * h - souris.y * 8)
       g.rotate(t * 0.004)
       g.drawImage(this.fondue, -taille / 2, -taille / 2, taille, taille)
       g.restore()
@@ -226,24 +256,54 @@ export class Ciel {
 
     // la Terre, en bas à gauche : un limbe d'atmosphère, pas une sphère
     // entière — on la sent sous la station
+    // — elle suit l'étape : la lueur de la nébuleuse et les aurores quand le
+    // front approche ; sans air ni villes après la liberté
     const cx = w * 0.18, cy = h * 1.72, R = h * 1.05
-    const atm = g.createRadialGradient(cx, cy, R * 0.96, cx, cy, R * 1.08)
-    atm.addColorStop(0, 'rgba(70,160,255,0.0)')
-    atm.addColorStop(0.35, 'rgba(90,180,255,0.28)')
-    atm.addColorStop(0.55, 'rgba(120,200,255,0.10)')
-    atm.addColorStop(1, 'rgba(120,200,255,0)')
-    g.fillStyle = atm
-    g.beginPath()
-    g.arc(cx, cy, R * 1.08, 0, 6.283)
-    g.fill()
+    const A = E.atmosphere
+    if (A > 0) {
+      const atm = g.createRadialGradient(cx, cy, R * 0.96, cx, cy, R * 1.08)
+      atm.addColorStop(0, 'rgba(70,160,255,0.0)')
+      atm.addColorStop(0.35, `rgba(90,180,255,${0.28 * A})`)
+      atm.addColorStop(0.55, `rgba(120,200,255,${0.1 * A})`)
+      atm.addColorStop(1, 'rgba(120,200,255,0)')
+      g.fillStyle = atm
+      g.beginPath()
+      g.arc(cx, cy, R * 1.08, 0, 6.283)
+      g.fill()
+    }
+    if (E.aurores > 0) {
+      g.strokeStyle = `rgba(90,255,170,${0.16 * E.aurores * (0.8 + 0.2 * Math.sin(t * 0.7))})`
+      g.lineWidth = R * 0.018
+      g.beginPath()
+      g.arc(cx, cy, R * 0.995, -Math.PI / 2 - 0.9, -Math.PI / 2 + 0.9)
+      g.stroke()
+    }
     const sol = g.createRadialGradient(cx + R * 0.3, cy - R * 0.9, R * 0.1, cx, cy, R)
-    sol.addColorStop(0, '#16406b')
-    sol.addColorStop(0.5, '#0a2340')
-    sol.addColorStop(1, '#040d1a')
+    // une Terre bleue, ou la roche nue d'une Terre sans atmosphère
+    sol.addColorStop(0, A > 0.5 ? '#16406b' : '#3a3632')
+    sol.addColorStop(0.5, A > 0.5 ? '#0a2340' : '#1f1c1a')
+    sol.addColorStop(1, A > 0.5 ? '#040d1a' : '#0b0a09')
     g.fillStyle = sol
     g.beginPath()
     g.arc(cx, cy, R * 0.97, 0, 6.283)
     g.fill()
+    if (E.lueur > 0) {
+      // la nébuleuse éclaire la face de nuit
+      const lu = g.createRadialGradient(cx, cy - R, 0, cx, cy - R, R * 0.8)
+      lu.addColorStop(0, `rgba(170,120,255,${0.18 * E.lueur})`)
+      lu.addColorStop(1, 'rgba(170,120,255,0)')
+      g.fillStyle = lu
+      g.beginPath()
+      g.arc(cx, cy, R * 0.97, 0, 6.283)
+      g.fill()
+    }
+    if (E.villes > 0) {
+      g.fillStyle = `rgba(255,205,130,${0.55 * E.villes})`
+      for (const v of this.villes) {
+        const a = -Math.PI / 2 + v.a, r = R * v.r
+        g.fillRect(cx + Math.cos(a) * r, cy + Math.sin(a) * r, v.s, v.s)
+      }
+    }
 
     // la poussière qui flotte devant : elle monte, lentement
     for (const p of this.poussieres) {
@@ -794,6 +854,20 @@ function peintModule(g: CanvasRenderingContext2D, v: Vue, m: ModuleCarte, t: num
     g.stroke()
     g.restore()
     peintTelescope(g, m.x + 110, m.y - r - 110, t)
+    // son anneau d'acier, comme les caissons : c'est une pièce du vaisseau,
+    // pas une lueur du ciel
+    g.save()
+    g.beginPath()
+    g.arc(m.x, m.y, r + 4, 0, 6.283)
+    g.strokeStyle = '#1b2735'
+    g.lineWidth = 9
+    g.stroke()
+    g.strokeStyle = '#8aa3bc'
+    g.lineWidth = 1.5
+    g.beginPath()
+    g.arc(m.x, m.y, r + 8.5, 0, 6.283)
+    g.stroke()
+    g.restore()
     peintBague(g, m.x, m.y, r, vif ? te.c : 'rgba(170,140,230,0.7)', 0.06, t, 16)
     // la coupole : un ciel dans le ciel, et l'iris au centre
     g.save()
@@ -917,6 +991,25 @@ export function peintStation(g: CanvasRenderingContext2D, v: Vue, t: number, zoo
     g.lineCap = 'round'
     if (v.voyage.lien === null) g.setLineDash([8, 10])
     g.stroke()
+    g.restore()
+  }
+
+  // L'OBSERVATOIRE SE DÉTACHE DU CIEL : sa coupole violette se fondait
+  // dans la nébuleuse (retour du concepteur, 01/12). Une ombre portée sur le
+  // ciel, derrière lui, et un liseré d'acier clair le découpent.
+  const obs = parId.get(c.regles.objectif)
+  if (obs) {
+    const r = rayon(obs)
+    g.save()
+    g.globalAlpha = ease(v.eclosion * 1.5)
+    const om = g.createRadialGradient(obs.x, obs.y, r * 0.9, obs.x, obs.y, r * 1.9)
+    om.addColorStop(0, 'rgba(2,4,10,0.92)')
+    om.addColorStop(0.5, 'rgba(2,4,10,0.55)')
+    om.addColorStop(1, 'rgba(2,4,10,0)')
+    g.fillStyle = om
+    g.beginPath()
+    g.arc(obs.x, obs.y, r * 1.9, 0, 6.283)
+    g.fill()
     g.restore()
   }
 

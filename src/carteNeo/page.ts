@@ -42,6 +42,8 @@ import {
   type Vue,
 } from './scene'
 import { STYLE } from './style'
+import { cielDeLEtape } from '../render/cielEtapes'
+import { compteursFins, lisEtapeApercu, type EtapeMonde } from '../game/etapeMonde'
 import { chargeVaisseau } from './vaisseau'
 import { chargeModules } from './modules'
 
@@ -68,7 +70,8 @@ function nouvelleRun(prec?: Run): Run {
     visites: [],
     parcourues: new Set(),
     orbes: prec?.orbes ?? new Set(params.has('orbes') ? ['solidification', 'vaporisation'] : []),
-    fins: prec?.fins ?? Number(params.get('fins') ?? 0),
+    // sans réglage, les vraies fins de la sauvegarde : le ciel est le sien
+    fins: prec?.fins ?? (params.has('fins') ? Number(params.get('fins')) : Math.max(compteursFins().devoir, compteursFins().liberte)),
     depot: prec ? prec.depot : params.has('depot') ? { cl: 260 } : null,
     graine,
     plan: tirePlan(graine),
@@ -149,8 +152,13 @@ const toile = racine.querySelector<HTMLCanvasElement>('#cn-toile')!
 const g = toile.getContext('2d')!
 const fiche = racine.querySelector<HTMLElement>('#cn-fiche')!
 const ciel = new Ciel()
-ciel.nebuleuse = new Image()
-ciel.nebuleuse.src = 'assets/ciel/nebuleuse-1.webp'
+/** L'étape du ciel : `?etape=1…4l` comme au hub, sinon les fins de l'essai
+ *  (0 fin : étape 1 … 3 fins : l'endgame, côté devoir). */
+const apercuEtape = lisEtapeApercu(location.search)
+function majCiel(): void {
+  const e = apercuEtape ?? { etape: Math.min(4, run.fins + 1) as EtapeMonde, cote: run.fins >= 3 ? ('devoir' as const) : null }
+  ciel.regle(cielDeLEtape(e.etape, e.cote))
+}
 chargeVaisseau()
 chargeModules()
 
@@ -254,6 +262,7 @@ function esc(t: string): string {
 const NOM_ORBE: Record<string, string> = { solidification: 'Solidification', vaporisation: 'Vaporisation' }
 
 function majInterface(): void {
+  majCiel()
   const m = moduleParId(carte, run.courant)!
   racine.querySelector('#cn-lieu')!.textContent = m.nom
   const salles = run.visites.reduce((s, id) => s + (moduleParId(carte, id)?.niveaux ?? 0), 0)
@@ -403,7 +412,7 @@ function peintEssai(): void {
     `<label><input type="checkbox" data-orbe="${o}" ${run.orbes.has(o) ? 'checked' : ''}> orbe de ${nom}</label>`
   corps.innerHTML =
     `<p class="cn-essai-t">Orbes acquis</p>${coche('solidification', 'solidification')}${coche('vaporisation', 'vaporisation')}` +
-    `<p class="cn-essai-t">Vraies fins jouées <small>(départs plus loin)</small></p>` +
+    `<p class="cn-essai-t">Vraies fins jouées <small>(départs plus loin, ciel)</small></p>` +
     `<div class="cn-seg">${[0, 1, 2, 3].map((n) => `<button data-fins="${n}" class="${run.fins === n ? 'on' : ''}">${n}</button>`).join('')}</div>` +
     `<label><input type="checkbox" data-depot ${run.depot ? 'checked' : ''}> un dépôt de condensat attend</label>` +
     `<p class="cn-essai-t">Graine des paires · <code>${esc(run.graine)}</code></p>` +
