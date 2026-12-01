@@ -2,9 +2,11 @@
 
 > La conception arrêtée avec le concepteur le 01/12/2026 : quel état chaque
 > rangée de la carte exige, quelles mécaniques chaque biome présente, ce que
-> le tableau d'un nœud en reprend. **Rien de ceci n'est encore dans le
-> code** : ce document dit où l'on va, et ce que la carte et la bibliothèque
-> d'aujourd'hui en sont loin. La carte est décrite dans
+> le tableau d'un nœud en reprend. Ce document dit où l'on va, et ce que la
+> carte et la bibliothèque d'aujourd'hui en sont loin. **Le tirage des
+> paires existe en essai** (`src/game/carteNeoRegles.ts`, derrière
+> `?carte-neo`) ; la carte livrée, les salles et leurs dangers ne suivent
+> pas encore. La carte est décrite dans
 > [`carte-station.md`](carte-station.md), ce qu'une route met en jeu dans
 > [`routes.md`](routes.md).
 
@@ -111,8 +113,11 @@ qui impose ses états — la zone eau y remet en liquide, il faut se
 revaporiser à la main et payer 20 % du volume à chaque fois, ce qui va à
 son confinement +2.
 
-**Les soutes n'ont que trois salles** pour deux mécaniques : les passer à
-six, ou n'y garder qu'une mécanique (à trancher).
+**Les soutes passent à six salles** (décidé le 01/12, 16 h) : trois salles
+ne suffisaient pas à présenter deux mécaniques, et le milieu est la seule
+route d'un joueur sans orbe. La « voie courte » de `routes.md` §2.7
+disparaît avec elles : le milieu ne paie plus en salles, il reste la voie
+sûre.
 
 ## 4. Le nœud reprend sa colonne — décidé ; sa forme — proposée
 
@@ -144,6 +149,44 @@ biome dit déjà « toutes ». L'observatoire reste le terminal.
 Une run compte 33 salles sur la carte livrée (30 par les soutes) : trois
 biomes de six, trois nœuds d'un tableau, l'antichambre et l'observatoire
 (compté sur `carteStation.json` le 01/12).
+
+## 5 bis. Ce que la règle défait dans l'existant — décidé le 01/12 (16 h)
+
+Quatre habitudes de la carte livrée contredisent la règle des rangées. Le
+concepteur les a toutes tranchées.
+
+- **Les dangers du milieu.** Entre 10 et 45 °C, une salle générée tire à
+  pile ou face un hublot froid ou une chaudière (`climatDuModule`). L'aura
+  froide n'appartient qu'au haut, la chaudière qu'au bas : au milieu, les
+  dangers deviennent **l'éponge et le vide**.
+- **Le laser des biomes « énigme ».** TRANSFO GLACE, CONDUITS, RÉACTEUR et
+  l'antichambre posent une énigme au faisceau quelle que soit leur paire.
+  Le laser est désormais une mécanique comme une autre : il ne paraît que
+  **s'il est tiré**, et « énigme » ne veut plus dire que « sans danger ».
+- **Les noms de la colonne 1.** TRANSFO GLACE, AUCUNE TRANSFO, TRANSFO GAZ
+  disent une règle qui vaut maintenant pour toute la rangée. Ils prennent
+  des **noms de lieux**, et la règle se lit une fois par rangée sur la carte
+  (glace, liquide, gaz). Les noms eux-mêmes : proposés ci-dessous.
+- **L'antichambre.** Sa fiche la dit « une respiration avant le terminal ».
+  Elle regroupe tout : c'est **l'examen général**. Son confinement reste à
+  zéro pour compenser, sa description est à réécrire.
+
+### Les noms — proposés
+
+Les colonnes 2 et 3 ont déjà des noms de lieux ; seule la colonne 1 en
+manque. Le concepteur a avancé **LA SERRE**. Elle appelle une colonne du
+*support de vie* — là où la station garde, lave et fait pousser :
+
+| | Colonne 1 — support de vie | Colonne 2 — coursives | Colonne 3 — profondeurs |
+| --- | --- | --- | --- |
+| **Haut** | **LA GLACIÈRE** (TRANSFO GLACE) | CRYOSTAT | PUITS FROID |
+| **Milieu** | **LES BASSINS** (AUCUNE TRANSFO) | CONDUITS | SOUTES |
+| **Bas** | **LA SERRE** (TRANSFO GAZ) | CHAUFFERIE | RÉACTEUR |
+
+La zone Z-02 « Transformateurs » deviendrait « Support de vie ». Les trois
+nœuds gardent leur nom (NŒUD DES COURSIVES, DES PROFONDEURS, DE
+L'ANTICHAMBRE). La serre est à 72 °C sur la carte livrée : la ramener vers
+50 °C, une serre ne bout pas.
 
 ## 6. La quatrième colonne — écartée pour l'instant
 
@@ -188,6 +231,48 @@ tableau — la lecture est automatique, aucun étiquetage à la main.
   (grille, rideau, membrane, porte, et, rail, nor — `FAMILLES_OPT` de
   `generateur.ts`) : ni l'éponge, ni le puits, ni le courant, ni la
   coupelle. Elles ne peuvent pas, en l'état, servir une paire quelconque.
+
+### Ce qui manque, mécanique par mécanique
+
+Le nombre de tableaux éligibles qui contiennent chaque mécanique, par
+rangée (même relevé). Un tiret : la mécanique ne se tire pas dans cette
+rangée.
+
+| Mécanique | Haut | Milieu | Bas |
+| --- | :-: | :-: | :-: |
+| Rideau lamellaire | 11 | – | – |
+| Aura froide | 17 | – | 13 |
+| Zone glace | 4 | – | – |
+| Évent | – | – | 10 |
+| Chaudière | – | – | 11 |
+| Surchauffeur | – | – | 4 |
+| Zone gaz | – | – | **0** |
+| Hydrophile | 11 | 8 | 7 |
+| Hydrophobe | 13 | 5 | 7 |
+| Laser | 9 | 5 | 5 |
+| Éponge | 5 | **2** | 3 |
+| Membrane | 5 | – | **2** |
+| Zone eau | **2** | – | **0** |
+| Vide | **1** | **1** | **1** |
+| Puits de gravité | **1** | **0** | **1** |
+| Courant | **0** | **0** | **0** |
+
+En visant **quatre salles par mécanique et par rangée** (trois salles la
+montrent dans un biome, et il faut un choix), il manque environ
+**46 salles** : 13 au milieu, 12 en haut, 21 en bas (estimation à ce seuil,
+pas une mesure).
+
+**Pour réduire la facture** (proposé) : tant que leurs salles manquent, le
+courant, le vide et le puits de gravité ne se tirent **qu'au milieu**. Il
+reste alors environ **26 salles** à écrire : 13 au milieu (courant 4,
+puits 4, vide 3, éponge 2), 2 en haut (zone eau), 11 en bas (zone gaz 4,
+zone eau 4, membrane 2, éponge 1).
+
+**Les nœuds.** Un tableau à trois voies par nœud, mais la paire de chaque
+rangée est tirée : on ne peut pas écrire un nœud par tirage. Proposé : le
+nœud s'assemble de **trois tronçons** (un par rangée, choisi selon la
+mécanique tirée), le tronçon liquide toujours praticable. « Les 3 voies »
+et « tryptique » en sont les modèles.
 
 ## 8. Le chantier — proposé, en attente d'accord
 
