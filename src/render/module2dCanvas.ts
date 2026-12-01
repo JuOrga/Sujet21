@@ -257,7 +257,7 @@ export interface Jeu {
   collier: typeof COLLIER
 }
 const JEU_TEMPERE: Jeu = { prefixe: 'tempere', teinte: true, echelle: 1, bande: BANDE, collier: COLLIER }
-const JEUX: Record<string, Jeu> = {
+export const JEUX: Record<string, Jeu> = {
   chaud: {
     prefixe: 'chaud',
     teinte: false,

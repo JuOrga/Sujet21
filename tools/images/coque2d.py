@@ -30,6 +30,7 @@ planche des équipements et le couloir. Le moteur les lit dans public/assets/coq
     python3 tools/images/coque2d.py serre      (le cylindre de culture)
     python3 tools/images/coque2d.py equipements (ce qui se dresse sur la coque)
     python3 tools/images/coque2d.py tempere    (tout le reste)
+    python3 tools/images/coque2d.py cryostat   (un des douze biomes de la carte, par son nom)
 """
 
 import sys
@@ -307,6 +308,39 @@ def chaud() -> None:
         ecrit(b + n, reduit(sombre_sauf_braise(lit_alpha(b + n), SOMBRE_CHAUD)), 1)
 
 
+# LES DOUZE BIOMES DE LA CARTE (01/12, assets-ia §40) : dix jeux de plus, aux
+# gabarits de la chaufferie, sortis de tools/images/blender/biomes.py — la
+# serre et la chaufferie ont déjà le leur.
+BIOMES12 = ('cryostat', 'echangeurs', 'puits', 'dortoir', 'collecteurs', 'pompage', 'laboratoire', 'infirmerie', 'tokamak', 'reacteur')
+
+
+def sombre_sauf_lueur(a: np.ndarray, k: float) -> np.ndarray:
+    """sombre_sauf_braise, pour toute teinte : ce qui luit n'est plus
+    seulement chaud (un bain d'azote est bleu, un plasma rose). Garde son
+    éclat ce qui est clair ET saturé, et ce qui est très clair quelle que
+    soit sa teinte (le cœur d'une lueur, qui sature vers le blanc ; une
+    arête de givre au soleil)."""
+    rgb = a[..., :3]
+    mx, mn = rgb.max(2), rgb.min(2)
+    clair = np.clip((mx - 0.45) / 0.25, 0, 1)
+    sature = np.clip(((mx - mn) / np.maximum(mx, 1e-6) - 0.25) / 0.25, 0, 1)
+    vif = np.clip((mx - 0.8) / 0.15, 0, 1)
+    b = a.copy()
+    b[..., :3] *= (k + (1 - k) * np.maximum(clair * sature, vif))[..., None]
+    return b
+
+
+def biome(nom: str) -> None:
+    """LES PIÈCES D'UN DES DOUZE BIOMES : comme chaud(), au préfixe près."""
+    b = nom + '-'
+    for n, k in (('tole', 1), ('tole-2', 1), ('tole-machines', 0.7)):
+        ecrit(b + n, reduit(sombre_sauf_lueur(lit(b + n), SOMBRE_CHAUD * k), True, True), 1)
+    for n in ('bord-haut', 'bord-bas'):
+        ecrit(b + n, reduit(sombre_sauf_lueur(lit_alpha(b + n), SOMBRE_CHAUD), boucle_x=True), 1)
+    for n in ('bout-gauche', 'bout-droit', 'baie', 'baie-2', 'colonne', 'trappe', 'machinerie'):
+        ecrit(b + n, reduit(sombre_sauf_lueur(lit_alpha(b + n), SOMBRE_CHAUD)), 1)
+
+
 def tempere() -> None:
     """Tout ce qui n'est pas la chaufferie : le module tempéré, la serre, les
     équipements, les détails, le tube."""
@@ -356,6 +390,11 @@ def main() -> None:
         serre()
     if not quoi or 'equipements' in quoi:
         equipements()
+    # un biome ne se refait que nommé : ses sources (masters, non versionnés)
+    # ne sont pas sur toutes les machines
+    for nom in quoi:
+        if nom in BIOMES12:
+            biome(nom)
 
 
 if __name__ == '__main__':
