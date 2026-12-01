@@ -18,4 +18,9 @@ import '@fontsource/ibm-plex-mono/400.css'
 import '@fontsource/ibm-plex-mono/600.css'
 import { apresActivation } from './activation'
 
-void apresActivation(document).then(() => import('./main'))
+// LA NOUVELLE CARTE, EN ESSAI (?carte-neo) : elle se charge À LA PLACE du
+// jeu, sans monter le moteur — on l'ouvre pour juger un plan, il doit être
+// là tout de suite. La carte du jeu n'en est pas touchée.
+const essaiCarte = new URLSearchParams(location.search).has('carte-neo')
+if (essaiCarte) void apresActivation(document).then(() => import('./carteNeo/page'))
+else void apresActivation(document).then(() => import('./main'))

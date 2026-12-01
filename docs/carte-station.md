@@ -461,3 +461,23 @@ Dans l'ordre, une PR vers `dev` par étape :
 - Les vignettes bitmap par module (`docs/carte-station/assets-prompts.md`)
   si l'on quitte le tout-vectoriel — le champ `img` de la maquette n'est pas
   repris dans le JSON tant qu'elles n'existent pas.
+
+## La nouvelle carte, en essai (`?carte-neo`)
+
+Le 01/12, le concepteur trouvait le plan « grossier », « pas très jeu
+vidéo », et voulait une refonte complète avec les règles du jour
+([`mecaniques-biomes.md`](mecaniques-biomes.md)) — **mais pas encore en
+remplacement**. Elle vit donc à côté : `?carte-neo` dans l'adresse charge
+`src/carteNeo/page.ts` À LA PLACE du jeu (voir `amorce.ts`), sans monter le
+moteur. La carte du jeu n'en est pas touchée.
+
+| Fichier | Rôle |
+| --- | --- |
+| `src/game/carteNeoRegles.ts` | Pur : les seize mécaniques, la colonne 1 fixe, le tirage des colonnes 2 et 3 à la graine sous les garde-fous du document, ce qu'un nœud et l'antichambre reprennent, le cadenas par rangée. |
+| `src/carteNeo/scene.ts` | La peinture, en canvas 2D : ciel, charpente, cuves animées par rangée, coursives qui charrient la lumière, volume, dépôt. |
+| `src/carteNeo/page.ts` | L'état d'une run d'essai, la fiche du survol (la paire de mécaniques), les gestes (souris, doigt, flèches + Entrée), le pupitre ESSAI. |
+
+Paramètres utiles : `graine=…` (rejoue les mêmes paires), `orbes` (glace et
+gaz acquis), `fins=1..3` (départs plus loin), `depot` (un dépôt attend).
+Le cadenas se lit ici par la RANGÉE, à chaque colonne ; la carte livrée ne
+cadenasse encore que les deux sorties du hub.
