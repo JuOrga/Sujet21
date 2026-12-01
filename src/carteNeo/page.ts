@@ -155,9 +155,14 @@ chargeVaisseau()
 chargeModules()
 
 let W = 0, H = 0, dpr = 1
+/** le plafond de densité, abaissé d'office si la machine peine (voir la boucle) */
+let densiteMax = 2
 let cam: Camera = { s: 1, ox: 0, oy: 0 }
 function redimensionne(): void {
-  dpr = Math.min(2, window.devicePixelRatio || 1)
+  // sur un écran tactile, 1,5 suffit à l'œil et coûte ~40 % de pixels en
+  // moins que 2 — la carte se repeint à chaque image
+  const tactile = window.matchMedia('(pointer: coarse)').matches
+  dpr = Math.min(tactile ? 1.5 : 2, densiteMax, window.devicePixelRatio || 1)
   W = window.innerWidth
   H = window.innerHeight
   toile.width = Math.round(W * dpr)
@@ -492,10 +497,22 @@ window.addEventListener('keydown', (e) => {
 // ---- La boucle ------------------------------------------------------------------
 
 let avant = performance.now()
+let moyenne = 1 / 60, comptees = 0
 function image(): void {
   const maintenant = performance.now()
-  const dt = Math.min(0.05, (maintenant - avant) / 1000)
+  const brut = (maintenant - avant) / 1000
+  const dt = Math.min(0.05, brut)
   avant = maintenant
+  // LE FILET : si la machine n'arrive pas à suivre (moins de ~30 images par
+  // seconde en moyenne sur deux secondes), on peint moins de pixels — densité
+  // 1 — plutôt que de saccader. Une seule fois : on ne fait pas le yo-yo.
+  if (densiteMax > 1 && brut < 0.5) {
+    moyenne = moyenne * 0.97 + brut * 0.03
+    if (++comptees > 120 && moyenne > 0.034) {
+      densiteMax = 1
+      redimensionne()
+    }
+  }
   const t = (maintenant - t0) / 1000
 
   // les zooms : le visé grossit, les autres reviennent, en douceur

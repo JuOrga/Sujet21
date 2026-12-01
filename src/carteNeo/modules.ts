@@ -16,6 +16,7 @@
 // sont les rendus de tools/images/coque2d.py (public/assets/coque2d-*.webp).
 
 import type { Rangee } from '../game/carteNeoRegles'
+import { cuite, motif } from './cuisson'
 
 const PIECES = [
   'cellule-neutre',
@@ -47,9 +48,8 @@ function tole(g: CanvasRenderingContext2D, sorte: 'tempere' | 'chaud'): CanvasPa
   if (motifs[sorte]) return motifs[sorte]!
   const im = prete(`${sorte}-tole`)
   if (!im) return null
-  const m = g.createPattern(im, 'repeat')!
   // plus serrée que la coque : un caisson est une pièce plus fine
-  m.setTransform(new DOMMatrix().scale(sorte === 'chaud' ? 0.05 : 0.075))
+  const m = motif(g, im, sorte === 'chaud' ? 0.05 : 0.075)
   motifs = { ...motifs, [sorte]: m }
   return m
 }
@@ -76,6 +76,64 @@ function pans(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: n
   g.closePath()
 }
 
+// LA COQUE D'UN CAISSON, cuite : son ombre portée et sa tôle en motif
+// coûtaient, repeintes à chaque image pour une douzaine de caissons, plus
+// que tout le reste de la carte sur un écran dense (01/12, voir cuisson.ts).
+// Ce qui ne bouge pas — l'ombre, la tôle, le volume, le givre du haut — est
+// peint une fois par rangée et par palier de taille à l'écran (16 px : le
+// zoom au survol ne recuit qu'une ou deux fois), puis simplement posé.
+const COQUE_MARGE = 30
+const coques = new Map<string, { toile: HTMLCanvasElement; w: number; h: number }>()
+function coqueCaisson(g: CanvasRenderingContext2D, rangee: Rangee | 'anti', w: number, h: number): { toile: HTMLCanvasElement; w: number; h: number } | null {
+  const sorte = rangee === 'bas' ? 'chaud' : 'tempere'
+  const tr = g.getTransform()
+  const palier = Math.max(16, Math.ceil((h * Math.hypot(tr.a, tr.b)) / 16) * 16)
+  const cle = `${rangee}|${(w / h).toFixed(3)}|${palier}`
+  const deja = coques.get(cle)
+  if (deja) return deja
+  const motif = tole(g, sorte)
+  if (!motif) return null
+  const sc = palier / h, M = COQUE_MARGE, pan = h * 0.14
+  const toile = document.createElement('canvas')
+  toile.width = Math.ceil((w + 2 * M) * sc)
+  toile.height = Math.ceil((h + 2 * M) * sc)
+  const c = toile.getContext('2d')!
+  c.setTransform(sc, 0, 0, sc, (w / 2 + M) * sc, (h / 2 + M) * sc)
+  c.save()
+  c.shadowColor = 'rgba(0,0,0,0.75)'
+  c.shadowBlur = 18 * sc
+  c.shadowOffsetY = 6 * sc
+  pans(c, 0, 0, w, h, pan)
+  c.fillStyle = '#121a24'
+  c.fill()
+  c.restore()
+  c.save()
+  pans(c, 0, 0, w, h, pan)
+  c.clip()
+  c.fillStyle = motif
+  c.fillRect(-w / 2, -h / 2, w, h)
+  // le volume du cylindre : une arête claire en haut, l'ombre dessous
+  const vol = c.createLinearGradient(0, -h / 2, 0, h / 2)
+  vol.addColorStop(0, 'rgba(220,235,255,0.22)')
+  vol.addColorStop(0.12, 'rgba(220,235,255,0.04)')
+  vol.addColorStop(0.7, 'rgba(0,0,0,0.25)')
+  vol.addColorStop(1, 'rgba(0,0,0,0.6)')
+  c.fillStyle = vol
+  c.fillRect(-w / 2, -h / 2, w, h)
+  // la rangée du haut est givrée : du blanc sur les arêtes
+  if (rangee === 'haut') {
+    const givre = c.createLinearGradient(0, -h / 2, 0, -h / 2 + 12)
+    givre.addColorStop(0, 'rgba(235,250,255,0.55)')
+    givre.addColorStop(1, 'rgba(235,250,255,0)')
+    c.fillStyle = givre
+    c.fillRect(-w / 2, -h / 2, w, 12)
+  }
+  c.restore()
+  const cq = { toile, w, h }
+  coques.set(cle, cq)
+  return cq
+}
+
 export interface EtatCaisson {
   /** la salle est-elle éclairée (choix, courant, visé) */
   vif: boolean
@@ -99,35 +157,22 @@ export function peintCaisson(
   t: number,
 ): void {
   const L = LUMIERE[rangee]
-  const sorte = rangee === 'bas' ? 'chaud' : 'tempere'
   const pan = h * 0.14
 
-  // l'ombre, puis la caisse
-  g.save()
-  g.shadowColor = 'rgba(0,0,0,0.75)'
-  g.shadowBlur = 18
-  g.shadowOffsetY = 6
-  pans(g, x, y, w, h, pan)
-  g.fillStyle = '#121a24'
-  g.fill()
-  g.restore()
+  // l'ombre, la caisse, sa tôle et son volume : cuits d'avance
+  const cq = coqueCaisson(g, rangee, w, h)
+  if (cq) {
+    const r = w / cq.w, M = COQUE_MARGE
+    g.drawImage(cq.toile, x - (cq.w / 2 + M) * r, y - (cq.h / 2 + M) * r, (cq.w + 2 * M) * r, (cq.h + 2 * M) * r)
+  } else {
+    pans(g, x, y, w, h, pan)
+    g.fillStyle = '#121a24'
+    g.fill()
+  }
 
   g.save()
   pans(g, x, y, w, h, pan)
   g.clip()
-  const motif = tole(g, sorte)
-  if (motif) {
-    g.fillStyle = motif
-    g.fillRect(x - w / 2, y - h / 2, w, h)
-  }
-  // le volume du cylindre : une arête claire en haut, l'ombre dessous
-  const vol = g.createLinearGradient(0, y - h / 2, 0, y + h / 2)
-  vol.addColorStop(0, 'rgba(220,235,255,0.22)')
-  vol.addColorStop(0.12, 'rgba(220,235,255,0.04)')
-  vol.addColorStop(0.7, 'rgba(0,0,0,0.25)')
-  vol.addColorStop(1, 'rgba(0,0,0,0.6)')
-  g.fillStyle = vol
-  g.fillRect(x - w / 2, y - h / 2, w, h)
   // la lumière de la salle déborde sur la tôle autour de la baie
   if (!e.eteint) {
     const deb = g.createRadialGradient(x, y - h * 0.04, h * 0.2, x, y, w * 0.6)
@@ -135,14 +180,6 @@ export function peintCaisson(
     deb.addColorStop(1, `${L.lueur}0)`)
     g.fillStyle = deb
     g.fillRect(x - w / 2, y - h / 2, w, h)
-  }
-  // la rangée du haut est givrée : du blanc sur les arêtes
-  if (rangee === 'haut') {
-    const givre = g.createLinearGradient(0, y - h / 2, 0, y - h / 2 + 12)
-    givre.addColorStop(0, 'rgba(235,250,255,0.55)')
-    givre.addColorStop(1, 'rgba(235,250,255,0)')
-    g.fillStyle = givre
-    g.fillRect(x - w / 2, y - h / 2, w, 12)
   }
   // la rangée du bas chauffe : un rougeoiement par en dessous
   if (rangee === 'bas' && !e.eteint) {
@@ -174,11 +211,10 @@ export function peintCaisson(
   g.clip()
   const cel = prete('cellule-neutre')
   if (cel) {
-    g.filter = e.eteint ? 'brightness(0.35) saturate(0.3)' : `brightness(${e.vif ? 1.9 : 1.25})`
+    const c = cuite(cel, e.eteint ? 'brightness(0.35) saturate(0.3)' : `brightness(${e.vif ? 1.9 : 1.25})`)
     // la cellule cadrée sur son intérieur (l'image porte son propre cadre)
-    const sx = cel.naturalWidth * 0.06, sy = cel.naturalHeight * 0.08
-    g.drawImage(cel, sx, sy, cel.naturalWidth - 2 * sx, cel.naturalHeight - 2 * sy, bx, by, bw, bh)
-    g.filter = 'none'
+    const sx = c.toile.width * 0.06, sy = c.toile.height * 0.08
+    g.drawImage(c.toile, sx, sy, c.toile.width - 2 * sx, c.toile.height - 2 * sy, bx, by, bw, bh)
   } else {
     g.fillStyle = '#0b1420'
     g.fillRect(bx, by, bw, bh)
@@ -218,14 +254,12 @@ export function peintCaisson(
   g.restore()
 
   // LES DEUX SAS, de part et d'autre : c'est par eux qu'arrivent les coursives
-  const trappe = prete(sorte === 'chaud' ? 'chaud-trappe' : 'tempere-trappe')
+  const trappe = prete(rangee === 'bas' ? 'chaud-trappe' : 'tempere-trappe')
   const ts = h * 0.44
-  if (trappe)
+  const tc = trappe && cuite(trappe, e.eteint ? 'brightness(0.6)' : 'brightness(1.35)', 256)
+  if (tc)
     for (const sx2 of [x - w / 2, x + w / 2]) {
-      g.save()
-      g.filter = e.eteint ? 'brightness(0.6)' : 'brightness(1.35)'
-      g.drawImage(trappe, sx2 - ts / 2, y - ts / 2, ts, ts)
-      g.restore()
+      g.drawImage(tc.toile, sx2 - ts / 2, y - ts / 2, ts, ts)
       // son feu : il clignote quand le sas s'ouvre pour vous
       const feu = e.ouvert ? 0.5 + 0.5 * Math.sin(t * 6) : e.eteint ? 0 : 0.35
       if (feu > 0) {
@@ -325,10 +359,7 @@ export function peintAntichambre(g: CanvasRenderingContext2D, x: number, y: numb
   const mach = prete('chaud-machinerie')
   if (mach) {
     const w = 130 * s, h = (w * mach.naturalHeight) / mach.naturalWidth
-    g.save()
-    g.filter = e.eteint ? 'brightness(0.5)' : 'brightness(1.3)'
-    g.drawImage(mach, x - w / 2, y - 66 * s - h + 6, w, h)
-    g.restore()
+    g.drawImage(cuite(mach, e.eteint ? 'brightness(0.5)' : 'brightness(1.3)').toile, x - w / 2, y - 66 * s - h + 6, w, h)
   }
   peintCaisson(g, x, y, 168 * s, 132 * s, 'anti', e, t)
 }
@@ -341,8 +372,7 @@ export function peintSas(g: CanvasRenderingContext2D, x: number, y: number, r: n
   g.shadowBlur = 10
   g.translate(x, y)
   if (tourne) g.rotate(Math.sin(t * 1.5) * 0.4)
-  g.filter = vif ? 'brightness(1.6)' : 'brightness(1.1)'
-  if (trappe) g.drawImage(trappe, -r, -r, 2 * r, 2 * r)
+  if (trappe) g.drawImage(cuite(trappe, vif ? 'brightness(1.6)' : 'brightness(1.1)', 256).toile, -r, -r, 2 * r, 2 * r)
   else {
     g.fillStyle = '#1b2735'
     g.beginPath()
@@ -360,9 +390,17 @@ export function peintCuveHub(g: CanvasRenderingContext2D, x: number, y: number, 
   g.rotate(-Math.PI / 2)
   g.shadowColor = 'rgba(0,0,0,0.7)'
   g.shadowBlur = 16
-  g.filter = `brightness(${(vif ? 1.45 : 1.2) + 0.08 * Math.sin(t * 1.4)})`
-  if (cuve) g.drawImage(cuve, -h / 2, -w / 2, h, w)
-  g.filter = 'none'
+  if (cuve) {
+    // sa lueur qui respire : la pièce cuite à deux éclats, la plus vive
+    // posée par-dessus selon le souffle — un filtre recalculé à chaque
+    // image coûtait plus que tout le reste de la carte
+    const base = vif ? 1.45 : 1.2
+    g.drawImage(cuite(cuve, `brightness(${base - 0.08})`).toile, -h / 2, -w / 2, h, w)
+    g.shadowBlur = 0
+    g.globalAlpha = 0.5 + 0.5 * Math.sin(t * 1.4)
+    g.drawImage(cuite(cuve, `brightness(${base + 0.08})`).toile, -h / 2, -w / 2, h, w)
+    g.globalAlpha = 1
+  }
   g.shadowBlur = 0
   // le vert de la pièce devient le turquoise du volume — sur le verre
   // seulement : teinter toute l'image aurait viré l'acier au violet
