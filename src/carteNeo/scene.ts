@@ -1,0 +1,1080 @@
+// LA NOUVELLE CARTE, DESSINÉE — un plan qui vit, pas un schéma.
+//
+// Le concepteur (01/12) : la carte actuelle « fait pas très jeu vidéo »,
+// « grossière ». Elle est un SVG figé : des octogones gris, des traits, des
+// étiquettes — lisible, mais rien n'y respire. Ici, tout est peint à chaque
+// image sur un canvas 2D : le ciel dérive, les étoiles scintillent, chaque
+// biome est une cuve où le liquide ondule à la couleur de sa rangée (givre
+// en haut, eau au milieu, bulles ambrées en bas), les coursives ouvertes
+// charrient de la lumière, et le volume — le joueur — flotte au-dessus du
+// module où il est.
+//
+// POURQUOI UN CANVAS 2D ET PAS LE MOTEUR DU JEU. Le moteur met plus de deux
+// minutes à se monter en rendu logiciel (banc de capture, 27/11) ; un essai
+// qu'on ouvre pour juger un plan doit être là tout de suite. Le canvas 2D
+// suffit à ces effets et ne compile aucun shader.
+//
+// Ce module ne connaît pas le DOM au-delà du contexte qu'on lui donne : il
+// reçoit un état et un instant, il peint. page.ts tient l'état et les gestes.
+
+import type { CarteStation, ModuleCarte } from '../game/carteStation'
+import { placeDe, type Rangee } from '../game/carteNeoRegles'
+import { peintVaisseau } from './vaisseau'
+import { cielDeLEtape, type CielEtape } from '../render/cielEtapes'
+import { voileCaisson, peintAntichambre, peintCaisson, peintCuveHub, peintSas, type EtatCaisson } from './modules'
+
+export const TEINTES: Record<Rangee | 'noeud' | 'anti' | 'obs' | 'hub' | 'depot', { c: string; clair: string; fonce: string }> = {
+  haut: { c: '#8fe1ff', clair: '#e6fbff', fonce: '#0f4a66' },
+  milieu: { c: '#3aa8ff', clair: '#bfe6ff', fonce: '#0b3566' },
+  bas: { c: '#ffa04d', clair: '#ffe0b3', fonce: '#6b2c08' },
+  noeud: { c: '#cfe0f2', clair: '#ffffff', fonce: '#2a3d52' },
+  anti: { c: '#9fc0ff', clair: '#e8eeff', fonce: '#26305e' },
+  obs: { c: '#b98cff', clair: '#efe3ff', fonce: '#3a1f6b' },
+  hub: { c: '#63d6c6', clair: '#d8fff8', fonce: '#0e4a46' },
+  depot: { c: '#ffcc3d', clair: '#fff3c4', fonce: '#6b4a00' },
+}
+
+/** L'état d'un module tel que le plan le montre. */
+export type Etat = 'courant' | 'visite' | 'choix' | 'verrou' | 'futur' | 'hors'
+
+export interface Vue {
+  carte: CarteStation
+  etats: Map<string, Etat>
+  /** le module visé (survol, clavier) */
+  vise: string | null
+  /** la route projetée du module visé jusqu'à l'objectif */
+  projection: string[]
+  /** coursives déjà parcourues, par index dans carte.liens */
+  parcourues: Set<number>
+  /** nœuds offerts comme départ plus loin (au hub, avant de partir) */
+  departs: Set<string>
+  /** le dépôt de condensat, s'il attend la prochaine salle */
+  depot: { cl: number } | null
+  /** le volume : où il flotte (monde) */
+  volume: { x: number; y: number }
+  /** une traversée en cours */
+  voyage: { de: string; vers: string; lien: number | null; t: number } | null
+  /** l'apparition des modules au lancement, 0 → 1 */
+  eclosion: number
+  /** l'instant du dernier retirage des paires (secondes) — les pods
+   *  des colonnes 2 et 3 scintillent */
+  retirage: number
+}
+
+// ---- Le monde : où l'on peint --------------------------------------------
+
+/** Ce que la caméra cadre : la coque et l'observatoire. L'équipement de
+ *  dehors (panneaux, antenne) déborde dans les marges, sous l'en-tête. */
+export const MONDE = { x: 60, y: 100, w: 1700, h: 632 }
+
+export interface Camera {
+  s: number
+  ox: number
+  oy: number
+}
+
+export function cadre(w: number, h: number, marges = { haut: 96, bas: 70, cotes: 24 }): Camera {
+  const s = Math.min((w - 2 * marges.cotes) / MONDE.w, (h - marges.haut - marges.bas) / MONDE.h)
+  return {
+    s,
+    ox: (w - MONDE.w * s) / 2 - MONDE.x * s,
+    oy: marges.haut + (h - marges.haut - marges.bas - MONDE.h * s) / 2 - MONDE.y * s,
+  }
+}
+
+/** La taille d'un module sur le plan, en unités du monde. */
+export function rayon(m: ModuleCarte): number {
+  const p = placeDe(m.id)
+  if (p.genre === 'biome') return 50
+  if (p.genre === 'noeud') return 22
+  if (p.genre === 'antichambre') return 58
+  if (p.genre === 'observatoire') return 76
+  if (p.genre === 'hub') return 60
+  return 30
+}
+
+export function teinteDe(m: ModuleCarte): (typeof TEINTES)['haut'] {
+  const p = placeDe(m.id)
+  if (p.genre === 'biome') return TEINTES[p.rangee!]
+  if (p.genre === 'noeud') return TEINTES.noeud
+  if (p.genre === 'antichambre') return TEINTES.anti
+  if (p.genre === 'observatoire') return TEINTES.obs
+  return TEINTES.hub
+}
+
+// ---- Les courbes des coursives ---------------------------------------------
+
+export interface Courbe {
+  p0: [number, number]
+  p1: [number, number]
+  p2: [number, number]
+  p3: [number, number]
+}
+
+/** Une coursive est une courbe en S douce : elle part à l'horizontale et
+ *  arrive à l'horizontale, comme un tube qu'on aurait plié. */
+export function courbe(a: ModuleCarte, b: ModuleCarte): Courbe {
+  const dx = (b.x - a.x) * 0.5
+  return { p0: [a.x, a.y], p1: [a.x + dx, a.y], p2: [b.x - dx, b.y], p3: [b.x, b.y] }
+}
+
+/** Un saut au-dessus de la station : du hub vers un nœud de départ. */
+export function arc(a: ModuleCarte, b: ModuleCarte): Courbe {
+  const h = 260
+  return { p0: [a.x, a.y], p1: [a.x + 120, a.y - h], p2: [b.x - 120, b.y - h], p3: [b.x, b.y] }
+}
+
+export function point(c: Courbe, t: number): [number, number] {
+  const u = 1 - t
+  const a = u * u * u, b = 3 * u * u * t, d = 3 * u * t * t, e = t * t * t
+  return [
+    a * c.p0[0] + b * c.p1[0] + d * c.p2[0] + e * c.p3[0],
+    a * c.p0[1] + b * c.p1[1] + d * c.p2[1] + e * c.p3[1],
+  ]
+}
+
+/** La portion [t0, t1] d'une courbe, en polyligne (assez fine pour l'œil). */
+function traceEntre(g: CanvasRenderingContext2D, c: Courbe, t0: number, t1: number): void {
+  g.beginPath()
+  const n = 32
+  for (let i = 0; i <= n; i++) {
+    const [x, y] = point(c, t0 + ((t1 - t0) * i) / n)
+    if (i === 0) g.moveTo(x, y)
+    else g.lineTo(x, y)
+  }
+}
+
+// ---- Le fond : le ciel, les étoiles, la Terre --------------------------------
+
+interface Etoile { x: number; y: number; r: number; p: number; v: number; couche: number }
+interface Poussiere { x: number; y: number; vx: number; vy: number; r: number; a: number }
+
+/** LE CIEL DERRIÈRE LA STATION SUIT CELUI DU HUB (retour du concepteur,
+ *  01/12 : « inclure la mécanique de l'écran de fond du hub qui évolue,
+ *  derrière la station également »). Même source que le ciel TERRE du jeu
+ *  (render/cielEtapes.ts) : la nébuleuse de l'étape — plus proche, plus
+ *  grande, plus vive à chaque fin —, plus de nébuleuse à l'endgame, et la
+ *  Terre qui perd son atmosphère et ses villes après la liberté. */
+export class Ciel {
+  private etoiles: Etoile[] = []
+  private poussieres: Poussiere[] = []
+  private villes: { a: number; r: number; s: number }[] = []
+  private nebuleuse: HTMLImageElement | null = null
+  etape: CielEtape = cielDeLEtape(1, null)
+  /** quand la nébuleuse de l'étape est apparue : elle entre en fondu */
+  private apparue = -1
+
+  /** Passe au ciel d'une étape ; la nébuleuse ne se charge qu'à son tour. */
+  regle(c: CielEtape): void {
+    if (c === this.etape && (this.nebuleuse || !c.nebuleuse)) return
+    const avant = this.etape.nebuleuse
+    this.etape = c
+    if (c.nebuleuse !== avant || (!this.nebuleuse && c.nebuleuse)) {
+      this.fondue = null
+      this.nebuleuse = null
+      this.apparue = -1
+      if (c.nebuleuse) {
+        const im = new Image()
+        // le chemin du jeu est absolu (/assets/…) ; l'essai le prend tel quel
+        im.src = c.nebuleuse.replace(/^\//, '')
+        this.nebuleuse = im
+      }
+    }
+  }
+  /** la nébuleuse fondue sur ses bords, faite une fois : l'image est un
+   *  carré, et ses coins se voyaient tourner sur le noir */
+  private fondue: HTMLCanvasElement | null = null
+
+  constructor() {
+    let s = 7
+    const r = (): number => ((s = (s * 16807) % 2147483647) / 2147483647)
+    for (let i = 0; i < 420; i++)
+      this.etoiles.push({ x: r(), y: r(), r: r() < 0.06 ? 1.6 + r() : 0.4 + r() * 0.9, p: r() * 6.28, v: 0.5 + r() * 2, couche: i % 3 })
+    for (let i = 0; i < 90; i++) this.villes.push({ a: (r() - 0.5) * 1.3, r: 0.9 + r() * 0.065, s: 0.8 + r() * 1.2 })
+    for (let i = 0; i < 60; i++)
+      this.poussieres.push({ x: r(), y: r(), vx: (r() - 0.5) * 0.004, vy: -0.002 - r() * 0.004, r: 0.6 + r() * 1.8, a: 0.05 + r() * 0.12 })
+  }
+
+  peint(g: CanvasRenderingContext2D, w: number, h: number, t: number, souris: { x: number; y: number }): void {
+    // le noir n'est pas noir : un bleu de fond de cuve, plus clair vers la Terre
+    const fond = g.createLinearGradient(0, 0, w * 0.3, h)
+    fond.addColorStop(0, '#02040b')
+    fond.addColorStop(0.6, '#040b1a')
+    fond.addColorStop(1, '#07172c')
+    g.fillStyle = fond
+    g.fillRect(0, 0, w, h)
+
+    // la nébuleuse : celle du ciel du hub, très lente, en lumière ajoutée
+    if (!this.fondue && this.nebuleuse?.complete && this.nebuleuse.naturalWidth) {
+      const n = document.createElement('canvas')
+      n.width = n.height = this.nebuleuse.naturalWidth
+      const c = n.getContext('2d')!
+      const N = n.width
+      c.drawImage(this.nebuleuse, 0, 0, N, N)
+      c.globalCompositeOperation = 'destination-in'
+      // un fondu sur le dernier dixième seulement : les anneaux des étapes 2
+      // et 3 remplissent l'image jusqu'au bord, et un fondu plus large les
+      // effaçait — on ne voyait plus que trois ciels (retour du concepteur)
+      const m = c.createRadialGradient(N / 2, N / 2, N * 0.4, N / 2, N / 2, N / 2)
+      m.addColorStop(0, 'rgba(0,0,0,1)')
+      m.addColorStop(1, 'rgba(0,0,0,0)')
+      c.fillStyle = m
+      c.fillRect(0, 0, N, N)
+      this.fondue = n
+    }
+    const E = this.etape
+    if (this.fondue && E.nebuleuse) {
+      // sa place, sa taille et son éclat : ceux du ciel du hub à cette étape
+      // (y vers le haut, là-bas). Pas plus d'une fois et demie sa taille
+      // native : agrandie davantage, la nébuleuse devenait floue (retour du
+      // concepteur, 01/12)
+      const taille = Math.min(E.nebTaille * Math.max(w, h), (this.fondue.width * 1.5) / Math.min(2, window.devicePixelRatio || 1))
+      g.save()
+      g.globalCompositeOperation = 'screen'
+      if (this.apparue < 0) this.apparue = t
+      g.globalAlpha = (0.2 + 0.36 * E.nebForce) * Math.min(1, (t - this.apparue) / 1.2)
+      g.translate(E.nebX * w + Math.sin(t * 0.03) * 20 - souris.x * 10, (1 - E.nebY) * h - souris.y * 8)
+      g.rotate(t * 0.004)
+      g.drawImage(this.fondue, -taille / 2, -taille / 2, taille, taille)
+      g.restore()
+    }
+
+    // trois couches d'étoiles, de plus en plus proches : la souris les
+    // décale à peine, de quoi sentir une profondeur
+    for (const e of this.etoiles) {
+      const k = (e.couche + 1) * 4
+      const x = ((e.x * w - souris.x * k) % w + w) % w
+      const y = ((e.y * h - souris.y * k) % h + h) % h
+      const a = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * e.v + e.p))
+      g.globalAlpha = a * (0.4 + e.couche * 0.3)
+      g.fillStyle = e.r > 1.5 ? '#dfeaff' : '#a9c2e8'
+      g.beginPath()
+      g.arc(x, y, e.r, 0, 6.283)
+      g.fill()
+      if (e.r > 1.5) {
+        // les plus brillantes ont leur croix de diffraction
+        g.globalAlpha = a * 0.35
+        g.fillRect(x - e.r * 4, y - 0.4, e.r * 8, 0.8)
+        g.fillRect(x - 0.4, y - e.r * 4, 0.8, e.r * 8)
+      }
+    }
+    g.globalAlpha = 1
+
+    // la Terre, en bas à gauche : un limbe d'atmosphère, pas une sphère
+    // entière — on la sent sous la station
+    // — elle suit l'étape : la lueur de la nébuleuse et les aurores quand le
+    // front approche ; sans air ni villes après la liberté
+    const cx = w * 0.18, cy = h * 1.72, R = h * 1.05
+    const A = E.atmosphere
+    if (A > 0) {
+      const atm = g.createRadialGradient(cx, cy, R * 0.96, cx, cy, R * 1.08)
+      atm.addColorStop(0, 'rgba(70,160,255,0.0)')
+      atm.addColorStop(0.35, `rgba(90,180,255,${0.28 * A})`)
+      atm.addColorStop(0.55, `rgba(120,200,255,${0.1 * A})`)
+      atm.addColorStop(1, 'rgba(120,200,255,0)')
+      g.fillStyle = atm
+      g.beginPath()
+      g.arc(cx, cy, R * 1.08, 0, 6.283)
+      g.fill()
+    }
+    if (E.aurores > 0) {
+      g.strokeStyle = `rgba(90,255,170,${0.16 * E.aurores * (0.8 + 0.2 * Math.sin(t * 0.7))})`
+      g.lineWidth = R * 0.018
+      g.beginPath()
+      g.arc(cx, cy, R * 0.995, -Math.PI / 2 - 0.9, -Math.PI / 2 + 0.9)
+      g.stroke()
+    }
+    const sol = g.createRadialGradient(cx + R * 0.3, cy - R * 0.9, R * 0.1, cx, cy, R)
+    // une Terre bleue, ou la roche nue d'une Terre sans atmosphère
+    sol.addColorStop(0, A > 0.5 ? '#16406b' : '#3a3632')
+    sol.addColorStop(0.5, A > 0.5 ? '#0a2340' : '#1f1c1a')
+    sol.addColorStop(1, A > 0.5 ? '#040d1a' : '#0b0a09')
+    g.fillStyle = sol
+    g.beginPath()
+    g.arc(cx, cy, R * 0.97, 0, 6.283)
+    g.fill()
+    if (E.lueur > 0) {
+      // la nébuleuse éclaire la face de nuit
+      const lu = g.createRadialGradient(cx, cy - R, 0, cx, cy - R, R * 0.8)
+      lu.addColorStop(0, `rgba(170,120,255,${0.18 * E.lueur})`)
+      lu.addColorStop(1, 'rgba(170,120,255,0)')
+      g.fillStyle = lu
+      g.beginPath()
+      g.arc(cx, cy, R * 0.97, 0, 6.283)
+      g.fill()
+    }
+    if (E.villes > 0) {
+      g.fillStyle = `rgba(255,205,130,${0.55 * E.villes})`
+      for (const v of this.villes) {
+        const a = -Math.PI / 2 + v.a, r = R * v.r
+        g.fillRect(cx + Math.cos(a) * r, cy + Math.sin(a) * r, v.s, v.s)
+      }
+    }
+
+    // la poussière qui flotte devant : elle monte, lentement
+    for (const p of this.poussieres) {
+      p.x = (p.x + p.vx * 0.016 + 1) % 1
+      p.y = (p.y + p.vy * 0.016 + 1) % 1
+      g.globalAlpha = p.a
+      g.fillStyle = '#9fd0ff'
+      g.beginPath()
+      g.arc(p.x * w, p.y * h, p.r, 0, 6.283)
+      g.fill()
+    }
+    g.globalAlpha = 1
+  }
+}
+
+// ---- Les particules ----------------------------------------------------------
+
+export interface Particule { x: number; y: number; vx: number; vy: number; vie: number; max: number; r: number; c: string }
+
+export function peintParticules(g: CanvasRenderingContext2D, ps: Particule[], dt: number): void {
+  g.save()
+  g.globalCompositeOperation = 'lighter'
+  for (let i = ps.length - 1; i >= 0; i--) {
+    const p = ps[i]
+    p.vie -= dt
+    if (p.vie <= 0) {
+      ps.splice(i, 1)
+      continue
+    }
+    p.x += p.vx * dt
+    p.y += p.vy * dt
+    p.vx *= 0.98
+    p.vy *= 0.98
+    const a = p.vie / p.max
+    g.globalAlpha = a
+    g.fillStyle = p.c
+    g.beginPath()
+    g.arc(p.x, p.y, p.r * (0.5 + a * 0.5), 0, 6.283)
+    g.fill()
+  }
+  g.restore()
+}
+
+// ---- La station --------------------------------------------------------------
+
+const ease = (x: number): number => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3)
+
+/** L'opacité d'un module selon son état : le plan éteint ce qu'on a passé et
+ *  ce qu'on ne peut plus joindre, il allume ce qu'on peut choisir. */
+function presence(e: Etat): number {
+  return { courant: 1, choix: 1, verrou: 0.72, futur: 0.62, visite: 0.42, hors: 0.2 }[e]
+}
+
+/** La poutre maîtresse, sur la rangée du milieu : du hub à l'antichambre,
+ *  l'épine du vaisseau, celle où s'accrochent les nœuds — et ses feux. */
+function peintCharpente(g: CanvasRenderingContext2D, c: CarteStation, t: number): void {
+  const hub = c.modules.find((m) => m.id === c.regles.depart)
+  const obs = c.modules.find((m) => m.id === c.regles.objectif)
+  if (!hub || !obs) return
+  const y = hub.y
+  const anti = c.modules.find((m) => placeDe(m.id).genre === 'antichambre')
+  // la poutre
+  const poutre = g.createLinearGradient(0, y - 12, 0, y + 12)
+  poutre.addColorStop(0, '#1a2a3d')
+  poutre.addColorStop(0.5, '#0c1624')
+  poutre.addColorStop(1, '#1a2a3d')
+  g.fillStyle = poutre
+  const fin = anti ? anti.x : obs.x - 80
+  g.fillRect(hub.x, y - 9, fin - hub.x, 18)
+  g.strokeStyle = 'rgba(140,180,220,0.18)'
+  g.lineWidth = 1
+  g.strokeRect(hub.x, y - 9, fin - hub.x, 18)
+  // les feux de position, qui clignotent en vague le long de la poutre
+  for (let x = hub.x + 40; x < fin - 20; x += 36) {
+    const a = 0.5 + 0.5 * Math.sin(t * 3 - x * 0.02)
+    g.fillStyle = `rgba(120,220,255,${0.15 + a * 0.55})`
+    g.fillRect(x, y - 1.5, 6, 3)
+  }
+}
+
+/** Une coursive : un tube sombre, une âme de lumière, et — si elle est
+ *  ouverte devant le volume — un courant de lueurs qui y file. */
+function peintCoursive(
+  g: CanvasRenderingContext2D,
+  cb: Courbe,
+  mode: 'ouverte' | 'verrou' | 'parcourue' | 'projet' | 'futur' | 'eteinte',
+  teinte: string,
+  t: number,
+  apparition: number,
+): void {
+  if (apparition <= 0) return
+  g.save()
+  // le tube reste opaque, même éteint : un voile sombre plutôt qu'une
+  // transparence, comme pour les modules
+  // le tube pressurisé, comme dans l'ancien écran station : sa paroi, son
+  // sol, et ses anneaux de renfort — c'est lui qui relie les caissons en un
+  // vaisseau modulaire
+  traceEntre(g, cb, 0, apparition)
+  g.lineCap = 'butt'
+  g.strokeStyle = 'rgba(150,190,230,0.28)'
+  g.lineWidth = 20
+  g.stroke()
+  g.strokeStyle = '#162231'
+  g.lineWidth = 17
+  g.stroke()
+  g.strokeStyle = '#0a1421'
+  g.lineWidth = 10
+  g.stroke()
+  g.strokeStyle = '#3d556e'
+  g.lineWidth = 23
+  g.setLineDash([4, 30])
+  g.stroke()
+  g.setLineDash([])
+  // l'âme
+  traceEntre(g, cb, 0, apparition)
+  if (mode === 'parcourue') {
+    g.strokeStyle = teinte
+    g.lineWidth = 7
+    g.shadowColor = teinte
+    g.shadowBlur = 14
+    g.stroke()
+  } else if (mode === 'ouverte' || mode === 'projet') {
+    g.strokeStyle = mode === 'projet' ? '#ffffff' : teinte
+    g.lineWidth = 3
+    g.shadowColor = g.strokeStyle
+    g.shadowBlur = 12
+    g.setLineDash([10, 14])
+    g.lineDashOffset = -t * 60
+    g.stroke()
+    g.setLineDash([])
+    // les lueurs qui filent vers la destination
+    g.shadowBlur = 18
+    for (let k = 0; k < 3; k++) {
+      const u = (t * 0.35 + k / 3) % 1
+      const [x, y] = point(cb, u)
+      g.fillStyle = '#ffffff'
+      g.beginPath()
+      g.arc(x, y, 3.2, 0, 6.283)
+      g.fill()
+    }
+  } else if (mode === 'verrou') {
+    g.strokeStyle = 'rgba(255,120,120,0.55)'
+    g.lineWidth = 2
+    g.setLineDash([3, 7])
+    g.stroke()
+    g.setLineDash([])
+  } else if (mode === 'eteinte') {
+    g.strokeStyle = 'rgba(5,9,16,0.65)'
+    g.lineWidth = 23
+    g.stroke()
+  } else {
+    g.strokeStyle = 'rgba(120,160,200,0.35)'
+    g.lineWidth = 2
+    g.stroke()
+  }
+  g.restore()
+}
+
+/** Le cadenas d'orbe, posé au milieu d'une coursive fermée. */
+export function peintCadenas(g: CanvasRenderingContext2D, x: number, y: number, teinte: string, t: number): void {
+  g.save()
+  g.translate(x, y)
+  const pouls = 1 + Math.sin(t * 2.4) * 0.04
+  g.scale(pouls, pouls)
+  g.fillStyle = 'rgba(8,14,24,0.92)'
+  g.strokeStyle = teinte
+  g.lineWidth = 1.6
+  g.beginPath()
+  g.arc(0, 0, 15, 0, 6.283)
+  g.fill()
+  g.stroke()
+  // l'anse
+  g.beginPath()
+  g.arc(0, -3, 5, Math.PI, 0)
+  g.stroke()
+  // le corps
+  g.fillStyle = teinte
+  g.fillRect(-6.5, -3, 13, 10)
+  // l'orbe enchâssé
+  g.fillStyle = '#0a1421'
+  g.beginPath()
+  g.arc(0, 2, 2.2, 0, 6.283)
+  g.fill()
+  g.restore()
+}
+
+/** Le liquide dans une cuve ronde : une surface qui ondule, et ce que la
+ *  rangée y met — du givre en haut, des bulles en bas. */
+export function peintCuve(g: CanvasRenderingContext2D, x: number, y: number, r: number, rangee: Rangee | null, t: number, niveau: number, vif: boolean): void {
+  const te = rangee ? TEINTES[rangee] : TEINTES.milieu
+  g.save()
+  g.beginPath()
+  g.arc(x, y, r, 0, 6.283)
+  g.clip()
+  // le fond de cuve
+  const f = g.createRadialGradient(x, y - r * 0.3, r * 0.1, x, y, r)
+  f.addColorStop(0, '#0d1a2c')
+  f.addColorStop(1, '#03070e')
+  g.fillStyle = f
+  g.fillRect(x - r, y - r, 2 * r, 2 * r)
+  // le liquide
+  const surface = y + r - 2 * r * niveau
+  const vitesse = rangee === 'haut' ? 0.6 : rangee === 'bas' ? 2.2 : 1.4
+  const amp = rangee === 'haut' ? 1.2 : 3
+  g.beginPath()
+  g.moveTo(x - r, y + r)
+  for (let i = 0; i <= 24; i++) {
+    const xx = x - r + (2 * r * i) / 24
+    const yy = surface + Math.sin(i * 0.7 + t * vitesse) * amp + Math.sin(i * 0.31 - t * vitesse * 0.7) * amp * 0.6
+    g.lineTo(xx, yy)
+  }
+  g.lineTo(x + r, y + r)
+  g.closePath()
+  const liq = g.createLinearGradient(0, surface, 0, y + r)
+  liq.addColorStop(0, te.clair)
+  liq.addColorStop(0.12, te.c)
+  liq.addColorStop(1, te.fonce)
+  g.globalAlpha = vif ? 0.95 : 0.7
+  g.fillStyle = liq
+  g.fill()
+  g.globalAlpha = 1
+  // ce que la rangée fait au liquide
+  g.globalCompositeOperation = 'lighter'
+  if (rangee === 'bas') {
+    for (let k = 0; k < 7; k++) {
+      const u = (t * (0.25 + (k % 3) * 0.1) + k * 0.37) % 1
+      const bx = x + Math.sin(k * 2.1 + t) * r * 0.55
+      const by = y + r - u * (y + r - surface + 6)
+      g.fillStyle = `rgba(255,220,170,${0.5 * (1 - u)})`
+      g.beginPath()
+      g.arc(bx, by, 1.5 + (k % 3), 0, 6.283)
+      g.fill()
+    }
+  } else if (rangee === 'haut') {
+    for (let k = 0; k < 6; k++) {
+      const a = k * 1.047 + t * 0.15
+      const cx = x + Math.cos(a) * r * 0.45, cy = surface + 6 + Math.abs(Math.sin(a)) * r * 0.5
+      const s = 3 + (k % 2) * 2
+      g.strokeStyle = `rgba(230,250,255,${0.35 + 0.3 * Math.sin(t * 2 + k)})`
+      g.lineWidth = 1
+      for (let j = 0; j < 3; j++) {
+        const b = (j * Math.PI) / 3
+        g.beginPath()
+        g.moveTo(cx - Math.cos(b) * s, cy - Math.sin(b) * s)
+        g.lineTo(cx + Math.cos(b) * s, cy + Math.sin(b) * s)
+        g.stroke()
+      }
+    }
+  } else {
+    // des caustiques : des filets clairs qui se tordent sous la surface
+    g.strokeStyle = 'rgba(190,230,255,0.22)'
+    g.lineWidth = 1.2
+    for (let k = 0; k < 3; k++) {
+      g.beginPath()
+      for (let i = 0; i <= 12; i++) {
+        const xx = x - r + (2 * r * i) / 12
+        const yy = surface + 10 + k * 9 + Math.sin(i * 1.3 + t * 1.8 + k) * 3
+        if (i === 0) g.moveTo(xx, yy)
+        else g.lineTo(xx, yy)
+      }
+      g.stroke()
+    }
+  }
+  g.globalCompositeOperation = 'source-over'
+  // le reflet de la vitre
+  const v = g.createLinearGradient(x - r, y - r, x, y)
+  v.addColorStop(0, 'rgba(255,255,255,0.22)')
+  v.addColorStop(1, 'rgba(255,255,255,0)')
+  g.fillStyle = v
+  g.beginPath()
+  g.ellipse(x - r * 0.35, y - r * 0.45, r * 0.45, r * 0.22, -0.6, 0, 6.283)
+  g.fill()
+  g.restore()
+}
+
+/** La bague d'un module : un anneau d'acier crénelé qui tourne doucement,
+ *  plus vite quand on peut y aller. */
+function peintBague(g: CanvasRenderingContext2D, x: number, y: number, r: number, teinte: string, vitesse: number, t: number, crans = 12): void {
+  g.save()
+  g.translate(x, y)
+  g.strokeStyle = '#2b4058'
+  g.lineWidth = 6
+  g.beginPath()
+  g.arc(0, 0, r + 4, 0, 6.283)
+  g.stroke()
+  g.strokeStyle = 'rgba(200,225,255,0.35)'
+  g.lineWidth = 1
+  g.beginPath()
+  g.arc(0, 0, r + 7.5, 0, 6.283)
+  g.stroke()
+  g.rotate(t * vitesse)
+  g.strokeStyle = teinte
+  g.lineWidth = 3
+  for (let i = 0; i < crans; i++) {
+    const a = (i / crans) * 6.283
+    g.beginPath()
+    g.arc(0, 0, r + 4, a, a + (6.283 / crans) * 0.45)
+    g.stroke()
+  }
+  g.restore()
+}
+
+function halo(g: CanvasRenderingContext2D, x: number, y: number, r: number, teinte: string, force: number): void {
+  if (force <= 0) return
+  const h = g.createRadialGradient(x, y, r * 0.6, x, y, r * 2.1)
+  h.addColorStop(0, teinte)
+  h.addColorStop(1, 'rgba(0,0,0,0)')
+  g.save()
+  g.globalCompositeOperation = 'lighter'
+  g.globalAlpha = force
+  g.fillStyle = h
+  g.beginPath()
+  g.arc(x, y, r * 2.1, 0, 6.283)
+  g.fill()
+  g.restore()
+}
+
+// LES ÉTIQUETTES, cuites : lettre à lettre avec une ombre floue, c'était
+// ~130 tracés de texte ombrés par image, le premier poste du temps d'image
+// une fois les filtres et la coque cuits (01/12). Le texte ne change pas :
+// on le peint une fois par palier d'échelle à l'écran, puis on pose l'image.
+const etiquettes = new Map<string, { toile: HTMLCanvasElement; ech: number; w: number; h: number }>()
+
+function etiquette(g: CanvasRenderingContext2D, texte: string, x: number, y: number, taille: number, couleur: string, espacement = 2): void {
+  const tr = g.getTransform()
+  const ech = Math.max(0.5, Math.ceil(Math.hypot(tr.a, tr.b) * 4) / 4)
+  const cle = `${texte}|${taille}|${couleur}|${espacement}|${ech}`
+  let e = etiquettes.get(cle)
+  if (!e) {
+    if (etiquettes.size > 300) etiquettes.clear()
+    const mesure = document.createElement('canvas').getContext('2d')!
+    const police = `${taille}px Michroma, sans-serif`
+    mesure.font = police
+    // l'espacement des lettres à la main : letterSpacing n'est pas partout
+    const lettres = [...texte]
+    const largeurs = lettres.map((l) => mesure.measureText(l).width + espacement)
+    const total = Math.max(1, largeurs.reduce((a, b) => a + b, 0) - espacement)
+    const marge = 8, h = taille * 1.6 + 2 * marge, w = total + 2 * marge
+    const toile = document.createElement('canvas')
+    toile.width = Math.ceil(w * ech)
+    toile.height = Math.ceil(h * ech)
+    const c = toile.getContext('2d')!
+    c.scale(ech, ech)
+    c.font = police
+    c.textAlign = 'left'
+    c.textBaseline = 'middle'
+    c.fillStyle = couleur
+    c.shadowColor = 'rgba(0,0,0,0.95)'
+    c.shadowBlur = 6 * ech
+    let cx = marge
+    lettres.forEach((l, i) => {
+      c.fillText(l, cx, h / 2)
+      cx += largeurs[i]
+    })
+    e = { toile, ech, w, h }
+    etiquettes.set(cle, e)
+  }
+  g.drawImage(e.toile, x - e.w / 2, y - e.h / 2, e.w, e.h)
+}
+
+function pastille(g: CanvasRenderingContext2D, texte: string, x: number, y: number, couleur: string, fond = 'rgba(6,12,22,0.85)'): void {
+  g.save()
+  g.font = '600 10px "IBM Plex Mono", monospace'
+  const w = g.measureText(texte).width + 16
+  g.fillStyle = fond
+  g.strokeStyle = couleur
+  g.lineWidth = 1
+  g.beginPath()
+  g.roundRect(x - w / 2, y - 9, w, 18, 9)
+  g.fill()
+  g.stroke()
+  g.fillStyle = couleur
+  g.textAlign = 'center'
+  g.textBaseline = 'middle'
+  g.fillText(texte, x, y + 0.5)
+  g.restore()
+}
+
+/** Le chevron qui bat au-dessus d'un module qu'on peut choisir. */
+function chevron(g: CanvasRenderingContext2D, x: number, y: number, couleur: string, t: number): void {
+  const dy = Math.sin(t * 4) * 3
+  g.save()
+  g.strokeStyle = couleur
+  g.lineWidth = 2.5
+  g.lineCap = 'round'
+  g.shadowColor = couleur
+  g.shadowBlur = 8
+  g.beginPath()
+  g.moveTo(x - 7, y - 5 + dy)
+  g.lineTo(x, y + 2 + dy)
+  g.lineTo(x + 7, y - 5 + dy)
+  g.stroke()
+  g.restore()
+}
+
+/** Le télescope amarré au-dessus de l'observatoire : tube, panneaux, et
+ *  un tuyau coudé qui le relie au module. */
+function peintTelescope(g: CanvasRenderingContext2D, x: number, y: number, t: number): void {
+  g.save()
+  g.translate(x, y)
+  g.rotate(-0.42 + Math.sin(t * 0.2) * 0.02)
+  // les panneaux
+  for (const s of [-1, 1]) {
+    g.fillStyle = '#15284a'
+    g.strokeStyle = '#4b6fa8'
+    g.lineWidth = 1
+    g.fillRect(-26, s * 22 - (s > 0 ? 0 : 26), 52, 26)
+    g.strokeRect(-26, s * 22 - (s > 0 ? 0 : 26), 52, 26)
+    g.strokeStyle = 'rgba(120,160,230,0.4)'
+    for (let i = 1; i < 4; i++) {
+      g.beginPath()
+      g.moveTo(-26 + i * 13, s * 22 - (s > 0 ? 0 : 26))
+      g.lineTo(-26 + i * 13, s * 22 + (s > 0 ? 26 : 0))
+      g.stroke()
+    }
+  }
+  // le tube
+  const tb = g.createLinearGradient(0, -12, 0, 12)
+  tb.addColorStop(0, '#c9d3e0')
+  tb.addColorStop(0.5, '#7d8ca0')
+  tb.addColorStop(1, '#3c4858')
+  g.fillStyle = tb
+  g.fillRect(-48, -11, 96, 22)
+  g.fillStyle = '#26313f'
+  g.fillRect(48, -13, 10, 26)
+  // l'œil, qui luit
+  const oe = g.createRadialGradient(58, 0, 0, 58, 0, 18)
+  oe.addColorStop(0, 'rgba(210,180,255,0.9)')
+  oe.addColorStop(1, 'rgba(210,180,255,0)')
+  g.fillStyle = oe
+  g.globalCompositeOperation = 'lighter'
+  g.beginPath()
+  g.arc(58, 0, 18, 0, 6.283)
+  g.fill()
+  g.restore()
+}
+
+/** Le volume : le liquide conscient qu'on joue. Une goutte qui respire,
+ *  au-dessus du module où il est. */
+export function peintVolume(g: CanvasRenderingContext2D, x: number, y: number, t: number): void {
+  const flotte = Math.sin(t * 2) * 4
+  const cy = y + flotte
+  // les ondes qu'il laisse sous lui
+  g.save()
+  for (let k = 0; k < 3; k++) {
+    const u = (t * 0.6 + k / 3) % 1
+    g.strokeStyle = `rgba(130,210,255,${0.5 * (1 - u)})`
+    g.lineWidth = 1.5
+    g.beginPath()
+    g.ellipse(x, y + 26, 10 + u * 34, (10 + u * 34) * 0.32, 0, 0, 6.283)
+    g.stroke()
+  }
+  halo(g, x, cy, 16, 'rgba(120,200,255,0.9)', 0.6)
+  // la goutte, déformée en douceur
+  g.beginPath()
+  const n = 28
+  for (let i = 0; i <= n; i++) {
+    const a = (i / n) * 6.283
+    const r = 13 + Math.sin(a * 3 + t * 3) * 1.2 + Math.sin(a * 2 - t * 2.2) * 1
+    // la pointe vers le haut : une goutte, pas une bille
+    const pointe = Math.max(0, -Math.sin(a)) ** 3 * 9
+    const xx = x + Math.cos(a) * r * (1 - pointe * 0.035)
+    const yy = cy + Math.sin(a) * r - pointe
+    if (i === 0) g.moveTo(xx, yy)
+    else g.lineTo(xx, yy)
+  }
+  g.closePath()
+  const corps = g.createRadialGradient(x - 4, cy - 5, 1, x, cy, 18)
+  corps.addColorStop(0, '#ffffff')
+  corps.addColorStop(0.3, '#9be0ff')
+  corps.addColorStop(1, '#1d74c9')
+  g.fillStyle = corps
+  g.shadowColor = '#6cc8ff'
+  g.shadowBlur = 20
+  g.fill()
+  g.restore()
+}
+
+/** Le dépôt de condensat : un éclat ambré qui tourne autour d'un module. */
+function peintDepot(g: CanvasRenderingContext2D, x: number, y: number, r: number, t: number, decalage: number): void {
+  const a = t * 1.2 + decalage
+  const dx = x + Math.cos(a) * (r + 16), dy = y + Math.sin(a) * (r + 16) * 0.6
+  halo(g, dx, dy, 5, 'rgba(255,200,60,0.9)', 0.8)
+  g.save()
+  g.translate(dx, dy)
+  g.rotate(t * 2)
+  g.fillStyle = TEINTES.depot.c
+  g.shadowColor = TEINTES.depot.c
+  g.shadowBlur = 12
+  g.beginPath()
+  g.moveTo(0, -6)
+  g.lineTo(4, 0)
+  g.lineTo(0, 6)
+  g.lineTo(-4, 0)
+  g.closePath()
+  g.fill()
+  g.restore()
+}
+
+function caisson(e: Etat, vif: boolean, code: string, eclat: number): EtatCaisson {
+  return { vif, eclat, eteint: e === 'visite' || e === 'hors', ouvert: e === 'choix', code: `MOD ${code}` }
+}
+
+/** Les lumières qui montent et descendent en douceur, module par module :
+ *  au survol, la salle s'allumait d'un coup — un à-coup de plus pendant le
+ *  zoom (retour du concepteur, 01/12). */
+const fondus = new Map<string, { v: number; t: number }>()
+function fondu(cle: string, cible: number, t: number): number {
+  const f = fondus.get(cle)
+  if (!f) {
+    fondus.set(cle, { v: cible, t })
+    return cible
+  }
+  f.v += (cible - f.v) * Math.min(1, Math.max(0, t - f.t) * 9)
+  f.t = t
+  return f.v
+}
+
+function voileRond(g: CanvasRenderingContext2D, x: number, y: number, r: number, force: number): void {
+  if (force <= 0) return
+  g.fillStyle = `rgba(5,9,16,${force})`
+  g.beginPath()
+  g.arc(x, y, r, 0, 6.283)
+  g.fill()
+}
+
+/** UN MODULE, quel qu'il soit. `zoom` grossit celui qu'on vise. */
+function peintModule(g: CanvasRenderingContext2D, v: Vue, m: ModuleCarte, t: number, zoom: number, apparition: number): void {
+  const e = v.etats.get(m.id) ?? 'futur'
+  const p = placeDe(m.id)
+  const te = teinteDe(m)
+  const r = rayon(m) * zoom * (0.6 + 0.4 * ease(apparition))
+  const a = presence(e) * ease(apparition)
+  // LE CORPS DU MODULE EST OPAQUE : on ne le fond plus dans le ciel selon
+  // son état (retour du concepteur, 01/12 : « les modules ne doivent pas
+  // avoir de transparence »). Seule l'apparition le fait entrer en fondu ;
+  // l'état l'assombrit, par un voile posé sur sa forme.
+  const corps = ease(apparition)
+  const voile = (1 - presence(e)) * 0.85
+  const vif = e === 'choix' || e === 'courant' || v.vise === m.id
+  const projete = v.projection.includes(m.id) && v.vise !== null
+  if (a <= 0) return
+  g.save()
+  g.globalAlpha = a
+  // le halo : il bat pour ce qu'on peut choisir
+  const pouls = 0.5 + 0.5 * Math.sin(t * 3 + m.x * 0.01)
+  const survol = fondu(`${m.id}|survol`, v.vise === m.id ? 1 : 0, t)
+  const base = e === 'choix' ? 0.35 + pouls * 0.3 : e === 'courant' ? 0.4 : 0.12
+  halo(g, m.x, m.y, r, te.c, base + (Math.max(base, 0.6) - base) * survol)
+  if (v.departs.has(m.id)) halo(g, m.x, m.y, r * 1.4, TEINTES.depot.c, 0.35 + pouls * 0.3)
+
+  g.globalAlpha = corps
+  if (p.genre === 'biome') {
+    // un caisson pressurisé, plus une cuve : le retour du concepteur
+    // (01/12) — « là ce sont des bulles qui contiennent du liquide »
+    const k = r / 52
+    peintCaisson(g, m.x, m.y, 150 * k, 110 * k, p.rangee!, caisson(e, vif, m.id, fondu(`${m.id}|eclat`, vif ? 1 : 0, t)), t)
+    voileCaisson(g, m.x, m.y, 150 * k, 110 * k, voile)
+    if (m.cran) pastille(g, `+${m.cran}`, m.x + 66 * k, m.y - 55 * k, '#ff7480', 'rgba(40,6,10,0.9)')
+  } else if (p.genre === 'noeud') {
+    // un sas rond : la trappe du jeu, cerclée de trois feux — un par
+    // rangée, le nœud reprend sa colonne
+    if (v.departs.has(m.id)) halo(g, m.x, m.y, r * 1.2, TEINTES.depot.c, 0.5)
+    peintSas(g, m.x, m.y, r * 1.35, t, vif, e === 'choix')
+    voileRond(g, m.x, m.y, r * 1.35, voile)
+    const cols = [TEINTES.haut.c, TEINTES.milieu.c, TEINTES.bas.c]
+    cols.forEach((c, i) => {
+      const ang = -Math.PI / 2 + (i - 1) * 0.55
+      g.fillStyle = c
+      g.globalAlpha = corps * (1 - voile) * (0.6 + 0.4 * Math.sin(t * 3 + i))
+      g.beginPath()
+      g.arc(m.x + Math.cos(ang) * (r * 1.35 + 5), m.y + Math.sin(ang) * (r * 1.35 + 5), 2.6, 0, 6.283)
+      g.fill()
+    })
+    g.globalAlpha = corps
+  } else if (p.genre === 'antichambre') {
+    // un caisson plus grand, coiffé de machinerie : tout s'y mêle
+    peintAntichambre(g, m.x, m.y, r / 58, caisson(e, vif, 'ANTI', fondu(`${m.id}|eclat`, vif ? 1 : 0, t)), t)
+    voileCaisson(g, m.x, m.y, 168 * (r / 58), 132 * (r / 58), voile)
+  } else if (p.genre === 'observatoire') {
+    // le télescope, amarré au-dessus
+    g.save()
+    g.strokeStyle = '#2b4058'
+    g.lineWidth = 7
+    g.beginPath()
+    g.moveTo(m.x + 30, m.y - r + 6)
+    g.quadraticCurveTo(m.x + 40, m.y - r - 60, m.x + 90, m.y - r - 92)
+    g.stroke()
+    g.restore()
+    peintTelescope(g, m.x + 110, m.y - r - 110, t)
+    // son anneau d'acier, comme les caissons : c'est une pièce du vaisseau,
+    // pas une lueur du ciel
+    g.save()
+    g.beginPath()
+    g.arc(m.x, m.y, r + 4, 0, 6.283)
+    g.strokeStyle = '#1b2735'
+    g.lineWidth = 9
+    g.stroke()
+    g.strokeStyle = '#8aa3bc'
+    g.lineWidth = 1.5
+    g.beginPath()
+    g.arc(m.x, m.y, r + 8.5, 0, 6.283)
+    g.stroke()
+    g.restore()
+    peintBague(g, m.x, m.y, r, vif ? te.c : 'rgba(170,140,230,0.7)', 0.06, t, 16)
+    // la coupole : un ciel dans le ciel, et l'iris au centre
+    g.save()
+    g.beginPath()
+    g.arc(m.x, m.y, r, 0, 6.283)
+    g.clip()
+    const ciel = g.createRadialGradient(m.x, m.y, 4, m.x, m.y, r)
+    ciel.addColorStop(0, '#5b3fb0')
+    ciel.addColorStop(0.6, '#1c1250')
+    ciel.addColorStop(1, '#06051a')
+    g.fillStyle = ciel
+    g.fillRect(m.x - r, m.y - r, 2 * r, 2 * r)
+    g.strokeStyle = 'rgba(200,170,255,0.25)'
+    g.lineWidth = 1
+    for (let k = 1; k <= 3; k++) {
+      g.beginPath()
+      g.arc(m.x, m.y, (r * k) / 3.4, 0, 6.283)
+      g.stroke()
+    }
+    g.translate(m.x, m.y)
+    g.rotate(t * 0.15)
+    for (let k = 0; k < 6; k++) {
+      g.rotate(1.047)
+      g.beginPath()
+      g.moveTo(0, 0)
+      g.lineTo(r, 0)
+      g.stroke()
+    }
+    g.restore()
+    halo(g, m.x, m.y, 14, '#d9c4ff', 0.7 + pouls * 0.3)
+    voileRond(g, m.x, m.y, r + 9, voile)
+  } else if (p.genre === 'hub') {
+    // le hub : la cuve où chaque fuite est repompée — celle du jeu
+    peintCuveHub(g, m.x, m.y, 120 * zoom, 230 * zoom, t, vif)
+    if (voile > 0) {
+      g.fillStyle = `rgba(5,9,16,${voile})`
+      g.beginPath()
+      g.roundRect(m.x - 52 * zoom, m.y - 112 * zoom, 104 * zoom, 224 * zoom, 10)
+      g.fill()
+    }
+  }
+  // le reste — noms, pastilles, marques d'état — garde son fondu
+  g.globalAlpha = a
+
+  // le nom, sous le module
+  const dessous = p.genre === 'hub' ? 128 * zoom : r + (p.genre === 'noeud' ? 20 : 24)
+  const clair = vif || projete ? '#ffffff' : 'rgba(205,222,240,0.85)'
+  if (p.genre !== 'noeud' || v.vise === m.id)
+    etiquette(g, m.nom, m.x, m.y + dessous, p.genre === 'noeud' ? 8.5 : 11, clair, p.genre === 'noeud' ? 1.2 : 2.2)
+  if (p.genre === 'biome') {
+    const sous = p.rangee === 'haut' ? '❄  GLACE' : p.rangee === 'bas' ? '♨  GAZ' : '◇  LIQUIDE'
+    g.save()
+    g.font = '600 9.5px "IBM Plex Mono", monospace'
+    g.textAlign = 'center'
+    g.fillStyle = te.c
+    g.globalAlpha = a * 0.9
+    g.fillText(`${sous}  ·  ${m.temp}°C`, m.x, m.y + dessous + 17)
+    g.restore()
+  }
+  if (p.genre === 'observatoire') pastille(g, 'OBJECTIF', m.x, m.y - r - 20, '#d4b8ff')
+  if (v.departs.has(m.id)) pastille(g, `DÉPART · −${Math.round((m.depart?.retenue ?? 0) * 100)} %`, m.x, m.y - r - 22, TEINTES.depot.c)
+
+  // l'état, par-dessus
+  if (e === 'choix') chevron(g, m.x, m.y - r - (p.genre === 'noeud' ? 16 : 22), '#ffffff', t)
+  if (e === 'visite') {
+    g.strokeStyle = 'rgba(220,240,255,0.8)'
+    g.lineWidth = 2.5
+    g.beginPath()
+    g.moveTo(m.x - 8, m.y)
+    g.lineTo(m.x - 2, m.y + 6)
+    g.lineTo(m.x + 9, m.y - 6)
+    g.stroke()
+  }
+  g.restore()
+  if (e === 'verrou') peintCadenas(g, m.x, m.y, p.rangee === 'bas' ? TEINTES.bas.c : TEINTES.haut.c, t)
+}
+
+export function hexagone(g: CanvasRenderingContext2D, r: number): void {
+  g.beginPath()
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * 6.283 + Math.PI / 6
+    if (i === 0) g.moveTo(Math.cos(a) * r, Math.sin(a) * r)
+    else g.lineTo(Math.cos(a) * r, Math.sin(a) * r)
+  }
+  g.closePath()
+}
+
+/** TOUTE LA STATION, une image. */
+export function peintStation(g: CanvasRenderingContext2D, v: Vue, t: number, zooms: Map<string, number>): void {
+  const c = v.carte
+  const parId = new Map(c.modules.map((m) => [m.id, m]))
+  g.save()
+  g.globalAlpha = ease(v.eclosion * 1.5)
+  peintVaisseau(g, c, t)
+  peintCharpente(g, c, t)
+  g.restore()
+
+  // l'ordre d'apparition : de gauche à droite, comme une station qui
+  // s'allume tronçon par tronçon
+  const apparitionDe = (x: number): number => (v.eclosion * 2.2 - (x - MONDE.x) / MONDE.w) * 2.5
+
+  // les coursives d'abord, sous les modules
+  const courant = [...v.etats].find(([, e]) => e === 'courant')?.[0]
+  c.liens.forEach((l, k) => {
+    const a = parId.get(l.de), b = parId.get(l.vers)
+    if (!a || !b) return
+    const cb = courbe(a, b)
+    const eb = v.etats.get(l.vers)
+    const teinte = teinteDe(b).c
+    let mode: Parameters<typeof peintCoursive>[2] = 'futur'
+    const iProj = v.projection.indexOf(l.de)
+    if (v.parcourues.has(k)) mode = 'parcourue'
+    else if (v.vise && iProj >= 0 && v.projection[iProj + 1] === l.vers) mode = 'projet'
+    else if (l.de === courant && eb === 'choix') mode = 'ouverte'
+    else if (l.de === courant && eb === 'verrou') mode = 'verrou'
+    else if (eb === 'hors' || v.etats.get(l.de) === 'hors' || (v.etats.get(l.de) === 'visite' && !v.parcourues.has(k))) mode = 'eteinte'
+    peintCoursive(g, cb, mode, teinte, t, Math.min(1, apparitionDe(Math.min(a.x, b.x)) * 0.8))
+  })
+
+  // la traversée en cours : le liquide qui remplit la coursive derrière le volume
+  if (v.voyage) {
+    const a = parId.get(v.voyage.de)!, b = parId.get(v.voyage.vers)!
+    const cb = v.voyage.lien === null ? arc(a, b) : courbe(a, b)
+    g.save()
+    traceEntre(g, cb, 0, ease(v.voyage.t))
+    g.strokeStyle = teinteDe(b).c
+    g.shadowColor = teinteDe(b).c
+    g.shadowBlur = 16
+    g.lineWidth = v.voyage.lien === null ? 3 : 7
+    g.lineCap = 'round'
+    if (v.voyage.lien === null) g.setLineDash([8, 10])
+    g.stroke()
+    g.restore()
+  }
+
+  // L'OBSERVATOIRE SE DÉTACHE DU CIEL : sa coupole violette se fondait
+  // dans la nébuleuse (retour du concepteur, 01/12). Une ombre portée sur le
+  // ciel, derrière lui, et un liseré d'acier clair le découpent.
+  const obs = parId.get(c.regles.objectif)
+  if (obs) {
+    const r = rayon(obs)
+    g.save()
+    g.globalAlpha = ease(v.eclosion * 1.5)
+    const om = g.createRadialGradient(obs.x, obs.y, r * 0.9, obs.x, obs.y, r * 1.9)
+    om.addColorStop(0, 'rgba(2,4,10,0.92)')
+    om.addColorStop(0.5, 'rgba(2,4,10,0.55)')
+    om.addColorStop(1, 'rgba(2,4,10,0)')
+    g.fillStyle = om
+    g.beginPath()
+    g.arc(obs.x, obs.y, r * 1.9, 0, 6.283)
+    g.fill()
+    g.restore()
+  }
+
+  for (const m of c.modules) peintModule(g, v, m, t, zooms.get(m.id) ?? 1, apparitionDe(m.x))
+
+  // le dépôt : il attend dans le premier biome où l'on entrera
+  if (v.depot) {
+    let i = 0
+    for (const m of c.modules) if (v.etats.get(m.id) === 'choix' && m.niveaux > 0) peintDepot(g, m.x, m.y, rayon(m), t, i++ * 2.1)
+  }
+}
+
+export { ease }
