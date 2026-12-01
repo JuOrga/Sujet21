@@ -43,9 +43,9 @@ import {
 } from './scene'
 import { STYLE } from './style'
 import { cielDeLEtape } from '../render/cielEtapes'
-import { compteursFins, lisEtapeApercu, type EtapeMonde } from '../game/etapeMonde'
+import { compteursFins, lisEtapeApercu, type CoteFinal, type EtapeMonde } from '../game/etapeMonde'
 import { chargeVaisseau } from './vaisseau'
-import { chargeModules } from './modules'
+import { chargeModules, prechauffeModules } from './modules'
 
 const carte = CARTE_LIVREE
 const params = new URLSearchParams(location.search)
@@ -154,9 +154,11 @@ const fiche = racine.querySelector<HTMLElement>('#cn-fiche')!
 const ciel = new Ciel()
 /** L'étape du ciel : `?etape=1…4l` comme au hub, sinon les fins de l'essai
  *  (0 fin : étape 1 … 3 fins : l'endgame, côté devoir). */
-const apercuEtape = lisEtapeApercu(location.search)
+let apercuEtape = lisEtapeApercu(location.search)
+/** à 3 fins, de quel côté : le ciel d'endgame n'est pas le même */
+let coteEssai: CoteFinal = apercuEtape?.cote ?? 'devoir'
 function majCiel(): void {
-  const e = apercuEtape ?? { etape: Math.min(4, run.fins + 1) as EtapeMonde, cote: run.fins >= 3 ? ('devoir' as const) : null }
+  const e = apercuEtape ?? { etape: Math.min(4, run.fins + 1) as EtapeMonde, cote: run.fins >= 3 ? coteEssai : null }
   ciel.regle(cielDeLEtape(e.etape, e.cote))
 }
 chargeVaisseau()
@@ -413,7 +415,9 @@ function peintEssai(): void {
   corps.innerHTML =
     `<p class="cn-essai-t">Orbes acquis</p>${coche('solidification', 'solidification')}${coche('vaporisation', 'vaporisation')}` +
     `<p class="cn-essai-t">Vraies fins jouées <small>(départs plus loin, ciel)</small></p>` +
-    `<div class="cn-seg">${[0, 1, 2, 3].map((n) => `<button data-fins="${n}" class="${run.fins === n ? 'on' : ''}">${n}</button>`).join('')}</div>` +
+    `<div class="cn-seg">${[0, 1, 2].map((n) => `<button data-fins="${n}" class="${run.fins === n ? 'on' : ''}">${n}</button>`).join('')}` +
+    `<button data-fins="3" data-cote="devoir" class="${run.fins >= 3 && coteEssai === 'devoir' ? 'on' : ''}">3 devoir</button>` +
+    `<button data-fins="3" data-cote="liberte" class="${run.fins >= 3 && coteEssai === 'liberte' ? 'on' : ''}">3 liberté</button></div>` +
     `<label><input type="checkbox" data-depot ${run.depot ? 'checked' : ''}> un dépôt de condensat attend</label>` +
     `<p class="cn-essai-t">Graine des paires · <code>${esc(run.graine)}</code></p>` +
     `<div class="cn-seg"><button data-graine>⟳ RETIRER</button><button data-recommence>↺ RECOMMENCER</button></div>` +
@@ -424,6 +428,10 @@ racine.querySelector('#cn-essai-corps')!.addEventListener('click', (e) => {
   const el = e.target as HTMLElement
   if (el.dataset.fins !== undefined) {
     run.fins = Number(el.dataset.fins)
+    if (el.dataset.cote) coteEssai = el.dataset.cote as CoteFinal
+    // choisir les fins dans l'ESSAI reprend la main sur ?etape= : sinon le
+    // ciel restait figé sur l'étape de l'adresse (retour du concepteur, 01/12)
+    apercuEtape = null
     majInterface()
   } else if (el.dataset.graine !== undefined) recommence(true)
   else if (el.dataset.recommence !== undefined) recommence()
@@ -549,6 +557,7 @@ function image(): void {
     volume.y += (cible.y - volume.y) * Math.min(1, dt * 6)
   }
 
+  prechauffeModules()
   g.setTransform(dpr, 0, 0, dpr, 0, 0)
   ciel.peint(g, W, H, t, souris)
 

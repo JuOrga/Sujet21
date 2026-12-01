@@ -80,17 +80,22 @@ function pans(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: n
 // coûtaient, repeintes à chaque image pour une douzaine de caissons, plus
 // que tout le reste de la carte sur un écran dense (01/12, voir cuisson.ts).
 // Ce qui ne bouge pas — l'ombre, la tôle, le volume, le givre du haut — est
-// peint une fois par rangée et par palier de taille à l'écran (16 px : le
-// zoom au survol ne recuit qu'une ou deux fois), puis simplement posé.
+// peint une fois par rangée, puis simplement posé.
+//
+// Il est cuit 25 % PLUS GRAND qu'il ne s'affiche, et réutilisé tant qu'il
+// reste assez fin : le zoom au survol (×1,12) ne le recuit donc jamais. Le
+// recuire en plein zoom faisait un à-coup (retour du concepteur, 01/12).
 const COQUE_MARGE = 30
-const coques = new Map<string, { toile: HTMLCanvasElement; w: number; h: number }>()
+const coques = new Map<string, { toile: HTMLCanvasElement; w: number; h: number; palier: number }>()
 function coqueCaisson(g: CanvasRenderingContext2D, rangee: Rangee | 'anti', w: number, h: number): { toile: HTMLCanvasElement; w: number; h: number } | null {
   const sorte = rangee === 'bas' ? 'chaud' : 'tempere'
   const tr = g.getTransform()
-  const palier = Math.max(16, Math.ceil((h * Math.hypot(tr.a, tr.b)) / 16) * 16)
-  const cle = `${rangee}|${(w / h).toFixed(3)}|${palier}`
+  const besoin = Math.max(16, h * Math.hypot(tr.a, tr.b))
+  const cle = `${rangee}|${(w / h).toFixed(3)}`
   const deja = coques.get(cle)
-  if (deja) return deja
+  // assez fin, et pas démesuré (un redimensionnement de la fenêtre)
+  if (deja && deja.palier >= besoin && deja.palier <= besoin * 2) return deja
+  const palier = Math.ceil((besoin * 1.25) / 16) * 16
   const motif = tole(g, sorte)
   if (!motif) return null
   const sc = palier / h, M = COQUE_MARGE, pan = h * 0.14
@@ -129,14 +134,36 @@ function coqueCaisson(g: CanvasRenderingContext2D, rangee: Rangee | 'anti', w: n
     c.fillRect(-w / 2, -h / 2, w, 12)
   }
   c.restore()
-  const cq = { toile, w, h }
+  const cq = { toile, w, h, palier }
   coques.set(cle, cq)
   return cq
+}
+
+const CELLULE = { calme: 'brightness(1.25)', vive: 'brightness(1.9)', eteinte: 'brightness(0.35) saturate(0.3)' }
+const eclatDe = (e: EtatCaisson): number => e.eclat ?? (e.vif ? 1 : 0)
+
+/** TOUT CUIRE D'AVANCE, dès que les pièces sont là : cuire une variante au
+ *  premier survol (la cellule fait 1 229 px) coûtait une image entière, un
+ *  à-coup au moment précis où l'on zoome. Appelée à chaque image tant que
+ *  tout n'est pas prêt ; ensuite, elle ne fait plus rien. */
+let prechauffe = false
+export function prechauffeModules(): void {
+  if (prechauffe) return
+  const cel = prete('cellule-neutre'), tt = prete('tempere-trappe'), ct = prete('chaud-trappe'), mach = prete('chaud-machinerie')
+  if (!cel || !tt || !ct || !mach) return
+  for (const f of Object.values(CELLULE)) cuite(cel, f)
+  for (const tr of [tt, ct]) for (const f of ['brightness(0.6)', 'brightness(1.35)']) cuite(tr, f, 256)
+  for (const f of ['brightness(1.6)', 'brightness(1.1)']) cuite(tt, f, 256)
+  for (const f of ['brightness(0.5)', 'brightness(1.3)']) cuite(mach, f)
+  prechauffe = true
 }
 
 export interface EtatCaisson {
   /** la salle est-elle éclairée (choix, courant, visé) */
   vif: boolean
+  /** la même chose, en fondu de 0 à 1 : la lumière monte et descend en
+   *  douceur au survol, au lieu de basculer d'une image à l'autre */
+  eclat?: number
   /** déjà traversé : les lumières sont coupées */
   eteint: boolean
   /** on peut y aller : les feux des sas clignotent */
@@ -176,7 +203,7 @@ export function peintCaisson(
   // la lumière de la salle déborde sur la tôle autour de la baie
   if (!e.eteint) {
     const deb = g.createRadialGradient(x, y - h * 0.04, h * 0.2, x, y, w * 0.6)
-    deb.addColorStop(0, `${L.lueur}${e.vif ? 0.32 : 0.12})`)
+    deb.addColorStop(0, `${L.lueur}${0.12 + 0.2 * eclatDe(e)})`)
     deb.addColorStop(1, `${L.lueur}0)`)
     g.fillStyle = deb
     g.fillRect(x - w / 2, y - h / 2, w, h)
@@ -211,10 +238,24 @@ export function peintCaisson(
   g.clip()
   const cel = prete('cellule-neutre')
   if (cel) {
-    const c = cuite(cel, e.eteint ? 'brightness(0.35) saturate(0.3)' : `brightness(${e.vif ? 1.9 : 1.25})`)
-    // la cellule cadrée sur son intérieur (l'image porte son propre cadre)
-    const sx = c.toile.width * 0.06, sy = c.toile.height * 0.08
-    g.drawImage(c.toile, sx, sy, c.toile.width - 2 * sx, c.toile.height - 2 * sy, bx, by, bw, bh)
+    // la cellule cadrée sur son intérieur (l'image porte son propre cadre) ;
+    // allumée, la version vive se pose par-dessus en fondu
+    const pose = (filtre: string): void => {
+      const c = cuite(cel, filtre)
+      const sx = c.toile.width * 0.06, sy = c.toile.height * 0.08
+      g.drawImage(c.toile, sx, sy, c.toile.width - 2 * sx, c.toile.height - 2 * sy, bx, by, bw, bh)
+    }
+    if (e.eteint) pose(CELLULE.eteinte)
+    else {
+      const k = eclatDe(e)
+      if (k < 1) pose(CELLULE.calme)
+      if (k > 0.01) {
+        const a = g.globalAlpha
+        g.globalAlpha = a * k
+        pose(CELLULE.vive)
+        g.globalAlpha = a
+      }
+    }
   } else {
     g.fillStyle = '#0b1420'
     g.fillRect(bx, by, bw, bh)
@@ -226,7 +267,7 @@ export function peintCaisson(
     g.fillRect(bx, by, bw, bh)
     g.globalCompositeOperation = 'screen'
     const lampe = g.createRadialGradient(x, by, 2, x, by + bh * 0.4, bw * 0.7)
-    lampe.addColorStop(0, `${L.lueur}${e.vif ? 0.55 : 0.25})`)
+    lampe.addColorStop(0, `${L.lueur}${0.25 + 0.3 * eclatDe(e)})`)
     lampe.addColorStop(1, `${L.lueur}0)`)
     g.fillStyle = lampe
     g.fillRect(bx, by, bw, bh)

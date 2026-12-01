@@ -161,6 +161,8 @@ export class Ciel {
   private villes: { a: number; r: number; s: number }[] = []
   private nebuleuse: HTMLImageElement | null = null
   etape: CielEtape = cielDeLEtape(1, null)
+  /** quand la nébuleuse de l'étape est apparue : elle entre en fondu */
+  private apparue = -1
 
   /** Passe au ciel d'une étape ; la nébuleuse ne se charge qu'à son tour. */
   regle(c: CielEtape): void {
@@ -170,6 +172,7 @@ export class Ciel {
     if (c.nebuleuse !== avant || (!this.nebuleuse && c.nebuleuse)) {
       this.fondue = null
       this.nebuleuse = null
+      this.apparue = -1
       if (c.nebuleuse) {
         const im = new Image()
         // le chemin du jeu est absolu (/assets/…) ; l'essai le prend tel quel
@@ -226,7 +229,8 @@ export class Ciel {
       const taille = Math.min(E.nebTaille * Math.max(w, h), (this.fondue.width * 1.5) / Math.min(2, window.devicePixelRatio || 1))
       g.save()
       g.globalCompositeOperation = 'screen'
-      g.globalAlpha = 0.2 + 0.36 * E.nebForce
+      if (this.apparue < 0) this.apparue = t
+      g.globalAlpha = (0.2 + 0.36 * E.nebForce) * Math.min(1, (t - this.apparue) / 1.2)
       g.translate(E.nebX * w + Math.sin(t * 0.03) * 20 - souris.x * 10, (1 - E.nebY) * h - souris.y * 8)
       g.rotate(t * 0.004)
       g.drawImage(this.fondue, -taille / 2, -taille / 2, taille, taille)
@@ -798,8 +802,23 @@ function peintDepot(g: CanvasRenderingContext2D, x: number, y: number, r: number
   g.restore()
 }
 
-function caisson(e: Etat, vif: boolean, code: string): EtatCaisson {
-  return { vif, eteint: e === 'visite' || e === 'hors', ouvert: e === 'choix', code: `MOD ${code}` }
+function caisson(e: Etat, vif: boolean, code: string, eclat: number): EtatCaisson {
+  return { vif, eclat, eteint: e === 'visite' || e === 'hors', ouvert: e === 'choix', code: `MOD ${code}` }
+}
+
+/** Les lumières qui montent et descendent en douceur, module par module :
+ *  au survol, la salle s'allumait d'un coup — un à-coup de plus pendant le
+ *  zoom (retour du concepteur, 01/12). */
+const fondus = new Map<string, { v: number; t: number }>()
+function fondu(cle: string, cible: number, t: number): number {
+  const f = fondus.get(cle)
+  if (!f) {
+    fondus.set(cle, { v: cible, t })
+    return cible
+  }
+  f.v += (cible - f.v) * Math.min(1, Math.max(0, t - f.t) * 9)
+  f.t = t
+  return f.v
 }
 
 /** UN MODULE, quel qu'il soit. `zoom` grossit celui qu'on vise. */
@@ -816,14 +835,16 @@ function peintModule(g: CanvasRenderingContext2D, v: Vue, m: ModuleCarte, t: num
   g.globalAlpha = a
   // le halo : il bat pour ce qu'on peut choisir
   const pouls = 0.5 + 0.5 * Math.sin(t * 3 + m.x * 0.01)
-  halo(g, m.x, m.y, r, te.c, e === 'choix' ? 0.35 + pouls * 0.3 : v.vise === m.id ? 0.6 : e === 'courant' ? 0.4 : 0.12)
+  const survol = fondu(`${m.id}|survol`, v.vise === m.id ? 1 : 0, t)
+  const base = e === 'choix' ? 0.35 + pouls * 0.3 : e === 'courant' ? 0.4 : 0.12
+  halo(g, m.x, m.y, r, te.c, base + (Math.max(base, 0.6) - base) * survol)
   if (v.departs.has(m.id)) halo(g, m.x, m.y, r * 1.4, TEINTES.depot.c, 0.35 + pouls * 0.3)
 
   if (p.genre === 'biome') {
     // un caisson pressurisé, plus une cuve : le retour du concepteur
     // (01/12) — « là ce sont des bulles qui contiennent du liquide »
     const k = r / 52
-    peintCaisson(g, m.x, m.y, 150 * k, 110 * k, p.rangee!, caisson(e, vif, m.id), t)
+    peintCaisson(g, m.x, m.y, 150 * k, 110 * k, p.rangee!, caisson(e, vif, m.id, fondu(`${m.id}|eclat`, vif ? 1 : 0, t)), t)
     if (m.cran) pastille(g, `+${m.cran}`, m.x + 66 * k, m.y - 55 * k, '#ff7480', 'rgba(40,6,10,0.9)')
   } else if (p.genre === 'noeud') {
     // un sas rond : la trappe du jeu, cerclée de trois feux — un par
@@ -842,7 +863,7 @@ function peintModule(g: CanvasRenderingContext2D, v: Vue, m: ModuleCarte, t: num
     g.globalAlpha = a
   } else if (p.genre === 'antichambre') {
     // un caisson plus grand, coiffé de machinerie : tout s'y mêle
-    peintAntichambre(g, m.x, m.y, r / 58, caisson(e, vif, 'ANTI'), t)
+    peintAntichambre(g, m.x, m.y, r / 58, caisson(e, vif, 'ANTI', fondu(`${m.id}|eclat`, vif ? 1 : 0, t)), t)
   } else if (p.genre === 'observatoire') {
     // le télescope, amarré au-dessus
     g.save()
