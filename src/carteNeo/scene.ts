@@ -21,7 +21,7 @@ import type { CarteStation, ModuleCarte } from '../game/carteStation'
 import { placeDe, type Rangee } from '../game/carteNeoRegles'
 import { peintVaisseau } from './vaisseau'
 import { cielDeLEtape, type CielEtape } from '../render/cielEtapes'
-import { peintAntichambre, peintCaisson, peintCuveHub, peintSas, type EtatCaisson } from './modules'
+import { voileCaisson, peintAntichambre, peintCaisson, peintCuveHub, peintSas, type EtatCaisson } from './modules'
 
 export const TEINTES: Record<Rangee | 'noeud' | 'anti' | 'obs' | 'hub' | 'depot', { c: string; clair: string; fonce: string }> = {
   haut: { c: '#8fe1ff', clair: '#e6fbff', fonce: '#0f4a66' },
@@ -402,7 +402,8 @@ function peintCoursive(
 ): void {
   if (apparition <= 0) return
   g.save()
-  g.globalAlpha = mode === 'eteinte' ? 0.25 : 1
+  // le tube reste opaque, même éteint : un voile sombre plutôt qu'une
+  // transparence, comme pour les modules
   // le tube pressurisé, comme dans l'ancien écran station : sa paroi, son
   // sol, et ses anneaux de renfort — c'est lui qui relie les caissons en un
   // vaisseau modulaire
@@ -455,6 +456,10 @@ function peintCoursive(
     g.setLineDash([3, 7])
     g.stroke()
     g.setLineDash([])
+  } else if (mode === 'eteinte') {
+    g.strokeStyle = 'rgba(5,9,16,0.65)'
+    g.lineWidth = 23
+    g.stroke()
   } else {
     g.strokeStyle = 'rgba(120,160,200,0.35)'
     g.lineWidth = 2
@@ -823,6 +828,14 @@ function fondu(cle: string, cible: number, t: number): number {
   return f.v
 }
 
+function voileRond(g: CanvasRenderingContext2D, x: number, y: number, r: number, force: number): void {
+  if (force <= 0) return
+  g.fillStyle = `rgba(5,9,16,${force})`
+  g.beginPath()
+  g.arc(x, y, r, 0, 6.283)
+  g.fill()
+}
+
 /** UN MODULE, quel qu'il soit. `zoom` grossit celui qu'on vise. */
 function peintModule(g: CanvasRenderingContext2D, v: Vue, m: ModuleCarte, t: number, zoom: number, apparition: number): void {
   const e = v.etats.get(m.id) ?? 'futur'
@@ -830,6 +843,12 @@ function peintModule(g: CanvasRenderingContext2D, v: Vue, m: ModuleCarte, t: num
   const te = teinteDe(m)
   const r = rayon(m) * zoom * (0.6 + 0.4 * ease(apparition))
   const a = presence(e) * ease(apparition)
+  // LE CORPS DU MODULE EST OPAQUE : on ne le fond plus dans le ciel selon
+  // son état (retour du concepteur, 01/12 : « les modules ne doivent pas
+  // avoir de transparence »). Seule l'apparition le fait entrer en fondu ;
+  // l'état l'assombrit, par un voile posé sur sa forme.
+  const corps = ease(apparition)
+  const voile = (1 - presence(e)) * 0.85
   const vif = e === 'choix' || e === 'courant' || v.vise === m.id
   const projete = v.projection.includes(m.id) && v.vise !== null
   if (a <= 0) return
@@ -842,30 +861,34 @@ function peintModule(g: CanvasRenderingContext2D, v: Vue, m: ModuleCarte, t: num
   halo(g, m.x, m.y, r, te.c, base + (Math.max(base, 0.6) - base) * survol)
   if (v.departs.has(m.id)) halo(g, m.x, m.y, r * 1.4, TEINTES.depot.c, 0.35 + pouls * 0.3)
 
+  g.globalAlpha = corps
   if (p.genre === 'biome') {
     // un caisson pressurisé, plus une cuve : le retour du concepteur
     // (01/12) — « là ce sont des bulles qui contiennent du liquide »
     const k = r / 52
     peintCaisson(g, m.x, m.y, 150 * k, 110 * k, p.rangee!, caisson(e, vif, m.id, fondu(`${m.id}|eclat`, vif ? 1 : 0, t)), t)
+    voileCaisson(g, m.x, m.y, 150 * k, 110 * k, voile)
     if (m.cran) pastille(g, `+${m.cran}`, m.x + 66 * k, m.y - 55 * k, '#ff7480', 'rgba(40,6,10,0.9)')
   } else if (p.genre === 'noeud') {
     // un sas rond : la trappe du jeu, cerclée de trois feux — un par
     // rangée, le nœud reprend sa colonne
     if (v.departs.has(m.id)) halo(g, m.x, m.y, r * 1.2, TEINTES.depot.c, 0.5)
     peintSas(g, m.x, m.y, r * 1.35, t, vif, e === 'choix')
+    voileRond(g, m.x, m.y, r * 1.35, voile)
     const cols = [TEINTES.haut.c, TEINTES.milieu.c, TEINTES.bas.c]
     cols.forEach((c, i) => {
       const ang = -Math.PI / 2 + (i - 1) * 0.55
       g.fillStyle = c
-      g.globalAlpha = a * (0.6 + 0.4 * Math.sin(t * 3 + i))
+      g.globalAlpha = corps * (1 - voile) * (0.6 + 0.4 * Math.sin(t * 3 + i))
       g.beginPath()
       g.arc(m.x + Math.cos(ang) * (r * 1.35 + 5), m.y + Math.sin(ang) * (r * 1.35 + 5), 2.6, 0, 6.283)
       g.fill()
     })
-    g.globalAlpha = a
+    g.globalAlpha = corps
   } else if (p.genre === 'antichambre') {
     // un caisson plus grand, coiffé de machinerie : tout s'y mêle
     peintAntichambre(g, m.x, m.y, r / 58, caisson(e, vif, 'ANTI', fondu(`${m.id}|eclat`, vif ? 1 : 0, t)), t)
+    voileCaisson(g, m.x, m.y, 168 * (r / 58), 132 * (r / 58), voile)
   } else if (p.genre === 'observatoire') {
     // le télescope, amarré au-dessus
     g.save()
@@ -921,10 +944,19 @@ function peintModule(g: CanvasRenderingContext2D, v: Vue, m: ModuleCarte, t: num
     }
     g.restore()
     halo(g, m.x, m.y, 14, '#d9c4ff', 0.7 + pouls * 0.3)
+    voileRond(g, m.x, m.y, r + 9, voile)
   } else if (p.genre === 'hub') {
     // le hub : la cuve où chaque fuite est repompée — celle du jeu
     peintCuveHub(g, m.x, m.y, 120 * zoom, 230 * zoom, t, vif)
+    if (voile > 0) {
+      g.fillStyle = `rgba(5,9,16,${voile})`
+      g.beginPath()
+      g.roundRect(m.x - 52 * zoom, m.y - 112 * zoom, 104 * zoom, 224 * zoom, 10)
+      g.fill()
+    }
   }
+  // le reste — noms, pastilles, marques d'état — garde son fondu
+  g.globalAlpha = a
 
   // le nom, sous le module
   const dessous = p.genre === 'hub' ? 128 * zoom : r + (p.genre === 'noeud' ? 20 : 24)

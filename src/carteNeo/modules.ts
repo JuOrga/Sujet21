@@ -158,6 +158,16 @@ export function prechauffeModules(): void {
   prechauffe = true
 }
 
+/** Assombrit un caisson SANS le rendre transparent : un module passé ou hors
+ *  d'atteinte s'éteint, mais reste une pièce de métal pleine — on ne voit
+ *  pas le ciel au travers (retour du concepteur, 01/12). */
+export function voileCaisson(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, force: number): void {
+  if (force <= 0) return
+  pans(g, x, y, w, h, h * 0.14)
+  g.fillStyle = `rgba(5,9,16,${force})`
+  g.fill()
+}
+
 export interface EtatCaisson {
   /** la salle est-elle éclairée (choix, courant, visé) */
   vif: boolean
