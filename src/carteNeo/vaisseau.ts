@@ -17,6 +17,7 @@
 
 import type { CarteStation } from '../game/carteStation'
 import { placeDe } from '../game/carteNeoRegles'
+import { cuite, motif } from './cuisson'
 
 const PIECES = [
   'tempere-tole',
@@ -72,17 +73,17 @@ function pose(g: CanvasRenderingContext2D, p: Piece, ax: number, ay: number, s: 
   const w = im.naturalWidth * s, h = im.naturalHeight * s
   g.save()
   g.globalAlpha *= alpha
-  // les pièces sont rendues pour l'intérieur d'un module, à la lumière
-  // d'une salle ; dehors, sous le soleil, on les relève d'un cran
-  g.filter = 'brightness(1.55) contrast(1.08)'
   g.translate(ax, ay)
   if (bas) g.scale(1, -1)
-  g.drawImage(im, -w / 2, -h, w, h)
+  // les pièces sont rendues pour l'intérieur d'un module, à la lumière
+  // d'une salle ; dehors, sous le soleil, on les relève d'un cran (cuit
+  // d'avance : voir cuisson.ts)
+  g.drawImage(cuite(im, 'brightness(1.55) contrast(1.08)', 640).toile, -w / 2, -h, w, h)
   g.restore()
 }
 
 /** L'équipement de dehors : ce qui fait d'un caisson un vaisseau. */
-function peintDehors(g: CanvasRenderingContext2D, t: number): void {
+function peintDehors(g: CanvasRenderingContext2D): void {
   const { y0, y1 } = COQUE
   // les grands panneaux solaires, dressés au-dessus et pendus dessous
   pose(g, 'equipement-grand-solaire', 640, y0 + 6, 0.2)
@@ -97,6 +98,11 @@ function peintDehors(g: CanvasRenderingContext2D, t: number): void {
   pose(g, 'equipement-reservoir', 1250, y1 - 4, 0.2, true)
   pose(g, 'equipement-petit-solaire', 830, y0 + 6, 0.16)
   pose(g, 'equipement-petit-solaire', 830, y1 - 6, 0.16, true)
+}
+
+/** Un reflet qui balaie les panneaux : la seule chose de dehors qui bouge. */
+function peintReflet(g: CanvasRenderingContext2D, t: number): void {
+  const { y0, y1 } = COQUE
   // un reflet qui balaie les panneaux, lentement : du métal sous un soleil
   const balaye = ((t * 0.08) % 1.6) - 0.3
   g.save()
@@ -117,22 +123,53 @@ function motifsDe(g: CanvasRenderingContext2D): typeof motifs {
   if (motifs) return motifs
   const a = prete('tempere-tole'), b = prete('chaud-tole')
   if (!a || !b) return null
-  const ta = g.createPattern(a, 'repeat')!, tb = g.createPattern(b, 'repeat')!
   // une plaque de tôle d'environ 120 unités : à l'échelle des cuves (100)
-  ta.setTransform(new DOMMatrix().scale(0.125))
-  tb.setTransform(new DOMMatrix().scale(0.08))
-  motifs = { tole: ta, chaud: tb }
+  motifs = { tole: motif(g, a, 0.125), chaud: motif(g, b, 0.08) }
   return motifs
 }
 
-/** LA COQUE, en coupe : la tôle, les baies où logent les modules, les
- *  cloisons entre les colonnes, le profilé du bord et ses feux. */
+// LA COQUE NE BOUGE PAS : on la peint une fois dans une toile hors écran,
+// aux pixels près de l'écran, et on la recopie à chaque image. Repeinte
+// telle quelle à chaque image, sa tôle en motif et son ombre portée
+// coûtaient l'essentiel du temps d'image sur un écran dense (01/12, voir
+// cuisson.ts). On la repeint seulement si la vue change (taille, caméra) ou
+// tant que toutes ses pièces ne sont pas arrivées.
+let fixe: { toile: HTMLCanvasElement; cle: string } | null = null
+
+const toutesPretes = (): boolean => PIECES.every((p) => prete(p))
+
+/** LA COQUE, en coupe : la tôle, les cloisons entre les colonnes, le profilé
+ *  du bord, l'équipement de dehors — puis ce qui bouge : reflet et feux. */
 export function peintVaisseau(g: CanvasRenderingContext2D, c: CarteStation, t: number): void {
+  const m = g.getTransform()
+  const cle = [g.canvas.width, g.canvas.height, m.a, m.d, m.e, m.f].map((v) => v.toFixed(3)).join(',')
+  if (fixe?.cle !== cle) {
+    if (!toutesPretes()) {
+      peintFixe(g, c)
+      peintAnime(g, t)
+      return
+    }
+    const toile = fixe?.toile ?? document.createElement('canvas')
+    toile.width = g.canvas.width
+    toile.height = g.canvas.height
+    const f = toile.getContext('2d')!
+    f.setTransform(m)
+    peintFixe(f, c)
+    fixe = { toile, cle }
+  }
+  g.save()
+  g.setTransform(1, 0, 0, 1, 0, 0)
+  g.drawImage(fixe.toile, 0, 0)
+  g.restore()
+  peintAnime(g, t)
+}
+
+function peintFixe(g: CanvasRenderingContext2D, c: CarteStation): void {
   const { x0, x1, y0, y1 } = COQUE
   const obs = c.modules.find((m) => m.id === c.regles.objectif)
   const hub = c.modules.find((m) => m.id === c.regles.depart)
 
-  peintDehors(g, t)
+  peintDehors(g)
 
   // le col de l'observatoire : un tube isolé, cerclé de colliers — la pièce
   // de coursive du module 2D
@@ -223,7 +260,11 @@ export function peintVaisseau(g: CanvasRenderingContext2D, c: CarteStation, t: n
   g.lineWidth = 3
   g.stroke()
   g.restore()
+}
 
+function peintAnime(g: CanvasRenderingContext2D, t: number): void {
+  const { x0, x1, y0, y1 } = COQUE
+  peintReflet(g, t)
   // les feux de bord : des hublots qui s'allument en vague le long de la coque
   for (let x = x0 + 90; x < x1 - 70; x += 46) {
     for (const [y, rgb] of [[y0, '150,225,255'], [y1, '255,190,120']] as const) {

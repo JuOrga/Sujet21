@@ -547,25 +547,47 @@ export function halo(g: CanvasRenderingContext2D, x: number, y: number, r: numbe
   g.restore()
 }
 
+// LES ÉTIQUETTES, cuites : lettre à lettre avec une ombre floue, c'était
+// ~130 tracés de texte ombrés par image, le premier poste du temps d'image
+// une fois les filtres et la coque cuits (01/12). Le texte ne change pas :
+// on le peint une fois par palier d'échelle à l'écran, puis on pose l'image.
+const etiquettes = new Map<string, { toile: HTMLCanvasElement; ech: number; w: number; h: number }>()
+
 export function etiquette(g: CanvasRenderingContext2D, texte: string, x: number, y: number, taille: number, couleur: string, espacement = 2): void {
-  g.save()
-  g.font = `${taille}px Michroma, sans-serif`
-  g.textAlign = 'center'
-  g.textBaseline = 'middle'
-  g.fillStyle = couleur
-  g.shadowColor = 'rgba(0,0,0,0.95)'
-  g.shadowBlur = 6
-  // l'espacement des lettres à la main : letterSpacing n'est pas partout
-  const lettres = [...texte]
-  const largeurs = lettres.map((l) => g.measureText(l).width + espacement)
-  const total = largeurs.reduce((a, b) => a + b, 0) - espacement
-  let cx = x - total / 2
-  g.textAlign = 'left'
-  lettres.forEach((l, i) => {
-    g.fillText(l, cx, y)
-    cx += largeurs[i]
-  })
-  g.restore()
+  const tr = g.getTransform()
+  const ech = Math.max(0.5, Math.ceil(Math.hypot(tr.a, tr.b) * 4) / 4)
+  const cle = `${texte}|${taille}|${couleur}|${espacement}|${ech}`
+  let e = etiquettes.get(cle)
+  if (!e) {
+    if (etiquettes.size > 300) etiquettes.clear()
+    const mesure = document.createElement('canvas').getContext('2d')!
+    const police = `${taille}px Michroma, sans-serif`
+    mesure.font = police
+    // l'espacement des lettres à la main : letterSpacing n'est pas partout
+    const lettres = [...texte]
+    const largeurs = lettres.map((l) => mesure.measureText(l).width + espacement)
+    const total = Math.max(1, largeurs.reduce((a, b) => a + b, 0) - espacement)
+    const marge = 8, h = taille * 1.6 + 2 * marge, w = total + 2 * marge
+    const toile = document.createElement('canvas')
+    toile.width = Math.ceil(w * ech)
+    toile.height = Math.ceil(h * ech)
+    const c = toile.getContext('2d')!
+    c.scale(ech, ech)
+    c.font = police
+    c.textAlign = 'left'
+    c.textBaseline = 'middle'
+    c.fillStyle = couleur
+    c.shadowColor = 'rgba(0,0,0,0.95)'
+    c.shadowBlur = 6 * ech
+    let cx = marge
+    lettres.forEach((l, i) => {
+      c.fillText(l, cx, h / 2)
+      cx += largeurs[i]
+    })
+    e = { toile, ech, w, h }
+    etiquettes.set(cle, e)
+  }
+  g.drawImage(e.toile, x - e.w / 2, y - e.h / 2, e.w, e.h)
 }
 
 export function pastille(g: CanvasRenderingContext2D, texte: string, x: number, y: number, couleur: string, fond = 'rgba(6,12,22,0.85)'): void {
