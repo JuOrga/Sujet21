@@ -81,7 +81,7 @@ export const STYLE = `
 #carte-neo .cn-essai-t small { color: #6c8299; }
 #carte-neo .cn-essai label { display: flex; gap: 8px; align-items: center; color: #cfe0f2; cursor: pointer; }
 #carte-neo .cn-essai-n { margin: 4px 0 0; color: #6c8299; line-height: 1.4; }
-#carte-neo .cn-seg { display: flex; gap: 4px; }
+#carte-neo .cn-seg { display: flex; flex-wrap: wrap; gap: 4px; }
 #carte-neo .cn-seg button { flex: 1; font: inherit; font-size: 11px; color: #cfe0f2; background: rgba(120,170,220,0.08);
   border: 1px solid rgba(120,170,220,0.25); padding: 5px 0; cursor: pointer; border-radius: 3px; }
 #carte-neo .cn-seg button.on { background: #ffcc3d; color: #1a1200; border-color: #ffcc3d; }
