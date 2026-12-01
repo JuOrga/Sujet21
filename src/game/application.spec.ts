@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { URL_APPLICATION, dansApplication } from './application'
+import { URL_APPLICATION, dansApplication, pontApplication } from './application'
 
 describe("le lien vers l'application", () => {
   it('vise la page de publication « application » du dépôt', () => {
@@ -9,5 +9,14 @@ describe("le lien vers l'application", () => {
     expect(dansApplication('sujet21:')).toBe(true)
     expect(dansApplication('https:')).toBe(false)
     expect(dansApplication('http:')).toBe(false)
+  })
+  it("QUITTER LE JEU n'existe qu'avec le pont de l'application", () => {
+    expect(pontApplication({})).toBeNull()
+    expect(pontApplication({ sujet21Application: {} })).toBeNull()
+    expect(pontApplication({ sujet21Application: { quitte: 'non' } })).toBeNull()
+    let quitte = 0
+    const pont = pontApplication({ sujet21Application: { quitte: () => quitte++ } })
+    pont?.quitte()
+    expect(quitte).toBe(1)
   })
 })

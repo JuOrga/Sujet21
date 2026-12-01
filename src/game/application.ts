@@ -19,3 +19,18 @@ export const URL_APPLICATION = 'https://github.com/JuOrga/Sujet21/releases/tag/a
 export function dansApplication(protocole: string): boolean {
   return protocole === 'sujet21:'
 }
+
+/** Ce que l'application pose sur la page (essais/electron/app/preload.js,
+ *  par contextBridge). Absent dans un navigateur. */
+export interface PontApplication {
+  quitte(): void
+}
+
+/** Le pont de l'application, s'il est là et complet ; sinon null. C'est
+ *  sa présence, pas le protocole, qui décide de QUITTER LE JEU : une
+ *  application plus ancienne, sans pont, ne montre pas un bouton mort. */
+export function pontApplication(fenetre: object): PontApplication | null {
+  const pont = (fenetre as { sujet21Application?: unknown }).sujet21Application
+  if (pont && typeof (pont as PontApplication).quitte === 'function') return pont as PontApplication
+  return null
+}

@@ -745,7 +745,7 @@ import type { Pane } from 'tweakpane'
 import { amorcePresets } from './bench/amorcePresets'
 import { creeGardeImage, type PanneImage } from './game/gardeBoucle'
 import { appelle } from './game/reseau'
-import { URL_APPLICATION, dansApplication } from './game/application'
+import { URL_APPLICATION, dansApplication, pontApplication } from './game/application'
 import { chargeCle, clePosee, rangeCle, verifieCle } from './game/cleConcepteur'
 import {
   audessusDuVide,
@@ -9542,6 +9542,19 @@ document.getElementById('home-multi')?.addEventListener('click', () => ouvreMult
   if (porte) {
     if (dansApplication(location.protocol)) porte.hidden = true
     else porte.addEventListener('click', () => window.open(URL_APPLICATION, '_blank', 'noopener'))
+  }
+}
+// QUITTER LE JEU : l'application est plein écran et sans menu — sur le
+// Steam Deck, sans clavier, rien ne la fermait (« il faut pouvoir quitter
+// le jeu », le concepteur, 01/12). Le processus principal ferme la
+// fenêtre : la page reçoit pagehide comme à toute fermeture, et ce qui
+// s'enregistre au départ (le compte à rebours) s'enregistre.
+{
+  const porte = document.getElementById('home-quitter')
+  const pont = pontApplication(window)
+  if (porte && pont) {
+    porte.hidden = false
+    porte.addEventListener('click', () => pont.quitte())
   }
 }
 // LES CRÉATIONS DES JOUEURS (game/ecranCreations.ts) : jouées hors de

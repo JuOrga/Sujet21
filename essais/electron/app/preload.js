@@ -7,7 +7,13 @@
 // garde d'amorçage (index.html) pose la classe « fini » sur #amorce quand
 // window.__sujet21Demarre est appelé. On l'observe, on ne touche à rien.
 'use strict'
-const { ipcRenderer } = require('electron')
+const { ipcRenderer, contextBridge } = require('electron')
+
+// Le pont vers la page : QUITTER LE JEU (accueil) ferme l'application.
+// Le jeu ne montre ce bouton que s'il trouve ce pont (src/game/application.ts).
+contextBridge.exposeInMainWorld('sujet21Application', {
+  quitte: () => ipcRenderer.send('sujet21:quitter'),
+})
 
 function renduReel() {
   try {
