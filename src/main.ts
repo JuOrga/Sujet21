@@ -745,7 +745,7 @@ import type { Pane } from 'tweakpane'
 import { amorcePresets } from './bench/amorcePresets'
 import { creeGardeImage, type PanneImage } from './game/gardeBoucle'
 import { appelle } from './game/reseau'
-import { URL_APPLICATION, dansApplication, pontApplication } from './game/application'
+import { URL_APPLICATION, dansApplication, pontApplication, texteVersion } from './game/application'
 import { chargeCle, clePosee, rangeCle, verifieCle } from './game/cleConcepteur'
 import {
   audessusDuVide,
@@ -3258,7 +3258,7 @@ const livraisonsEl = document.getElementById('livraisons') as HTMLDivElement
   // la version, affichée partout depuis la même source : au coin de
   // l'accueil (en petit) et dans l'en-tête du voile
   const versionJeu = document.getElementById('version-jeu')
-  if (versionJeu) versionJeu.textContent = `v${VERSION}`
+  if (versionJeu) versionJeu.textContent = texteVersion(VERSION, pontApplication(window))
 
   // ---- MODE CONCEPTEUR : deux accueils dans le même jeu ----
   // L'accueil PUBLIC ne montre que l'essentiel (jouer, records, codex,

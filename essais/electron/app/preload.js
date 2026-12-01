@@ -11,7 +11,12 @@ const { ipcRenderer, contextBridge } = require('electron')
 
 // Le pont vers la page : QUITTER LE JEU (accueil) ferme l'application.
 // Le jeu ne montre ce bouton que s'il trouve ce pont (src/game/application.ts).
+// La version de l'APPLICATION (package.json) voyage avec : le jeu l'affiche
+// à côté de la sienne, au coin de l'accueil — deux numéros, parce que le
+// jeu change à chaque livraison et l'application seulement quand ce
+// dossier change (« il manque le numéro de version sur l'app », 01/12).
 contextBridge.exposeInMainWorld('sujet21Application', {
+  version: require('./package.json').version,
   quitte: () => ipcRenderer.send('sujet21:quitter'),
 })
 
@@ -58,7 +63,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   const court = nomCourt(rendu)
   const b = document.createElement('div')
   b.style.cssText =
-    'position:fixed;right:12px;bottom:12px;z-index:2147483647;pointer-events:none;' +
+    'position:fixed;left:50%;transform:translateX(-50%);bottom:12px;z-index:2147483647;pointer-events:none;' +
     'background:rgba(3,7,16,.85);color:#d9ecf7;border:1px solid #2b4a63;border-radius:6px;' +
     'padding:8px 12px;font:13px/1.45 ui-monospace,Consolas,monospace;max-width:46vw;transition:opacity .8s'
   document.documentElement.appendChild(b)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { URL_APPLICATION, dansApplication, pontApplication } from './application'
+import { URL_APPLICATION, dansApplication, pontApplication, texteVersion } from './application'
 
 describe("le lien vers l'application", () => {
   it('vise la page de publication « application » du dépôt', () => {
@@ -23,5 +23,10 @@ describe("le lien vers l'application", () => {
     const pont = pontApplication({ sujet21Application: { quitte: () => quitte++ } })
     pont?.quitte()
     expect(quitte).toBe(1)
+  })
+  it("le coin de l'accueil porte aussi la version de l'application", () => {
+    expect(texteVersion('1.234', null)).toBe('v1.234')
+    expect(texteVersion('1.234', { quitte: () => {} })).toBe('v1.234')
+    expect(texteVersion('1.234', { quitte: () => {}, version: '0.2.0' })).toBe('v1.234 · app 0.2.0')
   })
 })

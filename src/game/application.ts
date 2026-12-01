@@ -27,6 +27,18 @@ export function dansApplication(fenetre: object, protocole: string): boolean {
  *  par contextBridge). Absent dans un navigateur. */
 export interface PontApplication {
   quitte(): void
+  /** La version de l'application elle-même (son package.json) ; absente
+   *  dans les zips d'avant le 01/12. */
+  version?: string
+}
+
+/** Le numéro du coin de l'accueil : celui du jeu, et dans l'application
+ *  celui de l'application à côté — le jeu suit chaque livraison, elle ne
+ *  change que quand on refait les zips : sans son numéro, impossible de
+ *  savoir quel zip on a installé. */
+export function texteVersion(versionJeu: string, pont: PontApplication | null): string {
+  const v = `v${versionJeu}`
+  return pont?.version ? `${v} · app ${pont.version}` : v
 }
 
 /** Le pont de l'application, s'il est là et complet ; sinon null. C'est
