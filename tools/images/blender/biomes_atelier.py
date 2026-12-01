@@ -789,40 +789,20 @@ def hublots_rares(tirage, part):
     return [(part,) + tuple(h[0][1:])] + [e for e in tirage if e[1] != 'hublot']
 
 
-def biome12(nom, seules=None):
-    """monte la scène d'un biome ; seules : n'y bâtir que ces pièces (un
-    essai n'attend pas les trois tôles, ~1 min chacune à bâtir)"""
-    global PREFIXE
-    spec = BIOMES[nom]
-    PREFIXE = nom + '-'
-    vide_scene()
-    PIECES.clear()
-    sc = bpy.context.scene
-    mats = matieres12(spec)
-    veut = lambda p: seules is None or p in seules
-    extra = dict(PANNEAUX)
-    extra.update(spec.get('panneaux', {}))
+def tole_kw(spec, k, p):
+    """les réglages de la k-ième tôle d'un biome"""
     t = spec['toles']
-    for k, p in enumerate(('tole', 'tole-2', 'tole-machines')):
-        if veut(p):
-            kw = dict(t[min(k, len(t) - 1)])
-            kw['tirage'] = hublots_rares(kw['tirage'], spec.get('hublots', 0.035))
-            kw.setdefault('graine', (21, 34, 55)[k] + spec.get('graine', 0))
-            if p == 'tole-machines':
-                kw.setdefault('hauteurs', [0.13, 0.17, 0.12, 0.2, 0.15, 0.11, 0.12])
-                kw.setdefault('largeurs', [0.1, 0.14, 0.18, 0.22, 0.26])
-                kw.setdefault('apres', traits_cyan)
-            tuile(sc, mats, p, extra=extra, **kw)
-    if veut('bord-haut'):
-        bord_haut12(sc, mats, **spec['bord_haut'])
-    if veut('bord-bas'):
-        bord_bas12(sc, mats, **spec['bord_bas'])
-    if veut('bout-gauche') or veut('bout-droit'):
-        colliers(sc, mats)
-    for p, f in (('baie', baie12), ('baie-2', baie2_12), ('colonne', colonne12), ('trappe', trappe12), ('machinerie', machinerie12)):
-        if veut(p):
-            f(sc, mats, **spec[p.replace('-', '_')])
-    lumiere_camera(sc)
+    kw = dict(t[min(k, len(t) - 1)])
+    kw['tirage'] = hublots_rares(kw['tirage'], spec.get('hublots', 0.035))
+    kw.setdefault('graine', (21, 34, 55)[k] + spec.get('graine', 0))
+    if p == 'tole-machines':
+        kw.setdefault('hauteurs', [0.13, 0.17, 0.12, 0.2, 0.15, 0.11, 0.12])
+        kw.setdefault('largeurs', [0.1, 0.14, 0.18, 0.22, 0.26])
+        kw.setdefault('apres', traits_cyan)
+    return kw
+
+
+def regle_rendu(sc):
     # sans carte graphique : le processeur, et des rebonds courts — l'acier
     # de la charte renvoie 3 % de ce qu'il reçoit, le troisième rebond ne
     # pèse rien et coûtait la moitié du temps (mesuré le 01/12 sur la tôle)
@@ -843,4 +823,33 @@ def biome12(nom, seules=None):
         sc.cycles.denoiser = 'OPENIMAGEDENOISE'
         sc.cycles.denoising_input_passes = 'RGB_ALBEDO_NORMAL'
         sc.cycles.denoising_prefilter = 'ACCURATE'
+
+
+def biome12(nom, seules=None):
+    """monte la scène d'un biome ; seules : n'y bâtir que ces pièces (un
+    essai n'attend pas les trois tôles, ~1 min chacune à bâtir)"""
+    global PREFIXE
+    spec = BIOMES[nom]
+    PREFIXE = nom + '-'
+    vide_scene()
+    PIECES.clear()
+    sc = bpy.context.scene
+    mats = matieres12(spec)
+    veut = lambda p: seules is None or p in seules
+    extra = dict(PANNEAUX)
+    extra.update(spec.get('panneaux', {}))
+    for k, p in enumerate(('tole', 'tole-2', 'tole-machines')):
+        if veut(p):
+            tuile(sc, mats, p, extra=extra, **tole_kw(spec, k, p))
+    if veut('bord-haut'):
+        bord_haut12(sc, mats, **spec['bord_haut'])
+    if veut('bord-bas'):
+        bord_bas12(sc, mats, **spec['bord_bas'])
+    if veut('bout-gauche') or veut('bout-droit'):
+        colliers(sc, mats)
+    for p, f in (('baie', baie12), ('baie-2', baie2_12), ('colonne', colonne12), ('trappe', trappe12), ('machinerie', machinerie12)):
+        if veut(p):
+            f(sc, mats, **spec[p.replace('-', '_')])
+    lumiere_camera(sc)
+    regle_rendu(sc)
     return sc

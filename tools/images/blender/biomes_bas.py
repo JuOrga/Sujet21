@@ -1,4 +1,4 @@
-"""LA RANGÉE DU BAS — le gaz : tokamak, réacteur (la serre et la chaufferie ont
+"""LA RANGÉE DU BAS — le gaz : tokamak, salle des turbines (la serre et la chaufferie ont
 leurs pièces depuis le 05/10 et le 12/11 : serre.py, chaud_biome.py). Chargé
 par biomes.py."""
 
@@ -260,8 +260,10 @@ def reac_machinerie(at, P, mats):
     raccords_lateraux(at, z=-0.07, y=yc)
 
 
-BIOMES['reacteur'] = dict(
-    rangee='bas', graine=310,
+# la Salle des turbines a pris la place du réacteur (le concepteur, 01/12) :
+# elle en garde la palette et les pièces de coque, sous son nom à elle
+BIOMES['turbines'] = dict(
+    rangee='bas', graine=320,
     palette=dict(ACIER_FROID=(0x2a, 0x30, 0x38), PATINE=(0x54, 0x4a, 0x38)),
     lueur=((0xa0, 0x58, 0x06), (0xff, 0xd8, 0x6a)),
     toles=[

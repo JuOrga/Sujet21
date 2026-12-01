@@ -1,0 +1,162 @@
+{
+  "collecteurs": {
+    "largeur": 3632,
+    "hauteur": 2077,
+    "pxParSalle": 320,
+    "rangs": 6,
+    "rang0X": 672,
+    "voieMilieuY": 1197,
+    "pasRang": 432.0,
+    "pasVoie": 274.56,
+    "vignette": {
+      "x": 1696,
+      "y": 77,
+      "l": 1152,
+      "h": 768
+    }
+  },
+  "cryostat": {
+    "largeur": 3568,
+    "hauteur": 1898,
+    "pxParSalle": 320,
+    "rangs": 6,
+    "rang0X": 656,
+    "voieMilieuY": 1140,
+    "pasRang": 432.0,
+    "pasVoie": 274.56,
+    "vignette": {
+      "x": 1320,
+      "y": 303,
+      "l": 832,
+      "h": 555
+    }
+  },
+  "dortoir": {
+    "largeur": 4208,
+    "hauteur": 1536,
+    "pxParSalle": 320,
+    "rangs": 6,
+    "rang0X": 960,
+    "voieMilieuY": 784,
+    "pasRang": 432.0,
+    "pasVoie": 274.56,
+    "vignette": {
+      "x": 1720,
+      "y": 475,
+      "l": 640,
+      "h": 427
+    }
+  },
+  "echangeurs": {
+    "largeur": 3584,
+    "hauteur": 2045,
+    "pxParSalle": 320,
+    "rangs": 6,
+    "rang0X": 752,
+    "voieMilieuY": 1094,
+    "pasRang": 432.0,
+    "pasVoie": 274.56,
+    "vignette": {
+      "x": 1136,
+      "y": 774,
+      "l": 960,
+      "h": 640
+    }
+  },
+  "infirmerie": {
+    "largeur": 4080,
+    "hauteur": 2064,
+    "pxParSalle": 320,
+    "rangs": 6,
+    "rang0X": 1136,
+    "voieMilieuY": 1104,
+    "pasRang": 432.0,
+    "pasVoie": 274.56,
+    "vignette": {
+      "x": 2154,
+      "y": 915,
+      "l": 960,
+      "h": 640
+    }
+  },
+  "laboratoire": {
+    "largeur": 3424,
+    "hauteur": 2182,
+    "pxParSalle": 320,
+    "rangs": 6,
+    "rang0X": 688,
+    "voieMilieuY": 1078,
+    "pasRang": 432.0,
+    "pasVoie": 274.56,
+    "vignette": {
+      "x": 1984,
+      "y": 1414,
+      "l": 864,
+      "h": 576
+    }
+  },
+  "pompage": {
+    "largeur": 3770,
+    "hauteur": 2208,
+    "pxParSalle": 320,
+    "rangs": 6,
+    "rang0X": 832,
+    "voieMilieuY": 1328,
+    "pasRang": 432.0,
+    "pasVoie": 274.56,
+    "vignette": {
+      "x": 800,
+      "y": 523,
+      "l": 928,
+      "h": 619
+    }
+  },
+  "puits": {
+    "largeur": 3456,
+    "hauteur": 2454,
+    "pxParSalle": 320,
+    "rangs": 6,
+    "rang0X": 656,
+    "voieMilieuY": 1158,
+    "pasRang": 432.0,
+    "pasVoie": 274.56,
+    "vignette": {
+      "x": 1352,
+      "y": 1702,
+      "l": 768,
+      "h": 512
+    }
+  },
+  "tokamak": {
+    "largeur": 3520,
+    "hauteur": 2048,
+    "pxParSalle": 320,
+    "rangs": 6,
+    "rang0X": 688,
+    "voieMilieuY": 1040,
+    "pasRang": 432.0,
+    "pasVoie": 274.56,
+    "vignette": {
+      "x": 776,
+      "y": 379,
+      "l": 1984,
+      "h": 1323
+    }
+  },
+  "turbines": {
+    "largeur": 3520,
+    "hauteur": 2208,
+    "pxParSalle": 320,
+    "rangs": 6,
+    "rang0X": 704,
+    "voieMilieuY": 1360,
+    "pasRang": 432.0,
+    "pasVoie": 274.56,
+    "vignette": {
+      "x": 864,
+      "y": 688,
+      "l": 1248,
+      "h": 832
+    }
+  }
+}

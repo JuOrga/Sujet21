@@ -5,7 +5,7 @@ baies, sous son rebord, au bout de sa quille.
 
     rangée du haut (glace)    cryostat · echangeurs · puits · dortoir
     rangée du milieu (liquide) collecteurs · pompage · laboratoire · infirmerie
-    rangée du bas (gaz)        serre · chaufferie · tokamak · reacteur
+    rangée du bas (gaz)        serre · chaufferie · turbines · tokamak
 
 Sans interface :
     python3 tools/images/blender/biomes.py <biome> <sortie> [--pourcent 100] [--echantillons 16] [--brut] [pièces…]
@@ -64,7 +64,7 @@ def eprouvette(at, x, z0, h, r, y, niv, mat='lueur'):
     at.tube('tuyau', (x, y, z0 + h - 0.004), (x, y, z0 + h), r * 1.25, seg=14)
 
 
-for _f in ('biomes_haut.py', 'biomes_milieu.py', 'biomes_bas.py'):
+for _f in ('biomes_haut.py', 'biomes_milieu.py', 'biomes_bas.py', 'biomes_module.py', 'biomes_modules.py'):
     _src = os.path.join(DOSSIER, _f)
     exec(compile(open(_src, encoding='utf-8').read(), _src, 'exec'), globals())
 
@@ -74,13 +74,17 @@ def principal(argv):
     import time
     nom, sortie = argv[0], argv[1]
     global DEBRUITE
-    pourcent, ech, pieces = 100, 16, []
+    pourcent, ech, pieces, mur = 100, 16, [], True
     i = 2
     while i < len(argv):
         if argv[i] == '--pourcent':
             pourcent = int(argv[i + 1]); i += 2
         elif argv[i] == '--echantillons':
             ech = int(argv[i + 1]); i += 2
+        elif argv[i] == '--sans-mur':
+            mur = False; i += 1
+        elif argv[i] == '--px':
+            globals()['PXM'] = int(argv[i + 1]); i += 2
         elif argv[i] == '--brut':
             # sans débruiteur : compter alors 48 échantillons au moins
             DEBRUITE = False; i += 1
@@ -89,7 +93,12 @@ def principal(argv):
     for d in ('', 'brut', 'alpha'):
         os.makedirs(os.path.join(sortie, d), exist_ok=True)
     t = time.time()
-    biome12(nom, set(pieces) if pieces else None)
+    if pieces == ['module']:
+        # le module entier, d'une pièce (biomes_module.py) ; --sans-mur : la
+        # tôle unie, pour régler une mise en place sans attendre les carreaux
+        module12(nom, mur=mur)
+    else:
+        biome12(nom, set(pieces) if pieces else None)
     print(f'[{nom}] scène : {time.time() - t:.0f} s', flush=True)
     journal = os.path.join(sortie, f'{nom}-journal.jsonl')
     for p in (pieces or list(PIECES)):
