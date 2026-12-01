@@ -22,7 +22,9 @@ import { aleaDeGraine, mecaniquesPermises } from '../game/voie'
 import { TISSAGE_DEFAUT, ditNoeud, tisseMiniCarte, type MiniCarte, type NoeudVoie } from '../game/voiesModule'
 import { iconeOutil } from '../editor/iconesAtelier'
 import {
+  CAISSON,
   R_SALLE,
+  baieDe,
   chargePiecesModule,
   cleNoeud,
   compose,
@@ -39,6 +41,7 @@ import {
   courbeEntre,
   teinteNoeud,
   PRIMES,
+  type Foyer,
   type PlanModule,
   type VueModule,
   type VueSalle,
@@ -246,15 +249,10 @@ export class Descente {
     const c = this.camModule()
     const mx = (x - c.ox) / c.s, my = (y - c.oy) / c.s
     let mieux: string | null = null
-    let d = R_SALLE + 16
     for (const rang of mod.vue.mc.rangs)
       for (const nd of rang) {
         const [nx, ny] = posNoeud(mod.plan, nd.rang, nd.voie)
-        const dd = Math.hypot(mx - nx, my - ny)
-        if (dd < d) {
-          d = dd
-          mieux = cleNoeud(nd.rang, nd.voie)
-        }
+        if (Math.abs(mx - nx) < CAISSON.w / 2 + 10 && Math.abs(my - ny) < CAISSON.h / 2 + 10) mieux = cleNoeud(nd.rang, nd.voie)
       }
     if (Math.hypot(mx - mod.plan.sas[0], my - mod.plan.sas[1]) < 44) mieux = 'sas'
     return mieux
@@ -408,7 +406,7 @@ export class Descente {
       return
     }
     f.classList.remove('cn-bas')
-    const sx = x * c.s + c.ox, sy = y * c.s + c.oy, rr = R_SALLE * c.s
+    const sx = x * c.s + c.ox, sy = y * c.s + c.oy, rr = (CAISSON.w / 2) * c.s
     const fw = f.offsetWidth, fh = f.offsetHeight
     let fx = sx + rr + 30
     if (fx + fw > W - 12) fx = sx - rr - 30 - fw
@@ -632,7 +630,7 @@ export class Descente {
     if (this.z < 1) {
       this.h.peintCiel(t)
       const c = this.h.camStation()
-      const foyer = { x: mod.m.x * c.s + c.ox, y: mod.m.y * c.s + c.oy, r: rayon(mod.m) * c.s }
+      const foyer = baieStation(mod.m, c)
       compose(
         g, dpr, W, H, this.z, foyer,
         (b, a) => this.parent((ctx, bb) => this.h.peintStation(ctx, bb, t, dt), b, a),
@@ -652,7 +650,8 @@ export class Descente {
       this.h.peintCiel(t)
       const c = this.camModule()
       const [nx, ny] = posNoeud(mod.plan, mod.salle.rang, mod.salle.voie)
-      const foyer = { x: nx * c.s + c.ox, y: ny * c.s + c.oy, r: R_SALLE * c.s }
+      const b = baieDe(nx, ny)
+      const foyer = { x: b.x * c.s + c.ox, y: b.y * c.s + c.oy, w: b.w * c.s, h: b.h * c.s }
       compose(
         g, dpr, W, H, this.z - 1, foyer,
         (b, a) => this.parent((ctx, bb) => this.peintModule(ctx, bb, t, dt), b, a),
@@ -665,6 +664,20 @@ export class Descente {
     }
     this.peintTableau(g, base, t)
   }
+}
+
+/** LA BAIE D'UN MODULE SUR LE PLAN, à l'écran : c'est par elle qu'on plonge.
+ *  Les proportions sont celles des caissons du plan (scene.ts, peintModule ;
+ *  modules.ts, peintCaisson : baie à 62 % × 60 %, remontée de 6 %). */
+function baieStation(m: ModuleCarte, c: Camera): Foyer {
+  const p = placeDe(m.id)
+  const r = rayon(m)
+  let w: number, h: number
+  if (p.genre === 'biome') (w = (150 * r) / 52), (h = (110 * r) / 52)
+  else if (p.genre === 'antichambre') (w = (168 * r) / 58), (h = (132 * r) / 58)
+  else (w = r * 2), (h = r * 2)
+  const b = p.genre === 'biome' || p.genre === 'antichambre' ? { x: m.x, y: m.y - h * 0.06, w: w * 0.62, h: h * 0.6 } : { x: m.x, y: m.y, w: w * 0.7, h: h * 0.7 }
+  return { x: b.x * c.s + c.ox, y: b.y * c.s + c.oy, w: b.w * c.s, h: b.h * c.s }
 }
 
 function eclat(ps: Particule[], x: number, y: number, couleur: string, n: number, vitesse: number): void {

@@ -15,13 +15,16 @@
 //  · le module est un vaisseau en coupe, bâti avec les pièces du jeu
 //    (coque2d-*.webp : la tôle, les bouts, les bords, la trappe du sas),
 //    comme la coque de la station (vaisseau.ts) ;
-//  · chaque salle est une CUVE, la même que les biomes de la station — on
-//    lit sa mécanique à son liquide (givre, eau, bulles) avant l'icône ;
+//  · chaque salle est un CAISSON, le même que les biomes de la station
+//    (modules.ts) : une baie ouvre sur la salle, éclairée à la lumière de
+//    sa mécanique (givre, eau au sol, vapeur) — pas une bulle, le
+//    concepteur l'a écarté pour la station le même jour ; les haltes et
+//    les rencontres sont des trappes, comme les nœuds du plan ;
 //  · les coursives sont celles de la station : un tube, une âme de lumière,
 //    le liquide qui les remplit derrière le volume ;
-//  · on passe d'un niveau à l'autre en ZOOMANT dans une cuve : la cuve du
-//    biome s'ouvre sur son module, la cuve d'une salle sur son tableau. Le
-//    dézoom fait le chemin inverse, en continu, à la molette.
+//  · on passe d'un niveau à l'autre en ZOOMANT PAR LA BAIE : la baie du
+//    caisson du biome s'ouvre sur son module, celle d'une salle sur son
+//    tableau. Le dézoom fait le chemin inverse, en continu, à la molette.
 //
 // Ce fichier ne tient aucun état de run : il reçoit une vue, il peint.
 // page.ts tient la run, les gestes et le zoom.
@@ -42,6 +45,7 @@ import {
   MAT_VIDE,
 } from '../game/level'
 import { ICONES_NOEUD, iconeDuNoeud, type MiniCarte, type NoeudVoie } from '../game/voiesModule'
+import { peintCaisson, peintSas as peintTrappe } from './modules'
 import type { Rangee } from '../game/carteNeoRegles'
 import {
   TEINTES,
@@ -51,7 +55,6 @@ import {
   halo,
   pastille,
   peintBague,
-  peintCuve,
   point,
   traceEntre,
   type Courbe,
@@ -116,7 +119,7 @@ export interface VueModule {
   /** un déplacement en cours dans le module : de la salle quittée (ou de
    *  l'entrée) vers une salle, ou vers le sas */
   trajet: { de: [number, number]; vers: [number, number]; t: number } | null
-  /** l'apparition, 0 → 1 : les cuves s'allument de l'entrée vers le sas */
+  /** l'apparition, 0 → 1 : les caissons s'allument de l'entrée vers le sas */
   eclosion: number
 }
 
@@ -125,7 +128,7 @@ export interface PlanModule {
   n: number
   x: (r: number) => number
   y: (v: number) => number
-  /** le rayon d'une cuve de salle */
+  /** le demi-gabarit d'un caisson de salle */
   r: number
   entree: [number, number]
   sas: [number, number]
@@ -133,17 +136,24 @@ export interface PlanModule {
   monde: { x: number; y: number; w: number; h: number }
 }
 
-export const PAS_X = 200
-export const PAS_Y = 158
-export const R_SALLE = 46
+export const PAS_X = 226
+export const PAS_Y = 150
+/** LE CAISSON D'UNE SALLE : les proportions de ceux du plan (150 × 110),
+ *  un peu plus petit. Sa baie (modules.ts) fait 62 % × 60 % du caisson,
+ *  remontée de 6 % : c'est par elle qu'on zoome sur le tableau. */
+export const CAISSON = { w: 128, h: 94 }
+export const R_SALLE = CAISSON.h / 2
+export function baieDe(x: number, y: number, k = 1): { x: number; y: number; w: number; h: number } {
+  return { x, y: y - CAISSON.h * k * 0.06, w: CAISSON.w * k * 0.62, h: CAISSON.h * k * 0.6 }
+}
 
 export function planModule(mc: MiniCarte): PlanModule {
   const n = Math.max(1, mc.rangs.length)
-  const x0 = 0, X0 = 180
+  const x0 = 0, X0 = 200
   const x = (r: number): number => X0 + r * PAS_X
-  const y = (v: number): number => 160 + v * PAS_Y
-  const x1 = x(n - 1) + 180
-  const coque = { x0, x1, y0: 40, y1: 160 + 2 * PAS_Y + 122 }
+  const y = (v: number): number => 168 + v * PAS_Y
+  const x1 = x(n - 1) + 196
+  const coque = { x0, x1, y0: 40, y1: 168 + 2 * PAS_Y + 128 }
   return {
     n,
     x,
@@ -394,7 +404,7 @@ function peintCoque(g: CanvasRenderingContext2D, p: PlanModule, v: VueModule, t:
 
   // les ponts : un plancher sous chaque voie, une coursive de service
   for (let vv = 0; vv < 3; vv++) {
-    const y = p.y(vv) + p.r + 18
+    const y = p.y(vv) + p.r + 28
     if (vv === 2) continue
     const pl = g.createLinearGradient(0, y - 3, 0, y + 5)
     pl.addColorStop(0, 'rgba(120,150,180,0.35)')
@@ -555,14 +565,13 @@ function peintLosange(g: CanvasRenderingContext2D, x: number, y: number, r: numb
   g.closePath()
 }
 
-/** UN NŒUD : une cuve pour une salle (sa mécanique se lit au liquide), un
- *  losange pour une rencontre, un hublot teinté pour une halte. */
+/** UN NŒUD : un caisson pour une salle — sa baie montre la mécanique —,
+ *  une trappe cerclée de sa teinte pour une halte ou une rencontre. */
 export function peintNoeud(
   g: CanvasRenderingContext2D,
   nd: NoeudVoie,
   x: number,
   y: number,
-  r: number,
   e: EtatNoeud,
   vise: boolean,
   t: number,
@@ -570,43 +579,52 @@ export function peintNoeud(
 ): void {
   if (apparition <= 0) return
   const te = teinteNoeud(nd)
-  const pres = { joue: 0.75, porte: 1, loin: 0.72, ferme: 0.24 }[e] * ease(apparition)
+  const pres = { joue: 0.9, porte: 1, loin: 0.8, ferme: 0.32 }[e] * ease(apparition)
   const vif = e === 'porte' || vise
-  const z = (vise ? 1.12 : 1) * (0.6 + 0.4 * ease(apparition))
-  const rr = r * z
+  const k = (vise ? 1.08 : 1) * (0.6 + 0.4 * ease(apparition))
+  const w = CAISSON.w * k, h = CAISSON.h * k
+  const baie = baieDe(x, y, k)
   g.save()
   g.globalAlpha = pres
   const pouls = 0.5 + 0.5 * Math.sin(t * 3 + x * 0.02)
-  halo(g, x, y, rr, te, e === 'porte' ? 0.3 + pouls * 0.3 : vise ? 0.55 : 0.08)
-  // la prime : un anneau pointillé qui tourne, à la teinte de ce qu'elle paie
+  halo(g, x, y, h * 0.62, te, e === 'porte' ? 0.25 + pouls * 0.25 : vise ? 0.45 : 0.06)
+
+  // la prime : un liseré en tirets qui court autour du caisson
   if (nd.prime && e !== 'ferme') {
     const pr = PRIMES[nd.prime]
     g.save()
-    g.translate(x, y)
-    g.rotate(t * 0.5)
     g.strokeStyle = pr.c
     g.lineWidth = 2
-    g.setLineDash([6, 6])
+    g.setLineDash([7, 6])
+    g.lineDashOffset = -t * 18
     g.shadowColor = pr.c
     g.shadowBlur = 8
     g.beginPath()
-    g.arc(0, 0, rr + 14, 0, 6.283)
+    g.roundRect(x - w / 2 - 9, y - h / 2 - 9, w + 18, h + 18, 10)
     g.stroke()
     g.restore()
   }
-  // le dépôt : une auréole ambrée qui respire, et l'éclat qui tourne autour
+  // le dépôt : un cadre ambré qui respire, l'éclat qui en fait le tour
   if (nd.depot && e !== 'joue') {
-    const res = 1 + 0.08 * Math.sin(t * 2.2)
-    halo(g, x, y, rr * 1.2 * res, 'rgba(255,200,60,0.9)', 0.5)
-    g.strokeStyle = hexA(TEINTES.depot.c, 0.7)
+    const res = 0.5 + 0.5 * Math.sin(t * 2.2)
+    halo(g, x, y, h * 0.7, 'rgba(255,200,60,0.9)', 0.35 + res * 0.2)
+    const m = 10 + res * 3
+    g.strokeStyle = hexA(TEINTES.depot.c, 0.75)
     g.lineWidth = 2
     g.beginPath()
-    g.arc(x, y, (rr + 16) * res, 0, 6.283)
+    g.roundRect(x - w / 2 - m, y - h / 2 - m, w + 2 * m, h + 2 * m, 12)
     g.stroke()
-    const a = t * 1.4
-    const dx = x + Math.cos(a) * (rr + 16) * res, dy = y + Math.sin(a) * (rr + 16) * res
+    // l'éclat suit le cadre
+    const per = 2 * (w + h + 4 * m)
+    let d = ((t * 90) % per + per) % per
+    const L = w + 2 * m, Hh = h + 2 * m
+    let ex = x - L / 2, ey = y - Hh / 2
+    if (d < L) ex += d
+    else if ((d -= L) < Hh) (ex += L), (ey += d)
+    else if ((d -= Hh) < L) (ex += L - d), (ey += Hh)
+    else ey += Hh - (d - L)
     g.save()
-    g.translate(dx, dy)
+    g.translate(ex, ey)
     g.rotate(t * 2)
     g.fillStyle = TEINTES.depot.c
     g.shadowColor = TEINTES.depot.c
@@ -617,71 +635,64 @@ export function peintNoeud(
   }
 
   if (nd.nature === 'salle') {
-    const rangee = nd.depot ? 'bas' : rangeeDeSalle(nd)
-    peintBague(g, x, y, rr, vif ? te : 'rgba(140,170,200,0.5)', e === 'porte' ? 0.5 : 0.1, t, 10)
-    peintCuve(g, x, y, rr, rangee, t + x * 0.37 + y, e === 'joue' ? 0.22 : 0.55, vif)
-    if (nd.mecanique === 3 && !nd.depot) {
-      // tous états : les trois teintes tournent dans la cuve, comme l'antichambre
-      g.save()
-      g.beginPath()
-      g.arc(x, y, rr, 0, 6.283)
-      g.clip()
-      const cg = g.createConicGradient(t * 0.7, x, y)
-      cg.addColorStop(0, TEINTES.haut.c)
-      cg.addColorStop(0.33, TEINTES.milieu.c)
-      cg.addColorStop(0.66, TEINTES.bas.c)
-      cg.addColorStop(1, TEINTES.haut.c)
-      g.globalAlpha *= 0.35
-      g.globalCompositeOperation = 'lighter'
-      g.fillStyle = cg
-      g.fillRect(x - rr, y - rr, 2 * rr, 2 * rr)
-      g.restore()
-    }
-  } else {
-    // les haltes et la rencontre : un hublot sombre, liseré à leur teinte
+    const rangee = nd.mecanique === 3 ? 'anti' : rangeeDeSalle(nd)
+    peintCaisson(g, x, y, w, h, rangee, { vif, eteint: e === 'ferme', ouvert: e === 'porte', code: `${nd.rang + 1}·${'HMB'[nd.voie] ?? ''}` }, t + x * 0.01)
+    // l'icône dans la baie : la nature de la salle (pool, figure, mécanique)
+    const ic = iconeDuNoeud(nd)
     g.save()
-    if (nd.nature === 'evenement') peintLosange(g, x, y, rr * 1.18)
-    else {
-      g.beginPath()
-      g.arc(x, y, rr * 0.94, 0, 6.283)
-    }
-    const f = g.createRadialGradient(x, y - rr * 0.3, 2, x, y, rr * 1.2)
-    f.addColorStop(0, hexA(te, 0.32))
-    f.addColorStop(1, 'rgba(4,8,16,0.96)')
-    g.fillStyle = f
-    g.fill()
-    g.strokeStyle = vif ? te : hexA(te, 0.6)
+    g.globalAlpha *= e === 'ferme' ? 0.6 : 0.95
+    peintIcone(g, ic, baie.x, baie.y, Math.min(baie.w, baie.h) * 0.62, nd.depot ? TEINTES.depot.clair : '#ffffff')
+    g.restore()
+  } else {
+    // une halte, une rencontre : une trappe, cerclée de sa teinte
+    const r = h * 0.5
+    g.save()
+    g.strokeStyle = vif ? te : hexA(te, 0.55)
     g.lineWidth = 3
     g.shadowColor = te
-    g.shadowBlur = vif ? 14 : 0
+    g.shadowBlur = vif ? 16 : 4
+    if (nd.nature === 'evenement') peintLosange(g, x, y, r * 1.32)
+    else {
+      g.beginPath()
+      g.arc(x, y, r + 6, 0, 6.283)
+    }
     g.stroke()
     g.restore()
-    if (nd.nature !== 'evenement') peintBague(g, x, y, rr * 0.94, vif ? te : 'rgba(140,170,200,0.4)', e === 'porte' ? 0.4 : 0.08, t, 16)
+    peintTrappe(g, x, y, r, t, vif, e === 'porte')
+    // le moyeu de la trappe porte l'icône
+    g.save()
+    g.fillStyle = 'rgba(4,8,16,0.9)'
+    g.strokeStyle = te
+    g.lineWidth = 1.5
+    g.beginPath()
+    g.arc(x, y, r * 0.5, 0, 6.283)
+    g.fill()
+    g.stroke()
+    g.restore()
+    peintIcone(g, iconeDuNoeud(nd), x, y, r * 0.66, te)
   }
-  // l'icône par-dessus, claire : on lit le liquide d'abord, l'icône ensuite
-  peintIcone(g, iconeDuNoeud(nd), x, y + (nd.nature === 'salle' ? 2 : 0), rr * 0.95, nd.nature === 'salle' ? '#ffffff' : te)
 
   // la coche des salles jouées
   if (e === 'joue') {
-    g.fillStyle = 'rgba(6,12,22,0.9)'
+    const cx = x + w / 2 - 8, cy = y - h / 2 + 2
+    g.fillStyle = 'rgba(6,12,22,0.92)'
     g.strokeStyle = '#7fffd4'
     g.lineWidth = 1.5
     g.beginPath()
-    g.arc(x + rr * 0.72, y - rr * 0.72, 9, 0, 6.283)
+    g.arc(cx, cy, 9, 0, 6.283)
     g.fill()
     g.stroke()
-    g.strokeStyle = '#7fffd4'
     g.lineWidth = 2.2
     g.beginPath()
-    g.moveTo(x + rr * 0.72 - 4, y - rr * 0.72)
-    g.lineTo(x + rr * 0.72 - 1, y - rr * 0.72 + 3)
-    g.lineTo(x + rr * 0.72 + 4.5, y - rr * 0.72 - 3)
+    g.moveTo(cx - 4, cy)
+    g.lineTo(cx - 1, cy + 3)
+    g.lineTo(cx + 4.5, cy - 3)
     g.stroke()
   }
   g.restore()
-  if (e === 'porte') chevron(g, x, y - rr - 16, '#ffffff', t)
-  if (nd.prime && (e === 'porte' || vise)) pastille(g, PRIMES[nd.prime].court, x, y + rr + 16, PRIMES[nd.prime].c)
-  else if (vise || (nd.depot && e !== 'joue' && e !== 'ferme')) pastille(g, nomNoeud(nd), x, y + rr + 16, te)
+  if (e === 'porte') chevron(g, x, y - h / 2 - 16, '#ffffff', t)
+  if (nd.prime && (e === 'porte' || vise)) pastille(g, PRIMES[nd.prime].court, x, y + h / 2 + 16, PRIMES[nd.prime].c)
+  else if (vise || (nd.depot && e !== 'joue' && e !== 'ferme')) pastille(g, nomNoeud(nd), x, y + h / 2 + 16, te)
 }
 
 /** Le sas du bout : la trappe ronde du jeu, qui s'ouvre quand le module est
@@ -714,6 +725,9 @@ function peintSas(g: CanvasRenderingContext2D, x: number, y: number, ouvert: boo
 export function posNoeud(p: PlanModule, r: number, v: number): [number, number] {
   return [p.x(r), p.y(v)]
 }
+/** Les sas latéraux d'un caisson : on y entre à gauche, on en sort à droite. */
+const entreeDe = (p: PlanModule, r: number, v: number): [number, number] => [p.x(r) - CAISSON.w / 2, p.y(v)]
+const sortieDe = (p: PlanModule, r: number, v: number): [number, number] => [p.x(r) + CAISSON.w / 2, p.y(v)]
 
 /** Où se tient le volume dans le module : sur la dernière salle jouée, ou
  *  au col d'entrée avant la première. */
@@ -752,7 +766,7 @@ export function peintModuleNeo(g: CanvasRenderingContext2D, p: PlanModule, v: Vu
   for (const nd of mc.rangs[0] ?? []) {
     const e = etatNoeud(v, nd, j)
     const mode: ModeTube = e === 'joue' ? 'joue' : e === 'porte' ? 'ouvre' : e === 'ferme' ? 'ferme' : 'loin'
-    peintTube(g, courbeEntre(p.entree, posNoeud(p, 0, nd.voie)), mode, teinteNoeud(nd), t, app(p.x(0)))
+    peintTube(g, courbeEntre(p.entree, entreeDe(p, 0, nd.voie)), mode, teinteNoeud(nd), t, app(p.x(0)))
   }
   for (const rang of mc.rangs)
     for (const nd of rang) {
@@ -765,13 +779,13 @@ export function peintModuleNeo(g: CanvasRenderingContext2D, p: PlanModule, v: Vu
         if (e === 'joue' && ee === 'joue') mode = 'joue'
         else if (e === 'joue' && ee === 'porte') mode = 'ouvre'
         else if (e === 'ferme' || ee === 'ferme') mode = 'ferme'
-        peintTube(g, courbeEntre(posNoeud(p, nd.rang, nd.voie), posNoeud(p, nd.rang + 1, s)), mode, teinteVers(nd.rang + 1, s), t, app(p.x(nd.rang + 1)))
+        peintTube(g, courbeEntre(sortieDe(p, nd.rang, nd.voie), entreeDe(p, nd.rang + 1, s)), mode, teinteVers(nd.rang + 1, s), t, app(p.x(nd.rang + 1)))
       }
     }
   for (const nd of mc.rangs[p.n - 1] ?? []) {
     const e = etatNoeud(v, nd, j)
     const mode: ModeTube = e === 'joue' ? (fini ? 'ouvre' : 'joue') : e === 'ferme' ? 'ferme' : 'loin'
-    peintTube(g, courbeEntre(posNoeud(p, nd.rang, nd.voie), p.sas), mode, '#7fffd4', t, app(p.sas[0]))
+    peintTube(g, courbeEntre(sortieDe(p, nd.rang, nd.voie), p.sas), mode, '#7fffd4', t, app(p.sas[0]))
   }
 
   // le déplacement en cours : le liquide remplit la coursive derrière le volume
@@ -788,12 +802,12 @@ export function peintModuleNeo(g: CanvasRenderingContext2D, p: PlanModule, v: Vu
     g.restore()
   }
 
-  // les cuves
+  // les caissons
   for (const rang of mc.rangs)
     for (const nd of rang) {
       const e = etatNoeud(v, nd, j)
       const [x, y] = posNoeud(p, nd.rang, nd.voie)
-      peintNoeud(g, nd, x, y, p.r, e, v.vise === cleNoeud(nd.rang, nd.voie), t, app(x))
+      peintNoeud(g, nd, x, y, e, v.vise === cleNoeud(nd.rang, nd.voie), t, app(x))
     }
   peintSas(g, p.sas[0], p.sas[1], fini, v.vise === 'sas', t)
 
@@ -1032,26 +1046,32 @@ function peintHalte(g: CanvasRenderingContext2D, vs: VueSalle, W: number, H: num
 
 // ---- Le zoom d'un niveau à l'autre -----------------------------------------------
 
-/** LE ZOOM D'UNE CUVE À CE QU'ELLE CONTIENT. À f = 0, le parent est à sa
- *  place et l'enfant tient dans la cuve `foyer` (un disque de l'écran) ; à
- *  f = 1, la cuve a grandi jusqu'à couvrir l'écran et l'enfant y est à sa
- *  taille. Le parent grossit AVEC la cuve, centré sur elle : on plonge, on
- *  ne coupe pas. La croissance est exponentielle — à vitesse d'œil
- *  constante, comme un vrai zoom.
+/** LE ZOOM PAR LA BAIE. À f = 0, le parent est à sa place et l'enfant tient
+ *  dans la baie `foyer` (un rectangle de l'écran) ; à f = 1, la baie a
+ *  grandi jusqu'à couvrir l'écran et l'enfant y est à sa taille. Le parent
+ *  grossit AVEC la baie, centré sur elle : on s'approche de la vitre et
+ *  l'on passe au travers, on ne coupe pas. La croissance est exponentielle
+ *  — à vitesse d'œil constante, comme un vrai zoom.
  *
  *  Pourquoi c'est la transition : l'ancienne faisait « grossir une cellule
  *  sur la salle », deux images qui ne partageaient rien ; le concepteur la
- *  trouve mal exécutée. Ici, ce qu'on voit à l'arrivée était déjà là, dans
- *  la cuve, au départ. */
+ *  trouve mal exécutée. Ici, ce qu'on voit à l'arrivée était déjà là,
+ *  derrière la baie, au départ. */
 export interface Foyer {
   x: number
   y: number
-  r: number
+  w: number
+  h: number
 }
 
 export function lisse(x: number): number {
   const u = Math.min(1, Math.max(0, x))
   return u * u * (3 - 2 * u)
+}
+
+/** L'échelle où la baie couvre l'écran. */
+export function echelleFinale(foyer: Foyer, W: number, H: number): number {
+  return Math.max(W / foyer.w, H / foyer.h) * 1.02
 }
 
 export function compose(
@@ -1068,41 +1088,52 @@ export function compose(
   enfantPlein = false,
 ): void {
   const e = lisse(f)
-  const R = Math.hypot(W, H) / 2 + 4
-  const k = foyer.r * Math.pow(R / foyer.r, e)
-  const S = k / foyer.r
+  const S1 = echelleFinale(foyer, W, H)
+  const S = Math.pow(S1, e)
   const px = foyer.x + (W / 2 - foyer.x) * e
   const py = foyer.y + (H / 2 - foyer.y) * e
   const aP = 1 - lisse((e - 0.6) / 0.4)
   if (aP > 0.001) parent(new DOMMatrix().scale(dpr).translate(px, py).scale(S).translate(-foyer.x, -foyer.y), aP)
+  const bw = foyer.w * S, bh = foyer.h * S, rayon = Math.min(5 * S, 18)
   g.save()
   g.setTransform(dpr, 0, 0, dpr, 0, 0)
   g.beginPath()
-  g.arc(px, py, k, 0, 6.283)
+  g.roundRect(px - bw / 2, py - bh / 2, bw, bh, rayon)
   g.clip()
-  // la vitre de la cuve qu'on traverse : sa teinte s'éclaircit en route
+  // la vitre qu'on traverse : sa teinte s'éclaircit en route
   if (voileEnfant) {
     g.fillStyle = voileEnfant
     g.globalAlpha = 1 - e
     g.fillRect(0, 0, W, H)
     g.globalAlpha = 1
   }
-  // la salle se voit dans sa cuve dès le départ (c'est le chemin vu du
-  // tableau) ; le module, lui, naît dans la cuve du biome
+  // la salle se voit dans sa baie dès le départ (c'est le chemin vu du
+  // tableau) ; le module, lui, naît dans la baie du biome
   g.globalAlpha = enfantPlein ? 1 : lisse(e * 3)
-  enfant(new DOMMatrix().scale(dpr).translate(px, py).scale(k / R).translate(-W / 2, -H / 2))
+  enfant(new DOMMatrix().scale(dpr).translate(px, py).scale(S / S1).translate(-W / 2, -H / 2))
+  // le reflet de la vitre, qui s'efface quand on la traverse
+  g.globalAlpha = 1 - e
+  const reflet = g.createLinearGradient(px - bw / 2, py - bh / 2, px - bw / 2 + bw * 0.6, py + bh / 2)
+  reflet.addColorStop(0, 'rgba(255,255,255,0.14)')
+  reflet.addColorStop(0.35, 'rgba(255,255,255,0.02)')
+  reflet.addColorStop(1, 'rgba(255,255,255,0)')
+  g.fillStyle = reflet
+  g.fillRect(px - bw / 2, py - bh / 2, bw, bh)
   g.restore()
-  // le bord de la cuve, qui s'efface quand elle couvre l'écran
+  // le cadre de la baie, qui s'efface quand elle couvre l'écran
   if (e < 0.97) {
     g.save()
     g.setTransform(dpr, 0, 0, dpr, 0, 0)
     g.globalAlpha = 1 - lisse((e - 0.5) / 0.47)
+    g.strokeStyle = '#0a0f16'
+    g.lineWidth = 2 + 6 * e
+    g.beginPath()
+    g.roundRect(px - bw / 2, py - bh / 2, bw, bh, rayon)
+    g.stroke()
     g.strokeStyle = teinte
     g.shadowColor = teinte
-    g.shadowBlur = 18
-    g.lineWidth = 2 + 4 * e
-    g.beginPath()
-    g.arc(px, py, k, 0, 6.283)
+    g.shadowBlur = 14
+    g.lineWidth = 1 + 2 * e
     g.stroke()
     g.restore()
   }
