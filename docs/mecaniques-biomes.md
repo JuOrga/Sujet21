@@ -183,7 +183,8 @@ SOUTES — disparaissent.
 Le repère : colonnes 1 à 3, puis 4 l'antichambre et 5 l'observatoire ;
 rangées A (haut, glace), B (milieu, liquide), C (bas, gaz).
 
-**L'affectation proposée**, la colonne 1 fixe comme ses mécaniques :
+**L'affectation**, la colonne 1 fixe comme ses mécaniques — la place de la
+serre est décidée, le reste de la grille est proposé :
 
 | | 1 | 2 | 3 | En réserve |
 | --- | --- | --- | --- | --- |
@@ -199,19 +200,14 @@ rangées A (haut, glace), B (milieu, liquide), C (bas, gaz).
   bouge pas.
 - **Le bas monte en chaleur** : chaufferie, tokamak, réacteur.
 
-**La serre — à trancher.** Dans le jeu, la serre est déjà faite : c'est le
-module du biome tempéré, donc de toute la rangée du milieu, case 1B
-comprise (`render/module2d.ts`, le cylindre de culture, le vert que la
-charte lui réserve). La liste des douze la range pourtant en bas, côté
-gaz. Deux issues :
-
-- **Elle reste en 1B** (proposé ci-dessus). Rien à refaire ; la paire fixe
-  de la case, hydrophile + hydrophobe, lui va — l'eau qui s'accroche, l'eau
-  qui perle. Le bas n'a alors plus de réserve, le milieu en a deux.
-- **Elle passe en 1C.** Une réserve par rangée, comme la liste le
-  prévoyait, et 1B devient les collecteurs. Mais la serre est à revoir :
-  sa lumière (l'ambre de la rangée du bas contre son vert), sa chaleur, et
-  une paire évent + surchauffeur qui parle mal à une serre.
+**La serre reste en 1B** (décidé le 01/12, 21 h 51). Dans le jeu elle est
+déjà faite : c'est le module du biome tempéré, donc de la rangée du milieu
+(`render/module2d.ts`, le cylindre de culture, le vert que la charte lui
+réserve). La liste des douze la rangeait en bas, côté gaz ; elle n'y va
+pas. Rien n'est à refaire, et la paire fixe de la case, hydrophile +
+hydrophobe, lui va — l'eau qui s'accroche, l'eau qui perle. Conséquence :
+le bas n'a pas de réserve (chaufferie, tokamak, réacteur), le milieu en a
+deux.
 
 ## 6. La quatrième colonne — écartée pour l'instant
 
