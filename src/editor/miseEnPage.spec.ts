@@ -81,7 +81,7 @@ describe('l’éditeur — la colonne de droite et sa liste des tableaux', () =>
     expect(/<details[^>]*id="ed-lib-pli"[^>]*>/.exec(colonne)?.[0]).not.toContain('data-pli')
   })
 
-  it('le profil joueur retrouve ses trois plis : sélection, contrôle, sa salle', () => {
+  it('le profil joueur retrouve ses plis : sélection, contrôle, sa salle', () => {
     // appliqueProfilDom garde les .ed-group qui portent ces champs : chaque
     // pli doit rester un .ed-group direct de la colonne
     for (const id of ['ed-props', 'ed-check', 'ed-name']) {
@@ -94,5 +94,47 @@ describe('l’éditeur — la colonne de droite et sa liste des tableaux', () =>
 
   it('une ligne filtrée se cache vraiment (le display: flex écrasait hidden)', () => {
     expect(HTML).toContain('.ed-lib-row[hidden] { display: none; }')
+  })
+
+  // LA MÊME REFONTE POUR L'ATELIER DU JOUEUR (01/12/2026). Avant : l'encart
+  // de publication et MES SALLES dépliée passaient avant le nom de la salle,
+  // qui tombait sous la ligne de flottaison en 1280 × 800.
+  it('MES SALLES vit dans le bandeau replié, à la place de la bibliothèque', () => {
+    const debut = colonne.indexOf('id="ed-lib-pli"')
+    const fin = colonne.indexOf('\n        </details>', debut)
+    const mesSalles = colonne.indexOf('id="ed-mes-salles"')
+    expect(mesSalles).toBeGreaterThan(debut)
+    expect(mesSalles).toBeLessThan(fin)
+  })
+
+  it('ouvrir une salle de MES SALLES, ou en créer une, replie la liste', () => {
+    expect(ED).toMatch(/this\.chargeSalle\(level, s\.cle, s\.creationId, s\.base\)\n(\s*\/\/.*\n)*\s*this\.replieBibliotheque\(\)/)
+    expect(ED).toMatch(/this\.renderLibrary\(\)\n\s*this\.replieBibliotheque\(\)\n\s*this\.commit\(this\.joueur \? 'Nouvelle salle/)
+  })
+
+  it('la publication a son pli à pastille, après le nom de la salle', () => {
+    const pli = colonne.indexOf('<details class="ed-group ed-pli" data-pli="publication"')
+    expect(pli, 'le pli Publication manque').toBeGreaterThan(-1)
+    expect(colonne.indexOf('id="ed-name"')).toBeLessThan(pli)
+    const fin = colonne.indexOf('\n        </details>', pli)
+    for (const id of ['ed-pub-badge', 'ed-etat-salle']) {
+      expect(colonne.indexOf(`id="${id}"`)).toBeGreaterThan(pli)
+      expect(colonne.indexOf(`id="${id}"`)).toBeLessThan(fin)
+    }
+  })
+
+  it('le pli Publication ne paraît pas chez le concepteur', () => {
+    // par le CSS : l'éditeur naît concepteur sans passer par appliqueProfilDom
+    expect(HTML).toContain("#editor:not(.ed-joueur) .ed-pli[data-pli='publication'] { display: none; }")
+  })
+
+  it('l’atelier ne force plus ses plis ouverts : ils se retiennent, par profil', () => {
+    expect(ED).not.toMatch(/g instanceof HTMLDetailsElement\) g\.open = true/)
+    expect(ED).toContain('localStorage.setItem(clePlis(this.joueur)')
+  })
+
+  it('le filtre et les salles filtrées se cachent vraiment', () => {
+    expect(HTML).toContain('#editor .ed-lib-filtre[hidden] { display: none; }')
+    expect(HTML).toContain('#editor .ed-mes-salles li[hidden] { display: none; }')
   })
 })
