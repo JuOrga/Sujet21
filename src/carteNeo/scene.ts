@@ -19,7 +19,7 @@
 
 import type { CarteStation, ModuleCarte } from '../game/carteStation'
 import { placeDe, type Rangee } from '../game/carteNeoRegles'
-import { COQUE, peintVaisseau } from './vaisseau'
+import { peintVaisseau } from './vaisseau'
 import { peintAntichambre, peintCaisson, peintCuveHub, peintSas, type EtatCaisson } from './modules'
 
 export const TEINTES: Record<Rangee | 'noeud' | 'anti' | 'obs' | 'hub' | 'depot', { c: string; clair: string; fonce: string }> = {
@@ -297,20 +297,21 @@ function presence(e: Etat): number {
   return { courant: 1, choix: 1, verrou: 0.72, futur: 0.62, visite: 0.42, hors: 0.2 }[e]
 }
 
-/** La poutre maîtresse, sur la rangée du milieu, dans la coque : la
- *  coursive principale de la station, et ses feux. */
+/** La poutre maîtresse, sur la rangée du milieu : du hub à l'antichambre,
+ *  l'épine du vaisseau, celle où s'accrochent les nœuds — et ses feux. */
 function peintCharpente(g: CanvasRenderingContext2D, c: CarteStation, t: number): void {
   const hub = c.modules.find((m) => m.id === c.regles.depart)
   const obs = c.modules.find((m) => m.id === c.regles.objectif)
   if (!hub || !obs) return
   const y = hub.y
+  const anti = c.modules.find((m) => placeDe(m.id).genre === 'antichambre')
   // la poutre
   const poutre = g.createLinearGradient(0, y - 12, 0, y + 12)
   poutre.addColorStop(0, '#1a2a3d')
   poutre.addColorStop(0.5, '#0c1624')
   poutre.addColorStop(1, '#1a2a3d')
   g.fillStyle = poutre
-  const fin = COQUE.x1 - 8
+  const fin = anti ? anti.x : obs.x - 80
   g.fillRect(hub.x, y - 9, fin - hub.x, 18)
   g.strokeStyle = 'rgba(140,180,220,0.18)'
   g.lineWidth = 1
@@ -336,17 +337,25 @@ function peintCoursive(
   if (apparition <= 0) return
   g.save()
   g.globalAlpha = mode === 'eteinte' ? 0.25 : 1
-  // la coque
+  // le tube pressurisé, comme dans l'ancien écran station : sa paroi, son
+  // sol, et ses anneaux de renfort — c'est lui qui relie les caissons en un
+  // vaisseau modulaire
   traceEntre(g, cb, 0, apparition)
-  g.lineCap = 'round'
+  g.lineCap = 'butt'
+  g.strokeStyle = 'rgba(150,190,230,0.28)'
+  g.lineWidth = 20
+  g.stroke()
+  g.strokeStyle = '#162231'
+  g.lineWidth = 17
+  g.stroke()
   g.strokeStyle = '#0a1421'
-  g.lineWidth = 16
+  g.lineWidth = 10
   g.stroke()
-  g.strokeStyle = 'rgba(150,190,230,0.22)'
-  g.lineWidth = 18
-  g.globalCompositeOperation = 'destination-over'
+  g.strokeStyle = '#3d556e'
+  g.lineWidth = 23
+  g.setLineDash([4, 30])
   g.stroke()
-  g.globalCompositeOperation = 'source-over'
+  g.setLineDash([])
   // l'âme
   traceEntre(g, cb, 0, apparition)
   if (mode === 'parcourue') {
