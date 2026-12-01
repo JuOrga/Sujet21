@@ -190,15 +190,22 @@ serre est décidée, le reste de la grille est proposé :
 | --- | --- | --- | --- | --- |
 | **A — glace** | BAIE DES ÉCHANGEURS | CRYOSTAT | PUITS FROID | DORTOIR GELÉ |
 | **B — liquide** | SERRE | STATION DE POMPAGE | LABORATOIRE | COLLECTEURS, INFIRMERIE |
-| **C — gaz** | CHAUFFERIE | TOKAMAK | RÉACTEUR | — |
+| **C — gaz** | CHAUFFERIE | SALLE DES TURBINES | TOKAMAK | — |
 
 - **Ce qui tient à l'emplacement, pas au nom** : le confinement +1 et la
-  cache en 2A, le confinement +2 et la cache en 3C. Le cryostat et le
-  réacteur gardent donc ce qu'ils portaient.
+  cache en 2A, le confinement +2 et la cache en 3C. Le cryostat garde
+  donc ce qu'il portait ; le tokamak hérite du confinement +2 — une
+  machine à confiner, le mot tombe juste.
 - **La réserve sert l'aléatoire** : en colonnes 2 et 3, le biome d'une case
   peut se tirer parmi ceux de sa rangée, comme sa paire. La colonne 1 ne
   bouge pas.
-- **Le bas monte en chaleur** : chaufferie, tokamak, réacteur.
+- **Le bas monte en chaleur** : chaufferie, salle des turbines, tokamak.
+- **Le réacteur sort de la liste** (demande du concepteur, 01/12, 21 h 56) :
+  il doublait le tokamak, qui est déjà le réacteur à fusion du lore. La
+  **salle des turbines** le remplace — proposée, le lieu de la vapeur — et
+  le tokamak, point le plus chaud, passe en colonne 3. Autres noms
+  possibles si le tokamak reste en colonne 2 : la fonderie,
+  l'incinérateur, les tuyères.
 
 **La serre reste en 1B** (décidé le 01/12, 21 h 51). Dans le jeu elle est
 déjà faite : c'est le module du biome tempéré, donc de la rangée du milieu
@@ -206,8 +213,8 @@ déjà faite : c'est le module du biome tempéré, donc de la rangée du milieu
 réserve). La liste des douze la rangeait en bas, côté gaz ; elle n'y va
 pas. Rien n'est à refaire, et la paire fixe de la case, hydrophile +
 hydrophobe, lui va — l'eau qui s'accroche, l'eau qui perle. Conséquence :
-le bas n'a pas de réserve (chaufferie, tokamak, réacteur), le milieu en a
-deux.
+le bas n'a pas de réserve (chaufferie, salle des turbines, tokamak), le
+milieu en a deux.
 
 ## 6. La quatrième colonne — écartée pour l'instant
 
