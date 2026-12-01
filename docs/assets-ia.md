@@ -3169,6 +3169,11 @@ enceinte, sa cuve noyée, une salle des machines. Sa composition n'est pas dans
 le dépôt. La Salle des turbines en garde la palette et les deux tours ; la
 vapeur lui arrive de la Chaufferie voisine.
 
+**Le plasma du Tokamak reste rose.** Il s'écarte de la chaleur ambrée de la
+rangée du bas et frôle le violet réservé à la méta (charte §3) : la question a
+été posée, et le concepteur le garde tel quel (« oui c'est très bien le
+tokamak », 02/12). Ne pas le ramener à l'ambre par souci d'unité.
+
 | biome (clé) | ce qui le fait reconnaître de loin | image | poids | sa vignette | poids |
 | --- | --- | --- | --- | --- | --- |
 | Cryostat (`cryostat`) | trois silos qui crèvent le toit, deux bains d'azote pendus sous la quille | 3568 × 1898 | 340 ko | le grand silo et sa jauge | 16 ko |
@@ -3248,9 +3253,7 @@ coupe est une matière sombre à gros grain, coiffée d'un trait vif
   faudra soit rendre chaque module à ses rangs, soit lui en fixer le nombre ;
 - **le gros plan** : à 320 px par salle l'image tient la mini-carte, pas la vue
   de jeu autour de la salle jouée (~850 px par salle, `DENSITE_PROCHE`), qui se
-  monte toujours des pièces du moteur — d'où un écart entre les deux vues ;
-- **le plasma du Tokamak est rose** : il s'écarte de la chaleur ambrée de la
-  rangée du bas et frôle le violet réservé à la méta (charte §3). À trancher.
+  monte toujours des pièces du moteur — d'où un écart entre les deux vues.
 
 **Refaire** (bpy 5.3, `pip install bpy`) :
 
