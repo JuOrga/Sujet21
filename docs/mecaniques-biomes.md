@@ -166,7 +166,7 @@ concepteur les a toutes tranchées.
 - **Les noms de la colonne 1.** TRANSFO GLACE, AUCUNE TRANSFO, TRANSFO GAZ
   disent une règle qui vaut maintenant pour toute la rangée. Ils prennent
   des **noms de lieux**, et la règle se lit une fois par rangée sur la carte
-  (glace, liquide, gaz). Les noms eux-mêmes : proposés ci-dessous.
+  (glace, liquide, gaz). Les noms eux-mêmes : décidés, ci-dessous.
 - **L'antichambre.** Sa fiche la dit « une respiration avant le terminal ».
   Elle regroupe tout : c'est **l'examen général**. Son confinement reste à
   zéro pour compenser, sa description est à réécrire.
@@ -184,7 +184,8 @@ Le repère : colonnes 1 à 3, puis 4 l'antichambre et 5 l'observatoire ;
 rangées A (haut, glace), B (milieu, liquide), C (bas, gaz).
 
 **L'affectation**, la colonne 1 fixe comme ses mécaniques — la place de la
-serre et la rangée du bas sont décidées, le reste de la grille est proposé :
+grille entière est décidée (la serre à 21 h 51, le bas à 22 h 05, le haut
+et le milieu à 22 h 25, le 01/12) :
 
 | | 1 | 2 | 3 | En réserve |
 | --- | --- | --- | --- | --- |
