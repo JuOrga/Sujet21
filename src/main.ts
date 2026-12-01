@@ -9540,7 +9540,7 @@ document.getElementById('home-multi')?.addEventListener('click', () => ouvreMult
 {
   const porte = document.getElementById('home-application')
   if (porte) {
-    if (dansApplication(location.protocol)) porte.hidden = true
+    if (dansApplication(window, location.protocol)) porte.hidden = true
     else porte.addEventListener('click', () => window.open(URL_APPLICATION, '_blank', 'noopener'))
   }
 }

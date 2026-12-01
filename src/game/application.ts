@@ -13,11 +13,14 @@
 
 export const URL_APPLICATION = 'https://github.com/JuOrga/Sujet21/releases/tag/application'
 
-/** Le jeu tourne-t-il DÉJÀ dans l'application ? Elle le sert par son
- *  protocole maison (sujet21://jeu/) : là, proposer de la télécharger
- *  n'aurait pas de sens. */
-export function dansApplication(protocole: string): boolean {
-  return protocole === 'sujet21:'
+/** Le jeu tourne-t-il DÉJÀ dans l'application ? Là, proposer de la
+ *  télécharger n'aurait pas de sens. Deux signes : le PONT qu'elle pose
+ *  sur la page (preload.js) — depuis le 01/12 elle ouvre le site en ligne,
+ *  en https comme un navigateur, et le protocole ne la distingue plus —
+ *  et le protocole sujet21: des premiers zips, qui servaient le jeu
+ *  embarqué et n'avaient pas encore de pont. */
+export function dansApplication(fenetre: object, protocole: string): boolean {
+  return pontApplication(fenetre) !== null || protocole === 'sujet21:'
 }
 
 /** Ce que l'application pose sur la page (essais/electron/app/preload.js,
