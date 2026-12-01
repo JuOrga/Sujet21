@@ -477,7 +477,7 @@ const descente = new Descente({
     g.setTransform(dpr, 0, 0, dpr, 0, 0)
     ciel.peint(g, W, H, t, souris)
   },
-  peintStation: (ctx, base, t, dt) => peintCoucheStation(ctx, base, t, dt),
+  peintStation: (ctx, base, t, dt, fige) => peintCoucheStation(ctx, base, t, dt, fige),
   sortie: sortieDuModule,
   majInterface,
   fiche,
@@ -559,7 +559,7 @@ window.addEventListener('keydown', (e) => {
 
 /** LA STATION, peinte dans `g` sous la transformation `base` — à l'écran,
  *  ou dans la couche que la descente agrandit pendant un zoom. */
-function peintCoucheStation(g: CanvasRenderingContext2D, base: DOMMatrix, t: number, dt: number): void {
+function peintCoucheStation(g: CanvasRenderingContext2D, base: DOMMatrix, t: number, dt: number, fige = false): void {
   const vue: Vue = {
     carte,
     etats: etats(),
@@ -585,6 +585,12 @@ function peintCoucheStation(g: CanvasRenderingContext2D, base: DOMMatrix, t: num
     g.arc(m.x + k, m.y, rayon(m) + 12, 0, 6.283)
     g.stroke()
     g.restore()
+  }
+  // la photo de la plongée (descente.ts) ne garde pas les étincelles : figées
+  // puis agrandies ×10, elles y faisaient de grosses bulles
+  if (fige) {
+    peintVolume(g, volume.x, volume.y, t)
+    return
   }
   // le retirage : un scintillement sur les colonnes 2 et 3
   const depuis = t - retirage

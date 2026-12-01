@@ -64,7 +64,8 @@ export interface HoteDescente {
   sallesAvant: () => number
   peintCiel: (t: number) => void
   /** peint la station (sans le ciel) dans `ctx`, sous la transformation `base` */
-  peintStation: (ctx: CanvasRenderingContext2D, base: DOMMatrix, t: number, dt: number) => void
+  /** `fige` : pour une photo, sans les étincelles qui passent */
+  peintStation: (ctx: CanvasRenderingContext2D, base: DOMMatrix, t: number, dt: number, fige?: boolean) => void
   /** le sas passé : la page rend la main au plan */
   sortie: (id: string) => void
   majInterface: () => void
@@ -90,8 +91,19 @@ export class Descente {
   z = 0
   private anim: { de: number; vers: number; t: number; duree: number; fin?: () => void } | null = null
   private moletteA = -1e9
+  /** Les images de préparation qui restent avant la plongée (voir `peint`). */
+  private prepa = 0
   /** La station figée pendant la plongée (voir `stationFigee`). */
-  private cliche: { cle: string; a: HTMLCanvasElement; b: HTMLCanvasElement; r: Foyer } | null = null
+  private cliche: {
+    cle: string
+    a: HTMLCanvasElement
+    b: HTMLCanvasElement
+    r: Foyer
+    kb: number
+    /** la prochaine tuile des abords à peindre ; TUILES² = prêt */
+    tuile: number
+  } | null = null
+  private tuileToile = document.createElement('canvas')
   private couche = document.createElement('canvas')
   private cc = this.couche.getContext('2d')!
   private vise: string | null = null
@@ -170,7 +182,10 @@ export class Descente {
       depot,
     }
     this.z = 0
-    this.anime(1, 1.5)
+    // la plongée part dans cinq images : le temps de photographier la
+    // station, de chauffer le module, puis la première tuile des abords,
+    // chacun sur son image (voir prepare)
+    this.prepa = 5
     this.h.majInterface()
   }
 
@@ -631,8 +646,30 @@ export class Descente {
    *  à sa résolution, plus les abords de la baie en fin — et le zoom ne
    *  fait plus que poser ces deux images. */
   private stationFigee(ctx: CanvasRenderingContext2D, base: DOMMatrix, foyer: Foyer, W: number, H: number, dpr: number, t: number): void {
-    const cle = `${this.mod?.m.id}|${W}|${H}|${dpr}|${foyer.x.toFixed(1)}|${foyer.y.toFixed(1)}|${foyer.w.toFixed(1)}`
-    if (this.cliche?.cle !== cle) {
+    const cle = this.cleCliche(foyer, W, H, dpr)
+    if (this.cliche?.cle !== cle) this.prepareCliche(cle, foyer, W, H, dpr, t)
+    this.peintTuiles(t)
+    const { a, b, r, tuile } = this.cliche!
+    ctx.save()
+    // base mène déjà des points de l’écran (en px CSS) aux pixels de la
+    // couche : la photo, faite en px CSS, se pose dessous telle quelle
+    ctx.setTransform(base)
+    ctx.drawImage(a, 0, 0, W, H)
+    // les abords par-dessus, une fois finis : on vide d'abord leur place,
+    // sinon les parties translucides de la station s'y verraient deux fois
+    if (tuile >= TUILES * TUILES) {
+      ctx.clearRect(r.x, r.y, r.w, r.h)
+      ctx.drawImage(b, r.x, r.y, r.w, r.h)
+    }
+    ctx.restore()
+  }
+
+  private cleCliche(foyer: Foyer, W: number, H: number, dpr: number): string {
+    return `${this.mod?.m.id}|${W}|${H}|${dpr}|${foyer.x.toFixed(1)}|${foyer.y.toFixed(1)}|${foyer.w.toFixed(1)}`
+  }
+
+  private prepareCliche(cle: string, foyer: Foyer, W: number, H: number, dpr: number, t: number): void {
+    {
       const S1 = echelleFinale(foyer, W, H)
       // les abords : ce qu'on voit encore de la station au moment où elle
       // commence à s'effacer, assez fin pour ne pas baver
@@ -645,26 +682,70 @@ export class Descente {
       a.height = Math.round(H * dpr)
       const ga = a.getContext('2d')!
       ga.clearRect(0, 0, a.width, a.height)
-      this.h.peintStation(ga, new DOMMatrix().scale(dpr), t, 0)
+      this.h.peintStation(ga, new DOMMatrix().scale(dpr), t, 0, true)
       const b = this.cliche?.b ?? document.createElement('canvas')
       b.width = Math.max(1, Math.round(r.w * kb))
       b.height = Math.max(1, Math.round(r.h * kb))
-      const gb = b.getContext('2d')!
-      gb.clearRect(0, 0, b.width, b.height)
-      this.h.peintStation(gb, new DOMMatrix().scale(kb).translate(-r.x, -r.y), t, 0)
-      this.cliche = { cle, a, b, r }
+      b.getContext('2d')!.clearRect(0, 0, b.width, b.height)
+      this.cliche = { cle, a, b, r, kb, tuile: 0 }
     }
-    const { a, b, r } = this.cliche
-    ctx.save()
-    // base mène déjà des points de l’écran (en px CSS) aux pixels de la
-    // couche : la photo, faite en px CSS, se pose dessous telle quelle
-    ctx.setTransform(base)
-    ctx.drawImage(a, 0, 0, W, H)
-    // les abords par-dessus : on vide d'abord leur place, sinon les parties
-    // translucides de la station s'y verraient deux fois
-    ctx.clearRect(r.x, r.y, r.w, r.h)
-    ctx.drawImage(b, r.x, r.y, r.w, r.h)
-    ctx.restore()
+  }
+
+  /** LES ABORDS, PEINTS PAR TUILES. D'un bloc, la photo fine des abords de
+   *  la baie coûtait ~150 à 200 ms : un à-coup au premier pas de chaque
+   *  plongée (mesuré sans tête, 01/12), que JuC137 juge rédhibitoire. On
+   *  la peint en TUILES² morceaux, une par image : elle est prête en
+   *  16 images, bien avant d'être utile — au début de la plongée l'écran
+   *  n'est agrandi que de quelques pour cent, la photo de l'écran entier
+   *  suffit. Une tuile se peint dans une petite toile à part, pour que la
+   *  station n'y remplisse que ses pixels. */
+  private peintTuiles(t: number): void {
+    const c = this.cliche
+    if (!c) return
+    const { b, r, kb } = c
+    const tw = Math.ceil(b.width / TUILES), th = Math.ceil(b.height / TUILES)
+    const tt = this.tuileToile
+    if (tt.width !== tw || tt.height !== th) (tt.width = tw), (tt.height = th)
+    const gt = tt.getContext('2d')!
+    const gb = b.getContext('2d')!
+    for (let k = 0; k < 1 && c.tuile < TUILES * TUILES; k++, c.tuile++) {
+      const i = c.tuile % TUILES, j = Math.floor(c.tuile / TUILES)
+      gt.setTransform(1, 0, 0, 1, 0, 0)
+      gt.clearRect(0, 0, tw, th)
+      this.h.peintStation(gt, new DOMMatrix().translate(-i * tw, -j * th).scale(kb).translate(-r.x, -r.y), t, 0, true)
+      gb.drawImage(tt, i * tw, j * th)
+      // une seule tuile par image : ~5 à 9 ms, jamais un à-coup
+    }
+  }
+
+  /** LA PRÉPARATION DE LA PLONGÉE. Tout faire sur la première image de la
+   *  plongée — photographier la station, peindre le module une première
+   *  fois (sa coque, ses pièces cuites) — donnait un à-coup de ~110 à
+   *  200 ms (mesuré sans tête, 01/12), que JuC137 juge rédhibitoire. On
+   *  étale : l'image de l'arrivée (le tissage du module) ne fait rien de
+   *  plus ; puis une image pour la photo, une pour chauffer le module hors
+   *  écran, une pour la première tuile des abords (la plus chère : la
+   *  station y cuit ses pièces à cette échelle), et la plongée part à la
+   *  cinquième. ~80 ms d'attente, invisibles : le volume vient d'arriver
+   *  au caisson. */
+  private prepare(mod: NonNullable<Descente['mod']>, W: number, H: number, dpr: number, t: number, dt: number): void {
+    const foyer = baieStation(mod.m, this.h.camStation())
+    if (this.prepa === 4) {
+      const cle = this.cleCliche(foyer, W, H, dpr)
+      if (this.cliche?.cle !== cle) this.prepareCliche(cle, foyer, W, H, dpr, t)
+    } else if (this.prepa === 3) {
+      const S1 = echelleFinale(foyer, W, H)
+      const cc = this.cc
+      cc.setTransform(1, 0, 0, 1, 0, 0)
+      this.peintModule(cc, new DOMMatrix().scale(dpr).translate(foyer.x, foyer.y).scale(1 / S1).translate(-W / 2, -H / 2), t, dt)
+      // et à son échelle d'arrivée : la coque la plus fine est la plus
+      // longue à cuire (~40 ms), elle tombait sur la dernière image du zoom
+      this.peintModule(cc, new DOMMatrix().scale(dpr), t, dt)
+      cc.setTransform(1, 0, 0, 1, 0, 0)
+      cc.clearRect(0, 0, this.couche.width, this.couche.height)
+    } else if (this.prepa === 2) this.peintTuiles(t)
+    else if (this.prepa === 1) this.anime(1, 1.5)
+    this.prepa--
   }
 
   peint(t: number, dt: number): void {
@@ -672,10 +753,13 @@ export class Descente {
     const { W, H, dpr } = this.h.ecran()
     const mod = this.mod
     const base = new DOMMatrix().scale(dpr)
-    if (this.z <= 0 || this.z >= 1) this.cliche = null
+    // la photo de la station sert aussi à la remontée : on ne la jette
+    // qu'une fois revenu à la station, qui se repeint alors en direct
+    if (this.z <= 0 && !this.prepa) this.cliche = null
     if (!mod || this.z <= 0) {
       this.h.peintCiel(t)
       this.h.peintStation(g, base, t, dt)
+      if (mod && this.prepa) this.prepare(mod, W, H, dpr, t, dt)
       return
     }
     if (this.z < 1) {
@@ -720,6 +804,9 @@ export class Descente {
 /** LA BAIE D'UN MODULE SUR LE PLAN, à l'écran : c'est par elle qu'on plonge.
  *  Les proportions sont celles des caissons du plan (scene.ts, peintModule ;
  *  modules.ts, peintCaisson : baie à 62 % × 60 %, remontée de 6 %). */
+/** Les abords de la baie se peignent en TUILES × TUILES morceaux. */
+const TUILES = 4
+
 function baieStation(m: ModuleCarte, c: Camera): Foyer {
   const p = placeDe(m.id)
   const r = rayon(m)
