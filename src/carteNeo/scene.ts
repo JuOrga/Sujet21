@@ -132,7 +132,7 @@ export function point(c: Courbe, t: number): [number, number] {
 }
 
 /** La portion [t0, t1] d'une courbe, en polyligne (assez fine pour l'œil). */
-function traceEntre(g: CanvasRenderingContext2D, c: Courbe, t0: number, t1: number): void {
+export function traceEntre(g: CanvasRenderingContext2D, c: Courbe, t0: number, t1: number): void {
   g.beginPath()
   const n = 32
   for (let i = 0; i <= n; i++) {
@@ -417,7 +417,7 @@ export function peintCadenas(g: CanvasRenderingContext2D, x: number, y: number, 
 
 /** Le liquide dans une cuve ronde : une surface qui ondule, et ce que la
  *  rangée y met — du givre en haut, des bulles en bas. */
-function peintCuve(g: CanvasRenderingContext2D, x: number, y: number, r: number, rangee: Rangee | null, t: number, niveau: number, vif: boolean): void {
+export function peintCuve(g: CanvasRenderingContext2D, x: number, y: number, r: number, rangee: Rangee | null, t: number, niveau: number, vif: boolean): void {
   const te = rangee ? TEINTES[rangee] : TEINTES.milieu
   g.save()
   g.beginPath()
@@ -506,7 +506,7 @@ function peintCuve(g: CanvasRenderingContext2D, x: number, y: number, r: number,
 
 /** La bague d'un module : un anneau d'acier crénelé qui tourne doucement,
  *  plus vite quand on peut y aller. */
-function peintBague(g: CanvasRenderingContext2D, x: number, y: number, r: number, teinte: string, vitesse: number, t: number, crans = 12): void {
+export function peintBague(g: CanvasRenderingContext2D, x: number, y: number, r: number, teinte: string, vitesse: number, t: number, crans = 12): void {
   g.save()
   g.translate(x, y)
   g.strokeStyle = '#2b4058'
@@ -531,7 +531,7 @@ function peintBague(g: CanvasRenderingContext2D, x: number, y: number, r: number
   g.restore()
 }
 
-function halo(g: CanvasRenderingContext2D, x: number, y: number, r: number, teinte: string, force: number): void {
+export function halo(g: CanvasRenderingContext2D, x: number, y: number, r: number, teinte: string, force: number): void {
   if (force <= 0) return
   const h = g.createRadialGradient(x, y, r * 0.6, x, y, r * 2.1)
   h.addColorStop(0, teinte)
@@ -546,7 +546,7 @@ function halo(g: CanvasRenderingContext2D, x: number, y: number, r: number, tein
   g.restore()
 }
 
-function etiquette(g: CanvasRenderingContext2D, texte: string, x: number, y: number, taille: number, couleur: string, espacement = 2): void {
+export function etiquette(g: CanvasRenderingContext2D, texte: string, x: number, y: number, taille: number, couleur: string, espacement = 2): void {
   g.save()
   g.font = `${taille}px Michroma, sans-serif`
   g.textAlign = 'center'
@@ -567,7 +567,7 @@ function etiquette(g: CanvasRenderingContext2D, texte: string, x: number, y: num
   g.restore()
 }
 
-function pastille(g: CanvasRenderingContext2D, texte: string, x: number, y: number, couleur: string, fond = 'rgba(6,12,22,0.85)'): void {
+export function pastille(g: CanvasRenderingContext2D, texte: string, x: number, y: number, couleur: string, fond = 'rgba(6,12,22,0.85)'): void {
   g.save()
   g.font = '600 10px "IBM Plex Mono", monospace'
   const w = g.measureText(texte).width + 16
@@ -586,7 +586,7 @@ function pastille(g: CanvasRenderingContext2D, texte: string, x: number, y: numb
 }
 
 /** Le chevron qui bat au-dessus d'un module qu'on peut choisir. */
-function chevron(g: CanvasRenderingContext2D, x: number, y: number, couleur: string, t: number): void {
+export function chevron(g: CanvasRenderingContext2D, x: number, y: number, couleur: string, t: number): void {
   const dy = Math.sin(t * 4) * 3
   g.save()
   g.strokeStyle = couleur
@@ -686,7 +686,7 @@ export function peintVolume(g: CanvasRenderingContext2D, x: number, y: number, t
 }
 
 /** Le dépôt de condensat : un éclat ambré qui tourne autour d'un module. */
-function peintDepot(g: CanvasRenderingContext2D, x: number, y: number, r: number, t: number, decalage: number): void {
+export function peintDepot(g: CanvasRenderingContext2D, x: number, y: number, r: number, t: number, decalage: number): void {
   const a = t * 1.2 + decalage
   const dx = x + Math.cos(a) * (r + 16), dy = y + Math.sin(a) * (r + 16) * 0.6
   halo(g, dx, dy, 5, 'rgba(255,200,60,0.9)', 0.8)

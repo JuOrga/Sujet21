@@ -99,6 +99,20 @@ export const STYLE = `
   text-shadow: 0 0 30px #b98cff; margin: 8px 0 14px; }
 #carte-neo .cn-fin-in p { color: #cbbfe6; line-height: 1.5; }
 
+#carte-neo .cn-actions { position: absolute; left: 50%; bottom: 48px; transform: translateX(-50%); display: flex; gap: 10px;
+  pointer-events: auto; animation: cn-entre 0.3s ease-out; }
+#carte-neo .cn-actions:empty { display: none; }
+#carte-neo .cn-actions button { font-family: Michroma, sans-serif; font-size: 10.5px; letter-spacing: 0.18em; color: #dbe8f6;
+  background: rgba(6,12,22,0.82); border: 1px solid rgba(143,200,255,0.4); padding: 9px 18px; cursor: pointer; white-space: nowrap;
+  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); backdrop-filter: blur(6px); }
+#carte-neo .cn-actions button:hover { border-color: #fff; color: #fff; background: rgba(20,40,64,0.9); }
+#carte-neo .cn-actions button.vif { color: #031018; background: linear-gradient(90deg, #7fffd4, #ffffff); border: 0; }
+#carte-neo .cn-sous { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+#carte-neo .cn-puces { display: inline-flex; gap: 6px; }
+#carte-neo .cn-puce { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 2px 4px; border-radius: 12px; font-size: 10.5px;
+  color: #dbe8f6; background: rgba(120,170,220,0.1); border: 1px solid rgba(120,170,220,0.25); }
+#carte-neo .cn-puce svg { width: 18px; height: 18px; }
+
 @keyframes cn-entre { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes cn-refus { 0%, 100% { transform: none; } 20% { transform: translateX(-8px); } 40% { transform: translateX(7px); }
   60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
@@ -107,6 +121,8 @@ export const STYLE = `
   #carte-neo .cn-orbes { justify-content: flex-start; }
   #carte-neo .cn-aide { display: none; }
   #carte-neo .cn-essai { right: 10px; bottom: 50px; width: 220px; }
+  #carte-neo .cn-actions { bottom: 40px; flex-direction: column; width: calc(100% - 40px); }
+  #carte-neo .cn-puces { display: none; }
 }
 @media (max-height: 520px) {
   #carte-neo .cn-tete { padding: 8px 14px; }
