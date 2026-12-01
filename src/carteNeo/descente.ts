@@ -79,6 +79,8 @@ export interface HoteDescente {
 }
 
 export interface PontDescente {
+  /** le relief du moteur (RELIEF_K, 0 : éteint), pour le tableau qui passe l'écran au jeu */
+  relief: () => number
   /** les voies que le jeu propose à ce rang (les portes qu'il a fabriquées) */
   portes: () => readonly number[]
   /** le tableau derrière la porte de cette voie, pour l'aperçu du zoom */
@@ -121,6 +123,10 @@ export class Descente {
   private prepa = 0
   /** Les images passées à attendre le biome du module (voir `prepare`). */
   private attenteFond = 0
+  /** Ce qui attend que l'image en cours soit peinte (voir `ouvre`). */
+  private apresImage: (() => void) | null = null
+  /** Le retour d'une salle qui attend de dézoomer (voir `prepareRetour`). */
+  private retour: { images: number; fin: () => void } | null = null
   /** La station figée pendant la plongée (voir `stationFigee`). */
   private cliche: {
     cle: string
@@ -147,13 +153,14 @@ export class Descente {
   }
 
   palier(): Palier {
-    if (this.anim || this.z % 1 !== 0) return 'entre'
+    if (this.anim || this.retour || this.z % 1 !== 0) return 'entre'
     return this.z === 0 ? 'station' : this.z === 1 ? 'module' : 'salle'
   }
 
   /** Le palier qu'on lit — celui dont on est le plus près, pour la tête de page. */
   palierLu(): 'station' | 'module' | 'salle' {
-    const r = Math.round(this.anim ? this.anim.vers : this.z)
+    // le retour d'une salle va au module : la tête de page le dit d'emblée
+    const r = Math.round(this.anim ? this.anim.vers : this.retour ? 1 : this.z)
     return r <= 0 ? 'station' : r === 1 ? 'module' : 'salle'
   }
 
@@ -216,6 +223,7 @@ export class Descente {
       depot,
     }
     this.anim = null
+    this.retour = null
     this.vise = null
     this.viseAuDoigt = null
     // le biome derrière la mini-carte : d'ordinaire déjà cuit pendant qu'on
@@ -260,16 +268,22 @@ export class Descente {
       // dézoome — la salle se range dans le chemin, qui s'allume
       mod.vue.trace = trace.slice(0, n - 1)
       mod.vue.niveau = n - 1
-      mod.salle = { nd: dernier, niveau: o.joue ?? null, reussite: 1, teinte: mod.vue.teinte, rang: n - 1, voie: dernier.voie }
+      mod.salle = { nd: dernier, niveau: o.joue ?? null, reussite: 1, teinte: mod.vue.teinte, rang: n - 1, voie: dernier.voie, cadre: 'moteur', relief: this.h.jeu?.relief() ?? 0 }
       this.z = 2
-      this.anime(1, 1.05, () => {
-        mod.vue.trace = trace
-        mod.vue.niveau = n
-        const [x, y] = posNoeud(mod.plan, dernier.rang, dernier.voie)
-        eclat(mod.particules, x, y, teinteNoeud(dernier), 50, 180)
-        mod.salle = null
-        this.h.majInterface()
-      })
+      // le dézoom part dans quelques images : le temps de chauffer le module
+      // hors écran (prepareRetour), sinon sa première peinture tombait sur
+      // la première image du dézoom — un à-coup au moment où l'œil suit
+      this.retour = {
+        images: 4,
+        fin: () => {
+          mod.vue.trace = trace
+          mod.vue.niveau = n
+          const [x, y] = posNoeud(mod.plan, dernier.rang, dernier.voie)
+          eclat(mod.particules, x, y, teinteNoeud(dernier), 50, 180)
+          mod.salle = null
+          this.h.majInterface()
+        },
+      }
     } else this.z = 1
     this.h.majInterface()
   }
@@ -284,6 +298,8 @@ export class Descente {
   quitte(): void {
     this.mod = null
     this.anim = null
+    this.retour = null
+    this.apresImage = null
     this.z = 0
     this.prepa = 0
     this.cliche = null
@@ -340,16 +356,17 @@ export class Descente {
     let niveau: LevelDef | null = null
     const jeu = this.h.jeu
     if (jeu) {
-      // EN JEU : une salle s'ouvre par sa baie — le zoom montre SON tableau,
-      // puis le jeu la charge ; une halte ou une rencontre n'a pas de
-      // tableau, le jeu prend la main à la porte
+      // EN JEU : on entre par la baie du caisson, salle ou halte — le zoom
+      // montre SON tableau (ou son alcôve), puis le jeu prend l'écran. Le
+      // tableau se cadre comme le plan d'ouverture du moteur (cadre :
+      // 'moteur') : la salle rendue paraît sous la salle peinte, au pixel.
+      // Une halte coupait net à la porte : la mini-carte disparaissait d'un
+      // bloc sous l'écran de l'alcôve (aperçu du 01/12).
       const lv = nd.nature === 'salle' ? jeu.niveau(v) : null
-      if (!lv) {
-        jeu.ouvre(v)
-        return
-      }
-      mod.salle = { nd, niveau: lv, reussite: null, teinte: mod.vue.teinte, rang: r, voie: v }
-      this.anime(2, 0.8, () => jeu.ouvre(v))
+      mod.salle = { nd, niveau: lv, reussite: null, teinte: mod.vue.teinte, rang: r, voie: v, cadre: 'moteur', relief: jeu.relief() }
+      // le jeu n'ouvre qu'APRÈS la dernière image du zoom (peint) : c'est
+      // elle, le tableau à sa place exacte, que la carte laisse à l'écran
+      this.anime(2, lv ? 0.85 : 0.7, () => (this.apresImage = () => jeu.ouvre(v)))
       return
     }
     if (nd.nature === 'salle') {
@@ -493,7 +510,7 @@ export class Descente {
   molette(e: WheelEvent): boolean {
     if (!this.mod) return false
     e.preventDefault()
-    if (this.anim) return true
+    if (this.anim || this.retour) return true
     // une molette de souris pas à pas, un pavé en continu : la même pente
     const dz = -Math.sign(e.deltaY) * Math.min(0.18, Math.abs(e.deltaY) * 0.0016)
     this.z = Math.max(0, Math.min(this.zMax(), this.z + dz))
@@ -505,12 +522,12 @@ export class Descente {
 
   /** Dézoomer d'un cran (le bouton, la touche) — ou rezoomer. */
   dezoome(): void {
-    if (!this.mod || this.anim) return
+    if (!this.mod || this.anim || this.retour) return
     const r = Math.round(this.z)
     if (r > 0) this.anime(r - 1, 0.9)
   }
   rezoome(): void {
-    if (!this.mod || this.anim) return
+    if (!this.mod || this.anim || this.retour) return
     const r = Math.round(this.z)
     if (r < this.zMax()) this.anime(r + 1, 0.9)
   }
@@ -924,7 +941,52 @@ export class Descente {
     this.prepa--
   }
 
+  /** LE RETOUR D'UNE SALLE SE PRÉPARE comme la plongée : le tableau tient
+   *  l'écran quelques images, pendant lesquelles le module se peint une
+   *  première fois hors écran — à l'échelle où il paraîtra autour de la
+   *  baie, puis à celle de l'arrivée. Le dézoom ne part qu'ensuite. */
+  private prepareRetour(mod: NonNullable<Descente['mod']>, W: number, H: number, dpr: number, t: number, dt: number): void {
+    const r = this.retour!
+    const s = mod.salle
+    if (r.images === 3 && s) {
+      const c = this.camModule()
+      const [nx, ny] = posNoeud(mod.plan, s.rang, s.voie)
+      const b = baieDe(nx, ny)
+      const foyer = { x: b.x * c.s + c.ox, y: b.y * c.s + c.oy, w: b.w * c.s, h: b.h * c.s }
+      // l'échelle où le module commence à se voir autour de la baie
+      // (compose : le parent paraît sous e = 1, à S1 puissance e)
+      const S = Math.pow(echelleFinale(foyer, W, H), 0.85)
+      const cc = this.cc
+      const w = Math.round(W * dpr), h = Math.round(H * dpr)
+      if (this.couche.width !== w || this.couche.height !== h) {
+        this.couche.width = w
+        this.couche.height = h
+      }
+      this.peintModule(cc, new DOMMatrix().scale(dpr).translate(W / 2, H / 2).scale(S).translate(-foyer.x, -foyer.y), t, dt)
+      cc.setTransform(1, 0, 0, 1, 0, 0)
+      cc.clearRect(0, 0, w, h)
+    } else if (r.images === 2) {
+      const cc = this.cc
+      this.peintModule(cc, new DOMMatrix().scale(dpr), t, dt)
+      cc.setTransform(1, 0, 0, 1, 0, 0)
+      cc.clearRect(0, 0, this.couche.width, this.couche.height)
+    }
+    if (--r.images <= 0) {
+      this.retour = null
+      this.anime(1, 1.1, r.fin)
+    }
+  }
+
   peint(t: number, dt: number): void {
+    this.peintImage(t, dt)
+    const suite = this.apresImage
+    if (suite) {
+      this.apresImage = null
+      suite()
+    }
+  }
+
+  private peintImage(t: number, dt: number): void {
     const g = this.h.g
     const { W, H, dpr } = this.h.ecran()
     const mod = this.mod
@@ -956,6 +1018,7 @@ export class Descente {
       this.peintModule(g, base, t, dt)
       return
     }
+    if (this.retour) this.prepareRetour(mod, W, H, dpr, t, dt)
     // un tableau ouvert : même à z = 1, il se voit dans sa cuve
     if (this.z < 2) {
       this.h.peintCiel(t)

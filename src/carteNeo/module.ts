@@ -30,6 +30,11 @@
 // page.ts tient la run, les gestes et le zoom.
 
 import type { LevelDef } from '../game/level'
+import { PART_PLAN_OUVERTURE } from '../render/camera'
+import { HAUTEUR_BLOCS } from '../render/hauteurs'
+import { fractionSommet, pointDuSommet } from '../render/reliefParois'
+import { hauteurPropre } from '../render/volume'
+import { FORME_COQUE, coquePieces, formeOutline } from '../game/formes'
 import {
   MAT_BAIE,
   MAT_CHAUD,
@@ -939,7 +944,17 @@ export interface VueSalle {
   /** la réussite en cours : le volume file vers le sas, 0 → 1 (null : rien) */
   reussite: number | null
   teinte: (typeof TEINTES)['haut']
+  /** `moteur` : le tableau se cadre comme le plan d'ouverture du jeu
+   *  (cadreSalle) — la carte et le moteur se passent alors l'écran sans que
+   *  la salle bouge d'un pixel */
+  cadre?: 'moteur'
+  /** le relief du moteur (RELIEF_K du réglage, 0 ou absent : éteint), lu
+   *  seulement au cadre `moteur` : les parois s'y dressent comme en jeu */
+  relief?: number
 }
+
+/** la tranche d'une paroi dressée : l'acier dans l'ombre de son dessus */
+const TRANCHE = '#060b13'
 
 const COULEUR_MAT: Record<number, string> = {
   [MAT_HYDROPHILE]: '#4fd18b',
@@ -953,13 +968,46 @@ const COULEUR_MAT: Record<number, string> = {
   [MAT_MIROIR]: '#e6eef8',
 }
 
-/** Le cadre du tableau dans l'écran : centré, marges pour la tête et le pied. */
-export function cadreSalle(lv: LevelDef, W: number, H: number): { s: number; ox: number; oy: number } {
+/** Le cadre du tableau dans l'écran : centré, marges pour la tête et le pied
+ *  — ou, en jeu (`moteur`), celui du plan d'ouverture du moteur. */
+export function cadreSalle(lv: LevelDef, W: number, H: number, moteur = false): { s: number; ox: number; oy: number } {
   const b = lv.bounds
   const w = b.maxX - b.minX, h = b.maxY - b.minY
+  if (moteur) {
+    const s = Math.min(W / w, H / h) * PART_PLAN_OUVERTURE
+    return { s, ox: W / 2 - ((b.minX + b.maxX) / 2) * s, oy: H / 2 + ((b.minY + b.maxY) / 2) * s }
+  }
   const mh = W < 700 ? 120 : 110, mb = 76
   const s = Math.min((W - 40) / w, (H - mh - mb) / h)
   return { s, ox: (W - w * s) / 2 - b.minX * s, oy: mh + (H - mh - mb - h * s) / 2 + b.maxY * s }
+}
+
+type Boite = LevelDef['boxes'][number]
+
+/** La fraction dont le DESSUS d'une pièce s'écarte du centre de l'écran, au
+ *  tableau peint : celle du moteur (reliefParois.ts, fractionSommet) au cadre
+ *  du jeu, 0 partout ailleurs — et 0 pour ce qui n'a pas de hauteur (le vide,
+ *  la baie). `s` : l'échelle du tableau, qui est alors le zoom de la caméra. */
+export function reliefPiece(vs: Pick<VueSalle, 'cadre' | 'relief'>, s: number, bx: Pick<Boite, 'material' | 'forme' | 'skin'>): number {
+  if (vs.cadre !== 'moteur' || !vs.relief) return 0
+  return fractionSommet(vs.relief, s, hauteurPropre(bx.material, bx.forme ?? 0, bx.skin ?? 0))
+}
+
+/** Les contours d'une pièce à l'écran — SA FORME, celle que le moteur évalue
+ *  (formes.ts), pas sa boîte : un disque peint en carré changeait de forme
+ *  sous les yeux au moment où la carte s'efface sur la salle. `X`, `Y` : du
+ *  monde à l'écran ; `f` : la fraction dont le dessus s'écarte du centre
+ *  (cx, cy) de l'écran, 0 pour le pied. */
+export function contoursPiece(
+  bx: Boite,
+  X: (x: number) => number,
+  Y: (y: number) => number,
+  cx: number,
+  cy: number,
+  f: number,
+): [number, number][][] {
+  const polys = bx.forme === FORME_COQUE ? coquePieces(bx) : [formeOutline(bx, 32)]
+  return polys.map((poly) => poly.map((p) => pointDuSommet(X(p.x), Y(p.y), cx, cy, f)))
 }
 
 export function peintSalle(g: CanvasRenderingContext2D, vs: VueSalle, W: number, H: number, t: number): void {
@@ -976,23 +1024,54 @@ export function peintSalle(g: CanvasRenderingContext2D, vs: VueSalle, W: number,
     peintHalte(g, vs, W, H, t)
     return
   }
-  const { s, ox, oy } = cadreSalle(lv, W, H)
+  const { s, ox, oy } = cadreSalle(lv, W, H, vs.cadre === 'moteur')
   // le monde du jeu a y vers le HAUT : on retourne
   const X = (x: number): number => ox + x * s
   const Y = (y: number): number => oy - y * s
   const b = lv.bounds
   const tole = motif(g, 'tempere-tole', 0.05)
 
+  // LE RELIEF DU MOTEUR, au cadre du jeu. Le tableau peint et la salle
+  // rendue se fondent l'un dans l'autre (enJeu.ts, rendEcran) : cadrés au
+  // même nombre, ils ne se superposaient pourtant pas — le moteur dresse ses
+  // parois (le DESSUS d'un solide fuit le centre de l'écran, reliefParois.ts),
+  // la carte les peignait à plat. Mesuré le 01/12 sur un 1280 × 720, relief
+  // FORT : 10 px d'écart aux cloisons, 22 px aux bords de la cuve — pendant
+  // le fondu, chaque paroi se voyait en double. On peint donc le dessus où
+  // le moteur le montre, et la tranche qu'il découvre.
+  const fMur = vs.cadre === 'moteur' ? fractionSommet(vs.relief ?? 0, s, HAUTEUR_BLOCS) : 0
+  const [cx0, cy0] = pointDuSommet(X(b.minX), Y(b.maxY), W / 2, H / 2, fMur)
+  const [cx1, cy1] = pointDuSommet(X(b.maxX), Y(b.minY), W / 2, H / 2, fMur)
+  /** Trace le contour d'une pièce (contoursPiece) et rend son emprise à
+   *  l'écran. `f` : la fraction dont son dessus s'écarte du centre (0 : le pied). */
+  const contour = (bx: Boite, f: number): { x: number; y: number; w: number; h: number } => {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity
+    g.beginPath()
+    for (const poly of contoursPiece(bx, X, Y, W / 2, H / 2, f)) {
+      for (let i = 0; i < poly.length; i++) {
+        const [px, py] = poly[i]
+        if (i) g.lineTo(px, py)
+        else g.moveTo(px, py)
+        if (px < x0) x0 = px
+        if (px > x1) x1 = px
+        if (py < y0) y0 = py
+        if (py > y1) y1 = py
+      }
+      g.closePath()
+    }
+    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }
+  }
+
   // la cuve de la salle : un fond quadrillé, la lumière de la mécanique
   g.save()
   g.beginPath()
-  g.rect(X(b.minX), Y(b.maxY), (b.maxX - b.minX) * s, (b.maxY - b.minY) * s)
+  g.rect(cx0, cy0, cx1 - cx0, cy1 - cy0)
   g.clip()
   const fond = g.createLinearGradient(0, Y(b.maxY), 0, Y(b.minY))
   fond.addColorStop(0, '#07111d')
   fond.addColorStop(1, '#0b1a2b')
   g.fillStyle = fond
-  g.fillRect(X(b.minX), Y(b.maxY), (b.maxX - b.minX) * s, (b.maxY - b.minY) * s)
+  g.fillRect(cx0, cy0, cx1 - cx0, cy1 - cy0)
   g.strokeStyle = 'rgba(120,170,220,0.06)'
   g.lineWidth = 1
   const pas = 40 * s
@@ -1008,42 +1087,54 @@ export function peintSalle(g: CanvasRenderingContext2D, vs: VueSalle, W: number,
     g.lineTo(X(b.maxX), y)
     g.stroke()
   }
+  if (fMur > 0) {
+    // la tranche de la coque : entre le pied de la cuve et son dessus
+    g.beginPath()
+    g.rect(cx0, cy0, cx1 - cx0, cy1 - cy0)
+    g.rect(X(b.minX), Y(b.maxY), (b.maxX - b.minX) * s, (b.maxY - b.minY) * s)
+    g.fillStyle = TRANCHE
+    g.fill('evenodd')
+  }
   halo(g, W / 2, H / 2, Math.min(W, H) * 0.3, hexA(vs.teinte.c, 0.5), 0.25)
 
   // les pièces
   for (const bx of lv.boxes) {
     if (bx.material === MAT_EXIT) continue
-    const x = X(bx.minX), y = Y(bx.maxY), w = (bx.maxX - bx.minX) * s, h = (bx.maxY - bx.minY) * s
+    const creux = bx.material === MAT_VIDE || bx.material === MAT_BAIE
+    const f = reliefPiece(vs, s, bx)
     g.save()
-    if (bx.angle) {
-      g.translate(x + w / 2, y + h / 2)
-      g.rotate((-bx.angle * Math.PI) / 180)
-      g.translate(-(x + w / 2), -(y + h / 2))
+    if (f > 0) {
+      // la tranche : le pied de la pièce, que son dessus découvre du côté du centre
+      contour(bx, 0)
+      g.fillStyle = TRANCHE
+      g.fill()
     }
-    if (bx.material === MAT_VIDE || bx.material === MAT_BAIE) {
+    const { x, y, w, h } = contour(bx, f)
+    if (creux) {
       g.fillStyle = '#01030a'
-      g.fillRect(x, y, w, h)
+      g.fill()
+      g.strokeStyle = 'rgba(160,200,240,0.4)'
+      g.stroke()
+      g.clip()
       g.fillStyle = 'rgba(200,220,255,0.6)'
       for (let k = 0; k < (w * h) / 900; k++) g.fillRect(x + ((k * 37) % w), y + ((k * 53) % h), 1, 1)
-      g.strokeStyle = 'rgba(160,200,240,0.4)'
-      g.strokeRect(x, y, w, h)
     } else {
       const c = COULEUR_MAT[bx.material]
       if (c) {
         g.fillStyle = hexA(c, bx.material === MAT_MEMBRANE || bx.material === MAT_RIDEAU ? 0.35 : 0.55)
-        g.fillRect(x, y, w, h)
+        g.fill()
         if (bx.material === MAT_CHAUD || bx.material === MAT_SURCHAUFFEUR || bx.material === MAT_FROID) {
           // la lueur qui respire, en trait large translucide : une ombre
           // floue par pavé chaud coûtait cher sur les salles qui en ont des dizaines
           g.strokeStyle = hexA(c, 0.18 + 0.1 * Math.sin(t * 3 + x))
           g.lineWidth = 7
-          g.strokeRect(x, y, w, h)
+          g.stroke()
         }
         g.strokeStyle = c
         g.lineWidth = 1.5
-        g.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1)
+        g.stroke()
         if (bx.material === MAT_RIDEAU || bx.material === MAT_GRILLE) {
-          g.shadowBlur = 0
+          g.clip()
           g.strokeStyle = hexA(c, 0.7)
           g.lineWidth = 1
           const pasL = Math.max(4, 7 * s)
@@ -1057,14 +1148,15 @@ export function peintSalle(g: CanvasRenderingContext2D, vs: VueSalle, W: number,
       } else {
         // la paroi : la tôle du jeu, une arête claire en haut
         g.fillStyle = tole ?? '#1a2636'
-        g.fillRect(x, y, w, h)
+        g.fill()
         g.fillStyle = 'rgba(8,14,24,0.35)'
-        g.fillRect(x, y, w, h)
-        g.fillStyle = 'rgba(170,200,230,0.35)'
-        g.fillRect(x, y, w, Math.min(2, h))
+        g.fill()
         g.strokeStyle = 'rgba(0,0,0,0.6)'
         g.lineWidth = 1
-        g.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1)
+        g.stroke()
+        g.clip()
+        g.fillStyle = 'rgba(170,200,230,0.35)'
+        g.fillRect(x, y, w, Math.min(2, h))
       }
     }
     g.restore()
@@ -1095,10 +1187,10 @@ export function peintSalle(g: CanvasRenderingContext2D, vs: VueSalle, W: number,
   g.save()
   g.strokeStyle = '#1b2735'
   g.lineWidth = 10
-  g.strokeRect(X(b.minX) - 5, Y(b.maxY) - 5, (b.maxX - b.minX) * s + 10, (b.maxY - b.minY) * s + 10)
+  g.strokeRect(cx0 - 5, cy0 - 5, cx1 - cx0 + 10, cy1 - cy0 + 10)
   g.strokeStyle = hexA(vs.teinte.c, 0.55)
   g.lineWidth = 1.5
-  g.strokeRect(X(b.minX) - 10, Y(b.maxY) - 10, (b.maxX - b.minX) * s + 20, (b.maxY - b.minY) * s + 20)
+  g.strokeRect(cx0 - 10, cy0 - 10, cx1 - cx0 + 20, cy1 - cy0 + 20)
   g.restore()
 }
 

@@ -16773,6 +16773,19 @@ const carteAncienne = new URLSearchParams(location.search).has('carte-ancienne')
  *  d'une salle : après une halte ou une rencontre, la mini-carte est là
  *  sans détour (mbApresHalte le dit ici). */
 let carteNeoDepuisHalte = false
+/** LA SALLE QUI SE CHARGE A ÉTÉ OUVERTE SUR LA CARTE PEINTE : on y est entré
+ *  par la baie de son caisson, le tableau peint tient encore l'écran
+ *  (carteNeo/enJeu.ts, rendEcran) et s'effacera sur la salle rendue. Le plan
+ *  large du moteur se tient alors un souffle de plus, le temps de ce fondu.
+ *  (La transition d'arrivée du moteur — lanceTransition2d : l'ancien module
+ *  en 2D qui tient l'écran puis plonge, ou la cellule qui grossit — ne joue
+ *  plus du tout quand la carte peinte est active : elle rejouait le même
+ *  trajet dans l'ancien langage, juste après le nouveau.) Lu une fois, par
+ *  restart. */
+let arriveeParCarte = false
+/** Les images du moteur qu'il reste à rendre avant que la carte ne s'efface
+ *  par-dessus la salle (restart, corpsImage). */
+let carteNeoImagesAvantFondu = 0
 const mbTimers: number[] = []
 
 // ---- LE FEU, LE FLASH ET LA SECOUSSE : les trois ponctuations de la scène.
@@ -17853,9 +17866,11 @@ function mbVerseXp(avantXp: number): void {
 /** Le porte-cartes de la cérémonie, remis à neuf. Versement, tirage et
  * choix de salle le réemploient tour à tour : il ne doit rien garder de
  * l'étape précédente — ni disposition, ni mise en scène en cours. */
-function mbCartes(): HTMLElement {
-  // toute étape qui prend l'hôte des cartes reprend aussi la scène au plan
-  carteNeoCache()
+function mbCartes(gardeCarte = false): HTMLElement {
+  // toute étape qui prend l'hôte des cartes reprend aussi la scène au plan —
+  // sauf celle qui ne fait que remettre l'hôte à neuf SOUS la carte, qui
+  // reste à l'écran (entreModuleRun : la plongée suit)
+  if (!gardeCarte) carteNeoCache()
   const h = mbEl('mb-cartes')
   h.classList.remove('mb-draft', 'mb-isole', 'mb-elu', 'mb-station', 'mb-trio', 'mb-bannir')
   h.style.removeProperty('--n')
@@ -18272,6 +18287,7 @@ function carteNeoActive(): boolean {
 const ENV_CARTE_NEO = {
   ciel: () => cielEtapeVu(),
   sansAnimation: () => sansAnimation(),
+  relief: () => RELIEF_K[reliefChoix],
   pieces: () => piecesModule2d,
   tropTot: (ouvertA: number) => gesteTropTot(performance.now(), ouvertA),
   ponctue: (quoi: 'choix' | 'refus') => {
@@ -18740,7 +18756,14 @@ function entreModuleRun(id: string): void {
     return
   }
   mbScene.classList.remove('mb-large')
-  mbCartes() // ôte mb-station : la grille des vignettes reprend ses colonnes
+  // ôte mb-station : la grille des vignettes reprend ses colonnes. LA CARTE
+  // PEINTE RESTE À L'ÉCRAN : cachée ici, elle se rouvrait aussitôt sur la
+  // mini-carte sans savoir qu'elle venait du plan — la plongée par la baie
+  // ne jouait jamais en partie, le plan coupait net sur le module (aperçu
+  // du 01/12 ; le banc, qui n'a pas ce chemin, ne le montrait pas). Si les
+  // salles ne peuvent pas se montrer sur elle (mbMontreSallesVoie retombe
+  // sur les portes de la scène), c'est cette étape-là qui la cachera.
+  mbCartes(carteNeoJeu?.visible() ?? false)
   mbMontreSallesDuModule()
 }
 
@@ -19335,9 +19358,16 @@ function mbMontreSallesVoie(cartes: CarteVoie[]): void {
             },
         ouvre: () => {
           if (!miseEnBonbonne) return
+          // la carte vient d'entrer par la baie : le moteur ne rejoue pas
+          // sa propre transition par-dessus (restart)
+          arriveeParCarte = true
           if (c.nature) {
             prendHalte(c)
             ouvreNoeud(c.nature)
+            // une halte qui n'est qu'un écran (rencontre, repos, don, alcôve)
+            // ne charge rien : le drapeau n'attend pas la prochaine salle,
+            // qui viendra d'ailleurs — peut-être sans la carte
+            if (c.nature !== 'economat' && c.nature !== 'minijeu') arriveeParCarte = false
             return
           }
           prendSalle(c)
@@ -20949,9 +20979,29 @@ function restart(): void {
   // la salle chargée, relevée ICI une fois (module2d.ts, transitionPermise)
   const salleAvant = salle2d
   releveSalle2d()
+  // ARRIVÉ PAR LA CARTE PEINTE : son tableau tient encore l'écran, cadré
+  // comme le plan d'ouverture. On la retient le temps que le moteur ait
+  // rendu la salle (les premières images d'un tableau sont celles des
+  // accrocs : elles se passent derrière elle), puis elle s'efface — la salle
+  // rendue paraît sous la salle peinte.
+  const parCarte = arriveeParCarte
+  arriveeParCarte = false
+  if (carteNeoJeu?.retiensEcran()) carteNeoImagesAvantFondu = 3
   if (document.body.classList.contains('playing')) {
-    const dureeTransition2d = lanceTransition2d(salleAvant, sim.bounds, window.innerWidth, window.innerHeight)
-    if (dureeTransition2d <= 0) camera.startIntro(sim.bounds, window.innerWidth, window.innerHeight)
+    let dureeTransition2d = 0
+    if (carteNeoActive()) {
+      // LA CARTE PEINTE EST LE SEUL LANGAGE DES TRANSITIONS. Ni cellule qui
+      // grossit ni plan d'ensemble : ouverte sur la carte, la salle vient
+      // d'être rejointe par sa baie ; chargée autrement (une descente
+      // reprise, une salle franchie au pupitre), elle s'ouvre sur son plan
+      // large, sans que l'ancien module en 2D ne revienne tenir l'écran
+      transition2d = null
+      renderer.setCouvertureModule2d(null)
+      voileEffets2d(1)
+    } else dureeTransition2d = lanceTransition2d(salleAvant, sim.bounds, window.innerWidth, window.innerHeight)
+    // le plan large se tient un souffle de plus après la carte : son fondu
+    // (0,55 s) se joue dessus, la plongée ne part qu'une fois la salle vue
+    if (dureeTransition2d <= 0) camera.startIntro(sim.bounds, window.innerWidth, window.innerHeight, parCarte ? 1.2 : undefined)
     // le RÉVEIL : tirage du petit scénario joué pendant l'intro caméra —
     // chronométré en temps RÉEL. Le plan d'ouverture, lui, tolère les
     // accrocs (une image longue ne le fait pas sauter, voir camera.ts) : sur
@@ -24192,6 +24242,7 @@ function corpsImage(now: number): boolean {
   // image, et rendre en plus une scène cachée lui prenait son temps d'image.
   // La simulation, elle, n'est pas touchée : la première image rendue au
   // retour est celle de l'instant.
+  if (carteNeoImagesAvantFondu > 0 && --carteNeoImagesAvantFondu === 0) carteNeoJeu?.leveEcran()
   if (!(carteNeoJeu?.visible() || stationNeo?.visible())) renderer.render(
     sim,
     camera,

@@ -136,6 +136,9 @@ export interface SourceModule {
 export interface EnvNeo {
   ciel: () => CielEtape
   sansAnimation: () => boolean
+  /** le relief du moteur (RELIEF_K du réglage du joueur, 0 : éteint) : le
+   *  tableau peint qui passe l'écran au jeu dresse ses parois comme lui */
+  relief: () => number
   /** les pièces de la coque des modules, si le jeu les a déjà chargées */
   pieces: () => Pieces | null
   /** le geste qui a ouvert l'étape ne choisit pas (ceremonie.ts, gesteTropTot) */
@@ -211,9 +214,20 @@ const STYLE_JEU = `
   #carte-neo.cn-jeu .cn-fiche:not([hidden]) ~ .cn-actions { display: none; }
 }
 @keyframes cn-fondu { from { opacity: 0; } to { opacity: 1; } }
+/* LA PORTE EST PRISE : le pied et les boutons s'effacent pendant qu'on entre
+   par la baie — il ne reste que le tableau et son nom */
+#carte-neo.cn-jeu .cn-pied, #carte-neo.cn-jeu .cn-actions, #carte-neo.cn-jeu .cn-orbes { transition: opacity 0.3s ease-out; }
+#carte-neo.cn-part .cn-pied, #carte-neo.cn-part .cn-actions, #carte-neo.cn-part .cn-orbes { opacity: 0; pointer-events: none; }
+/* LA CARTE REND L'ÉCRAN (rendEcran) : sortie du voile de la cérémonie, posée
+   au-dessus du jeu, elle s'efface d'un fondu — ce qui vient dessous (la salle
+   rendue, l'écran d'une halte) est déjà là quand elle part */
+#carte-neo.cn-rend { position: fixed; z-index: 51; animation: none; pointer-events: none; opacity: 1; transition: opacity 0.55s ease-in-out; }
+#carte-neo.cn-rend.cn-leve { opacity: 0; }
 `
 
-type Mode = 'ferme' | 'station' | 'module'
+/** `rend` : la carte a rendu la main, son dernier tableau tient encore
+ *  l'écran le temps d'un fondu (rendEcran) */
+type Mode = 'ferme' | 'station' | 'module' | 'rend'
 
 export class CarteEnJeu {
   private racine: HTMLElement
@@ -257,12 +271,18 @@ export class CarteEnJeu {
   private gardeNoeud = viseePuisEntree()
   private dernierPalier = ''
   private charge = false
+  /** le jeu va prendre l'écran : la carte ne se cache pas d'un bloc, elle
+   *  s'efface par-dessus ce qui vient (rendEcran) */
+  private passe = false
+  /** le fondu attend que l'hôte ait de quoi montrer (retiensEcran) */
+  private tenu = false
+  private filetRendu = 0
 
   constructor(
-    hote: HTMLElement,
+    private hote: HTMLElement,
     private env: EnvNeo,
     /** `ecran` : dans un écran du menu (LA STATION), pas par-dessus la cérémonie */
-    genre: 'ceremonie' | 'ecran' = 'ceremonie',
+    private genre: 'ceremonie' | 'ecran' = 'ceremonie',
   ) {
     const r = document.createElement('div')
     r.id = 'carte-neo'
@@ -310,12 +330,13 @@ export class CarteEnJeu {
       majInterface: () => this.majInterface(),
       fiche: this.fiche,
       jeu: {
+        relief: () => this.env.relief(),
         portes: () => (this.md ? this.md.portes.map((p) => p.voie) : []),
         niveau: (v) => this.md?.portes.find((p) => p.voie === v)?.lv ?? null,
         fiche: (nd, etat) => this.ficheNoeud(nd, etat),
         ouvre: (v) => {
           const p = this.md?.portes.find((x) => x.voie === v)
-          if (p) p.ouvre()
+          if (p) this.passeLaMain(() => p.ouvre())
         },
       },
     })
@@ -384,23 +405,116 @@ export class CarteEnJeu {
 
   /** La carte s'efface (une autre étape de la cérémonie prend la scène). */
   cache(): void {
-    if (this.mode === 'ferme') return
-    this.mode = 'ferme'
-    this.racine.hidden = true
+    if (this.mode === 'ferme' || this.mode === 'rend') return
+    const fondu = this.passe && this.genre === 'ceremonie' && !this.env.sansAnimation()
+    this.passe = false
     cancelAnimationFrame(this.boucle)
     this.boucle = 0
+    this.cibles.innerHTML = ''
+    this.fiche.hidden = true
+    if (fondu) this.rendEcran()
+    else {
+      this.mode = 'ferme'
+      this.racine.hidden = true
+      this.libere()
+    }
+    this.env.cachee()
+  }
+
+  private libere(): void {
     this.descente.quitte()
     this.st = null
     this.md = null
     this.voyage = null
     this.vientDuPlan = null
-    this.cibles.innerHTML = ''
-    this.fiche.hidden = true
-    this.env.cachee()
   }
 
+  /** La carte tient-elle l'écran ? Pas pendant qu'elle le rend : le jeu se
+   *  peint déjà dessous, c'est lui qu'on va voir. */
   visible(): boolean {
-    return this.mode !== 'ferme'
+    return this.mode === 'station' || this.mode === 'module'
+  }
+
+  // ---- Rendre l'écran --------------------------------------------------------------
+  //
+  // LA CARTE NE SE COUPE PAS, ELLE S'EFFACE. Avant, la porte ouverte, la
+  // carte disparaissait d'un bloc et le moteur jouait SA transition par-
+  // dessus (l'ancien module en 2D qui tient l'écran, puis plonge) : deux
+  // systèmes l'un après l'autre, et une coupe entre eux (aperçu du 01/12 :
+  // « j'ai vu apparaître l'ancien système pendant une transition »).
+  // Maintenant le dernier tableau peint reste à l'écran, immobile, sorti du
+  // voile de la cérémonie et posé au-dessus du jeu ; le jeu charge sa salle
+  // dessous, la cadre comme le tableau (cadre : 'moteur'), et la carte
+  // s'efface d'un fondu. Les à-coups du chargement se passent derrière elle.
+
+  /** Fait `suite` (le jeu prend la main) ; si la carte est cachée pendant
+   *  ce temps, elle rend l'écran en fondu au lieu de disparaître. */
+  private passeLaMain(suite: () => void): void {
+    this.passe = true
+    try {
+      suite()
+    } finally {
+      this.passe = false
+    }
+  }
+
+  private rendEcran(): void {
+    this.mode = 'rend'
+    this.tenu = false
+    const r = this.racine
+    r.classList.remove('cn-leve')
+    r.classList.add('cn-rend')
+    document.body.appendChild(r)
+    // sans rien pour le retenir, le fondu part dans deux images : le temps
+    // que l'écran d'une halte se pose dessous
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        if (this.mode === 'rend' && !this.tenu) this.leveEcran()
+      }),
+    )
+    // LE FILET : un hôte qui retient l'écran et ne le lève jamais (la salle
+    // n'a pas fini de charger, le jeu est en pause) ne laisse pas la carte
+    // figée par-dessus la partie
+    clearTimeout(this.filetRendu)
+    this.filetRendu = window.setTimeout(() => this.leveEcran(), 2500)
+  }
+
+  /** L'hôte charge une salle : le fondu l'attend (leveEcran). Rend faux si
+   *  la carte n'était pas en train de rendre l'écran. */
+  retiensEcran(): boolean {
+    if (this.mode !== 'rend') return false
+    this.tenu = true
+    return true
+  }
+
+  /** Ce qui vient dessous est prêt : la carte s'efface. */
+  leveEcran(): void {
+    if (this.mode !== 'rend' || this.racine.classList.contains('cn-leve')) return
+    clearTimeout(this.filetRendu)
+    const r = this.racine
+    void r.offsetWidth // la transition part de l'opacité posée
+    r.classList.add('cn-leve')
+    const fin = (e?: Event): void => {
+      if (e && e.target !== r) return
+      r.removeEventListener('transitionend', fin)
+      clearTimeout(this.filetRendu)
+      this.finRendu()
+    }
+    r.addEventListener('transitionend', fin)
+    this.filetRendu = window.setTimeout(fin, 800)
+  }
+
+  /** Le fondu est fini (ou la carte se rouvre avant sa fin) : elle regagne
+   *  le voile de la cérémonie, fermée. */
+  private finRendu(): void {
+    if (this.mode !== 'rend') return
+    clearTimeout(this.filetRendu)
+    this.mode = 'ferme'
+    const r = this.racine
+    r.hidden = true
+    r.classList.remove('cn-rend', 'cn-leve', 'cn-part')
+    this.hote.appendChild(r)
+    this.libere()
   }
 
   /** Rend vrai si la carte était déjà à l'écran. */
@@ -412,6 +526,9 @@ export class CarteEnJeu {
       chargeBiomes(this.env.pieces())
     }
     this.ciel.regle(this.env.ciel())
+    // rouverte pendant qu'elle rendait l'écran : le fondu s'arrête là
+    this.finRendu()
+    this.racine.classList.remove('cn-part')
     if (this.mode !== 'ferme') return true
     this.racine.hidden = false
     this.redimensionne()
@@ -547,8 +664,9 @@ export class CarteEnJeu {
     this.vise = null
     this.vientDuPlan = v.vers
     // le jeu entre : il rappellera montreModule (on plonge), montreStation
-    // (un nœud, une cache : le plan se rouvre) ou cache (une halte)
-    st.entre(v.vers)
+    // (un nœud, une cache : le plan se rouvre) ou cache (une halte, l'économat
+    // — le plan s'efface alors en fondu sur ce qui vient)
+    this.passeLaMain(() => st.entre(v.vers))
   }
 
   // ---- La tête, le pied, les fiches ---------------------------------------------------
@@ -699,7 +817,7 @@ export class CarteEnJeu {
 
   private majCibles(): void {
     const st = this.st
-    if (!st || this.mode === 'ferme') return
+    if (!st || !this.visible()) return
     const palier = this.descente.palier()
     let html = ''
     const b = (x: number, y: number, w: number, h: number, attrs: string, nom: string, ouvert: boolean): string =>
@@ -738,7 +856,8 @@ export class CarteEnJeu {
   private branche(): void {
     const r = this.racine
     window.addEventListener('resize', () => {
-      if (this.mode !== 'ferme') this.redimensionne()
+      // pas pendant le fondu : retailler la toile l'effacerait
+      if (this.visible()) this.redimensionne()
     })
     r.addEventListener('pointermove', (e) => {
       const b = r.getBoundingClientRect()
@@ -854,6 +973,7 @@ export class CarteEnJeu {
     this.descente.engageCle(cle)
     // la porte n'était pas ouvrable (un zoom en cours) : rien n'est pris
     if (!this.descente.mod?.vue.trajet) this.engage = false
+    else this.racine.classList.add('cn-part')
     this.majCibles()
   }
 
@@ -896,7 +1016,7 @@ export class CarteEnJeu {
 
   private image(): void {
     this.boucle = 0
-    if (this.mode === 'ferme' || !this.st) return
+    if (!this.visible() || !this.st) return
     if (!this.env.encore()) {
       this.cache()
       return
@@ -942,7 +1062,7 @@ export class CarteEnJeu {
       this.volume.y += (cible.y - this.volume.y) * Math.min(1, dt * 6)
     }
     // la carte a pu se fermer dans `arrive` (le jeu a pris la scène)
-    if ((this.mode as Mode) === 'ferme' || !this.st) return
+    if (!this.visible() || !this.st) return
     prechauffeModules()
     // les biomes des modules qu'on peut choisir cuisent pendant qu'on lit le plan
     if (!this.voyage && !this.descente.actif())
@@ -956,7 +1076,7 @@ export class CarteEnJeu {
       if (this.secousse.t > 0.4) this.secousse = null
     }
     this.descente.avance(dt)
-    if ((this.mode as Mode) === 'ferme') return
+    if (!this.visible()) return
     const p = `${this.descente.palier()}|${this.descente.actif()}|${this.descente.mod?.vue.trajet ? 1 : 0}|${this.descente.mod?.vue.niveau ?? ''}`
     if (p !== this.dernierPalier) {
       this.dernierPalier = p

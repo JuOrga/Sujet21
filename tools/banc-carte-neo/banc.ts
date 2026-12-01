@@ -9,6 +9,13 @@
 // la traversée, la plongée, le choix d'une salle, le retour d'une salle, la
 // sortie par le sas.
 //
+// CE QUE LE BANC NE VOIT PAS : le câblage de main.ts. Le 01/12, la plongée
+// et le passage porte → salle marchaient ici et pas dans le jeu — main.ts
+// fermait la carte avant de montrer le module, et le moteur rejouait sa
+// propre transition après la porte. Ces nœuds-là se vérifient dans la vraie
+// partie (docs/carte-station.md, « Vérifier dans le vrai jeu ») et se
+// gardent par enJeu.spec.ts.
+//
 // Servi par le serveur de développement : /tools/banc-carte-neo/index.html
 //   ?moins        « moins d'animations »
 //   ?orbes        les deux orbes acquis
@@ -48,6 +55,7 @@ let depuisHalte = false
 const neo = new CarteEnJeu(document.getElementById('mb-veil')!, {
   ciel: () => cielDeLEtape(Math.min(4, fins + 1) as 1 | 2 | 3 | 4, fins >= 3 ? 'devoir' : null),
   sansAnimation: () => q.has('moins'),
+  relief: () => 0.07,
   pieces: () => null,
   tropTot: (a) => performance.now() - a < 400,
   ponctue: () => {},

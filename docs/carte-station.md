@@ -512,6 +512,41 @@ tirage : inchangés), la mini-carte revient EN DÉZOOMANT du tableau joué ; apr
 une halte, sans détour. Le module traversé, son bilan, puis le volume gagne le
 sas et l'on remonte au plan. « Moins d'animations » saute chaque transition.
 
+**Les trois passages, câblés dans `main.ts` (01/12/2026, le soir).** La
+première intégration montrait la carte mais pas ses transitions : le banc et
+la page d'essai les jouaient, le jeu non (« il n'y a pas les belles
+transitions […], j'ai vu apparaître l'ancien système pendant une
+transition »). Trois nœuds, que `src/carteNeo/enJeu.spec.ts` relit dans la
+source de `main.ts` :
+
+- **Plan → module.** `entreModuleRun` ne ferme plus la carte
+  (`mbCartes(gardeCarte)`) : fermée puis rouverte, elle ne se savait plus
+  « sur le plan » et montrait le module d'un bloc, sans la plongée.
+- **Porte → salle.** La carte ne se coupe plus, elle **rend l'écran**
+  (`CarteEnJeu.rendEcran`) : le dernier tableau peint reste à l'écran, sorti
+  du voile de la cérémonie, le jeu charge sa salle dessous, et la carte
+  s'efface en fondu (0,55 s) une fois trois images rendues
+  (`retiensEcran` / `leveEcran`). Pour que les deux images se superposent,
+  le tableau se cadre comme le plan d'ouverture de la caméra
+  (`cadreSalle(…, true)`, `PART_PLAN_OUVERTURE`), ses pièces prennent leur
+  vraie forme (`contoursPiece`) et se dressent comme dans le moteur
+  (`reliefPiece` — sans quoi chaque paroi se voyait en double, 10 à 22 px
+  d'écart sur un 1280 × 720). Une halte s'ouvre par le même zoom et le même
+  fondu.
+- **L'ancienne transition du moteur ne joue plus** dès que la carte peinte
+  est active (`restart` : `lanceTransition2d`, l'ancien module en 2D qui
+  tient l'écran puis plonge, ne sert plus que sous `?carte-ancienne` ou une
+  carte incompatible). Une salle chargée sans passer par une porte (descente
+  reprise) s'ouvre sur son plan large.
+
+**Vérifier dans le vrai jeu, sans carte graphique.** Le banc ne passe pas par
+`main.ts` : il ne voit pas ces nœuds. Pour les voir, jouer la vraie partie
+sans tête en neutralisant les appels de dessin WebGL (la logique tourne alors
+en temps réel), conduire la descente par les manœuvres du pupitre
+(`__pupitre('hub-principal' | 'valider-salle' | 'valider-module')`) et filmer
+image par image sous une horloge virtuelle ; ne rallumer le moteur que pour
+les images où l'on veut voir la salle rendue (~30 s l'image en 1280 × 720).
+
 **Les gestes** passent par des boutons transparents posés sur la toile, un par
 module ou par nœud : la manette (`navigueMenu`), le clavier, le doigt (premier
 toucher : la fiche ; second, ou son bouton : on y va) et la lecture d'écran
@@ -521,7 +556,8 @@ module visé, elle couvrait son voisin.
 **Le repli sur l'ancien plan.** La carte peinte place ses modules par leur
 identifiant (`placeDe`) : elle ne sait peindre que la carte livrée. Une carte
 publiée qui ajoute ou renomme un module, des portes sans voie de tissage, ou
-l'adresse `?carte-ancienne` gardent le SVG et les portes en vignettes.
+l'adresse `?carte-ancienne` gardent le SVG et les portes en vignettes. Dans
+ce cas seulement, le moteur rejoue sa transition d'arrivée d'avant.
 
 **Ce que la fiche d'un module dit en jeu** : ce que le jeu sait (nature,
 salles, « on y trouve », route, dépôt), PAS les paires de mécaniques de
