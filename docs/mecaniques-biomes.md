@@ -184,7 +184,7 @@ Le repère : colonnes 1 à 3, puis 4 l'antichambre et 5 l'observatoire ;
 rangées A (haut, glace), B (milieu, liquide), C (bas, gaz).
 
 **L'affectation**, la colonne 1 fixe comme ses mécaniques — la place de la
-serre est décidée, le reste de la grille est proposé :
+serre et la rangée du bas sont décidées, le reste de la grille est proposé :
 
 | | 1 | 2 | 3 | En réserve |
 | --- | --- | --- | --- | --- |
@@ -202,10 +202,10 @@ serre est décidée, le reste de la grille est proposé :
 - **Le bas monte en chaleur** : chaufferie, salle des turbines, tokamak.
 - **Le réacteur sort de la liste** (demande du concepteur, 01/12, 21 h 56) :
   il doublait le tokamak, qui est déjà le réacteur à fusion du lore. La
-  **salle des turbines** le remplace — proposée, le lieu de la vapeur — et
-  le tokamak, point le plus chaud, passe en colonne 3. Autres noms
-  possibles si le tokamak reste en colonne 2 : la fonderie,
-  l'incinérateur, les tuyères.
+  **salle des turbines** le remplace — le lieu de la vapeur — et le
+  tokamak, point le plus chaud, passe en colonne 3. **Décidé le 01/12,
+  22 h 05** (« ça me va ») : le bas est chaufferie, salle des turbines,
+  tokamak. Les noms écartés : la fonderie, l'incinérateur, les tuyères.
 
 **La serre reste en 1B** (décidé le 01/12, 21 h 51). Dans le jeu elle est
 déjà faite : c'est le module du biome tempéré, donc de la rangée du milieu
