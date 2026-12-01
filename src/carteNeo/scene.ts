@@ -20,6 +20,7 @@
 import type { CarteStation, ModuleCarte } from '../game/carteStation'
 import { placeDe, type Rangee } from '../game/carteNeoRegles'
 import { COQUE, peintVaisseau } from './vaisseau'
+import { peintAntichambre, peintCaisson, peintCuveHub, peintSas, type EtatCaisson } from './modules'
 
 export const TEINTES: Record<Rangee | 'noeud' | 'anti' | 'obs' | 'hub' | 'depot', { c: string; clair: string; fonce: string }> = {
   haut: { c: '#8fe1ff', clair: '#e6fbff', fonce: '#0f4a66' },
@@ -417,7 +418,7 @@ export function peintCadenas(g: CanvasRenderingContext2D, x: number, y: number, 
 
 /** Le liquide dans une cuve ronde : une surface qui ondule, et ce que la
  *  rangée y met — du givre en haut, des bulles en bas. */
-function peintCuve(g: CanvasRenderingContext2D, x: number, y: number, r: number, rangee: Rangee | null, t: number, niveau: number, vif: boolean): void {
+export function peintCuve(g: CanvasRenderingContext2D, x: number, y: number, r: number, rangee: Rangee | null, t: number, niveau: number, vif: boolean): void {
   const te = rangee ? TEINTES[rangee] : TEINTES.milieu
   g.save()
   g.beginPath()
@@ -706,6 +707,10 @@ function peintDepot(g: CanvasRenderingContext2D, x: number, y: number, r: number
   g.restore()
 }
 
+function caisson(e: Etat, vif: boolean, code: string): EtatCaisson {
+  return { vif, eteint: e === 'visite' || e === 'hors', ouvert: e === 'choix', code: `MOD ${code}` }
+}
+
 /** UN MODULE, quel qu'il soit. `zoom` grossit celui qu'on vise. */
 function peintModule(g: CanvasRenderingContext2D, v: Vue, m: ModuleCarte, t: number, zoom: number, apparition: number): void {
   const e = v.etats.get(m.id) ?? 'futur'
@@ -724,66 +729,29 @@ function peintModule(g: CanvasRenderingContext2D, v: Vue, m: ModuleCarte, t: num
   if (v.departs.has(m.id)) halo(g, m.x, m.y, r * 1.4, TEINTES.depot.c, 0.35 + pouls * 0.3)
 
   if (p.genre === 'biome') {
-    peintBague(g, m.x, m.y, r, vif ? te.c : 'rgba(140,170,200,0.5)', e === 'choix' ? 0.5 : 0.12, t, 10)
-    peintCuve(g, m.x, m.y, r, p.rangee!, t + m.x, e === 'visite' ? 0.25 : 0.55, vif)
-    // le confinement supérieur, en chevrons rouges au coin
-    if (m.cran) pastille(g, `+${m.cran}`, m.x + r * 0.82, m.y - r * 0.82, '#ff7480', 'rgba(40,6,10,0.9)')
+    // un caisson pressurisé, plus une cuve : le retour du concepteur
+    // (01/12) — « là ce sont des bulles qui contiennent du liquide »
+    const k = r / 52
+    peintCaisson(g, m.x, m.y, 150 * k, 110 * k, p.rangee!, caisson(e, vif, m.id), t)
+    if (m.cran) pastille(g, `+${m.cran}`, m.x + 66 * k, m.y - 55 * k, '#ff7480', 'rgba(40,6,10,0.9)')
   } else if (p.genre === 'noeud') {
-    g.save()
-    g.translate(m.x, m.y)
-    g.strokeStyle = v.departs.has(m.id) ? TEINTES.depot.c : vif ? '#e8f4ff' : 'rgba(170,200,230,0.7)'
-    g.lineWidth = 2
-    g.setLineDash([4, 4])
-    g.rotate(t * 0.8)
-    g.beginPath()
-    g.arc(0, 0, r + 6, 0, 6.283)
-    g.stroke()
-    g.setLineDash([])
-    g.rotate(-t * 1.6)
-    g.lineWidth = 3
-    g.beginPath()
-    g.arc(0, 0, r, 0.3, 2.8)
-    g.stroke()
-    g.beginPath()
-    g.arc(0, 0, r, 3.4, 5.9)
-    g.stroke()
-    g.restore()
-    // le cœur : trois filets, un par rangée — le nœud reprend sa colonne
+    // un sas rond : la trappe du jeu, cerclée de trois feux — un par
+    // rangée, le nœud reprend sa colonne
+    if (v.departs.has(m.id)) halo(g, m.x, m.y, r * 1.2, TEINTES.depot.c, 0.5)
+    peintSas(g, m.x, m.y, r * 1.35, t, vif, e === 'choix')
     const cols = [TEINTES.haut.c, TEINTES.milieu.c, TEINTES.bas.c]
     cols.forEach((c, i) => {
+      const ang = -Math.PI / 2 + (i - 1) * 0.55
       g.fillStyle = c
+      g.globalAlpha = a * (0.6 + 0.4 * Math.sin(t * 3 + i))
       g.beginPath()
-      g.arc(m.x + (i - 1) * 7, m.y + Math.sin(t * 2 + i) * 2, 3.4, 0, 6.283)
+      g.arc(m.x + Math.cos(ang) * (r * 1.35 + 5), m.y + Math.sin(ang) * (r * 1.35 + 5), 2.6, 0, 6.283)
       g.fill()
     })
-  } else if (p.genre === 'antichambre') {
-    // tout s'y mêle : un tourbillon des trois teintes, dans un hexagone
-    g.save()
-    g.translate(m.x, m.y)
-    hexagone(g, r + 6)
-    g.fillStyle = '#0a1324'
-    g.fill()
-    g.strokeStyle = vif ? te.c : 'rgba(150,170,220,0.6)'
-    g.lineWidth = 3
-    g.stroke()
-    hexagone(g, r - 2)
-    g.clip()
-    const cg = g.createConicGradient(t * 0.6, 0, 0)
-    cg.addColorStop(0, TEINTES.haut.c)
-    cg.addColorStop(0.33, TEINTES.milieu.c)
-    cg.addColorStop(0.66, TEINTES.bas.c)
-    cg.addColorStop(1, TEINTES.haut.c)
-    g.globalAlpha *= 0.55
-    g.fillStyle = cg
-    g.fillRect(-r, -r, 2 * r, 2 * r)
-    const centre = g.createRadialGradient(0, 0, 2, 0, 0, r)
-    centre.addColorStop(0, 'rgba(255,255,255,0.7)')
-    centre.addColorStop(0.3, 'rgba(10,19,36,0.2)')
-    centre.addColorStop(1, 'rgba(10,19,36,0.9)')
     g.globalAlpha = a
-    g.fillStyle = centre
-    g.fillRect(-r, -r, 2 * r, 2 * r)
-    g.restore()
+  } else if (p.genre === 'antichambre') {
+    // un caisson plus grand, coiffé de machinerie : tout s'y mêle
+    peintAntichambre(g, m.x, m.y, r / 58, caisson(e, vif, 'ANTI'), t)
   } else if (p.genre === 'observatoire') {
     // le télescope, amarré au-dessus
     g.save()
@@ -826,38 +794,14 @@ function peintModule(g: CanvasRenderingContext2D, v: Vue, m: ModuleCarte, t: num
     g.restore()
     halo(g, m.x, m.y, 14, '#d9c4ff', 0.7 + pouls * 0.3)
   } else if (p.genre === 'hub') {
-    // le hub : une cuve haute, celle qu'on remplit à chaque fuite
-    g.save()
-    const w = 64 * zoom, h = 220 * zoom
-    g.fillStyle = '#0b1626'
-    g.strokeStyle = vif ? te.c : 'rgba(120,200,190,0.6)'
-    g.lineWidth = 3
-    g.beginPath()
-    g.roundRect(m.x - w / 2, m.y - h / 2, w, h, w / 2)
-    g.fill()
-    g.stroke()
-    g.beginPath()
-    g.roundRect(m.x - w / 2 + 6, m.y - h / 2 + 6, w - 12, h - 12, w / 2 - 6)
-    g.clip()
-    const surface = m.y - h * 0.12
-    g.beginPath()
-    g.moveTo(m.x - w, m.y + h)
-    for (let i = 0; i <= 10; i++) g.lineTo(m.x - w / 2 + (w * i) / 10, surface + Math.sin(i + t * 1.6) * 2.5)
-    g.lineTo(m.x + w, m.y + h)
-    g.closePath()
-    const liq = g.createLinearGradient(0, surface, 0, m.y + h / 2)
-    liq.addColorStop(0, TEINTES.hub.clair)
-    liq.addColorStop(0.1, TEINTES.hub.c)
-    liq.addColorStop(1, TEINTES.hub.fonce)
-    g.fillStyle = liq
-    g.fill()
-    g.restore()
+    // le hub : la cuve où chaque fuite est repompée — celle du jeu
+    peintCuveHub(g, m.x, m.y, 120 * zoom, 230 * zoom, t, vif)
   }
 
   // le nom, sous le module
   const dessous = p.genre === 'hub' ? 128 * zoom : r + (p.genre === 'noeud' ? 20 : 24)
   const clair = vif || projete ? '#ffffff' : 'rgba(205,222,240,0.85)'
-  if (p.genre !== 'noeud' || v.vise === m.id || v.departs.has(m.id))
+  if (p.genre !== 'noeud' || v.vise === m.id)
     etiquette(g, m.nom, m.x, m.y + dessous, p.genre === 'noeud' ? 8.5 : 11, clair, p.genre === 'noeud' ? 1.2 : 2.2)
   if (p.genre === 'biome') {
     const sous = p.rangee === 'haut' ? '❄  GLACE' : p.rangee === 'bas' ? '♨  GAZ' : '◇  LIQUIDE'
@@ -887,7 +831,7 @@ function peintModule(g: CanvasRenderingContext2D, v: Vue, m: ModuleCarte, t: num
   if (e === 'verrou') peintCadenas(g, m.x, m.y, p.rangee === 'bas' ? TEINTES.bas.c : TEINTES.haut.c, t)
 }
 
-function hexagone(g: CanvasRenderingContext2D, r: number): void {
+export function hexagone(g: CanvasRenderingContext2D, r: number): void {
   g.beginPath()
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * 6.283 + Math.PI / 6
