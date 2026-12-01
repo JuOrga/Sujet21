@@ -342,6 +342,7 @@
         animation: acc-veille 2.4s ease-in-out infinite;
       }
       .acc-voyant[hidden] { display: none; }
+      .acc-lieu[hidden] { display: none; }
       @keyframes acc-veille {
         50% { box-shadow: 0 0 3px rgba(242, 201, 142, 0.5); opacity: 0.65; }
       }
@@ -10967,6 +10968,11 @@
           <button id="home-creations" type="button" class="acc-lieu acc-sous-lieu" title="Les salles bâties et partagées par les joueurs, jouées hors de l’expédition, avec leurs records"><span>CRÉATIONS DE LA COMMUNAUTÉ</span><small></small></button>
         </div>
         <button id="home-sauvegardes" type="button" class="acc-lieu" title="Les trois emplacements : chacun est une partie entière. Le nom d’opérateur s’y change"><span>SAUVEGARDES</span><i class="acc-voyant" hidden></i><small></small></button>
+        <!-- APPLICATION : le jeu à installer (Windows, Steam Deck), dont le
+             premier chargement sur PC ne passe pas par Direct3D — voir
+             src/game/application.ts. main.ts le cache quand le jeu tourne
+             déjà dans l'application. -->
+        <button id="home-application" type="button" class="acc-lieu" title="Le jeu en application à installer, pour Windows et Steam Deck : un premier chargement bien plus court sur PC"><span>APPLICATION</span><small>PC · STEAM DECK</small></button>
         <!-- LES OUTILS DU CONCEPTEUR ont une seule porte : LA RÉGIE (ses
              sections : carte, descente, planche, récit et fins, montage,
              textes, récompenses, marchand, règles, salles, pupitre).

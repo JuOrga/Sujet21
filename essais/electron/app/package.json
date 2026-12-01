@@ -1,0 +1,8 @@
+{
+  "name": "sujet21-essai-application",
+  "productName": "Sujet21",
+  "version": "0.1.0",
+  "description": "Essai : le jeu web emballé en application de bureau",
+  "main": "main.js",
+  "private": true
+}

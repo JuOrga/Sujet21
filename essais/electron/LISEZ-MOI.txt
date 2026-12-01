@@ -1,0 +1,36 @@
+SUJET21 — ESSAI : LE JEU WEB EN APPLICATION
+============================================
+
+C'est le jeu tel qu'il est en ligne, emballé dans une application
+(Electron : un Chromium embarqué). Les fichiers du jeu sont DANS
+l'application ; seuls les records, le journal et les sauvegardes
+partagées passent par le site en ligne, comme dans le navigateur.
+Les réglages et la progression sont propres à l'application : ils
+ne reprennent pas ceux de Chrome.
+
+En bas à droite, un petit bandeau dit :
+  - le chemin graphique VRAIMENT utilisé (OpenGL, Vulkan, Direct3D…) ;
+  - le temps depuis le lancement jusqu'au jeu prêt.
+Chaque mesure est aussi ajoutée au fichier mesures-chargement.txt,
+à côté de l'application.
+
+WINDOWS
+-------
+  Sujet21.exe                         le jeu (OpenGL), cache gardé
+  1 - Premier chargement, OpenGL.bat  la mesure qui compte : cache de
+                                      shaders effacé, comme une première fois
+  2 - Premier chargement, Vulkan.bat  la même, sur Vulkan
+  3 - Premier chargement, Direct3D    le chemin de Chrome, pour comparer
+      (comme Chrome).bat              (compter plusieurs minutes)
+
+Windows peut afficher « Windows a protégé votre ordinateur » (application
+non signée) : « Informations complémentaires » puis « Exécuter quand même ».
+
+STEAM DECK (mode Bureau)
+------------------------
+  Décompresser, puis dans Steam : « Ajouter un jeu non-Steam »,
+  choisir sujet21.sh (si la liste ne le montre pas : « Parcourir »,
+  type « Tous les fichiers »). Le jeu apparaît ensuite en mode Jeu.
+  sujet21-premier-chargement.sh refait la mesure cache effacé.
+
+Plein écran : F11 bascule. Quitter : Alt+F4 (ou le bouton Steam).
