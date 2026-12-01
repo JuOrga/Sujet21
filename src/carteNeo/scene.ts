@@ -19,6 +19,7 @@
 
 import type { CarteStation, ModuleCarte } from '../game/carteStation'
 import { placeDe, type Rangee } from '../game/carteNeoRegles'
+import { COQUE, peintVaisseau } from './vaisseau'
 
 export const TEINTES: Record<Rangee | 'noeud' | 'anti' | 'obs' | 'hub' | 'depot', { c: string; clair: string; fonce: string }> = {
   haut: { c: '#8fe1ff', clair: '#e6fbff', fonce: '#0f4a66' },
@@ -60,7 +61,9 @@ export interface Vue {
 
 // ---- Le monde : où l'on peint --------------------------------------------
 
-export const MONDE = { x: 110, y: 70, w: 1640, h: 680 }
+/** Ce que la caméra cadre : la coque et l'observatoire. L'équipement de
+ *  dehors (panneaux, antenne) déborde dans les marges, sous l'en-tête. */
+export const MONDE = { x: 60, y: 100, w: 1700, h: 632 }
 
 export interface Camera {
   s: number
@@ -173,20 +176,23 @@ export class Ciel {
     // la nébuleuse : celle du ciel du hub, très lente, en lumière ajoutée
     if (!this.fondue && this.nebuleuse?.complete && this.nebuleuse.naturalWidth) {
       const n = document.createElement('canvas')
-      n.width = n.height = 512
+      n.width = n.height = this.nebuleuse.naturalWidth
       const c = n.getContext('2d')!
-      c.drawImage(this.nebuleuse, 0, 0, 512, 512)
+      const N = n.width
+      c.drawImage(this.nebuleuse, 0, 0, N, N)
       c.globalCompositeOperation = 'destination-in'
-      const m = c.createRadialGradient(256, 256, 80, 256, 256, 256)
+      const m = c.createRadialGradient(N / 2, N / 2, N * 0.16, N / 2, N / 2, N / 2)
       m.addColorStop(0, 'rgba(0,0,0,1)')
       m.addColorStop(0.7, 'rgba(0,0,0,0.6)')
       m.addColorStop(1, 'rgba(0,0,0,0)')
       c.fillStyle = m
-      c.fillRect(0, 0, 512, 512)
+      c.fillRect(0, 0, N, N)
       this.fondue = n
     }
     if (this.fondue) {
-      const taille = Math.max(w, h) * 1.25
+      // pas plus d'une fois et demie sa taille native : agrandie davantage,
+      // la nébuleuse devenait floue (retour du concepteur, 01/12)
+      const taille = Math.min(Math.max(w, h) * 0.95, (this.fondue.width * 1.5) / Math.min(2, window.devicePixelRatio || 1))
       g.save()
       g.globalCompositeOperation = 'screen'
       g.globalAlpha = 0.5
@@ -290,9 +296,8 @@ function presence(e: Etat): number {
   return { courant: 1, choix: 1, verrou: 0.72, futur: 0.62, visite: 0.42, hors: 0.2 }[e]
 }
 
-/** La charpente : une poutre maîtresse sur la rangée du milieu, des étais
- *  qui portent les rangées du haut et du bas. Sans elle, les modules
- *  flottaient comme des boutons ; avec, on lit une station. */
+/** La poutre maîtresse, sur la rangée du milieu, dans la coque : la
+ *  coursive principale de la station, et ses feux. */
 function peintCharpente(g: CanvasRenderingContext2D, c: CarteStation, t: number): void {
   const hub = c.modules.find((m) => m.id === c.regles.depart)
   const obs = c.modules.find((m) => m.id === c.regles.objectif)
@@ -304,38 +309,13 @@ function peintCharpente(g: CanvasRenderingContext2D, c: CarteStation, t: number)
   poutre.addColorStop(0.5, '#0c1624')
   poutre.addColorStop(1, '#1a2a3d')
   g.fillStyle = poutre
-  g.fillRect(hub.x, y - 9, obs.x - hub.x, 18)
+  const fin = COQUE.x1 - 8
+  g.fillRect(hub.x, y - 9, fin - hub.x, 18)
   g.strokeStyle = 'rgba(140,180,220,0.18)'
   g.lineWidth = 1
-  g.strokeRect(hub.x, y - 9, obs.x - hub.x, 18)
-  // les étais des colonnes, en treillis
-  const colonnes = new Map<number, ModuleCarte[]>()
-  for (const m of c.modules) {
-    const p = placeDe(m.id)
-    if (p.genre === 'biome') colonnes.set(m.x, [...(colonnes.get(m.x) ?? []), m])
-  }
-  g.strokeStyle = 'rgba(120,160,200,0.16)'
-  g.lineWidth = 2
-  for (const [x, ms] of colonnes) {
-    const ys = ms.map((m) => m.y)
-    const y0 = Math.min(...ys), y1 = Math.max(...ys)
-    for (const dx of [-30, 30]) {
-      g.beginPath()
-      g.moveTo(x + dx, y0)
-      g.lineTo(x + dx, y1)
-      g.stroke()
-    }
-    g.lineWidth = 1
-    for (let yy = y0; yy < y1; yy += 30) {
-      g.beginPath()
-      g.moveTo(x - 30, yy)
-      g.lineTo(x + 30, yy + 30)
-      g.stroke()
-    }
-    g.lineWidth = 2
-  }
+  g.strokeRect(hub.x, y - 9, fin - hub.x, 18)
   // les feux de position, qui clignotent en vague le long de la poutre
-  for (let x = hub.x + 40; x < obs.x - 40; x += 36) {
+  for (let x = hub.x + 40; x < fin - 20; x += 36) {
     const a = 0.5 + 0.5 * Math.sin(t * 3 - x * 0.02)
     g.fillStyle = `rgba(120,220,255,${0.15 + a * 0.55})`
     g.fillRect(x, y - 1.5, 6, 3)
@@ -923,6 +903,7 @@ export function peintStation(g: CanvasRenderingContext2D, v: Vue, t: number, zoo
   const parId = new Map(c.modules.map((m) => [m.id, m]))
   g.save()
   g.globalAlpha = ease(v.eclosion * 1.5)
+  peintVaisseau(g, c, t)
   peintCharpente(g, c, t)
   g.restore()
 
