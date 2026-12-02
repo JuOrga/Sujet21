@@ -21,6 +21,7 @@ import type { LevelDef } from '../game/level'
 import { aleaDeGraine, mecaniquesPermises } from '../game/voie'
 import { TISSAGE_DEFAUT, ditNoeud, tisseMiniCarte, type MiniCarte, type NoeudVoie } from '../game/voiesModule'
 import { iconeOutil } from '../editor/iconesAtelier'
+import { CAISSON_STATION, baieCaisson } from './modules'
 import {
   CAISSON,
   R_SALLE,
@@ -1042,8 +1043,8 @@ export class Descente {
 }
 
 /** LA BAIE D'UN MODULE SUR LE PLAN, à l'écran : c'est par elle qu'on plonge.
- *  Les proportions sont celles des caissons du plan (scene.ts, peintModule ;
- *  modules.ts, peintCaisson : baie à 62 % × 60 %, remontée de 6 %). */
+ *  Même taille de caisson et même vitre que celles qu'on a peintes
+ *  (modules.ts, CAISSON_STATION et baieCaisson). */
 /** Les abords de la baie se peignent en TUILES × TUILES morceaux. */
 const TUILES = 4
 
@@ -1051,10 +1052,10 @@ function baieStation(m: ModuleCarte, c: Camera): Foyer {
   const p = placeDe(m.id)
   const r = rayon(m)
   let w: number, h: number
-  if (p.genre === 'biome') (w = (150 * r) / 52), (h = (110 * r) / 52)
-  else if (p.genre === 'antichambre') (w = (168 * r) / 58), (h = (132 * r) / 58)
+  if (p.genre === 'biome') (w = CAISSON_STATION.biome.w * r), (h = CAISSON_STATION.biome.h * r)
+  else if (p.genre === 'antichambre') (w = CAISSON_STATION.antichambre.w * r), (h = CAISSON_STATION.antichambre.h * r)
   else (w = r * 2), (h = r * 2)
-  const b = p.genre === 'biome' || p.genre === 'antichambre' ? { x: m.x, y: m.y - h * 0.06, w: w * 0.62, h: h * 0.6 } : { x: m.x, y: m.y, w: w * 0.7, h: h * 0.7 }
+  const b = p.genre === 'biome' || p.genre === 'antichambre' ? baieCaisson(m.x, m.y, w, h, true) : { x: m.x, y: m.y, w: w * 0.7, h: h * 0.7 }
   return { x: b.x * c.s + c.ox, y: b.y * c.s + c.oy, w: b.w * c.s, h: b.h * c.s }
 }
 

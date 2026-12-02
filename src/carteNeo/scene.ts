@@ -22,7 +22,7 @@ import { placeDe, type Rangee } from '../game/carteNeoRegles'
 import { visuelDuModule } from './visuels'
 import { peintVaisseau } from './vaisseau'
 import { cielDeLEtape, type CielEtape } from '../render/cielEtapes'
-import { voileCaisson, peintAntichambre, peintCaisson, peintCuveHub, peintSas, type EtatCaisson } from './modules'
+import { CAISSON_STATION, voileCaisson, peintAntichambre, peintCaisson, peintCuveHub, peintSas, type EtatCaisson } from './modules'
 
 export const TEINTES: Record<Rangee | 'noeud' | 'anti' | 'obs' | 'hub' | 'depot', { c: string; clair: string; fonce: string }> = {
   haut: { c: '#8fe1ff', clair: '#e6fbff', fonce: '#0f4a66' },
@@ -90,7 +90,10 @@ export function cadre(w: number, h: number, marges = { haut: 96, bas: 70, cotes:
 /** La taille d'un module sur le plan, en unités du monde. */
 export function rayon(m: ModuleCarte): number {
   const p = placeDe(m.id)
-  if (p.genre === 'biome') return 50
+  // 56 et non plus 50 depuis le 02/12 : les vignettes des modules ont été
+  // agrandies (demande du concepteur) — le caisson, ses sas, son nom et son
+  // chevron suivent tous ce rayon
+  if (p.genre === 'biome') return 56
   if (p.genre === 'noeud') return 22
   if (p.genre === 'antichambre') return 58
   if (p.genre === 'observatoire') return 76
@@ -814,8 +817,11 @@ export function peintDepot(g: CanvasRenderingContext2D, x: number, y: number, r:
   g.restore()
 }
 
-function caisson(e: Etat, vif: boolean, code: string, eclat: number, biome: string): EtatCaisson {
-  return { vif, eclat, eteint: e === 'visite' || e === 'hors', ouvert: e === 'choix', code: `MOD ${code}`, ...(biome ? { biome } : {}) }
+// Plus de code au pochoir (« MOD T1 », « MOD ANTI »…) sous la vitre : le
+// concepteur les a fait retirer le 02/12 — le nom du module est déjà écrit
+// dessous, et la place sert à agrandir la vitrine.
+function caisson(e: Etat, vif: boolean, eclat: number, biome: string): EtatCaisson {
+  return { vif, eclat, eteint: e === 'visite' || e === 'hors', ouvert: e === 'choix', vitrine: true, ...(biome ? { biome } : {}) }
 }
 
 /** Les lumières qui montent et descendent en douceur, module par module :
@@ -870,11 +876,11 @@ function peintModule(g: CanvasRenderingContext2D, v: Vue, m: ModuleCarte, t: num
   if (p.genre === 'biome') {
     // un caisson pressurisé, plus une cuve : le retour du concepteur
     // (01/12) — « là ce sont des bulles qui contiennent du liquide »
-    const k = r / 52
+    const cw = CAISSON_STATION.biome.w * r, ch = CAISSON_STATION.biome.h * r
     // la baie montre la vignette du module entier, s'il en a un (visuels.ts)
-    peintCaisson(g, m.x, m.y, 150 * k, 110 * k, p.rangee!, caisson(e, vif, m.id, fondu(`${m.id}|eclat`, vif ? 1 : 0, t), visuelDuModule(m.id) ?? m.biome), t)
-    voileCaisson(g, m.x, m.y, 150 * k, 110 * k, voile)
-    if (m.cran) pastille(g, `+${m.cran}`, m.x + 66 * k, m.y - 55 * k, '#ff7480', 'rgba(40,6,10,0.9)')
+    peintCaisson(g, m.x, m.y, cw, ch, p.rangee!, caisson(e, vif, fondu(`${m.id}|eclat`, vif ? 1 : 0, t), visuelDuModule(m.id) ?? m.biome), t)
+    voileCaisson(g, m.x, m.y, cw, ch, voile)
+    if (m.cran) pastille(g, `+${m.cran}`, m.x + cw * 0.44, m.y - ch / 2, '#ff7480', 'rgba(40,6,10,0.9)')
   } else if (p.genre === 'noeud') {
     // un sas rond : la trappe du jeu, cerclée de trois feux — un par
     // rangée, le nœud reprend sa colonne
@@ -893,8 +899,8 @@ function peintModule(g: CanvasRenderingContext2D, v: Vue, m: ModuleCarte, t: num
     g.globalAlpha = corps
   } else if (p.genre === 'antichambre') {
     // un caisson plus grand, coiffé de machinerie : tout s'y mêle
-    peintAntichambre(g, m.x, m.y, r / 58, caisson(e, vif, 'ANTI', fondu(`${m.id}|eclat`, vif ? 1 : 0, t), m.biome), t)
-    voileCaisson(g, m.x, m.y, 168 * (r / 58), 132 * (r / 58), voile)
+    peintAntichambre(g, m.x, m.y, r / 58, caisson(e, vif, fondu(`${m.id}|eclat`, vif ? 1 : 0, t), m.biome), t)
+    voileCaisson(g, m.x, m.y, CAISSON_STATION.antichambre.w * r, CAISSON_STATION.antichambre.h * r, voile)
   } else if (p.genre === 'observatoire') {
     // le télescope, amarré au-dessus
     g.save()
