@@ -1204,7 +1204,7 @@ export class CarteEnJeu {
     peintVolume(g, this.volume.x, this.volume.y, t)
     // la lumière du décor par-dessus, en px d'écran (scene.ts)
     g.setTransform(base)
-    eclaireStation(g, this.W, this.H, t, this.ciel.etape.atmosphere)
+    eclaireStation(g, this.W, this.H, this.ciel.etape.atmosphere)
   }
 
   private image(): void {

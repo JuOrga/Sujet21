@@ -733,8 +733,9 @@ voir avec la Terre plutôt que de nuit ».
   des vitesses différentes et suivent le flottement à rebours, sept débris
   passent en tournant. Les feux de navigation des pointes existaient déjà.
 - **La lumière** (`scene.ts`, `eclaireStation`) : ombre à l'opposé du Soleil,
-  Soleil chaud avec un reflet qui glisse le long des coques en quarante
-  secondes, bleu renvoyé par la Terre sur les flancs du bas. Uniquement des
+  Soleil chaud, fixe, bleu renvoyé par la Terre sur les flancs du bas. Le
+  reflet qui glissait le long des coques en quarante secondes a été retiré
+  le 02/12 : il passait en barre claire sur les aperçus des biomes. Uniquement des
   mélanges qui MULTIPLIENT (multiply, color-dodge) : en lumière ajoutée, le
   voile éclaircissait le ciel et son bord dessinait un cadre. Coût mesuré sans
   tête (rendu logiciel, 1280 × 800, densité 2) : ~7 ms par image ; sur une

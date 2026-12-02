@@ -375,11 +375,16 @@ export class Ciel {
  *  collée sur le ciel. On pose par-dessus, en px d'écran, la lumière du
  *  décor : le Soleil en haut à droite (le même que celui qui éclaire la
  *  Terre, terre.ts), l'ombre du côté opposé, le bleu que la Terre de jour
- *  renvoie sur les flancs du bas, et un reflet qui glisse lentement le long
- *  des coques — la station tourne sur elle-même, le Soleil s'y déplace.
- *  `atmosphere` : sans air, la Terre ne renvoie plus
- *  qu'un gris. */
-export function eclaireStation(g: CanvasRenderingContext2D, w: number, h: number, t: number, atmosphere: number): void {
+ *  renvoie sur les flancs du bas. `atmosphere` : sans air, la Terre ne
+ *  renvoie plus qu'un gris.
+ *
+ *  UNE LUMIÈRE QUI NE BOUGE PAS. Il y avait aussi un reflet qui glissait le
+ *  long des coques en quarante secondes : en color-dodge, il passait sur les
+ *  aperçus des biomes comme une barre claire qui les brûlait — le concepteur
+ *  (02/12) : « les lignes qui éclairent dans les aperçus ne rendent pas
+ *  bien, à enlever ». Le mouvement de la station tient au flottement, aux
+ *  étoiles et aux débris. */
+export function eclaireStation(g: CanvasRenderingContext2D, w: number, h: number, atmosphere: number): void {
   // DES VOILES QUI MULTIPLIENT, ET N'AJOUTENT RIEN : posés en lumière
   // ajoutée (screen, soft-light), ils éclaircissaient aussi le ciel, et le
   // bord du voile se voyait comme un cadre sur le noir. Une lumière qui
@@ -394,17 +399,11 @@ export function eclaireStation(g: CanvasRenderingContext2D, w: number, h: number
   om.addColorStop(1, 'rgb(255,255,255)')
   g.fillStyle = om
   g.fillRect(0, 0, w, h)
-  // le Soleil, chaud, et le reflet qui glisse le long de sa pente : une
-  // bosse de lumière, un aller en quarante secondes — la station tourne,
-  // le Soleil s'y déplace
+  // le Soleil, chaud, qui décroît en s'éloignant de son coin
   g.globalCompositeOperation = 'color-dodge'
   const sol = g.createLinearGradient(w, 0, w * 0.2, h)
-  const p = ((t / 40) % 1) * 1.3 - 0.15
-  for (let i = 0; i <= 16; i++) {
-    const u = i / 16
-    const k = Math.max(0, 0.36 * (1 - u / 0.6)) + 0.2 * Math.exp(-(((u - p) / 0.1) ** 2))
-    sol.addColorStop(u, `rgb(${Math.round(255 * k)},${Math.round(238 * k)},${Math.round(205 * k)})`)
-  }
+  sol.addColorStop(0, 'rgb(92,86,74)')
+  sol.addColorStop(0.6, 'rgb(0,0,0)')
   g.fillStyle = sol
   g.fillRect(0, 0, w, h)
   // la Terre renvoie sa lumière sur les flancs du bas (seulement sur la

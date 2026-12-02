@@ -58,6 +58,12 @@ describe('la station vivante et dans sa lumière', () => {
     for (const m of modes) expect(['multiply', 'color-dodge']).toContain(m)
     expect(corps).not.toMatch(/rgba\(/)
   })
+  it('la lumière ne glisse plus : rien en elle ne dépend du temps', () => {
+    // LE DÉFAUT VU (02/12) : un reflet qui glissait en quarante secondes
+    // passait sur les aperçus des biomes en barre claire
+    const tete = scene.slice(scene.indexOf('export function eclaireStation'))
+    expect(tete.slice(0, tete.indexOf('{'))).not.toMatch(/\bt: number/)
+  })
   it('la station flotte, sauf pendant une plongée (sa photo se reprendrait à chaque image)', () => {
     expect(jeu).toMatch(/if \(!this\.descente\.actif\(\) && !this\.env\.sansAnimation\(\)\) \{\s*\n\s*this\.flotte = /)
     expect(jeu).toMatch(/ox: b\.ox \+ this\.flotte\.x, oy: b\.oy \+ this\.flotte\.y/)
