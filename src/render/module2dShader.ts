@@ -36,6 +36,12 @@ uniform float uRatioCellule; // hauteur / largeur de l'image de la cellule ; 0 :
 uniform float uOmbre;    // l'ombre de la salle sur le décor : 1 en jeu, 0 tant qu'elle n'est qu'une cellule
 uniform float uTemps;    // secondes ; 0 : rien ne bouge (« moins d'animations »)
 uniform float uAnim;     // ce qui VIT dans ce module (module2dAnim.ts) : 0 rien de plus, 1 la serre
+// UNE SCÈNE qui se joue dans le décor (render/serreScenes.ts) : une case de
+// sa planche, posée sur un rectangle du monde ; uSceneA à 0, rien
+uniform sampler2D uScene;
+uniform vec4 uSceneQuad; // le rectangle, dans le monde
+uniform vec4 uSceneUV;   // la case dans la planche : u0 v0 u1 v1 (u0 > u1 : en miroir)
+uniform float uSceneA;
 out vec4 outColor;
 // LE MODULE RESPIRE : ce qui luit sur la toile — les vitrages, les voyants,
 // la lueur des tubes praticables — bat doucement, en une onde qui court vers
@@ -192,6 +198,15 @@ void main() {
   // la couverture (mode 1) vit comme le décor : la moindre différence
   // dessinerait le bord de son quad
   if (uMode < 1.5 && uTemps > 0.0 && uAnim > 0.5) c = serre(c, vMonde, uTemps);
+  // la scène, PAR-DESSUS le décor et SOUS l'ombre de la salle : elle est
+  // dans la serre, elle en partage la pénombre près de la salle
+  if (uMode < 1.5 && uSceneA > 0.0) {
+    vec2 k = (vMonde - uSceneQuad.xy) / (uSceneQuad.zw - uSceneQuad.xy);
+    if (all(greaterThanEqual(k, vec2(0.0))) && all(lessThanEqual(k, vec2(1.0)))) {
+      vec4 sc = texture(uScene, vec2(mix(uSceneUV.x, uSceneUV.z, k.x), mix(uSceneUV.y, uSceneUV.w, 1.0 - k.y))) * uSceneA;
+      c = sc + c * (1.0 - sc.a);
+    }
+  }
   if (uMode < 1.5) c.rgb = respire(c.rgb, vMonde);
   // l'ombre s'efface quand la salle n'est qu'une cellule (uOmbre, voir
   // module2d.ts, EtatTransition) : elle cernait un trou de salle vide

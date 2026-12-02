@@ -391,9 +391,10 @@ import {
   type PositionSalle,
   type VueModule2d,
 } from './render/module2d'
-import { chargePiecesModule2d, peintCelluleSeule, peintModule2d, type Pieces } from './render/module2dCanvas'
+import { casesSerre, chargePiecesModule2d, peintCelluleSeule, peintModule2d, type Pieces } from './render/module2dCanvas'
 import { MAX_BOXES, Renderer } from './render/renderer'
-import { animDuModule } from './render/module2dAnim'
+import { ANIM_SERRE, animDuModule } from './render/module2dAnim'
+import { chargePlanches, etatScene, quadDe, sceneA, type CaseMonde, type Planches } from './render/serreScenes'
 import { HAUTEUR_BLOCS } from './render/hauteurs'
 import { fractionSommet, hauteurAppui, pointDuSommet, pointPose } from './render/reliefParois'
 import {
@@ -1939,6 +1940,24 @@ let piecesModule2d: Pieces | null = null
 let piecesModule2dDemandeesA = -Infinity
 // la toile se recompose seulement quand la salle change (la clé)
 let module2dCle = ''
+/** la serre et ses scènes : ses cases dans le monde, la salle, l'heure
+ *  d'entrée, la graine du tirage (render/serreScenes.ts) */
+let serreScenes: { cases: CaseMonde[]; salle: Rect2d; debut: number; graine: number } | null = null
+let planchesSerre: Planches | null = null
+/** LA SCÈNE DE LA SERRE À CETTE IMAGE : ce que le programme joue à l'heure
+ *  dite, posé dans le monde — rien sous « moins d'animations » */
+function poseSceneSerre(maintenant: number): void {
+  const s = serreScenes
+  const p = planchesSerre
+  if (!s || !p || !module2dActif || sansAnimation()) return renderer.setSceneModule2d(null)
+  const sc = sceneA(s.cases, s.salle, s.debut, maintenant, s.graine)
+  const e = sc && etatScene(sc, maintenant)
+  const im = e && p.images.get(e.sequence)
+  const f = e && p.fiches.get(e.sequence)
+  if (!e || !im || !f) return renderer.setSceneModule2d(null)
+  const q = quadDe(e, f, sc!.case.salle / f.pxParSalle, im.naturalWidth, im.naturalHeight)
+  renderer.setSceneModule2d({ planche: im, monde: q.monde, uv: q.uv, alpha: e.alpha })
+}
 let module2dVersion = 0
 let module2dMonde: { monde: Rect2d; proche: Rect2d } | null = null
 // LA TOILE FINE SUIT LA VUE (module2d.ts, fenetreVue) : la mise en page de la
@@ -1993,6 +2012,29 @@ function majModule2d(b: Rect2d): void {
     // envoyées au GPU, les toiles se libèrent tout de suite : deux toiles
     // de plusieurs dizaines de Mo par salle pesaient sur la mémoire (Safari)
     toile.width = toile.height = proche.width = proche.height = 0
+    // LES SCÈNES DE LA SERRE (render/serreScenes.ts) : les cases du cylindre
+    // dans le monde, et l'heure d'entrée — le programme se tire de là
+    serreScenes = null
+    if (animDuModule(mp.forme) === ANIM_SERRE) {
+      const ph = piecesModule2d.get('serre-haut')
+      const pb = piecesModule2d.get('serre-bande-feuillus')
+      const pbas = piecesModule2d.get('serre-bas')
+      if (ph && pb && pbas) {
+        const ux = (mp.monde.maxX - mp.monde.minX) / mp.largeur
+        const uy = (mp.monde.maxY - mp.monde.minY) / mp.hauteur
+        const cases: CaseMonde[] = casesSerre(mp, ph.height, pb.height, pbas.height, pb.width).map((c) => ({
+          minX: mp.monde.minX + c.x0 * ux,
+          maxX: mp.monde.minX + c.x1 * ux,
+          maxY: mp.monde.maxY - c.y0 * uy,
+          minY: mp.monde.maxY - c.y1 * uy,
+          piece: c.piece,
+          poste: c.poste,
+          salle: mp.densite * ux,
+        }))
+        serreScenes = { cases, salle: avecCoque, debut: performance.now() / 1000, graine: salle2d.num }
+        void chargePlanches().then((p) => (planchesSerre = p))
+      }
+    }
     module2dMonde = { monde: mp.monde, proche: fp.monde }
     module2dMp = mp
     module2dFenetre = fp
@@ -23894,6 +23936,7 @@ function corpsImage(now: number): boolean {
     g(par.semisSuivi, par.semisZoom),
     g(par.cuveSuivi, par.cuveZoom),
   )
+  poseSceneSerre(performance.now() / 1000)
   const renderT0 = performance.now()
   renderer.render(
     sim,

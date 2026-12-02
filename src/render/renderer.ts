@@ -7498,6 +7498,20 @@ export class Renderer {
   module2dAnime = true
   /** ce qui vit dans le module affiché (module2dAnim.ts, setModule2d) */
   private module2dAnimCode = 0
+  /** LA SCÈNE qui se joue dans le décor (render/serreScenes.ts) : sa planche
+   *  (envoyée au GPU une fois, à sa première image), le rectangle du monde
+   *  où tombe la case montrée, la case dans la planche, l'opacité. null :
+   *  aucune. */
+  setSceneModule2d(s: { planche: TexImageSource; monde: Rect2d; uv: [number, number, number, number]; alpha: number } | null): void {
+    if (s && s.planche !== this.srcScene2d) {
+      this.texScene2d = this.envoieToile2d(this.texScene2d, s.planche)
+      this.srcScene2d = s.planche
+    }
+    this.scene2d = s
+  }
+  private scene2d: { monde: Rect2d; uv: [number, number, number, number]; alpha: number } | null = null
+  private texScene2d: WebGLTexture | null = null
+  private srcScene2d: TexImageSource | null = null
 
   /** mode 0 : le module autour de la salle ; 1 : la couverture sur la
    *  salle ; 2 : la cellule quittée, nette. */
@@ -7518,6 +7532,13 @@ export class Renderer {
     gl.uniform1f(u['uOmbre'], cv ? cv.ombre : 1)
     gl.uniform1f(u['uTemps'], this.module2dAnime ? timeSec : 0)
     gl.uniform1f(u['uAnim'], this.module2dAnimCode)
+    const sc = this.scene2d && this.texScene2d ? this.scene2d : null
+    gl.uniform1f(u['uSceneA'], sc ? sc.alpha : 0)
+    gl.uniform4f(u['uSceneQuad'], sc?.monde.minX ?? 0, sc?.monde.minY ?? 0, sc?.monde.maxX ?? 1, sc?.monde.maxY ?? 1)
+    gl.uniform4f(u['uSceneUV'], ...(sc?.uv ?? ([0, 0, 1, 1] as [number, number, number, number])))
+    gl.activeTexture(gl.TEXTURE3)
+    gl.bindTexture(gl.TEXTURE_2D, sc ? this.texScene2d : this.texModule2d)
+    gl.uniform1i(u['uScene'], 3)
     gl.uniform4f(u['uCoque'], m.coque.minX, m.coque.minY, m.coque.maxX, m.coque.maxY)
     gl.uniform2f(u['uCenter'], camera.x, camera.y)
     gl.uniform2f(u['uViewport'], viewportW, viewportH)
