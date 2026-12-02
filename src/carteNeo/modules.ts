@@ -159,7 +159,7 @@ function coqueCaisson(g: CanvasRenderingContext2D, rangee: Rangee | 'anti', w: n
 // rayon) — ici, parce que la plongée par la baie (descente.ts) doit viser
 // exactement la vitre qu'on a peinte.
 export const CAISSON_STATION = {
-  biome: { w: 150 / 52, h: 112 / 52 },
+  biome: { w: 150 / 52, h: 104 / 52 },
   antichambre: { w: 168 / 58, h: 132 / 58 },
 } as const
 
@@ -169,12 +169,18 @@ export const CAISSON_STATION = {
  *  la mini-carte (module.ts, baieDe), qui portent une icône. Celle des
  *  modules de la station — la VITRINE — est agrandie (demande du concepteur,
  *  02/12 : « agrandir les vignettes ») : elle prend la place du code au
- *  pochoir et des aérations, et s'arrête au ras des deux sas, dont la trappe
- *  mord de 22 % de la hauteur vers l'intérieur. */
+ *  pochoir et des aérations, s'arrête au ras des deux sas, dont la trappe
+ *  mord de 22 % de la hauteur vers l'intérieur, et se tient au centre. */
 export function baieCaisson(x: number, y: number, w: number, h: number, vitrine = false): { x: number; y: number; w: number; h: number } {
   if (!vitrine) return { x, y: y - h * 0.06, w: w * 0.62, h: h * 0.6 }
+  // CENTRÉE dans la caisse (retour du concepteur, 02/12 : « les aperçus des
+  // biomes ne sont pas centrés dans le contenant ») : elle était remontée de
+  // 2,5 %, héritage de la baie ordinaire, qui laisse sous elle la place du
+  // code au pochoir — il n'y en a plus. La caisse a perdu 8 % de hauteur
+  // (CAISSON_STATION) et la vitre la remplit d'autant : même marge dessus
+  // et dessous, juste ce qu'il faut au bandeau de feux.
   const bw = Math.min(w * 0.68, w - h * 0.44 - 4)
-  return { x, y: y - h * 0.025, w: bw, h: h * 0.71 }
+  return { x, y, w: bw, h: h * 0.78 }
 }
 
 /** Le morceau d'une image de sl × sh à prendre pour remplir une baie de

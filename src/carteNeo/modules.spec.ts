@@ -25,6 +25,11 @@ describe('la vitrine des modules de la station', () => {
       expect(v.y - v.h / 2).toBeGreaterThan(-h / 2 + 7)
       expect(v.y + v.h / 2).toBeLessThan(h / 2)
     })
+
+    it(`${nom} : la vitre est au centre de la caisse (retour du 02/12)`, () => {
+      expect(v.x).toBe(0)
+      expect(v.y).toBe(0)
+    })
   }
 
   it("la vignette d'un biome est au moins une fois et demie plus grande qu'avant le 02/12", () => {
