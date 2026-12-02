@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PAS_X } from '../carteNeo/biomes'
 import { poseEnJeu } from '../carteNeo/grilleJeu'
 import { MODULES_BIOMES, centreDeSalle } from './coqueModules'
 import { TOILE_MAX, centreCellule, fenetreProche, fenetreVue, miseEnPage, pasVoie, type Rect, type VueModule2d } from './module2d'
-import { imageTient, miseEnPageImage } from './module2dImage'
+import { annonceImageModule, demandeImageModule, imageModuleAttendue, imageTient, miseEnPageImage } from './module2dImage'
 
 const source = (f: string): string => readFileSync(new URL(f, import.meta.url), 'utf8')
 
@@ -148,6 +148,82 @@ describe('le module autour de la salle, quand son biome est une image', () => {
   })
 })
 
+describe('l’image du module où l’on va entrer s’annonce', () => {
+  // LE DÉFAUT VÉCU (02/12) : demandée à la première peinture de la salle,
+  // l'image arrivait après — la toile se peignait deux fois, et la seconde
+  // (547 ms sans tête) tombait pendant que la carte s'effaçait
+  let charges: string[] = []
+  let rendues = 0
+  beforeEach(() => {
+    charges = []
+    rendues = 0
+    vi.stubGlobal('fetch', (url: string) => {
+      charges.push(url)
+      return Promise.resolve({ ok: true, blob: () => Promise.resolve({}) })
+    })
+    vi.stubGlobal('createImageBitmap', () => Promise.resolve({ close: () => void rendues++ }))
+  })
+  afterEach(() => {
+    annonceImageModule(null)
+    demandeImageModule(null)
+    vi.unstubAllGlobals()
+  })
+  /** laisse passer le chargement et le décodage (trois promesses) */
+  const arrive = async (): Promise<void> => {
+    for (let i = 0; i < 6; i++) await Promise.resolve()
+  }
+
+  it('annoncée, elle se charge sans rendre celle du module qu’on quitte', async () => {
+    expect(demandeImageModule('puits')).toBe('attente')
+    await arrive()
+    expect(demandeImageModule('puits')).toBe('pret')
+    annonceImageModule('cryostat')
+    expect(charges.length).toBe(2)
+    await arrive()
+    // la salle quittée est encore dessous : le jeu redemande la sienne à
+    // chaque image, et l'annoncée ne doit pas en faire les frais
+    for (let i = 0; i < 5; i++) expect(demandeImageModule('puits')).toBe('pret')
+    expect(rendues).toBe(0)
+    expect(charges.length).toBe(2)
+  })
+
+  it('à la première peinture de la salle, elle est déjà là : un seul chargement, une seule peinture', async () => {
+    demandeImageModule('puits')
+    annonceImageModule('cryostat')
+    await arrive()
+    // la salle du nouveau module se charge : PRÊTE d'emblée, sans passer par « attente »
+    expect(demandeImageModule('cryostat')).toBe('pret')
+    expect(imageModuleAttendue()).toBe(false)
+    expect(charges.length).toBe(2)
+    // et celle du module quitté est rendue
+    expect(rendues).toBe(1)
+  })
+
+  it('annoncer le module où l’on joue déjà ne charge rien ; une autre annonce rend la précédente', async () => {
+    demandeImageModule('puits')
+    await arrive()
+    annonceImageModule('puits')
+    expect(charges.length).toBe(1)
+    annonceImageModule('cryostat')
+    await arrive()
+    annonceImageModule('tokamak')
+    await arrive()
+    expect(charges.length).toBe(3)
+    expect(rendues).toBe(1)
+    annonceImageModule(null)
+    expect(rendues).toBe(2)
+    // celle du module en cours n'a pas bougé
+    expect(demandeImageModule('puits')).toBe('pret')
+  })
+
+  it('sans annonce, la première demande attend son image : la carte tient l’écran jusque-là', async () => {
+    expect(demandeImageModule('cryostat')).toBe('attente')
+    expect(imageModuleAttendue()).toBe(true)
+    await arrive()
+    expect(imageModuleAttendue()).toBe(false)
+  })
+})
+
 describe('le branchement dans le jeu', () => {
   // lu dans les sources, comme le branchement de la carte (visuels.spec.ts) :
   // main.ts ne se charge pas dans un test, et c'est là que l'écart vivait
@@ -161,6 +237,16 @@ describe('le branchement dans le jeu', () => {
     expect(main).toMatch(/const mp = visuel\s*\? miseEnPageImage\(avecCoque, salle2d\.vue, visuel, MODULES_BIOMES\[visuel\], salle2d\.forme, salle2d\.biome\)\s*: miseEnPage\(avecCoque/)
     // l'état de l'image est dans la clé : la toile se repeint à son arrivée
     expect(main).toMatch(/\|\$\{visuel \? imageModule : 'coque'\}`/)
+  })
+  it('la mini-carte d’un module annonce son image, et la carte l’attend avant de s’effacer', () => {
+    expect(main).toMatch(/annonceImageModule\(visuelEnJeu\(m\.id, mini\.rangs\.length\)\)\s*carteNeo\(\)\.montreModule\(/)
+    expect(main).toMatch(/const imageAttendue = carteNeoImagesAvantFondu === 1 && imageModuleAttendue\(\)/)
+    expect(main).toMatch(/carteNeoImagesAvantFondu > 0 && !imageAttendue && --carteNeoImagesAvantFondu === 0/)
+  })
+  // 75 ms en plein fondu de la carte, puis 77 à l'arrivée de la plongée (02/12)
+  it('la fenêtre fine ne se repeint pas pendant le plan d’ouverture', () => {
+    const i = main.indexOf('function suisVueModule2d(')
+    expect(main.slice(i, i + 300)).toMatch(/camera\.piloteT !== null \|\| camera\.introEnCours\) return/)
   })
   it('le peintre peint l’image AVANT la grille, et rien de la coque montée', () => {
     const peintre = source('./module2dCanvas.ts')

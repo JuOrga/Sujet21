@@ -395,7 +395,7 @@ import {
   type VueModule2d,
 } from './render/module2d'
 import { chargePiecesModule2d, peintCelluleSeule, peintModule2d, type PeintreGrille, type Pieces } from './render/module2dCanvas'
-import { demandeImageModule, miseEnPageImage } from './render/module2dImage'
+import { annonceImageModule, demandeImageModule, imageModuleAttendue, miseEnPageImage } from './render/module2dImage'
 import { MODULES_BIOMES } from './render/coqueModules'
 import { visuelEnJeu } from './carteNeo/visuels'
 import { MAX_BOXES, Renderer } from './render/renderer'
@@ -2102,10 +2102,20 @@ function majModule2d(b: Rect2d): void {
 /** LA TOILE FINE SUIT LA VUE : la caméra posée, si la fenêtre fine ne couvre
  *  plus ce que l'écran montre (on a dézoomé, ou glissé vers le dôme), une
  *  autre se repeint sur la vue, à la finesse de l'écran. Pas pendant une
- *  transition : la caméra y est pilotée, et la salle d'après repeindra. */
+ *  transition : la caméra y est pilotée, et la salle d'après repeindra.
+ *
+ *  NI PENDANT LE PLAN D'OUVERTURE (02/12). Il se tient plus d'une seconde,
+ *  immobile : la vue y était « posée », et dès que la salle était plus haute
+ *  que l'écran la fenêtre se repeignait sur ce plan large — 75 ms sans tête,
+ *  en plein fondu de la carte — puis une seconde fois à l'arrivée de la
+ *  plongée, parce que cette fenêtre large n'était plus assez fine pour la
+ *  vue de jeu (77 ms, au moment où l'on reprend la main). La fenêtre peinte
+ *  au chargement (fenetreProche : la salle et 0,6 largeur autour) couvre la
+ *  vue de jeu ; on la garde pendant l'ouverture, quitte à ce que les bords
+ *  d'un plan très large restent ceux de la toile entière deux secondes. */
 function suisVueModule2d(salle: Rect2d, coque: Rect2d): void {
   const mp = module2dMp
-  if (!mp || !piecesModule2d || !module2dMonde || camera.piloteT !== null) return
+  if (!mp || !piecesModule2d || !module2dMonde || camera.piloteT !== null || camera.introEnCours) return
   const dl = window.innerWidth / (2 * camera.zoom)
   const dh = window.innerHeight / (2 * camera.zoom)
   const { suivi, posee } = suisCamera(module2dCam, camera, dl, dh, performance.now())
@@ -19504,6 +19514,9 @@ function mbMontreSallesVoie(cartes: CarteVoie[]): void {
     mbEl('mb-passer').hidden = true
     mbEl('mb-cartes').innerHTML = ''
     const depotIci = cartes.some((c) => c.depot)
+    // l'image du module se décode pendant qu'on lit sa mini-carte : la
+    // première salle se peint avec elle, une seule fois (module2dImage.ts)
+    annonceImageModule(visuelEnJeu(m.id, mini.rangs.length))
     carteNeo().montreModule({
       module: m,
       mc: mini,
@@ -21110,6 +21123,9 @@ function restart(): void {
   const parCarte = arriveeParCarte
   arriveeParCarte = false
   if (carteNeoJeu?.retiensEcran()) carteNeoImagesAvantFondu = 3
+  // l'image annoncée pour un autre module que celui où l'on arrive ne sert
+  // plus (une descente reprise, un autre chemin) : elle se rend
+  annonceImageModule(salle2d?.visuel ?? null)
   if (document.body.classList.contains('playing')) {
     let dureeTransition2d = 0
     if (carteNeoActive()) {
@@ -24368,7 +24384,13 @@ function corpsImage(now: number): boolean {
   // image, et rendre en plus une scène cachée lui prenait son temps d'image.
   // La simulation, elle, n'est pas touchée : la première image rendue au
   // retour est celle de l'instant.
-  if (carteNeoImagesAvantFondu > 0 && --carteNeoImagesAvantFondu === 0) carteNeoJeu?.leveEcran()
+  //
+  // LA CARTE SE LÈVE TROIS IMAGES APRÈS LE CHARGEMENT (restart)… sauf si
+  // l'image du module n'est pas encore décodée : la toile se repeindra à son
+  // arrivée, autant que ce soit derrière la carte (dont le filet lève de
+  // toute façon l'écran au bout de 2,5 s, enJeu.ts, rendEcran)
+  const imageAttendue = carteNeoImagesAvantFondu === 1 && imageModuleAttendue()
+  if (carteNeoImagesAvantFondu > 0 && !imageAttendue && --carteNeoImagesAvantFondu === 0) carteNeoJeu?.leveEcran()
   if (!(carteNeoJeu?.visible() || stationNeo?.visible())) renderer.render(
     sim,
     camera,

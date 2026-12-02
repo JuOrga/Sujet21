@@ -126,6 +126,9 @@ interface ImageModule {
  *  repeint chaque fois que la vue se pose (module2d.ts, fenetreVue), et
  *  rendue dès qu'on change de module. */
 let enCours: ImageModule | null = null
+/** …ET CELLE DU MODULE OÙ L'ON VA ENTRER (annonceImageModule) : le temps de
+ *  sa mini-carte, elle se décode à côté de celle du module qu'on quitte. */
+let aVenir: ImageModule | null = null
 /** une image manquée ne se redemande qu'après ce délai : le jeu la demande
  *  à CHAQUE image (main.ts, majModule2d) */
 const REESSAI_MS = 10000
@@ -135,24 +138,13 @@ function rends(f: ImageModule): void {
   f.source = null
 }
 
-/** DEMANDER l'image du module en cours (null : aucun — la précédente est
- *  rendue). Rend où elle en est. Manquée, elle se redemande toute seule,
- *  mais reste « rate » jusqu'à son arrivée : le jeu montre entre-temps la
- *  coque du moteur, et ne doit pas la retirer pour une seconde tentative. */
-export function demandeImageModule(cle: string | null): EtatImageModule | null {
-  if (enCours && enCours.cle !== cle) {
-    rends(enCours)
-    enCours = null
-  }
-  if (cle === null) return null
-  if (enCours && (enCours.etat !== 'rate' || enCours.enVol || performance.now() - enCours.rateA < REESSAI_MS)) return enCours.etat
-  const f: ImageModule = enCours ?? { cle, etat: 'attente', source: null, rateA: 0, enVol: false }
-  enCours = f
+/** Charger et décoder l'image de `f`, hors de la boucle. */
+function charge(f: ImageModule): void {
   f.enVol = true
   const pose = (source: ImageBitmap | HTMLImageElement): void => {
     f.enVol = false
     // le module a changé pendant le chargement : l'image n'a plus de place
-    if (enCours !== f) {
+    if (enCours !== f && aVenir !== f) {
       if ('close' in source) source.close()
       return
     }
@@ -164,7 +156,7 @@ export function demandeImageModule(cle: string | null): EtatImageModule | null {
     f.etat = 'rate'
     f.rateA = performance.now()
   }
-  const url = imageDuModule(cle)
+  const url = imageDuModule(f.cle)
   // le chemin de secours : l'élément image, décodé hors de la boucle (decode)
   const parImage = (): void => {
     const img = new Image()
@@ -186,7 +178,53 @@ export function demandeImageModule(cle: string | null): EtatImageModule | null {
       .then(pose)
       .catch(parImage)
   else parImage()
+}
+
+const neuve = (cle: string): ImageModule => ({ cle, etat: 'attente', source: null, rateA: 0, enVol: false })
+
+/** ANNONCER le module où l'on va entrer (null : aucun) : son image se
+ *  charge dès que sa mini-carte s'ouvre, sans rendre celle du module en
+ *  cours — le jeu la demande encore à chaque image tant que la salle quittée
+ *  est dessous. Demandée seulement à la première peinture de la salle, elle
+ *  arrivait APRÈS : la toile se peignait deux fois, sans puis avec, et la
+ *  seconde (peinture et envoi de la toile entière : 547 ms sans tête, 02/12)
+ *  tombait pendant que la carte s'effaçait — un des à-coups que le
+ *  concepteur a vus « au chargement du tableau ». */
+export function annonceImageModule(cle: string | null): void {
+  if (aVenir && aVenir.cle !== cle) {
+    rends(aVenir)
+    aVenir = null
+  }
+  if (cle === null || aVenir || enCours?.cle === cle) return
+  aVenir = neuve(cle)
+  charge(aVenir)
+}
+
+/** DEMANDER l'image du module en cours (null : aucun — la précédente est
+ *  rendue). Rend où elle en est. Manquée, elle se redemande toute seule,
+ *  mais reste « rate » jusqu'à son arrivée : le jeu montre entre-temps la
+ *  coque du moteur, et ne doit pas la retirer pour une seconde tentative. */
+export function demandeImageModule(cle: string | null): EtatImageModule | null {
+  if (enCours && enCours.cle !== cle) {
+    rends(enCours)
+    enCours = null
+  }
+  if (cle === null) return null
+  // celle qu'on avait annoncée : elle prend la place, déjà décodée
+  if (!enCours && aVenir?.cle === cle) {
+    enCours = aVenir
+    aVenir = null
+  }
+  if (enCours && (enCours.etat !== 'rate' || enCours.enVol || performance.now() - enCours.rateA < REESSAI_MS)) return enCours.etat
+  const f = (enCours ??= neuve(cle))
+  charge(f)
   return f.etat
+}
+
+/** L'image du module en cours se fait-elle encore attendre ? (la carte
+ *  tient l'écran jusque-là : main.ts) */
+export function imageModuleAttendue(): boolean {
+  return enCours?.etat === 'attente'
 }
 
 /** PEINDRE l'image du module sur la toile (déjà à la transformation de sa

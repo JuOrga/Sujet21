@@ -174,9 +174,16 @@ export interface PlanModule {
 // sur ses rangs et ses voies
 export { PAS_X, PAS_Y }
 /** LE CAISSON D'UNE SALLE : les proportions de ceux du plan (150 × 110),
- *  un peu plus petit. Sa baie (modules.ts) fait 62 % × 60 % du caisson,
- *  remontée de 6 % : c'est par elle qu'on zoome sur le tableau. */
-export const CAISSON = { w: 128, h: 94 }
+ *  plus petit. Sa baie (modules.ts) fait 62 % × 60 % du caisson, remontée
+ *  de 6 % : c'est par elle qu'on zoome sur le tableau.
+ *
+ *  SA TAILLE EST UN MILIEU (02/12). Les tuiles de l'ancienne mini-carte
+ *  tenaient 39 % du pas d'un rang (voiesModule.ts, dessinMiniCarteSVG : 36
+ *  sur 92) ; les premiers caissons, 57 % (128 sur 226) — « un peu trop gros »
+ *  pour le concepteur, qui a demandé « un mix en taille entre celle de la
+ *  nouvelle version et celle de l'ancienne ». 108 sur 226 : 48 %. Le module
+ *  que le jeu montre autour de la salle lit la même taille (grilleJeu.ts). */
+export const CAISSON = { w: 108, h: 79 }
 /** du premier rang au col d'entrée, et du dernier au sas : partagé avec la
  *  grille que le jeu peint autour de la salle (grilleJeu.ts) */
 export const COL_MODULE = 126
