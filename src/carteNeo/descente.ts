@@ -51,6 +51,7 @@ import {
 } from './module'
 import { demandeFond, fondEnCours } from './biomes'
 import { Cliche, type Peintre, type Pose } from './cliche'
+import { appliqueLoupe, cleLoupe, estNeutre, facteurMolette, glisseLoupe, loupeNeutre, zoomeLoupe, type Loupe } from './loupe'
 import { visuelDuModule } from './visuels'
 import { TEINTES, ease, peintParticules, peintVolume, point, rayon, teinteDe, type Camera, type Particule } from './scene'
 
@@ -140,6 +141,14 @@ export class Descente {
   private vise: string | null = null
   private viseAuDoigt: string | null = null
   private dernierPalier: Palier = 'station'
+  /** LA LOUPE DE LA MINI-CARTE (loupe.ts) : on s'approche des caissons pour
+   *  choisir, au palier du module. Remise à plat à chaque module posé. */
+  loupe: Loupe = loupeNeutre()
+  /** l'heure où la loupe a bougé pour la dernière fois (voir `molette`) */
+  private loupeA = -1e9
+  /** où se pose la fiche du nœud visé, dans le monde du module : elle suit
+   *  la vue quand la loupe glisse */
+  private ancreFiche: [number, number] | null = null
 
   constructor(private h: HoteDescente) {
     chargePiecesModule()
@@ -200,6 +209,7 @@ export class Descente {
   private pose(m: ModuleCarte, mc: MiniCarte, depot: boolean): NonNullable<Descente['mod']> {
     const p = placeDe(m.id)
     const plan = planModule(mc, m.biome, visuelDuModule(m.id))
+    this.loupe = loupeNeutre()
     this.mod = {
       m,
       plan,
@@ -417,7 +427,46 @@ export class Descente {
     const haut = W < 700 ? 130 : H < 520 ? 60 : 118
     const bas = H < 520 ? 44 : 84
     const s = Math.min((W - 24) / mo.w, (H - haut - bas) / mo.h)
-    return { s, ox: (W - mo.w * s) / 2 - mo.x * s, oy: haut + (H - haut - bas - mo.h * s) / 2 - mo.y * s }
+    return appliqueLoupe({ s, ox: (W - mo.w * s) / 2 - mo.x * s, oy: haut + (H - haut - bas - mo.h * s) / 2 - mo.y * s }, this.loupe)
+  }
+
+  /** La loupe ne joue qu'au palier du module, quand on y choisit : ni
+   *  pendant un trajet (la porte est prise), ni avec un tableau ouvert dans
+   *  sa cuve (la molette y ramène au tableau). */
+  private loupeLibre(): boolean {
+    const mod = this.mod
+    return !!mod && this.palier() === 'module' && !mod.salle && !mod.vue.trajet
+  }
+
+  /** Grossir la mini-carte de `f` autour de (px, py). Rend faux si la
+   *  loupe n'a pas la main (le geste revient alors au zoom des paliers). */
+  zoomeVue(f: number, px: number, py: number): boolean {
+    if (!this.loupeLibre()) return false
+    const { W, H } = this.h.ecran()
+    this.metLoupe(zoomeLoupe(this.loupe, f, px, py, W, H))
+    return true
+  }
+
+  /** Faire glisser la mini-carte de (mx, my) px. */
+  glisseVue(mx: number, my: number): boolean {
+    if (!this.loupeLibre()) return false
+    const { W, H } = this.h.ecran()
+    this.metLoupe(glisseLoupe(this.loupe, mx, my, W, H))
+    return true
+  }
+
+  private metLoupe(l: Loupe): void {
+    const a = this.loupe
+    if (l.k === a.k && l.dx === a.dx && l.dy === a.dy) return
+    this.loupe = l
+    this.loupeA = performance.now()
+    this.placeFiche()
+    // le module entier d'un biome (une image) se recharge plus fin quand on
+    // s'en approche : l'ancienne reste posée jusque-là, rien ne saute. Les
+    // coques cuites au moteur, elles, gardent leur finesse (les recuire en
+    // plein geste coûterait un à-coup)
+    const plan = this.mod?.plan
+    if (plan?.fond?.visuel) demandeFond(plan.fond, this.echelleModule(plan) * l.k)
   }
 
   private sous(x: number, y: number): string | null {
@@ -511,6 +560,20 @@ export class Descente {
     if (!this.mod) return false
     e.preventDefault()
     if (this.anim || this.retour) return true
+    // AU PALIER DU MODULE, LA MOLETTE EST D'ABORD UNE LOUPE : elle approche
+    // la mini-carte autour du pointeur, et ne remonte vers la station
+    // qu'une fois revenue au cadrage entier. Revenue à l'instant, elle
+    // attend un peu : la lancée d'un pavé tactile, qui finissait de
+    // dézoomer la loupe, emportait sinon jusqu'à la station.
+    if (this.loupeLibre()) {
+      const f = facteurMolette(e.deltaY, e.deltaMode)
+      if (f > 1 || !estNeutre(this.loupe)) {
+        const b = (e.currentTarget as Element | null)?.getBoundingClientRect?.()
+        this.zoomeVue(f, e.clientX - (b?.left ?? 0), e.clientY - (b?.top ?? 0))
+        return true
+      }
+      if (performance.now() - this.loupeA < 350) return true
+    }
     // une molette de souris pas à pas, un pavé en continu : la même pente
     const dz = -Math.sign(e.deltaY) * Math.min(0.18, Math.abs(e.deltaY) * 0.0016)
     this.z = Math.max(0, Math.min(this.zMax(), this.z + dz))
@@ -536,6 +599,13 @@ export class Descente {
     const mod = this.mod
     if (!mod) return false
     const p = this.palier()
+    // + et − sont d'abord la loupe, comme la molette (le centre de l'écran)
+    if ((e.key === '+' || e.key === '=' || (e.key === '-' && !estNeutre(this.loupe))) && this.loupeLibre()) {
+      e.preventDefault()
+      const { W, H } = this.h.ecran()
+      this.zoomeVue(e.key === '-' ? 1 / 1.3 : 1.3, W / 2, H / 2)
+      return true
+    }
     if (e.key === 'Tab' || e.key === '-' || e.key === 'PageDown') {
       e.preventDefault()
       // Tab bascule entre le tableau et son chemin : le geste qu'on répète
@@ -587,7 +657,6 @@ export class Descente {
       f.hidden = true
       return
     }
-    const c = this.camModule()
     let x: number, y: number, html: string
     if (id === 'sas') {
       ;[x, y] = mod.plan.sas
@@ -605,6 +674,17 @@ export class Descente {
     }
     f.innerHTML = html
     f.hidden = false
+    this.ancreFiche = [x, y]
+    this.placeFiche()
+  }
+
+  /** Poser la fiche à côté de son nœud, là où la vue le montre. */
+  private placeFiche(): void {
+    const f = this.h.fiche
+    const a = this.ancreFiche
+    if (!a || f.hidden || !this.mod || !this.vise) return
+    const [x, y] = a
+    const c = this.camModule()
     const { W, H } = this.h.ecran()
     if (W < 700) {
       f.style.left = ''
@@ -888,7 +968,7 @@ export class Descente {
     const fond = mod.plan.fond && fondEnCours(mod.plan.fond) ? 'cuit' : 'pret'
     // tout ce qui change l'image du module : s'il manque une clé ici, le
     // zoom montre un module qui n'est plus celui qu'on quitte
-    const cle = `${mod.m.id}|${W}|${H}|${dpr}|${rang}-${voie}|${v.niveau}|${v.trace.join('')}|${v.eclosion >= 1 ? 1 : 0}|${fond}`
+    const cle = `${mod.m.id}|${W}|${H}|${dpr}|${rang}-${voie}|${v.niveau}|${v.trace.join('')}|${v.eclosion >= 1 ? 1 : 0}|${fond}|${cleLoupe(this.loupe)}`
     const cl = this.clicheModule
     cl.cadre(cle, this.foyerSalle(mod, rang, voie), W, H, dpr, t)
     return (ctx, pose) => {

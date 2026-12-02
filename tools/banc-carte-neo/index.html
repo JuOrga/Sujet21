@@ -4,6 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Banc — la carte dans le jeu</title>
+    <!-- les pièces de la carte se chargent en chemin relatif (assets/…),
+         comme à la racine du jeu : sans cette base, le banc les cherchait
+         sous /tools/banc-carte-neo/ et peignait une station sans tôle -->
+    <base href="/" />
     <style>
       html, body { margin: 0; height: 100%; background: #02040b; color: #dbe8f6; font-family: 'IBM Plex Mono', monospace; }
       #mb-veil { position: fixed; inset: 0; }
@@ -15,6 +19,6 @@
   <body>
     <div id="mb-veil"></div>
     <div id="salle" hidden></div>
-    <script type="module" src="./banc.ts"></script>
+    <script type="module" src="/tools/banc-carte-neo/banc.ts"></script>
   </body>
 </html>

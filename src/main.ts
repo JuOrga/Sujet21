@@ -10203,8 +10203,13 @@ function defileCouche(couche: CoucheMenu, dt: number): void {
 /** La navigation d'un écran de menu, une image. */
 function navigueMenu(couche: CoucheMenu, dt: number): void {
   const host = document.getElementById(couche.id)!
+  // LA CARTE PEINTE DE LA CÉRÉMONIE : le stick droit fait glisser la vue et
+  // les gâchettes zooment, comme la caméra du jeu (carteNeo/loupe.ts) — il
+  // n'y a rien à y défiler
+  const carteVue = couche.id === 'mb-veil' && carteNeoJeu?.visible() ? carteNeoJeu : null
+  if (carteVue) carteVue.pad(manette.panX, manette.panY, manette.rtVal, manette.ltVal, dt)
   // le stick droit défile — dans tous les écrans, légers compris
-  defileCouche(couche, dt)
+  else defileCouche(couche, dt)
   // B : la porte de sortie de l'écran
   if (manette.edge(BOUTON.B) && couche.retour) {
     const porte = document.getElementById(couche.retour)

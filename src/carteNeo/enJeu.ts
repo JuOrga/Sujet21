@@ -30,6 +30,7 @@ import {
   Ciel,
   arc,
   cadre,
+  eclaireStation,
   courbe,
   ease,
   peintParticules,
@@ -45,6 +46,7 @@ import {
   type Vue,
 } from './scene'
 import { STYLE } from './style'
+import { appliqueLoupe, facteurMolette, glisseLoupe, loupeNeutre, zoomeLoupe, type Loupe } from './loupe'
 import { chargeVaisseau } from './vaisseau'
 
 // ---- Ce que le jeu fournit ---------------------------------------------------
@@ -194,6 +196,9 @@ const STYLE_JEU = `
 #carte-neo.cn-jeu .cn-fiche { pointer-events: none; }
 #carte-neo.cn-jeu .cn-fiche .cn-go { pointer-events: auto; }
 #carte-neo .cn-cibles { position: absolute; inset: 0; pointer-events: none; }
+/* le doigt fait glisser et pince la vue (loupe.ts) : le navigateur ne doit
+   ni défiler ni zoomer la page à sa place */
+#carte-neo.cn-jeu canvas, #carte-neo.cn-jeu .cn-cible { touch-action: none; }
 #carte-neo .cn-cible { position: absolute; pointer-events: auto; background: none; border: 0; padding: 0; margin: 0;
   cursor: default; border-radius: 14px; outline: none; box-shadow: none; -webkit-tap-highlight-color: transparent; }
 #carte-neo .cn-cible.ouvert { cursor: pointer; }
@@ -253,7 +258,22 @@ export class CarteEnJeu {
   private H = 0
   private dpr = 1
   private densiteMax = 2
-  private cam: Camera = { s: 1, ox: 0, oy: 0 }
+  /** le cadrage du plan entier ; on le voit à travers la loupe (loupe.ts) */
+  private camBase: Camera = { s: 1, ox: 0, oy: 0 }
+  private loupe: Loupe = loupeNeutre()
+  /** LE FLOTTEMENT DE LA STATION (02/12, « comment faire pour que la
+   *  station paraisse en mouvement ») : quelques pixels, sur deux périodes
+   *  qui ne se rejoignent pas. Il passe par la caméra, pour que les boutons
+   *  des modules et la fiche le suivent ; il se fige pendant une plongée —
+   *  la photo de la station (cliche.ts) se reprendrait sinon à chaque image,
+   *  l'à-coup corrigé le 01/12. */
+  private flotte = { x: 0, y: 0 }
+  private get cam(): Camera {
+    const b = this.camBase
+    return appliqueLoupe({ s: b.s, ox: b.ox + this.flotte.x, oy: b.oy + this.flotte.y }, this.loupe)
+  }
+  /** un geste a fait glisser la vue : le clic qui le termine ne choisit rien */
+  private avaleClic = false
   private vise: string | null = null
   private zooms = new Map<string, number>()
   private particules: Particule[] = []
@@ -274,6 +294,7 @@ export class CarteEnJeu {
   private garde = viseePuisEntree()
   private gardeNoeud = viseePuisEntree()
   private dernierPalier = ''
+  private cleCibles = ''
   private charge = false
   /** le jeu va prendre l'écran : la carte ne se cache pas d'un bloc, elle
    *  s'efface par-dessus ce qui vient (rendEcran) */
@@ -321,7 +342,7 @@ export class CarteEnJeu {
       sallesAvant: () => 0,
       peintCiel: (t) => {
         this.g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0)
-        this.ciel.peint(this.g, this.W, this.H, t, this.souris)
+        this.ciel.peint(this.g, this.W, this.H, t, this.souris, this.flotte)
       },
       peintStation: (ctx, base, t, dt, fige) => this.peintCoucheStation(ctx, base, t, dt, fige),
       sortie: () => {
@@ -540,6 +561,7 @@ export class CarteEnJeu {
     this.avant = this.t0
     this.particules.length = 0
     this.zooms.clear()
+    this.loupe = loupeNeutre()
     this.dernierPalier = ''
     if (!this.boucle) this.boucle = requestAnimationFrame(() => this.image())
     return false
@@ -558,7 +580,9 @@ export class CarteEnJeu {
     this.toile.style.width = `${this.W}px`
     this.toile.style.height = `${this.H}px`
     const court = this.H < 520
-    this.cam = cadre(this.W, this.H, { haut: this.W < 700 ? 110 : court ? 64 : 100, bas: court ? 30 : this.W < 700 ? 60 : 64, cotes: 12 })
+    this.camBase = cadre(this.W, this.H, { haut: this.W < 700 ? 110 : court ? 64 : 100, bas: court ? 30 : this.W < 700 ? 60 : 64, cotes: 12 })
+    // la loupe garde son grossissement, tenue dans le nouvel écran
+    this.loupe = glisseLoupe(this.loupe, 0, 0, this.W, this.H)
     this.majCibles()
   }
 
@@ -799,6 +823,14 @@ export class CarteEnJeu {
     const f = this.fiche
     f.innerHTML = this.ficheStation(id, auDoigt)
     f.hidden = false
+    this.posFiche(id)
+  }
+
+  /** Poser la fiche à côté de son module, là où la vue le montre. */
+  private posFiche(id: string): void {
+    const m = this.st && moduleParId(this.st.carte, id)
+    const f = this.fiche
+    if (!m || f.hidden) return
     if (this.W < 700) {
       f.style.left = ''
       f.style.top = ''
@@ -828,10 +860,13 @@ export class CarteEnJeu {
     const st = this.st
     if (!st || !this.visible()) return
     const palier = this.descente.palier()
-    let html = ''
-    const b = (x: number, y: number, w: number, h: number, attrs: string, nom: string, ouvert: boolean): string =>
-      `<button type="button" class="cn-cible${ouvert ? ' ouvert' : ''}" ${attrs} aria-label="${esc(nom)}" ` +
-      `style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:${w.toFixed(1)}px;height:${h.toFixed(1)}px"></button>`
+    // LES BOUTONS SUIVENT LA LOUPE SANS ÊTRE REFAITS : quand seule leur
+    // place change (la vue glisse, image après image), on les déplace. Les
+    // refaire perdait la visée de la manette, posée sur l'ancien bouton.
+    const l: { tete: string; box: [number, number, number, number] }[] = []
+    const b = (x: number, y: number, w: number, h: number, attrs: string, nom: string, ouvert: boolean): void => {
+      l.push({ tete: `<button type="button" class="cn-cible${ouvert ? ' ouvert' : ''}" ${attrs} aria-label="${esc(nom)}" `, box: [x, y, w, h] })
+    }
     if (!this.descente.actif() && !this.voyage && !this.engage) {
       // LE PLAN : les modules qu'on peut choisir d'abord — la manette vise le
       // premier bouton de l'écran, autant que ce soit une coursive ouverte
@@ -847,7 +882,7 @@ export class CarteEnJeu {
         const rh = (hub ? 124 : Math.max(rayon(m), 34) + 8) * this.cam.s
         const c = ch.find((x) => x.id === m.id)
         const ouvert = !!c && !c.verrou && !st.lectureSeule
-        html += b(m.x * this.cam.s + this.cam.ox - rw, m.y * this.cam.s + this.cam.oy - rh, rw * 2, rh * 2, `data-mod="${esc(m.id)}"`, `${m.nom}${ouvert ? ' — accessible' : c?.verrou ? ' — verrouillé' : ''}`, ouvert)
+        b(m.x * this.cam.s + this.cam.ox - rw, m.y * this.cam.s + this.cam.oy - rh, rw * 2, rh * 2, `data-mod="${esc(m.id)}"`, `${m.nom}${ouvert ? ' — accessible' : c?.verrou ? ' — verrouillé' : ''}`, ouvert)
       }
     } else if (palier === 'module' && this.md && this.descente.mod && !this.descente.mod.salle && !this.descente.mod.vue.trajet && !this.engage) {
       // LE MODULE : les portes du rang d'abord
@@ -856,11 +891,79 @@ export class CarteEnJeu {
       for (const c of l) {
         const ouvert = c.etat === 'porte'
         const nom = c.nd ? `Salle ${c.nd.rang + 1}, ${nomNoeud(c.nd)}${ouvert ? ' — porte ouverte' : ''}` : ''
-        html += b(c.x - 6, c.y - 6, c.w + 12, c.h + 12, `data-noeud="${c.cle}"`, nom, ouvert)
+        b(c.x - 6, c.y - 6, c.w + 12, c.h + 12, `data-noeud="${c.cle}"`, nom, ouvert)
       }
     }
-    if (this.cibles.innerHTML !== html) this.cibles.innerHTML = html
+    const px = (v: number): string => `${v.toFixed(1)}px`
+    const cle = l.map((c) => c.tete).join('')
+    const enfants = this.cibles.children
+    if (cle === this.cleCibles && enfants.length === l.length) {
+      l.forEach((c, i) => {
+        const s = (enfants[i] as HTMLElement).style
+        s.left = px(c.box[0])
+        s.top = px(c.box[1])
+        s.width = px(c.box[2])
+        s.height = px(c.box[3])
+      })
+      return
+    }
+    this.cleCibles = cle
+    this.cibles.innerHTML = l
+      .map((c) => `${c.tete}style="left:${px(c.box[0])};top:${px(c.box[1])};width:${px(c.box[2])};height:${px(c.box[3])}"></button>`)
+      .join('')
   }
+
+  // ---- La loupe : s'approcher du plan ou de la mini-carte pour choisir ----------------
+
+  /** Le plan de la station a la main (pas un module, pas un fondu). */
+  private loupeStation(): boolean {
+    return this.mode === 'station' && !this.descente.actif() && !!this.st
+  }
+
+  /** Grossir de `f` autour de (px, py) — le plan, ou la mini-carte au
+   *  palier du module. Rend faux si aucune des deux n'a la main. */
+  private zoomeVue(f: number, px: number, py: number): boolean {
+    if (this.loupeStation()) {
+      this.metLoupe(zoomeLoupe(this.loupe, f, px, py, this.W, this.H))
+      return true
+    }
+    if (this.md && !this.engage && this.descente.zoomeVue(f, px, py)) {
+      this.majCibles()
+      return true
+    }
+    return false
+  }
+
+  private glisseVue(mx: number, my: number): boolean {
+    if (this.loupeStation()) {
+      this.metLoupe(glisseLoupe(this.loupe, mx, my, this.W, this.H))
+      return true
+    }
+    if (this.md && !this.engage && this.descente.glisseVue(mx, my)) {
+      this.majCibles()
+      return true
+    }
+    return false
+  }
+
+  private metLoupe(l: Loupe): void {
+    const a = this.loupe
+    if (l.k === a.k && l.dx === a.dx && l.dy === a.dy) return
+    this.loupe = l
+    this.majCibles()
+    if (this.vise) this.posFiche(this.vise)
+  }
+
+  /** LA MANETTE (main.ts, navigueMenu) : le stick droit fait glisser la vue,
+   *  les gâchettes zooment — RT avance, LT recule, comme la caméra du jeu. */
+  pad(panX: number, panY: number, rt: number, lt: number, dt: number): void {
+    if (!this.visible()) return
+    const z = (rt > 0.02 ? rt : 0) - (lt > 0.02 ? lt : 0)
+    if (z !== 0) this.zoomeVue(Math.pow(2.2, z * dt), this.W / 2, this.H / 2)
+    // pousser à droite REGARDE à droite : la vue glisse à l'inverse
+    if (panX !== 0 || panY !== 0) this.glisseVue(-panX * 900 * dt, -panY * 900 * dt)
+  }
+
 
   private branche(): void {
     const r = this.racine
@@ -872,6 +975,73 @@ export class CarteEnJeu {
       const b = r.getBoundingClientRect()
       this.souris.x = (e.clientX - b.left) / this.W - 0.5
       this.souris.y = (e.clientY - b.top) / this.H - 0.5
+    })
+    // FAIRE GLISSER LA VUE, AU DOIGT OU À LA SOURIS ; LA PINCER À DEUX
+    // DOIGTS. Les points sont suivis sur la racine (les boutons des modules
+    // couvrent le plan) et lâchés sur la fenêtre (un doigt qui sort de
+    // l'écran ne reste pas « posé »). Un geste qui a glissé ne choisit rien :
+    // le clic qui le termine est avalé. Sous 8 px, c'est encore un clic.
+    const doigts = new Map<number, { x: number; y: number }>()
+    let depart: { x: number; y: number } | null = null
+    let glisse = false
+    const ici = (e: PointerEvent): { x: number; y: number } => {
+      const b = r.getBoundingClientRect()
+      return { x: e.clientX - b.left, y: e.clientY - b.top }
+    }
+    r.addEventListener('pointerdown', (e) => {
+      // les boutons de la tête, du pied et de la fiche gardent leur clic
+      if ((e.target as Element | null)?.closest?.('.cn-actions, .cn-go, .cn-tete')) return
+      if (e.button > 0) return
+      doigts.set(e.pointerId, ici(e))
+      if (doigts.size === 1) {
+        depart = ici(e)
+        glisse = false
+        this.avaleClic = false
+      }
+    })
+    r.addEventListener('pointermove', (e) => {
+      const avant = doigts.get(e.pointerId)
+      if (!avant) return
+      const p = ici(e)
+      if (doigts.size >= 2) {
+        // le pincement : l'écart des deux doigts grossit, leur milieu glisse
+        const autre = [...doigts].find(([id]) => id !== e.pointerId)![1]
+        const d0 = Math.hypot(avant.x - autre.x, avant.y - autre.y)
+        const d1 = Math.hypot(p.x - autre.x, p.y - autre.y)
+        const mx = (p.x + autre.x) / 2, my = (p.y + autre.y) / 2
+        if (d0 > 4) this.zoomeVue(d1 / d0, mx, my)
+        this.glisseVue((p.x - avant.x) / 2, (p.y - avant.y) / 2)
+        glisse = true
+      } else {
+        if (!glisse && depart && Math.hypot(p.x - depart.x, p.y - depart.y) > 8) glisse = true
+        if (glisse) this.glisseVue(p.x - avant.x, p.y - avant.y)
+      }
+      doigts.set(e.pointerId, p)
+    })
+    const lache = (e: PointerEvent): void => {
+      if (!doigts.delete(e.pointerId)) return
+      if (glisse) this.avaleClic = true
+      if (doigts.size === 0) depart = null
+    }
+    window.addEventListener('pointerup', lache)
+    window.addEventListener('pointercancel', lache)
+    r.addEventListener(
+      'click',
+      (e) => {
+        if (!this.avaleClic) return
+        this.avaleClic = false
+        e.stopPropagation()
+        e.preventDefault()
+      },
+      true,
+    )
+    // + et − : la loupe, au centre de l'écran (remonter à la station reste
+    // le bouton « VOIR LA STATION » : une touche tenue n'y file pas d'elle-même)
+    window.addEventListener('keydown', (e) => {
+      if (!this.visible() || e.ctrlKey || e.metaKey || e.altKey) return
+      const plus = e.key === '+' || e.key === '='
+      if (!plus && e.key !== '-') return
+      if (this.zoomeVue(plus ? 1.3 : 1 / 1.3, this.W / 2, this.H / 2)) e.preventDefault()
     })
     const cle = (e: Event): { mod?: string; noeud?: string } | null => {
       const el = (e.target as Element | null)?.closest?.<HTMLElement>('.cn-cible')
@@ -935,9 +1105,20 @@ export class CarteEnJeu {
     r.addEventListener(
       'wheel',
       (e) => {
-        // la molette parcourt le zoom entre la station et le module — pas
-        // pendant qu'une porte s'ouvre : le choix est pris
-        if (this.md && !this.engage) this.descente.molette(e)
+        // sur le plan : la loupe, autour du pointeur
+        if (this.loupeStation()) {
+          e.preventDefault()
+          const b = r.getBoundingClientRect()
+          this.zoomeVue(facteurMolette(e.deltaY, e.deltaMode), e.clientX - b.left, e.clientY - b.top)
+          return
+        }
+        // dans un module : la loupe de la mini-carte, puis le zoom entre la
+        // station et le module — pas pendant qu'une porte s'ouvre : le
+        // choix est pris
+        if (this.md && !this.engage) {
+          this.descente.molette(e)
+          this.majCibles()
+        }
       },
       { passive: false },
     )
@@ -1021,6 +1202,9 @@ export class CarteEnJeu {
     }
     if (!fige) peintParticules(g, this.particules, dt)
     peintVolume(g, this.volume.x, this.volume.y, t)
+    // la lumière du décor par-dessus, en px d'écran (scene.ts)
+    g.setTransform(base)
+    eclaireStation(g, this.W, this.H, t, this.ciel.etape.atmosphere)
   }
 
   private image(): void {
@@ -1086,6 +1270,12 @@ export class CarteEnJeu {
     }
     this.descente.avance(dt)
     if (!this.visible()) return
+    if (!this.descente.actif() && !this.env.sansAnimation()) {
+      this.flotte = { x: Math.sin(t * 0.48) * 3, y: Math.sin(t * 0.7 + 1) * 4 }
+      // les boutons suivent (déplacés, pas refaits : voir majCibles)
+      this.majCibles()
+      if (this.vise && !this.voyage) this.posFiche(this.vise)
+    }
     const p = `${this.descente.palier()}|${this.descente.actif()}|${this.descente.mod?.vue.trajet ? 1 : 0}|${this.descente.mod?.vue.niveau ?? ''}`
     if (p !== this.dernierPalier) {
       this.dernierPalier = p
