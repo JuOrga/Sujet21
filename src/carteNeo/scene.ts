@@ -21,6 +21,7 @@ import type { CarteStation, ModuleCarte } from '../game/carteStation'
 import { placeDe, type Rangee } from '../game/carteNeoRegles'
 import { visuelDuModule } from './visuels'
 import { peintVaisseau } from './vaisseau'
+import { Terre, geoTerre } from './terre'
 import { cielDeLEtape, type CielEtape } from '../render/cielEtapes'
 import { voileCaisson, peintAntichambre, peintCaisson, peintCuveHub, peintSas, type EtatCaisson } from './modules'
 
@@ -153,6 +154,8 @@ export function traceEntre(g: CanvasRenderingContext2D, c: Courbe, t0: number, t
 
 interface Etoile { x: number; y: number; r: number; p: number; v: number; couche: number }
 interface Poussiere { x: number; y: number; vx: number; vy: number; r: number; a: number }
+/** un débris en orbite : un éclat de tôle qui tourne sur lui-même */
+interface Debris { x: number; y: number; v: number; taille: number; tour: number; phase: number; forme: [number, number][] }
 
 /** LE CIEL DERRIÈRE LA STATION SUIT CELUI DU HUB (retour du concepteur,
  *  01/12 : « inclure la mécanique de l'écran de fond du hub qui évolue,
@@ -163,7 +166,8 @@ interface Poussiere { x: number; y: number; vx: number; vy: number; r: number; a
 export class Ciel {
   private etoiles: Etoile[] = []
   private poussieres: Poussiere[] = []
-  private villes: { a: number; r: number; s: number }[] = []
+  private terre = new Terre()
+  private debris: Debris[] = []
   private nebuleuse: HTMLImageElement | null = null
   etape: CielEtape = cielDeLEtape(1, null)
   /** quand la nébuleuse de l'étape est apparue : elle entre en fondu */
@@ -195,12 +199,25 @@ export class Ciel {
     const r = (): number => ((s = (s * 16807) % 2147483647) / 2147483647)
     for (let i = 0; i < 420; i++)
       this.etoiles.push({ x: r(), y: r(), r: r() < 0.06 ? 1.6 + r() : 0.4 + r() * 0.9, p: r() * 6.28, v: 0.5 + r() * 2, couche: i % 3 })
-    for (let i = 0; i < 90; i++) this.villes.push({ a: (r() - 0.5) * 1.3, r: 0.9 + r() * 0.065, s: 0.8 + r() * 1.2 })
+    // QUELQUES DÉBRIS (02/12, « que la station paraisse en mouvement ») : ils
+    // passent lentement entre la Terre et la station, chacun à sa vitesse,
+    // en tournant — l'orbite se lit à leur défilé
+    for (let i = 0; i < 7; i++) {
+      const n = 4 + Math.floor(r() * 3)
+      const forme: [number, number][] = []
+      for (let k = 0; k < n; k++) {
+        const a = (k / n) * 6.283 + r() * 0.6
+        forme.push([Math.cos(a) * (0.5 + r() * 0.5), Math.sin(a) * (0.35 + r() * 0.65)])
+      }
+      this.debris.push({ x: r(), y: 0.12 + r() * 0.72, v: 0.004 + r() * 0.01, taille: 2 + r() * 4.5, tour: (r() - 0.5) * 1.6, phase: r() * 6.28, forme })
+    }
     for (let i = 0; i < 60; i++)
       this.poussieres.push({ x: r(), y: r(), vx: (r() - 0.5) * 0.004, vy: -0.002 - r() * 0.004, r: 0.6 + r() * 1.8, a: 0.05 + r() * 0.12 })
   }
 
-  peint(g: CanvasRenderingContext2D, w: number, h: number, t: number, souris: { x: number; y: number }): void {
+  /** `derive` : le flottement de la station (enJeu.ts) — le fond glisse à
+   *  l'inverse, d'autant plus qu'il est proche : la parallaxe. */
+  peint(g: CanvasRenderingContext2D, w: number, h: number, t: number, souris: { x: number; y: number }, derive = { x: 0, y: 0 }): void {
     // le noir n'est pas noir : un bleu de fond de cuve, plus clair vers la Terre
     const fond = g.createLinearGradient(0, 0, w * 0.3, h)
     fond.addColorStop(0, '#02040b')
@@ -245,11 +262,13 @@ export class Ciel {
     }
 
     // trois couches d'étoiles, de plus en plus proches : la souris les
-    // décale à peine, de quoi sentir une profondeur
+    // décale à peine, de quoi sentir une profondeur — et elles DÉFILENT,
+    // chacune à sa vitesse (la station est en orbite : le ciel passe
+    // derrière elle), en suivant à rebours son flottement
     for (const e of this.etoiles) {
       const k = (e.couche + 1) * 4
-      const x = ((e.x * w - souris.x * k) % w + w) % w
-      const y = ((e.y * h - souris.y * k) % h + h) % h
+      const x = ((e.x * w - souris.x * k - t * (e.couche + 1) * 1.2 - derive.x * (e.couche + 1) * 0.5) % w + w) % w
+      const y = ((e.y * h - souris.y * k - derive.y * (e.couche + 1) * 0.5) % h + h) % h
       const a = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * e.v + e.p))
       g.globalAlpha = a * (0.4 + e.couche * 0.3)
       g.fillStyle = e.r > 1.5 ? '#dfeaff' : '#a9c2e8'
@@ -265,55 +284,70 @@ export class Ciel {
     }
     g.globalAlpha = 1
 
-    // la Terre, en bas à gauche : un limbe d'atmosphère, pas une sphère
-    // entière — on la sent sous la station
-    // — elle suit l'étape : la lueur de la nébuleuse et les aurores quand le
-    // front approche ; sans air ni villes après la liberté
-    const cx = w * 0.18, cy = h * 1.72, R = h * 1.05
+    // LA TERRE, CÔTÉ JOUR, EN BAS DE L'ÉCRAN (terre.ts) : un globe qui
+    // tourne, éclairé par le même Soleil que la station. Elle suit l'étape :
+    // la lueur de la nébuleuse et les aurores quand le front approche ; la
+    // roche nue, sans halo, après la liberté. Avant (jusqu'au 02/12), une
+    // face de nuit piquée de villes — le concepteur la voulait de jour.
+    const { cx, cy, R } = geoTerre(w, h)
     const A = E.atmosphere
     if (A > 0) {
-      const atm = g.createRadialGradient(cx, cy, R * 0.96, cx, cy, R * 1.08)
-      atm.addColorStop(0, 'rgba(70,160,255,0.0)')
-      atm.addColorStop(0.35, `rgba(90,180,255,${0.28 * A})`)
-      atm.addColorStop(0.55, `rgba(120,200,255,${0.1 * A})`)
-      atm.addColorStop(1, 'rgba(120,200,255,0)')
+      // le halo d'atmosphère au-dessus de l'horizon, bleu de jour
+      const atm = g.createRadialGradient(cx, cy, R * 0.995, cx, cy, R * 1.035)
+      atm.addColorStop(0, `rgba(150,210,255,${0.55 * A})`)
+      atm.addColorStop(0.3, `rgba(110,185,255,${0.22 * A})`)
+      atm.addColorStop(1, 'rgba(90,160,255,0)')
       g.fillStyle = atm
       g.beginPath()
-      g.arc(cx, cy, R * 1.08, 0, 6.283)
+      g.arc(cx, cy, R * 1.035, 0, 6.283)
       g.fill()
     }
-    if (E.aurores > 0) {
-      g.strokeStyle = `rgba(90,255,170,${0.16 * E.aurores * (0.8 + 0.2 * Math.sin(t * 0.7))})`
-      g.lineWidth = R * 0.018
+    if (!this.terre.peint(g, w, h, t, A)) {
+      // la carte du globe n'est pas encore là : le disque, d'un bleu de jour
+      const sol = g.createLinearGradient(0, cy - R, 0, cy - R + h * 0.2)
+      sol.addColorStop(0, A > 0.5 ? '#3f78b0' : '#4a4540')
+      sol.addColorStop(1, A > 0.5 ? '#1d4a7a' : '#2a2724')
+      g.fillStyle = sol
       g.beginPath()
-      g.arc(cx, cy, R * 0.995, -Math.PI / 2 - 0.9, -Math.PI / 2 + 0.9)
-      g.stroke()
+      g.arc(cx, cy, R, 0, 6.283)
+      g.fill()
     }
-    const sol = g.createRadialGradient(cx + R * 0.3, cy - R * 0.9, R * 0.1, cx, cy, R)
-    // une Terre bleue, ou la roche nue d'une Terre sans atmosphère
-    sol.addColorStop(0, A > 0.5 ? '#16406b' : '#3a3632')
-    sol.addColorStop(0.5, A > 0.5 ? '#0a2340' : '#1f1c1a')
-    sol.addColorStop(1, A > 0.5 ? '#040d1a' : '#0b0a09')
-    g.fillStyle = sol
-    g.beginPath()
-    g.arc(cx, cy, R * 0.97, 0, 6.283)
-    g.fill()
     if (E.lueur > 0) {
-      // la nébuleuse éclaire la face de nuit
-      const lu = g.createRadialGradient(cx, cy - R, 0, cx, cy - R, R * 0.8)
-      lu.addColorStop(0, `rgba(170,120,255,${0.18 * E.lueur})`)
+      // la nébuleuse teinte l'horizon
+      const lu = g.createRadialGradient(cx, cy - R, 0, cx, cy - R, R * 0.5)
+      lu.addColorStop(0, `rgba(170,120,255,${0.2 * E.lueur})`)
       lu.addColorStop(1, 'rgba(170,120,255,0)')
       g.fillStyle = lu
       g.beginPath()
-      g.arc(cx, cy, R * 0.97, 0, 6.283)
+      g.arc(cx, cy, R * 1.03, 0, 6.283)
       g.fill()
     }
-    if (E.villes > 0) {
-      g.fillStyle = `rgba(255,205,130,${0.55 * E.villes})`
-      for (const v of this.villes) {
-        const a = -Math.PI / 2 + v.a, r = R * v.r
-        g.fillRect(cx + Math.cos(a) * r, cy + Math.sin(a) * r, v.s, v.s)
-      }
+    if (E.aurores > 0) {
+      g.strokeStyle = `rgba(90,255,170,${0.22 * E.aurores * (0.8 + 0.2 * Math.sin(t * 0.7))})`
+      g.lineWidth = Math.max(2, h * 0.008)
+      g.beginPath()
+      g.arc(cx, cy, R * 1.006, -Math.PI / 2 - 0.5, -Math.PI / 2 + 0.5)
+      g.stroke()
+    }
+
+    // les débris, devant la Terre et derrière la station : leur reflet de
+    // tôle passe à chaque tour qu'ils font sur eux-mêmes
+    for (const d of this.debris) {
+      const x = (((d.x - t * d.v) % 1.1) + 1.1) % 1.1 * w - 0.05 * w - derive.x * 1.6
+      const y = d.y * h + Math.sin(t * 0.2 + d.phase) * 6 - derive.y * 1.6
+      g.save()
+      g.translate(x, y)
+      g.rotate(t * d.tour + d.phase)
+      g.scale(d.taille, d.taille)
+      g.beginPath()
+      d.forme.forEach(([fx, fy], k) => (k ? g.lineTo(fx, fy) : g.moveTo(fx, fy)))
+      g.closePath()
+      const l = g.createLinearGradient(-1, 1, 1, -1)
+      l.addColorStop(0, '#1a222c')
+      l.addColorStop(1, '#9fb2c4')
+      g.fillStyle = l
+      g.fill()
+      g.restore()
     }
 
     // la poussière qui flotte devant : elle monte, lentement
@@ -328,6 +362,57 @@ export class Ciel {
     }
     g.globalAlpha = 1
   }
+}
+
+// ---- La lumière posée sur la station ----------------------------------------
+
+/** LA STATION DANS SA LUMIÈRE (02/12 : « qu'elle soit mieux intégrée dans le
+ *  fond »). La station était peinte d'une lumière égale partout, comme
+ *  collée sur le ciel. On pose par-dessus, en px d'écran, la lumière du
+ *  décor : le Soleil en haut à droite (le même que celui qui éclaire la
+ *  Terre, terre.ts), l'ombre du côté opposé, le bleu que la Terre de jour
+ *  renvoie sur les flancs du bas, et un reflet qui glisse lentement le long
+ *  des coques — la station tourne sur elle-même, le Soleil s'y déplace.
+ *  `atmosphere` : sans air, la Terre ne renvoie plus
+ *  qu'un gris. */
+export function eclaireStation(g: CanvasRenderingContext2D, w: number, h: number, t: number, atmosphere: number): void {
+  // DES VOILES QUI MULTIPLIENT, ET N'AJOUTENT RIEN : posés en lumière
+  // ajoutée (screen, soft-light), ils éclaircissaient aussi le ciel, et le
+  // bord du voile se voyait comme un cadre sur le noir. Une lumière qui
+  // MULTIPLIE (color-dodge pour éclairer, multiply pour l'ombre) laisse le
+  // noir noir : elle ne se voit que sur ce qui est déjà éclairé — la tôle,
+  // les baies, la Terre.
+  g.save()
+  // l'ombre, à l'opposé du Soleil
+  g.globalCompositeOperation = 'multiply'
+  const om = g.createLinearGradient(0, h, w * 0.6, h * 0.15)
+  om.addColorStop(0, 'rgb(105,118,145)')
+  om.addColorStop(1, 'rgb(255,255,255)')
+  g.fillStyle = om
+  g.fillRect(0, 0, w, h)
+  // le Soleil, chaud, et le reflet qui glisse le long de sa pente : une
+  // bosse de lumière, un aller en quarante secondes — la station tourne,
+  // le Soleil s'y déplace
+  g.globalCompositeOperation = 'color-dodge'
+  const sol = g.createLinearGradient(w, 0, w * 0.2, h)
+  const p = ((t / 40) % 1) * 1.3 - 0.15
+  for (let i = 0; i <= 16; i++) {
+    const u = i / 16
+    const k = Math.max(0, 0.36 * (1 - u / 0.6)) + 0.2 * Math.exp(-(((u - p) / 0.1) ** 2))
+    sol.addColorStop(u, `rgb(${Math.round(255 * k)},${Math.round(238 * k)},${Math.round(205 * k)})`)
+  }
+  g.fillStyle = sol
+  g.fillRect(0, 0, w, h)
+  // la Terre renvoie sa lumière sur les flancs du bas (seulement sur la
+  // bande qu'elle peut atteindre : le reste ne changerait pas)
+  const { cx, cy, R } = geoTerre(w, h)
+  const haut = cy - R, portee = h * 0.55
+  const terre = g.createRadialGradient(cx, haut, 0, cx, haut, portee)
+  terre.addColorStop(0, atmosphere > 0.5 ? 'rgb(40,80,140)' : 'rgb(60,58,55)')
+  terre.addColorStop(1, 'rgb(0,0,0)')
+  g.fillStyle = terre
+  g.fillRect(0, Math.max(0, haut - portee), w, h - Math.max(0, haut - portee))
+  g.restore()
 }
 
 // ---- Les particules ----------------------------------------------------------

@@ -689,3 +689,55 @@ qu'avant (`modules.ts`, `peintBaie`, sortie de `peintCaisson`). Les trappes
 des haltes et des rencontres se resserrent (rayon 30 au lieu de 39,5),
 leur icône garde ses 26. La mini-carte et le module autour de la salle
 jouée lisent la même taille.
+
+## Zoomer et faire glisser la vue pendant le choix (02/12/2026)
+
+Demande du concepteur : « il faut pouvoir permettre le zoom et dézoom dans la
+station et la mini-map quand on fait les choix ». Le plan et la mini-carte se
+cadrent pour tenir entiers ; sur Steam Deck ou téléphone, les caissons y sont
+petits. Une **loupe** (`src/carteNeo/loupe.ts`) se pose par-dessus le cadrage :
+grossissement de 1 (tout voir) à 3, jamais de vide au-delà des bords.
+
+| Geste | Effet |
+| --- | --- |
+| molette | grossit ou réduit autour du pointeur ; dans un module, une fois revenue au cadrage entier, elle remonte vers la station comme avant |
+| glisser (souris, doigt) | déplace la vue ; un glisser de plus de 8 px ne choisit rien |
+| pincer à deux doigts | grossit autour du milieu des doigts |
+| `+` / `−` | grossit ou réduit au centre |
+| manette | stick droit : glisser ; RT / LT : grossir / réduire (comme la caméra du jeu) |
+
+Tout ce qui lit la caméra passe par la loupe : la peinture, les boutons posés
+sur les modules et les salles (déplacés sans être refaits, pour que la visée de
+la manette tienne), la fiche, le foyer de la plongée et la photo du zoom dans un
+tableau. La loupe du plan revient à 1 à chaque ouverture de la carte, celle de
+la mini-carte à chaque module. Le module entier d'un biome se recharge plus fin
+quand on s'en approche. Mesuré sur le banc sans tête (1280 × 800) : médiane
+~20 ms par image pendant le geste, comme à l'arrêt.
+
+## La station vivante, la Terre de jour (02/12/2026)
+
+Demandes du concepteur : « comment faire pour que la station paraisse en
+mouvement ? et qu'elle soit mieux intégrée dans le fond. De même j'aimerais
+voir avec la Terre plutôt que de nuit ».
+
+- **La Terre de jour** (`src/carteNeo/terre.ts`) : la carte du jour du jeu
+  (`public/assets/terre-jour.webp`, 2048 × 1024, tirée de `terre.webp`
+  sans son alpha de villes, `tools/ciel/prepare-terre-jour.py`) projetée sur un vrai globe, vu d'orbite, éclairé
+  par le Soleil en haut à droite ; un tour en dix minutes. La calotte se
+  calcule pixel par pixel sur une petite toile (960 px au plus), par tranches
+  d'un huitième à chaque image : ~1 à 2 ms par image sans tête au lieu de
+  ~6 ms d'un bloc. Sans atmosphère (fin liberté), la roche nue.
+- **Le mouvement** : la station flotte de quelques pixels (par la caméra, pour
+  que boutons et fiche suivent ; figée pendant une plongée, dont la photo se
+  reprendrait sinon à chaque image), les trois couches d'étoiles défilent à
+  des vitesses différentes et suivent le flottement à rebours, sept débris
+  passent en tournant. Les feux de navigation des pointes existaient déjà.
+- **La lumière** (`scene.ts`, `eclaireStation`) : ombre à l'opposé du Soleil,
+  Soleil chaud avec un reflet qui glisse le long des coques en quarante
+  secondes, bleu renvoyé par la Terre sur les flancs du bas. Uniquement des
+  mélanges qui MULTIPLIENT (multiply, color-dodge) : en lumière ajoutée, le
+  voile éclaircissait le ciel et son bord dessinait un cadre. Coût mesuré sans
+  tête (rendu logiciel, 1280 × 800, densité 2) : ~7 ms par image ; sur une
+  carte graphique, ces mélanges sont pris en charge par elle.
+- Le banc (`tools/banc-carte-neo/`) charge désormais les pièces de la carte
+  (`<base href="/">`) : il peignait jusqu'ici une station sans tôle.
