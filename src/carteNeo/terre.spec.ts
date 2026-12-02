@@ -47,16 +47,25 @@ describe('la station vivante et dans sa lumière', () => {
   const scene = source('./scene.ts')
   const jeu = source('./enJeu.ts')
   it('la lumière du décor se pose sur la station, après elle', () => {
-    expect(jeu).toMatch(/peintVolume\(g, this\.volume\.x, this\.volume\.y, t\)\s*\/\/[^\n]*\n\s*g\.setTransform\(base\)\s*\n\s*eclaireStation\(/)
+    expect(jeu).toMatch(/peintVolume\(g, this\.volume\.x, this\.volume\.y, t\)\s*(\/\/[^\n]*\n\s*)+g\.setTransform\(base\)\s*\n\s*if \(fige\) eclaireStationSurPhoto\(g, [^\n]*\n\s*else eclaireStation\(/)
   })
   it('une lumière qui multiplie : le noir reste noir, aucun cadre sur le ciel', () => {
     // LE DÉFAUT VU (02/12) : en lumière ajoutée, le voile éclaircissait le
     // ciel et son bord dessinait un rectangle sur le noir
-    const corps = scene.slice(scene.indexOf('export function eclaireStation'), scene.indexOf('// ---- Les particules'))
+    const corps = scene.slice(scene.indexOf('export function eclaireStation('), scene.indexOf('/** La copie de la photo'))
     const modes = [...corps.matchAll(/globalCompositeOperation = '([a-z-]+)'/g)].map((m) => m[1])
     expect(modes.length).toBeGreaterThan(0)
     for (const m of modes) expect(['multiply', 'color-dodge']).toContain(m)
     expect(corps).not.toMatch(/rgba\(/)
+  })
+  it('sur une photo de la station (toile transparente), la lumière ne reste que sur la tôle', () => {
+    // LE DÉFAUT VU (02/12) : un flash blanc entre la station et la
+    // mini-carte — le voile d'ombre, posé en multiply sur le transparent de
+    // la photo, la couvrait toute de blanc
+    expect(jeu).toMatch(/if \(fige\) eclaireStationSurPhoto\(g, /)
+    const photo = scene.slice(scene.indexOf('export function eclaireStationSurPhoto'), scene.indexOf('// ---- Les particules'))
+    expect(photo).toMatch(/gm\.drawImage\(toile, 0, 0\)\s*\n\s*eclaireStation\(g, w, h, atmosphere\)/)
+    expect(photo).toMatch(/globalCompositeOperation = 'destination-in'\s*\n\s*g\.drawImage\(m, 0, 0\)/)
   })
   it('la lumière ne glisse plus : rien en elle ne dépend du temps', () => {
     // LE DÉFAUT VU (02/12) : un reflet qui glissait en quarante secondes

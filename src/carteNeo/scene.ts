@@ -418,6 +418,38 @@ export function eclaireStation(g: CanvasRenderingContext2D, w: number, h: number
   g.restore()
 }
 
+/** La copie de la photo avant sa lumière (eclaireStationSurPhoto) :
+ *  gardée d'une fois sur l'autre, une photo se prend en plusieurs toiles. */
+let masquePhoto: HTMLCanvasElement | null = null
+
+/** LA MÊME LUMIÈRE, SUR UNE PHOTO DE LA STATION (descente.ts,
+ *  stationFigee) : une toile transparente où seule la station est peinte,
+ *  le ciel se posant dessous à part.
+ *
+ *  LE FLASH BLANC (02/12, le concepteur : « ça fait un flash blanc entre la
+ *  transition station et mini-map et vice versa ») : multiply et
+ *  color-dodge ne fondent leur couleur que sur ce qui est déjà peint. Sur du
+ *  transparent, ils posent la couleur de la source telle quelle — le voile
+ *  d'ombre, blanc vers le Soleil, couvrait alors toute la photo, et la
+ *  plongée commençait et finissait sur un écran blanchi. On garde donc
+ *  l'alpha de la station avant d'y poser la lumière, et on y recoupe après :
+ *  la lumière ne reste que là où il y a de la tôle. */
+export function eclaireStationSurPhoto(g: CanvasRenderingContext2D, w: number, h: number, atmosphere: number): void {
+  const toile = g.canvas as HTMLCanvasElement
+  if (typeof document === 'undefined' || !toile.width || !toile.height) return
+  const m = (masquePhoto ??= document.createElement('canvas'))
+  if (m.width !== toile.width || m.height !== toile.height) (m.width = toile.width), (m.height = toile.height)
+  const gm = m.getContext('2d')!
+  gm.globalCompositeOperation = 'copy'
+  gm.drawImage(toile, 0, 0)
+  eclaireStation(g, w, h, atmosphere)
+  g.save()
+  g.setTransform(1, 0, 0, 1, 0, 0)
+  g.globalCompositeOperation = 'destination-in'
+  g.drawImage(m, 0, 0)
+  g.restore()
+}
+
 // ---- Les particules ----------------------------------------------------------
 
 export interface Particule { x: number; y: number; vx: number; vy: number; vie: number; max: number; r: number; c: string }
