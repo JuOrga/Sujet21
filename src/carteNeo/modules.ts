@@ -8,8 +8,8 @@
 // Un biome est désormais un CAISSON PRESSURISÉ vu de côté : sa tôle (celle
 // du biome, tempérée ou chaude), ses deux sas latéraux par où arrivent les
 // coursives, et une baie qui laisse voir la salle — la cellule du module 2D
-// du jeu, éclairée à la lumière de la rangée : givre en haut, eau au sol au
-// milieu, vapeur et braises en bas. Un nœud est un SAS rond, l'antichambre
+// du jeu, éclairée à la lumière de la rangée : givre en haut, liquide en
+// apesanteur au milieu, vapeur et braises en bas. Un nœud est un SAS rond, l'antichambre
 // un caisson plus grand coiffé de machinerie, le hub la cuve du jeu.
 //
 // Comme pour la coque (vaisseau.ts), aucune pièce n'est redessinée : ce
@@ -155,6 +155,48 @@ function coqueCaisson(g: CanvasRenderingContext2D, rangee: Rangee | 'anti', w: n
   return cq
 }
 
+// LA TAILLE DES CAISSONS DE LA STATION, par unité de rayon (scene.ts,
+// rayon) — ici, parce que la plongée par la baie (descente.ts) doit viser
+// exactement la vitre qu'on a peinte.
+export const CAISSON_STATION = {
+  biome: { w: 150 / 52, h: 104 / 52 },
+  antichambre: { w: 168 / 58, h: 132 / 58 },
+} as const
+
+/** LA BAIE D'UN CAISSON, centrée en (x, y) : le rectangle de la vitre.
+ *
+ *  La baie ordinaire (62 % × 60 %, remontée de 6 %) est celle des salles de
+ *  la mini-carte (module.ts, baieDe), qui portent une icône. Celle des
+ *  modules de la station — la VITRINE — est agrandie (demande du concepteur,
+ *  02/12 : « agrandir les vignettes ») : elle prend la place du code au
+ *  pochoir et des aérations, s'arrête au ras des deux sas, dont la trappe
+ *  mord de 22 % de la hauteur vers l'intérieur, et se tient au centre. */
+export function baieCaisson(x: number, y: number, w: number, h: number, vitrine = false): { x: number; y: number; w: number; h: number } {
+  if (!vitrine) return { x, y: y - h * 0.06, w: w * 0.62, h: h * 0.6 }
+  // CENTRÉE dans la caisse (retour du concepteur, 02/12 : « les aperçus des
+  // biomes ne sont pas centrés dans le contenant ») : elle était remontée de
+  // 2,5 %, héritage de la baie ordinaire, qui laisse sous elle la place du
+  // code au pochoir — il n'y en a plus. La caisse a perdu 8 % de hauteur
+  // (CAISSON_STATION) et la vitre la remplit d'autant : même marge dessus
+  // et dessous, juste ce qu'il faut au bandeau de feux.
+  const bw = Math.min(w * 0.68, w - h * 0.44 - 4)
+  return { x, y, w: bw, h: h * 0.78 }
+}
+
+/** Le morceau d'une image de sl × sh à prendre pour remplir une baie de
+ *  bw × bh SANS la déformer : la baie agrandie n'a plus le 3:2 des
+ *  vignettes, et les étirer écrasait les machines. On rogne les bords, le
+ *  cadrage des vignettes gardant la pièce maîtresse au centre. */
+export function rognage(sl: number, sh: number, bw: number, bh: number): { sx: number; sy: number; sw: number; sh: number } {
+  const r = bw / bh
+  if (sl / sh > r) {
+    const sw = sh * r
+    return { sx: (sl - sw) / 2, sy: 0, sw, sh }
+  }
+  const h2 = sl / r
+  return { sx: 0, sy: (sh - h2) / 2, sw: sl, sh: h2 }
+}
+
 const CELLULE = { calme: 'brightness(1.25)', vive: 'brightness(1.9)', eteinte: 'brightness(0.35) saturate(0.3)' }
 const eclatDe = (e: Pick<EtatCaisson, 'vif' | 'eclat'>): number => e.eclat ?? (e.vif ? 1 : 0)
 
@@ -194,8 +236,11 @@ export interface EtatCaisson {
   eteint: boolean
   /** on peut y aller : les feux des sas clignotent */
   ouvert: boolean
-  /** le code peint au pochoir sur la tôle */
-  code: string
+  /** le code peint au pochoir sur la tôle — absent, la tôle reste nue
+   *  (les modules de la station : « MOD T1 »… retirés le 02/12) */
+  code?: string
+  /** la baie agrandie et centrée des modules de la station (baieCaisson) */
+  vitrine?: boolean
   /** LE BIOME QU'ON VOIT PAR LA BAIE (un module de la station) : son vrai
    *  intérieur — la serre, la chaufferie, le cryo — au lieu de la cellule
    *  neutre. Absent : une salle de la mini-carte, qui dit sa mécanique. */
@@ -266,7 +311,8 @@ export function peintCaisson(
   g.restore()
 
   // LA BAIE : on voit dans la salle
-  const bw = w * 0.62, bh = h * 0.6, bx = x - bw / 2, by = y - h * 0.06 - bh / 2
+  const baie = baieCaisson(x, y, w, h, e.vitrine)
+  const bw = baie.w, bh = baie.h, bx = x - bw / 2, by = baie.y - bh / 2
   peintBaie(g, bx, by, bw, bh, rangee, e, t)
 
   // LES DEUX SAS, de part et d'autre : c'est par eux qu'arrivent les coursives
@@ -296,20 +342,23 @@ export function peintCaisson(
     g.fillStyle = `rgba(${L.rgb},${a})`
     g.fillRect(lx - 3, y - h / 2 + 5, 6, 2)
   }
-  // les aérations, en bas à gauche, et le code au pochoir, en bas à droite
-  const aer = prete('detail-aerations')
+  // les aérations, en bas à gauche, et le code au pochoir, en bas à droite —
+  // la vitrine d'un module de la station les recouvre : elle s'en passe
+  const aer = e.vitrine ? null : prete('detail-aerations')
   if (aer) {
     g.save()
     g.globalAlpha *= 0.85
     g.drawImage(aer, x - w / 2 + pan * 0.9, y + h / 2 - h * 0.24, h * 0.22, h * 0.19)
     g.restore()
   }
-  g.save()
-  g.font = '600 9px "IBM Plex Mono", monospace'
-  g.textAlign = 'right'
-  g.fillStyle = e.eteint ? 'rgba(200,210,220,0.25)' : 'rgba(225,235,245,0.6)'
-  g.fillText(e.code, x + w / 2 - pan * 0.9, y + h / 2 - 7)
-  g.restore()
+  if (e.code) {
+    g.save()
+    g.font = '600 9px "IBM Plex Mono", monospace'
+    g.textAlign = 'right'
+    g.fillStyle = e.eteint ? 'rgba(200,210,220,0.25)' : 'rgba(225,235,245,0.6)'
+    g.fillText(e.code, x + w / 2 - pan * 0.9, y + h / 2 - 7)
+    g.restore()
+  }
 }
 
 /** LA BAIE D'UN CAISSON : ce qu'on voit dans la salle — l'aperçu du biome,
@@ -339,14 +388,18 @@ export function peintBaie(
   const vue = e.biome ? (e2: 'calme' | 'vif' | 'eteint') => apercuBiome(e.biome!, e2) : null
   const duBiome = !!vue?.('calme')
   if (duBiome) {
-    if (e.eteint) g.drawImage(vue!('eteint')!, bx, by, bw, bh)
+    const pose = (im: HTMLCanvasElement): void => {
+      const r = rognage(im.width, im.height, bw, bh)
+      g.drawImage(im, r.sx, r.sy, r.sw, r.sh, bx, by, bw, bh)
+    }
+    if (e.eteint) pose(vue!('eteint')!)
     else {
       const k = eclatDe(e)
-      if (k < 1) g.drawImage(vue!('calme')!, bx, by, bw, bh)
+      if (k < 1) pose(vue!('calme')!)
       if (k > 0.01) {
         const a = g.globalAlpha
         g.globalAlpha = a * k
-        g.drawImage(vue!('vif')!, bx, by, bw, bh)
+        pose(vue!('vif')!)
         g.globalAlpha = a
       }
     }
@@ -410,6 +463,61 @@ export function peintBaie(
   g.restore()
 }
 
+// Les masses du liquide en apesanteur : position et rayon en parts de la
+// vitre, phase et vitesse de leur ondulation. Fixes, pour qu'une salle ne
+// se recompose pas d'une image à l'autre.
+const MASSES = [
+  { x: 0.21, y: 0.68, r: 0.19, p: 0.0, v: 1.1 },
+  { x: 0.84, y: 0.28, r: 0.13, p: 2.1, v: 1.4 },
+  { x: 0.74, y: 0.8, r: 0.085, p: 4.2, v: 1.7 },
+] as const
+const GOUTTES = [
+  { x: 0.4, y: 0.84, r: 0.035, p: 0.5 },
+  { x: 0.1, y: 0.3, r: 0.04, p: 1.9 },
+  { x: 0.92, y: 0.62, r: 0.03, p: 3.3 },
+  { x: 0.58, y: 0.16, r: 0.025, p: 5.1 },
+  { x: 0.3, y: 0.45, r: 0.02, p: 2.7 },
+] as const
+
+/** Une masse de liquide qui flotte : un rond qui ondule (deux harmoniques),
+ *  plus sombre au cœur et clair sur le bord éclairé, avec son reflet. */
+function masse(g: CanvasRenderingContext2D, cx: number, cy: number, R: number, ph: number, a: number): void {
+  const N = 14
+  const pts: [number, number][] = []
+  for (let i = 0; i < N; i++) {
+    const th = (i / N) * 6.283
+    const k = 1 + 0.1 * Math.sin(3 * th + ph) + 0.06 * Math.sin(5 * th - ph * 0.8) + 0.05 * Math.sin(2 * th + ph * 0.6)
+    pts.push([cx + Math.cos(th) * R * k * 1.12, cy + Math.sin(th) * R * k * 0.92])
+  }
+  // un contour lissé : des courbes d'un milieu de côté au suivant
+  g.beginPath()
+  const mil = (i: number): [number, number] => {
+    const p = pts[i % N], q = pts[(i + 1) % N]
+    return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]
+  }
+  const m0 = mil(N - 1)
+  g.moveTo(m0[0], m0[1])
+  for (let i = 0; i < N; i++) {
+    const m = mil(i)
+    g.quadraticCurveTo(pts[i][0], pts[i][1], m[0], m[1])
+  }
+  g.closePath()
+  const corps = g.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.1, cx, cy, R * 1.15)
+  corps.addColorStop(0, `rgba(190,238,255,${0.92 * a})`)
+  corps.addColorStop(0.35, `rgba(70,170,255,${0.68 * a})`)
+  corps.addColorStop(1, `rgba(12,58,130,${0.82 * a})`)
+  g.fillStyle = corps
+  g.fill()
+  g.strokeStyle = `rgba(170,225,255,${0.55 * a})`
+  g.lineWidth = Math.max(0.6, R * 0.06)
+  g.stroke()
+  // le reflet de la lampe, en haut à gauche
+  g.fillStyle = `rgba(245,252,255,${0.7 * a})`
+  g.beginPath()
+  g.ellipse(cx - R * 0.38, cy - R * 0.42, R * 0.22, R * 0.11, -0.6, 0, 6.283)
+  g.fill()
+}
+
 /** Ce qui se passe dans la salle, derrière la vitre. */
 function peintSalle(g: CanvasRenderingContext2D, r: Rangee | 'anti', x: number, y: number, w: number, h: number, t: number, vif: boolean): void {
   g.save()
@@ -426,19 +534,31 @@ function peintSalle(g: CanvasRenderingContext2D, r: Rangee | 'anti', x: number, 
       g.fillRect(x + ((k * 0.31 + Math.sin(t + k) * 0.03) % 1) * w, y + u * h, 1.4, 1.4)
     }
   } else if (r === 'milieu') {
-    // l'eau au sol de la salle : on y voit le liquide, pas une bulle
-    const surface = y + h * 0.74
-    g.beginPath()
-    g.moveTo(x, y + h)
-    for (let i = 0; i <= 16; i++) g.lineTo(x + (w * i) / 16, surface + Math.sin(i * 0.9 + t * 1.6) * 1.6)
-    g.lineTo(x + w, y + h)
-    g.closePath()
-    const eau = g.createLinearGradient(0, surface, 0, y + h)
-    eau.addColorStop(0, `rgba(170,225,255,${vif ? 0.95 : 0.7})`)
-    eau.addColorStop(0.2, 'rgba(60,160,255,0.75)')
-    eau.addColorStop(1, 'rgba(10,50,120,0.85)')
-    g.fillStyle = eau
-    g.fill()
+    // LE LIQUIDE EN APESANTEUR : des masses qui flottent et se déforment,
+    // quelques gouttes autour. Il y avait là une nappe posée au fond de la
+    // salle, avec sa surface plane — de l'eau sous gravité, que le
+    // concepteur a écartée (02/12 : « fais plutôt un liquide en
+    // apesanteur »). Les masses restent sur les bords et le bas de la vitre :
+    // le milieu est à la vignette du module, ou à l'icône de la salle.
+    const a = vif ? 1 : 0.78
+    const u = Math.min(w, h)
+    for (const m of MASSES) {
+      const cx = x + w * (m.x + 0.03 * Math.sin(t * 0.37 + m.p))
+      const cy = y + h * (m.y + 0.04 * Math.sin(t * 0.29 + m.p * 1.7))
+      masse(g, cx, cy, u * m.r, t * m.v + m.p, a)
+    }
+    // les gouttes, détachées, qui dérivent lentement et tournent sur place
+    for (const d of GOUTTES) {
+      const cx = x + w * (d.x + 0.05 * Math.sin(t * 0.21 + d.p))
+      const cy = y + h * (d.y + 0.07 * Math.cos(t * 0.17 + d.p))
+      const rg = Math.max(0.8, u * d.r)
+      g.fillStyle = `rgba(120,200,255,${0.75 * a})`
+      g.beginPath()
+      g.arc(cx, cy, rg, 0, 6.283)
+      g.fill()
+      g.fillStyle = `rgba(235,250,255,${0.9 * a})`
+      g.fillRect(cx - rg * 0.45, cy - rg * 0.55, Math.max(0.6, rg * 0.5), Math.max(0.6, rg * 0.5))
+    }
   } else if (r === 'bas') {
     // la vapeur qui monte, et des braises
     g.globalCompositeOperation = 'screen'
@@ -475,7 +595,7 @@ export function peintAntichambre(g: CanvasRenderingContext2D, x: number, y: numb
     const w = 130 * s, h = (w * mach.naturalHeight) / mach.naturalWidth
     g.drawImage(cuite(mach, e.eteint ? 'brightness(0.5)' : 'brightness(1.3)').toile, x - w / 2, y - 66 * s - h + 6, w, h)
   }
-  peintCaisson(g, x, y, 168 * s, 132 * s, 'anti', e, t)
+  peintCaisson(g, x, y, CAISSON_STATION.antichambre.w * 58 * s, CAISSON_STATION.antichambre.h * 58 * s, 'anti', e, t)
 }
 
 /** UN NŒUD : un sas rond, la trappe du jeu. Sa roue tourne quand il s'ouvre. */
