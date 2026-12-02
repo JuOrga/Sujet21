@@ -31,7 +31,6 @@ import {
   arc,
   cadre,
   eclaireStation,
-  eclaireStationSurPhoto,
   courbe,
   ease,
   peintParticules,
@@ -1170,9 +1169,30 @@ export class CarteEnJeu {
 
   // ---- L'image ------------------------------------------------------------------------
 
-  private peintCoucheStation(g: CanvasRenderingContext2D, base: DOMMatrix, t: number, dt: number, fige = false): void {
+  /** la toile de la station, transparente, sous sa lumière (peintCoucheStation) */
+  private toileStation: HTMLCanvasElement | null = null
+
+  private peintCoucheStation(ecran: CanvasRenderingContext2D, base: DOMMatrix, t: number, dt: number, fige = false): void {
     const st = this.st
     if (!st) return
+    // LA STATION SUR SA PROPRE TOILE, transparente, puis posée sur le ciel.
+    // Sa lumière (eclaireStation) se posait sur tout l'écran, ciel compris :
+    // le noir restait noir, mais depuis le fond commun (02/12) la Terre est
+    // DERRIÈRE la station, en bas à droite — juste sous l'ombre et le bleu
+    // renvoyé, qui la ternissaient et la bleuissaient. Elle n'était plus la
+    // Terre du hub. Sur une toile à part, la lumière ne touche que la tôle
+    // (comme sur la photo de la plongée, déjà transparente).
+    let g = ecran
+    if (!fige) {
+      const c = (this.toileStation ??= document.createElement('canvas'))
+      if (c.width !== ecran.canvas.width || c.height !== ecran.canvas.height) {
+        c.width = ecran.canvas.width
+        c.height = ecran.canvas.height
+      }
+      g = c.getContext('2d')!
+      g.setTransform(1, 0, 0, 1, 0, 0)
+      g.clearRect(0, 0, c.width, c.height)
+    }
     const vue: Vue = {
       carte: st.carte,
       etats: this.etats(),
@@ -1207,8 +1227,14 @@ export class CarteEnJeu {
     // station est une photo sur toile transparente (descente.ts) : la
     // lumière n'y doit rester que sur la tôle
     g.setTransform(base)
-    if (fige) eclaireStationSurPhoto(g, this.W, this.H, this.ciel.etape.atmosphere)
-    else eclaireStation(g, this.W, this.H, this.ciel.etape.atmosphere)
+    eclaireStation(g, this.W, this.H, this.ciel.etape.atmosphere)
+    if (g !== ecran) {
+      ecran.save()
+      ecran.setTransform(1, 0, 0, 1, 0, 0)
+      ecran.drawImage(g.canvas, 0, 0)
+      ecran.restore()
+      ecran.setTransform(base)
+    }
   }
 
   private image(): void {

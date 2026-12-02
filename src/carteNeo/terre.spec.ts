@@ -1,45 +1,73 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { SOLEIL, geoTerre } from './terre'
+import { SOLEIL_VUE, disqueTerre } from '../render/fondCommun'
+import { eclaireStation } from './scene'
+import { repereVue } from './terre'
 
 const source = (f: string): string => readFileSync(new URL(f, import.meta.url), 'utf8')
 
-describe('la Terre de jour sous la station', () => {
-  // LA DEMANDE (02/12) : « j'aimerais voir avec la Terre plutôt que de
-  // nuit », en bas de l'écran, et qu'elle tourne.
-  it('une calotte en bas de l’écran, sur toute la largeur, sur PC comme au téléphone', () => {
+describe('la Terre du fond commun, sur la carte de la station', () => {
+  // LA DEMANDE (02/12) : « le fond n'est pas toujours le même, que ce soit
+  // dans le hub, la station ou un tableau » ; le concepteur a retenu le
+  // fond C, la Terre ENTIÈRE à droite.
+  it('la Terre entière, à droite, sur les écrans en paysage', () => {
     for (const [w, h] of [
       [1280, 800],
       [1280, 720],
-      [390, 844],
+      [1920, 1080],
+      [2560, 1080],
     ]) {
-      const { cx, cy, R, calotte } = geoTerre(w, h)
-      // le haut du globe affleure au-dessus du bord bas, d'une calotte
-      expect(cy - R).toBeCloseTo(h - calotte, 6)
-      expect(calotte).toBeGreaterThan(h * 0.12)
-      expect(calotte).toBeLessThan(h * 0.25)
-      // le globe déborde des deux côtés : on ne voit pas sa silhouette entière
-      expect(cx - R).toBeLessThan(0)
-      expect(cx + R).toBeGreaterThan(w)
+      const { cx, cy, r } = disqueTerre(w, h)
+      expect(cx).toBeGreaterThan(w / 2)
+      expect(cx + r).toBeLessThanOrEqual(w)
+      expect(cy - r).toBeGreaterThanOrEqual(0)
+      expect(cy + r).toBeLessThanOrEqual(h)
     }
   })
 
-  it('le Soleil est en haut à droite, un peu devant', () => {
-    expect(Math.hypot(...SOLEIL)).toBeCloseTo(1, 9)
-    expect(SOLEIL[0]).toBeGreaterThan(0)
-    expect(SOLEIL[1]).toBeGreaterThan(0)
-    expect(SOLEIL[2]).toBeGreaterThan(0)
+  it('le Soleil est fixe, hors champ, en haut à gauche, un peu devant', () => {
+    expect(Math.hypot(...SOLEIL_VUE)).toBeCloseTo(1, 9)
+    expect(SOLEIL_VUE[0]).toBeLessThan(0)
+    expect(SOLEIL_VUE[1]).toBeGreaterThan(0)
+    expect(SOLEIL_VUE[2]).toBeGreaterThan(0)
   })
 
-  it('le ciel peint le globe, sans plus de villes de nuit', () => {
+  it('le repère de la vue est orthonormé, le nord en haut, où que soit le joueur', () => {
+    for (const [lat, lon] of [
+      [48.9, 2.3],
+      [-33.9, 151.2],
+      [0, -75],
+    ]) {
+      const { C, U, R } = repereVue(lat, lon)
+      const dot = (a: number[], b: number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+      expect(dot(C, C)).toBeCloseTo(1, 9)
+      expect(dot(U, U)).toBeCloseTo(1, 9)
+      expect(dot(R, R)).toBeCloseTo(1, 9)
+      expect(dot(C, U)).toBeCloseTo(0, 9)
+      expect(dot(C, R)).toBeCloseTo(0, 9)
+      expect(dot(U, R)).toBeCloseTo(0, 9)
+      // le haut de l'écran penche vers le pôle Nord
+      expect(U[2]).toBeGreaterThan(0)
+    }
+  })
+
+  it('le ciel peint la Terre, et le même fond composé que le hub', () => {
     const scene = source('./scene.ts')
-    expect(scene).toMatch(/this\.terre\.peint\(g, w, h, t, A\)/)
-    expect(scene).not.toMatch(/E\.villes/)
+    expect(scene).toMatch(/this\.terre\.peint\(g, w, h, A, dpr\)/)
+    expect(scene).toMatch(/new FondCompose\(\)/)
+    const main = source('../main.ts')
+    expect(main).toMatch(/new FondCompose\(/)
+    expect(main).toMatch(/renderer\.setFond\(/)
   })
 
-  it('le globe se recalcule par tranches, jamais d’un bloc pendant qu’il tourne', () => {
+  it('le globe se calcule par tranches, jamais d’un bloc une fois posé', () => {
     const terre = source('./terre.ts')
-    expect(terre).toMatch(/neuve \? lh : Math\.min\(lh, s\.j \+ Math\.ceil\(lh \/ TRANCHES\)\)/)
+    expect(terre).toMatch(/this\.toile \? Math\.min\(d, s\.j \+ Math\.ceil\(d \/ TRANCHES\)\) : d/)
+  })
+
+  it('la Terre ne tourne plus : rien dans son calcul ne dépend du temps', () => {
+    const terre = source('./terre.ts')
+    expect(terre).not.toMatch(/performance\.now|Date\.now/)
   })
 })
 
@@ -47,25 +75,44 @@ describe('la station vivante et dans sa lumière', () => {
   const scene = source('./scene.ts')
   const jeu = source('./enJeu.ts')
   it('la lumière du décor se pose sur la station, après elle', () => {
-    expect(jeu).toMatch(/peintVolume\(g, this\.volume\.x, this\.volume\.y, t\)\s*(\/\/[^\n]*\n\s*)+g\.setTransform\(base\)\s*\n\s*if \(fige\) eclaireStationSurPhoto\(g, [^\n]*\n\s*else eclaireStation\(/)
+    expect(jeu).toMatch(/peintVolume\(g, this\.volume\.x, this\.volume\.y, t\)\s*(\/\/[^\n]*\n\s*)+g\.setTransform\(base\)\s*\n\s*eclaireStation\(g, /)
   })
-  it('une lumière qui multiplie : le noir reste noir, aucun cadre sur le ciel', () => {
-    // LE DÉFAUT VU (02/12) : en lumière ajoutée, le voile éclaircissait le
-    // ciel et son bord dessinait un rectangle sur le noir
-    const corps = scene.slice(scene.indexOf('export function eclaireStation('), scene.indexOf('/** La copie de la photo'))
-    const modes = [...corps.matchAll(/globalCompositeOperation = '([a-z-]+)'/g)].map((m) => m[1])
-    expect(modes.length).toBeGreaterThan(0)
-    for (const m of modes) expect(['multiply', 'color-dodge']).toContain(m)
-    expect(corps).not.toMatch(/rgba\(/)
+  it('la lumière ne touche que la station, jamais la Terre ni le ciel derrière elle', () => {
+    // LE DÉFAUT VU (02/12, fond commun) : posée sur tout l'écran, l'ombre et
+    // le bleu renvoyé tombaient sur la Terre, derrière la station en bas à
+    // droite — terne et bleuie, elle n'était plus celle du hub. La station
+    // se peint donc sur une toile transparente, éclairée seule, puis posée.
+    const corps = jeu.slice(jeu.indexOf('private peintCoucheStation('), jeu.indexOf('private image(): void'))
+    expect(corps).toMatch(/if \(!fige\) \{[\s\S]*?g = c\.getContext\('2d'\)!?[\s\S]*?g\.clearRect\(/)
+    expect(corps).toMatch(/ecran\.drawImage\(g\.canvas, 0, 0\)/)
+    expect(corps).not.toMatch(/eclaireStation\(ecran/)
   })
-  it('sur une photo de la station (toile transparente), la lumière ne reste que sur la tôle', () => {
-    // LE DÉFAUT VU (02/12) : un flash blanc entre la station et la
-    // mini-carte — le voile d'ombre, posé en multiply sur le transparent de
-    // la photo, la couvrait toute de blanc
-    expect(jeu).toMatch(/if \(fige\) eclaireStationSurPhoto\(g, /)
-    const photo = scene.slice(scene.indexOf('export function eclaireStationSurPhoto'), scene.indexOf('// ---- Les particules'))
-    expect(photo).toMatch(/gm\.drawImage\(toile, 0, 0\)\s*\n\s*eclaireStation\(g, w, h, atmosphere\)/)
-    expect(photo).toMatch(/globalCompositeOperation = 'destination-in'\s*\n\s*g\.drawImage\(m, 0, 0\)/)
+  it('chaque voile de lumière en source-atop : rien hors de la tôle, l’alpha intact', () => {
+    // LES DÉFAUTS VUS (02/12) : en lumière ajoutée, un cadre sur le ciel ;
+    // en multiply sur une toile transparente, la couleur du voile posée telle
+    // quelle — le flash blanc de la plongée, puis un halo clair autour des
+    // lueurs douces de la station
+    const modes: string[] = []
+    const degrade = { addColorStop: () => {} }
+    const g = {
+      globalCompositeOperation: 'source-over',
+      fillStyle: '' as unknown,
+      save() {},
+      restore() {},
+      createLinearGradient: () => degrade,
+      createRadialGradient: () => degrade,
+      fillRect() {
+        modes.push(this.globalCompositeOperation)
+      },
+    }
+    eclaireStation(g as unknown as CanvasRenderingContext2D, 1280, 800, 1)
+    eclaireStation(g as unknown as CanvasRenderingContext2D, 1280, 800, 0)
+    expect(modes.length).toBe(6)
+    for (const m of modes) expect(m).toBe('source-atop')
+  })
+  it('sur une photo de la station (toile transparente), la même lumière, sans masque', () => {
+    expect(scene).not.toMatch(/eclaireStationSurPhoto|masquePhoto/)
+    expect(jeu).not.toMatch(/eclaireStationSurPhoto/)
   })
   it('la lumière ne glisse plus : rien en elle ne dépend du temps', () => {
     // LE DÉFAUT VU (02/12) : un reflet qui glissait en quarante secondes
