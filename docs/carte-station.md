@@ -674,4 +674,18 @@ y est réduite).
 en taille entre celle de la nouvelle version et celle de l'ancienne » :
 `CAISSON` passe de 128 × 94 à 108 × 79, soit 48 % du pas d'un rang, entre les
 57 % des premiers caissons et les 39 % des tuiles de l'ancienne mini-carte.
-La mini-carte et le module autour de la salle jouée lisent la même taille.
+
+**La case d'une salle (02/12/2026, second retour).** Le caisson et son icône
+avaient rétréci ensemble ; le concepteur voulait le CONTENANT plus petit
+« sans réduire les icônes, ou alors les faire différents afin qu'on ne
+confonde pas avec les modules du vaisseau », et sans les étiquettes « 1-H »,
+« 2-M »… Une salle de la mini-carte n'est donc plus un caisson de la
+station : c'est une case à elle (`module.ts`, `peintCaseSalle`), un écran
+de 79 × 59 (35 % du pas) cerclé de la teinte de la salle, deux bornes où
+les coursives se branchent, sans tôle, sans roues, sans bandeau de feux ni
+code au pochoir. Sa baie (`BAIE_SALLE`, 67 × 47, au centre) garde la taille
+de celle des caissons de 108 × 79, l'icône aussi ; on y voit la même salle
+qu'avant (`modules.ts`, `peintBaie`, sortie de `peintCaisson`). Les trappes
+des haltes et des rencontres se resserrent (rayon 30 au lieu de 39,5),
+leur icône garde ses 26. La mini-carte et le module autour de la salle
+jouée lisent la même taille.
