@@ -31,8 +31,10 @@ planche des équipements et le couloir. Le moteur les lit dans public/assets/coq
     python3 tools/images/coque2d.py equipements (ce qui se dresse sur la coque)
     python3 tools/images/coque2d.py tempere    (tout le reste)
     python3 tools/images/coque2d.py cryostat   (le module entier d'un des douze biomes, par son nom)
+    python3 tools/images/coque2d.py decoupe    (découper du noir les modules DÉJÀ livrés, sans leurs sources)
 """
 
+import io
 import json
 import sys
 
@@ -358,6 +360,106 @@ def sombre_sauf_lueur(a: np.ndarray, k: float) -> np.ndarray:
     return b
 
 
+def decoupe_du_noir(rgb: np.ndarray, seuil: int = 5, jour: int = 7) -> np.ndarray:
+    """L'ALPHA D'UN MODULE RENDU SUR NOIR (octets RGB → octets alpha).
+
+    Les dix modules ont été livrés OPAQUES (01/12) : le rendu n'avait pas son
+    film transparent, et libwebp écrit sans alpha une image qui n'a rien de
+    transparent. Posée derrière la mini-carte, l'image était une dalle noire
+    de 3 500 px qui cachait le ciel, la nébuleuse et la Terre.
+
+    · LE DEHORS : le noir relié aux bords de l'image, par remplissage — comme
+      detoure, un seuil seul trouait les ombres de la coque. On ne sème QUE
+      sur les bords : le milieu de l'image tombe dans la coque.
+    · LES JOURS : ce qu'on voit du ciel À TRAVERS le module — entre les
+      barres du chevalement du puits froid, entre les ailettes de la baie des
+      échangeurs, sous la passerelle de la station de pompage. Enfermés par
+      la structure, le remplissage ne les atteint pas ; restés noirs, ils
+      faisaient des triangles d'encre sur la nébuleuse. Ce sont des aplats de
+      noir FRANC (0 ou 1 sur 255) larges d'au moins `jour` pixels : une ombre
+      de la coque a du grain, pas le vide.
+    """
+    mx = rgb.max(2)
+    m = Image.fromarray(np.where(mx <= seuil, 0, 255).astype(np.uint8)).copy()
+    h, w = mx.shape
+    for p in [(0, 0), (w // 2, 0), (w - 1, 0), (0, h // 2), (w - 1, h // 2), (0, h - 1), (w // 2, h - 1), (w - 1, h - 1)]:
+        if m.getpixel(p) == 0:
+            ImageDraw.floodfill(m, p, 128)
+    dehors = np.asarray(m) == 128
+    franc = Image.fromarray(((mx <= 1) * 255).astype(np.uint8))
+    # une ouverture (le cœur des aplats), puis quatre pixels de plus pour
+    # reprendre leur frange, que la compression a salie
+    coeur = franc.filter(ImageFilter.MinFilter(jour)).filter(ImageFilter.MaxFilter(jour + 4))
+    jours = (np.asarray(coeur) > 0) & (mx <= seuil)
+    plein = (~(dehors | jours)).astype(np.uint8) * 255
+    # UN BORD NET, lissé puis retranché : fondu sur deux pixels, l'alpha
+    # pesait 62 à 92 Ko par image (mesuré le 02/12), net 7 à 11 Ko. L'image
+    # est posée à moins d'un pixel d'écran par pixel : le fondu se refait là
+    return np.where(np.asarray(Image.fromarray(plein).filter(ImageFilter.GaussianBlur(1))) >= 128, 255, 0).astype(np.uint8)
+
+
+def note_contenu(nom: str, alpha: np.ndarray) -> None:
+    """LA BOÎTE DE CE QUI N'EST PAS DU CIEL, dans les repères du module : la
+    carte cadre le module sur elle. Chaque image garde une marge de noir
+    autour de sa silhouette (de 48 à 219 px le 02/12) ; cadrer sur l'image
+    entière rapetissait d'autant les caissons de la mini-carte."""
+    ys, xs = np.where(alpha > 0)
+    reperes = json.loads(REPERES.read_text(encoding='utf-8'))
+    reperes[nom]['contenu'] = {'x': int(xs.min()), 'y': int(ys.min()), 'l': int(xs.max() - xs.min() + 1), 'h': int(ys.max() - ys.min() + 1)}
+    REPERES.write_text(json.dumps({k: reperes[k] for k in sorted(reperes)}, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+
+
+def _morceaux(octets: bytes) -> list[tuple[bytes, bytes]]:
+    """Les morceaux d'un fichier WebP (RIFF) : (nom, contenu)."""
+    assert octets[:4] == b'RIFF' and octets[8:12] == b'WEBP', 'pas un WebP'
+    out, i = [], 12
+    while i + 8 <= len(octets):
+        n = int.from_bytes(octets[i + 4:i + 8], 'little')
+        out.append((octets[i:i + 4], octets[i + 8:i + 8 + n]))
+        i += 8 + n + (n & 1)
+    return out
+
+
+def decoupe_livree(nom: str) -> None:
+    """DÉCOUPER UN MODULE DÉJÀ LIVRÉ, sans ses sources (les masters ne
+    voyagent pas avec le dépôt, et un rendu prend cinq minutes).
+
+    Réécrire l'image l'aurait compressée une SECONDE fois. Un WebP range sa
+    couleur et son alpha dans deux morceaux séparés : on garde le morceau de
+    couleur tel qu'il a été livré, à l'octet près, et on lui ajoute le seul
+    morceau d'alpha (sans perte). L'image découpée a exactement les couleurs
+    de celle que le concepteur a validée."""
+    chemin = SORTIE / f'coque2d-module-{nom}.webp'
+    brut = chemin.read_bytes()
+    morceaux = dict(_morceaux(brut))
+    couleur = morceaux.get(b'VP8 ')
+    if couleur is None or b'ALPH' in morceaux:
+        print(f'  {nom} : déjà découpé (ou sans perte), laissé tel quel')
+        note_contenu(nom, np.asarray(Image.open(io.BytesIO(brut)).convert('RGBA'))[..., 3])
+        return
+    im = Image.open(io.BytesIO(brut)).convert('RGB')
+    alpha = decoupe_du_noir(np.asarray(im))
+    # libwebp encode l'alpha ; on ne lui prend que ce morceau
+    tampon = io.BytesIO()
+    Image.merge('RGBA', (*im.split(), Image.fromarray(alpha))).save(tampon, 'WEBP', quality=50, method=6, alpha_quality=100)
+    alph = dict(_morceaux(tampon.getvalue()))[b'ALPH']
+
+    def morceau(n: bytes, c: bytes) -> bytes:
+        return n + len(c).to_bytes(4, 'little') + c + (b'\0' if len(c) & 1 else b'')
+
+    # l'en-tête étendu : le drapeau « alpha », puis la taille moins un
+    vp8x = bytes([0x10, 0, 0, 0]) + (im.width - 1).to_bytes(3, 'little') + (im.height - 1).to_bytes(3, 'little')
+    corps = b'WEBP' + morceau(b'VP8X', vp8x) + morceau(b'ALPH', alph) + morceau(b'VP8 ', couleur)
+    sortie = b'RIFF' + len(corps).to_bytes(4, 'little') + corps
+    # relue avant d'écrire : mêmes couleurs, l'alpha demandé
+    relu = np.asarray(Image.open(io.BytesIO(sortie)).convert('RGBA'))
+    assert np.array_equal(relu[..., 3], alpha), f'{nom} : alpha relu différent'
+    assert np.array_equal(relu[..., :3][alpha == 255], np.asarray(im)[alpha == 255]), f'{nom} : couleurs changées'
+    chemin.write_bytes(sortie)
+    note_contenu(nom, alpha)
+    print(f'  {nom} : découpé, {100 * (alpha == 0).mean():.0f} % de ciel, {len(brut) // 1024} → {len(sortie) // 1024} Ko')
+
+
 def module(nom: str) -> None:
     """LE MODULE ENTIER D'UN BIOME : son rendu, tel que Blender l'écrit
     (masters/images/coque2d/modules/<nom>-module.png, détouré par son film
@@ -369,7 +471,13 @@ def module(nom: str) -> None:
     déborde de partout."""
     src = SOURCES / 'modules'
     a = np.asarray(Image.open(src / f'{nom}-module.png').convert('RGBA')).astype(float) / 255
-    ecrit(f'module-{nom}', sombre_sauf_lueur(a, SOMBRE_MODULE), 1)
+    cuit = sombre_sauf_lueur(a, SOMBRE_MODULE)
+    if a[..., 3].min() >= 1:
+        # un rendu SANS film transparent (les dix du 01/12) : opaque, il
+        # cachait le ciel derrière la mini-carte — on le découpe de son noir.
+        # La vignette, elle, reste prise dans l'image pleine (plus bas)
+        cuit[..., 3] = decoupe_du_noir((np.clip(cuit[..., :3], 0, 1) * 255).astype(np.uint8)) / 255
+    ecrit(f'module-{nom}', cuit, 1)
     r = json.loads((src / f'{nom}-journal.jsonl').read_text(encoding='utf-8').strip().split('\n')[-1])['ancres']
     reperes = json.loads(REPERES.read_text(encoding='utf-8')) if REPERES.exists() else {}
     reperes[nom] = {
@@ -389,6 +497,7 @@ def module(nom: str) -> None:
     ecrit(f'vignette-{nom}', sombre_sauf_lueur(a[y0:y1, x0:x1], SOMBRE_MODULE), VIGNETTE[0] / (x1 - x0))
     reperes[nom]['vignette'] = {'x': x0, 'y': y0, 'l': x1 - x0, 'h': y1 - y0}
     REPERES.write_text(json.dumps({k: reperes[k] for k in sorted(reperes)}, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+    note_contenu(nom, cuit[..., 3])
 
 
 def tempere() -> None:
@@ -442,6 +551,11 @@ def main() -> None:
         equipements()
     # un biome ne se refait que nommé : ses sources (masters, non versionnés)
     # ne sont pas sur toutes les machines
+    if 'decoupe' in quoi:
+        # les modules déjà livrés, nommés ou tous : leur image seule suffit
+        for nom in [n for n in quoi if n in BIOMES12] or [n for n in BIOMES12 if (SORTIE / f'coque2d-module-{n}.webp').exists()]:
+            decoupe_livree(nom)
+        return
     for nom in quoi:
         if nom in BIOMES12:
             module(nom)

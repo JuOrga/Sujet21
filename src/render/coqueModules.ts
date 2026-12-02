@@ -36,6 +36,10 @@ export interface RepereModule {
    *  la baie d'un module de la station, on peut arriver pile sur ce qu'elle
    *  montrait */
   vignette: { x: number; y: number; l: number; h: number }
+  /** la boîte de ce qui n'est pas du ciel, en pixels : l'image garde une
+   *  marge autour de sa silhouette, et la carte cadre le module sur ELLE
+   *  (notée par la cuisson, coque2d.py, note_contenu) */
+  contenu: { x: number; y: number; l: number; h: number }
 }
 
 export const MODULES_BIOMES: Readonly<Record<string, RepereModule>> = brut

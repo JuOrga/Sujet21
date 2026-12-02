@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { centreDeSalle, imageDeLaVignette, imageDuModule, MODULES_BIOMES } from './coqueModules'
 import { PAS_RANG, pasVoie } from './module2d'
@@ -43,6 +43,40 @@ describe('les modules entiers des biomes', () => {
       expect(hautGauche.y - dy, biome).toBeGreaterThan(0)
       expect(basDroit.x + dx, biome).toBeLessThan(r.largeur)
       expect(basDroit.y + dy, biome).toBeLessThan(r.hauteur)
+    }
+  })
+
+  // LIVRÉES OPAQUES le 01/12 (le rendu n'avait pas son film transparent),
+  // les images étaient des dalles noires qui cachaient le ciel derrière la
+  // mini-carte. Elles sont découpées depuis (coque2d.py, decoupe) ; un
+  // nouveau rendu opaque doit tomber ici, pas à l'écran
+  it('chaque image de module est découpée de son fond : un WebP avec alpha', () => {
+    for (const biome of DIX) {
+      const o = readFileSync(new URL(`../../public/${imageDuModule(biome)}`, import.meta.url))
+      expect(o.subarray(12, 16).toString('latin1'), biome).toBe('VP8X')
+      // le drapeau « alpha » de l'en-tête étendu, et le morceau d'alpha lui-même
+      expect(o[20] & 0x10, biome).toBe(0x10)
+      expect(o.subarray(30, 34).toString('latin1'), biome).toBe('ALPH')
+    }
+  })
+
+  // la carte cadre le module sur son contenu : une boîte fausse, et la
+  // silhouette sort de l'écran ou la grille sort du cadre
+  it('la boîte du contenu tient dans l’image et contient la grille', () => {
+    for (const [biome, r] of Object.entries(MODULES_BIOMES)) {
+      const c = r.contenu
+      expect(c.x, biome).toBeGreaterThanOrEqual(0)
+      expect(c.y, biome).toBeGreaterThanOrEqual(0)
+      expect(c.x + c.l, biome).toBeLessThanOrEqual(r.largeur)
+      expect(c.y + c.h, biome).toBeLessThanOrEqual(r.hauteur)
+      const hautGauche = centreDeSalle(r, 0, -1)
+      const basDroit = centreDeSalle(r, r.rangs - 1, 1)
+      const dx = (CAISSON.l / 2) * r.pxParSalle
+      const dy = (CAISSON.h / 2) * r.pxParSalle
+      expect(hautGauche.x - dx, biome).toBeGreaterThan(c.x)
+      expect(hautGauche.y - dy, biome).toBeGreaterThan(c.y)
+      expect(basDroit.x + dx, biome).toBeLessThan(c.x + c.l)
+      expect(basDroit.y + dy, biome).toBeLessThan(c.y + c.h)
     }
   })
 
