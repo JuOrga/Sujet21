@@ -40,6 +40,13 @@ export interface RepereModule {
    *  marge autour de sa silhouette, et la carte cadre le module sur ELLE
    *  (notée par la cuisson, coque2d.py, note_contenu) */
   contenu: { x: number; y: number; l: number; h: number }
+  /** LE MÊME MODULE, RENDU PLUS FIN ET LIVRÉ EN TUILES (02/12) : `echelle`
+   *  fois plus de pixels par salle, découpé en carrés de `tuile` pixels,
+   *  `colonnes` × `lignes`, numérotés ligne après ligne. `vides` : celles qui
+   *  ne portent que du ciel, et n'ont pas de fichier. Absent : le module n'a
+   *  que son image entière (module2dImage.ts dit pourquoi elle ne suffit pas
+   *  autour de la salle jouée). */
+  fin?: { echelle: number; tuile: number; colonnes: number; lignes: number; vides: number[] }
 }
 
 export const MODULES_BIOMES: Readonly<Record<string, RepereModule>> = brut
@@ -47,6 +54,11 @@ export const MODULES_BIOMES: Readonly<Record<string, RepereModule>> = brut
 /** l'image du module d'un biome — comme les autres pièces de coque (carteNeo/module.ts) */
 export function imageDuModule(biome: string): string {
   return `assets/coque2d-module-${biome}.webp`
+}
+
+/** une tuile du module rendu plus fin (voir RepereModule.fin) */
+export function tuileFineDuModule(biome: string, col: number, lig: number): string {
+  return `assets/coque2d-fin-${biome}-${col}-${lig}.webp`
 }
 
 /** LA VIGNETTE d'un biome : ce que la baie de son module laisse voir sur la

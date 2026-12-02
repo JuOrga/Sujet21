@@ -32,6 +32,7 @@ planche des équipements et le couloir. Le moteur les lit dans public/assets/coq
     python3 tools/images/coque2d.py tempere    (tout le reste)
     python3 tools/images/coque2d.py cryostat   (le module entier d'un des douze biomes, par son nom)
     python3 tools/images/coque2d.py decoupe    (découper du noir les modules DÉJÀ livrés, sans leurs sources)
+    python3 tools/images/coque2d.py fin cryostat (le même module rendu plus fin, en tuiles : voir fin())
 """
 
 import io
@@ -539,6 +540,65 @@ def equipements() -> None:
         ecrit(f'equipement-{n}', affine(sombre(lit_alpha(f'equipement-{n}'), SOMBRE_EQUIPEMENT)), 1)
 
 
+# LE RENDU FIN, EN TUILES (02/12) : la taille d'une tuile, en pixels du rendu fin
+TUILE_FINE = 512
+
+
+def fin(nom: str) -> None:
+    """LE MÊME MODULE, RENDU PLUS FIN, EN TUILES.
+
+    L'image entière (320 px par largeur de salle) est faite pour la
+    mini-carte ; autour de la salle jouée le jeu l'agrandissait de 1,4 à 3,6
+    fois, et le concepteur l'a trouvée « clairement pas assez nette » (02/12).
+    Le module est rendu une seconde fois, plus fin (biomes.py --px 640), et
+    livré en carrés de TUILE_FINE pixels : le jeu ne charge que ceux qui
+    couvrent la fenêtre qu'il peint autour de la salle (module2dImage.ts,
+    demandeFinesse), l'image entière restant dessous.
+
+    Source : masters/images/coque2d/modules/<nom>-module-fin.png et la
+    dernière ligne de <nom>-journal-fin.jsonl. Ses repères doivent être ceux
+    de l'image entière, à l'échelle près : un écart d'un pixel décalerait la
+    tuile sur l'image qu'elle recouvre — on s'arrête plutôt que de livrer ça."""
+    src = SOURCES / 'modules'
+    reperes = json.loads(REPERES.read_text(encoding='utf-8'))
+    r = reperes[nom]
+    a = np.asarray(Image.open(src / f'{nom}-module-fin.png').convert('RGBA')).astype(float) / 255
+    ancres = json.loads((src / f'{nom}-journal-fin.jsonl').read_text(encoding='utf-8').strip().split('\n')[-1])['ancres']
+    k = ancres['px_par_salle'] / r['pxParSalle']
+    # Les deux journaux notent leurs repères ARRONDIS au pixel : celui de
+    # l'image entière porte jusqu'à un demi-pixel d'écart, que l'échelle
+    # multiplie, et celui du rendu fin un demi de plus. Une tolérance d'un
+    # demi-pixel fin arrêtait trois modules sur sept (02/12, « 2157 pour
+    # 2156 attendu ») dont la géométrie était pourtant exacte : seuls les
+    # arrondis diffèrent. Au-delà, c'est bien le module qui a bougé.
+    tolere = 0.5 * k + 0.5 + 1e-6
+    for cle_fin, cle in (('rang0_x', 'rang0X'), ('voie_milieu_y', 'voieMilieuY'), ('pas_rang', 'pasRang'), ('pas_voie', 'pasVoie')):
+        assert abs(ancres[cle_fin] - r[cle] * k) <= tolere, f'{nom} : {cle} fin {ancres[cle_fin]} pour {r[cle] * k:.2f} attendu'
+    assert abs(a.shape[1] - r['largeur'] * k) < 1.5 and abs(a.shape[0] - r['hauteur'] * k) < 1.5, f'{nom} : taille {a.shape[1]}×{a.shape[0]}'
+    cuit = sombre_sauf_lueur(a, SOMBRE_MODULE)
+    if a[..., 3].min() >= 1:
+        cuit[..., 3] = decoupe_du_noir((np.clip(cuit[..., :3], 0, 1) * 255).astype(np.uint8)) / 255
+    h, w = cuit.shape[:2]
+    colonnes, lignes = -(-w // TUILE_FINE), -(-h // TUILE_FINE)
+    for vieux in SORTIE.glob(f'coque2d-fin-{nom}-*.webp'):
+        vieux.unlink()
+    vides, poids = [], 0
+    for l in range(lignes):
+        for c in range(colonnes):
+            t = cuit[l * TUILE_FINE:(l + 1) * TUILE_FINE, c * TUILE_FINE:(c + 1) * TUILE_FINE]
+            # que du ciel : pas de fichier, l'image entière dessous n'a rien non plus
+            if t[..., 3].max() <= 0:
+                vides.append(l * colonnes + c)
+                continue
+            im = Image.fromarray((np.clip(t, 0, 1) * 255).astype(np.uint8), 'RGBA')
+            out = SORTIE / f'coque2d-fin-{nom}-{c}-{l}.webp'
+            im.save(out, 'WEBP', quality=86, method=6)
+            poids += out.stat().st_size
+    r['fin'] = {'echelle': round(k, 4), 'tuile': TUILE_FINE, 'colonnes': colonnes, 'lignes': lignes, 'vides': vides}
+    REPERES.write_text(json.dumps({n: reperes[n] for n in sorted(reperes)}, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+    print(f'  {nom} fin : {w}×{h}, ×{k:g}, {colonnes * lignes - len(vides)} tuiles, {poids // 1024} Ko')
+
+
 def main() -> None:
     quoi = sys.argv[1:]
     if not quoi or 'tempere' in quoi:
@@ -555,6 +615,10 @@ def main() -> None:
         # les modules déjà livrés, nommés ou tous : leur image seule suffit
         for nom in [n for n in quoi if n in BIOMES12] or [n for n in BIOMES12 if (SORTIE / f'coque2d-module-{n}.webp').exists()]:
             decoupe_livree(nom)
+        return
+    if 'fin' in quoi:
+        for nom in [n for n in quoi if n in BIOMES12]:
+            fin(nom)
         return
     for nom in quoi:
         if nom in BIOMES12:

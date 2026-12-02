@@ -3277,10 +3277,21 @@ Un test tombe si une image revient sans alpha (`coqueModules.spec.ts`).
   haute (1430 × 2490, vue de jeu à 0,27 px par unité) elle est agrandie
   1,4 fois, douce mais lisible ; à 3,6 fois — l'échelle d'une salle large en
   plein écran — la salle couvre presque tout et il ne reste du module que
-  deux liserés. La rendre plus fine (`--px`) ne vaudrait donc que pour les
-  zooms intermédiaires, et à 3 568 px de large elle pèse déjà 27 Mo décodée ;
+  deux liserés. Le concepteur l'a trouvée « clairement pas assez nette »
+  (02/12, au matin) : le module est donc RENDU UNE SECONDE FOIS, deux fois
+  plus fin (`--px 640`), et livré EN TUILES de 512 px
+  (`coque2d-fin-<biome>-<colonne>-<ligne>.webp`, repère `fin` dans
+  `coqueModules.json`). Le jeu ne charge que celles qui couvrent la fenêtre
+  fine qu'il peint autour de la salle (`demandeFinesse` : une dizaine), l'image
+  entière reste dessous. Les sept modules en service sont rendus fins
+  (02/12) : de 16 à 31 min chacun sur le conteneur (4 cœurs), 80 à 96 tuiles
+  et 568 à 957 Ko par module, 5,0 Mo pour les sept. Les repères du rendu fin
+  doivent être ceux de l'image entière ×2, aux arrondis des deux journaux
+  près (1,5 px fin) : la cuisson s'arrête sinon. Vérifié sur les sept : le
+  rendu fin réduit de moitié tombe sur l'image entière sans décalage ;
 - **le plasma du Tokamak est rose** : il s'écarte de la chaleur ambrée de la
-  rangée du bas et frôle le violet réservé à la méta (charte §3). À trancher.
+  rangée du bas et frôle le violet réservé à la méta (charte §3). Gardé par
+  le concepteur (02/12) ;
 
 **Refaire** (bpy 5.3, `pip install bpy`) :
 
@@ -3288,6 +3299,11 @@ Un test tombe si une image revient sans alpha (`coqueModules.spec.ts`).
 python3 tools/images/blender/biomes.py turbines SORTIE --px 320 --echantillons 14 module
 cp SORTIE/turbines-module.png SORTIE/turbines-journal.jsonl masters/images/coque2d/modules/
 python3 tools/images/coque2d.py turbines    # l'image, sa vignette, ses repères
+# le rendu fin, en tuiles (~30 min) :
+python3 tools/images/blender/biomes.py turbines FIN --px 640 --echantillons 14 module
+cp FIN/turbines-module.png masters/images/coque2d/modules/turbines-module-fin.png
+cp FIN/turbines-journal.jsonl masters/images/coque2d/modules/turbines-journal-fin.jsonl
+python3 tools/images/coque2d.py fin turbines
 ```
 
 Recadrer une vignette ne demande pas de rendu : changer son cadrage dans

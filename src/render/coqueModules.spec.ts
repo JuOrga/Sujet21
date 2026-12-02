@@ -5,8 +5,9 @@ import { PAS_RANG, pasVoie } from './module2d'
 
 // la serre et la chaufferie gardent leur coque en pièces : dix modules entiers
 const DIX = ['collecteurs', 'cryostat', 'dortoir', 'echangeurs', 'infirmerie', 'laboratoire', 'pompage', 'puits', 'tokamak', 'turbines']
-// le caisson d'une salle de la mini-carte, en largeurs de salle (carteNeo)
-const CAISSON = { l: 0.765, h: 0.5615 }
+// le caisson d'une salle de la mini-carte, en largeurs de salle (carteNeo,
+// CAISSON : 108 × 79 sur un pas de rang de 226, qui vaut 1,35 largeur)
+const CAISSON = { l: 0.645, h: 0.472 }
 
 describe('les modules entiers des biomes', () => {
   it('les dix sont là, chacun avec son image et sa vignette', () => {
