@@ -395,7 +395,7 @@ import {
   type VueModule2d,
 } from './render/module2d'
 import { chargePiecesModule2d, peintCelluleSeule, peintModule2d, type PeintreGrille, type Pieces } from './render/module2dCanvas'
-import { annonceImageModule, demandeImageModule, imageModuleAttendue, miseEnPageImage } from './render/module2dImage'
+import { annonceImageModule, demandeFinesse, demandeImageModule, imageModuleAttendue, miseEnPageImage } from './render/module2dImage'
 import { MODULES_BIOMES } from './render/coqueModules'
 import { visuelEnJeu } from './carteNeo/visuels'
 import { MAX_BOXES, Renderer } from './render/renderer'
@@ -2014,6 +2014,8 @@ let module2dMonde: { monde: Rect2d; proche: Rect2d } | null = null
 let module2dMp: MiseEnPage | null = null
 let module2dGrille: PeintreGrille | undefined
 let module2dFenetre: FenetreMonde | null = null
+/** des tuiles fines sont-elles en route pour la fenêtre peinte ? (majModule2d) */
+let finesseAttendue = false
 let module2dCam: SuiviCamera | null = null
 type Rect2d = { minX: number; minY: number; maxX: number; maxY: number }
 function demandePiecesModule2d(): void {
@@ -2090,8 +2092,23 @@ function majModule2d(b: Rect2d): void {
     module2dMp = mp
     module2dGrille = grille
     module2dFenetre = fp
+    finesseAttendue = false
   }
   suisVueModule2d(b, avecCoque)
+  // LE RENDU FIN, EN TUILES, autour de la fenêtre peinte (module2dImage.ts,
+  // demandeFinesse) : elles arrivent après la première peinture, et la
+  // fenêtre — elle seule, pas la toile entière — se repeint une fois
+  // qu'elles sont toutes là. La carte attend ce moment pour s'effacer
+  // (imageModuleAttendue) : la repeinte se fait derrière elle.
+  if (visuel && module2dMp?.image && module2dFenetre && piecesModule2d && module2dMonde) {
+    const pretes = demandeFinesse(visuel, module2dMp.image, module2dFenetre)
+    if (pretes && finesseAttendue) {
+      const proche = peintModule2d(module2dMp, piecesModule2d, module2dFenetre, module2dGrille)
+      renderer.setModule2d({ version: module2dVersion, ...module2dMonde, procheToile: proche, salle: b, coque: avecCoque })
+      proche.width = proche.height = 0
+    }
+    finesseAttendue = !pretes
+  }
   if (module2dMonde) renderer.setModule2d({ version: module2dVersion, ...module2dMonde, salle: b, coque: avecCoque })
   // la transition en cours : la cellule qui grossit sur la salle
   const tt = camera.piloteT

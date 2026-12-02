@@ -4,7 +4,7 @@ import { PAS_X } from '../carteNeo/biomes'
 import { poseEnJeu } from '../carteNeo/grilleJeu'
 import { MODULES_BIOMES, centreDeSalle } from './coqueModules'
 import { TOILE_MAX, centreCellule, fenetreProche, fenetreVue, miseEnPage, pasVoie, type Rect, type VueModule2d } from './module2d'
-import { annonceImageModule, demandeImageModule, imageModuleAttendue, imageTient, miseEnPageImage } from './module2dImage'
+import { annonceImageModule, demandeImageModule, imageModuleAttendue, imageTient, miseEnPageImage, tuilesDe, zoneDeFenetre } from './module2dImage'
 
 const source = (f: string): string => readFileSync(new URL(f, import.meta.url), 'utf8')
 
@@ -224,6 +224,37 @@ describe('l’image du module où l’on va entrer s’annonce', () => {
   })
 })
 
+describe('le rendu fin, en tuiles, autour de ce qu’on regarde', () => {
+  // un module rendu deux fois plus fin, en tuiles de 512 : 256 px de l'image entière
+  const r = { ...MODULES_BIOMES.cryostat, fin: { echelle: 2, tuile: 512, colonnes: 14, lignes: 8, vides: [0, 13] } }
+  it('on ne demande que les tuiles qui touchent la zone, jamais une tuile de ciel', () => {
+    expect(tuilesDe(r, { x: 300, y: 300, l: 100, h: 100 })).toEqual([1 * 14 + 1])
+    // à cheval sur quatre tuiles
+    expect(tuilesDe(r, { x: 500, y: 500, l: 20, h: 20 })).toEqual([1 * 14 + 1, 1 * 14 + 2, 2 * 14 + 1, 2 * 14 + 2])
+    // le coin haut-gauche est du ciel : rien à charger
+    expect(tuilesDe(r, { x: 0, y: 0, l: 10, h: 10 })).toEqual([])
+    // hors de l'image : bornée à ses tuiles
+    expect(tuilesDe(r, { x: -5000, y: -5000, l: 1, h: 1 })).toEqual([])
+    expect(Math.max(...tuilesDe(r, { x: 3000, y: 1700, l: 5000, h: 5000 }))).toBe(14 * 8 - 1)
+    // sans rendu fin, aucune
+    expect(tuilesDe(MODULES_BIOMES.puits.fin ? { ...MODULES_BIOMES.puits, fin: undefined } : MODULES_BIOMES.puits, { x: 300, y: 300, l: 100, h: 100 })).toEqual([])
+  })
+  it('la fenêtre proche de la salle jouée, ramenée dans l’image entière, entoure la case de la salle', () => {
+    const v = vue(2, 1)
+    const mp = miseEnPageImage(salle(0.66), v, 'cryostat', r)
+    const z = zoneDeFenetre(mp.image!, r, fenetreProche(mp))
+    const c = centreDeSalle(r, 2, 0)
+    expect(z.x).toBeLessThan(c.x - r.pxParSalle / 2)
+    expect(z.x + z.l).toBeGreaterThan(c.x + r.pxParSalle / 2)
+    expect(z.y).toBeLessThan(c.y)
+    expect(z.y + z.h).toBeGreaterThan(c.y)
+    // la salle et 0,6 largeur de part et d'autre : quelques tuiles, pas l'image
+    const n = tuilesDe(r, z).length
+    expect(n).toBeGreaterThan(1)
+    expect(n).toBeLessThan(20)
+  })
+})
+
 describe('le branchement dans le jeu', () => {
   // lu dans les sources, comme le branchement de la carte (visuels.spec.ts) :
   // main.ts ne se charge pas dans un test, et c'est là que l'écart vivait
@@ -247,6 +278,9 @@ describe('le branchement dans le jeu', () => {
   it('la fenêtre fine ne se repeint pas pendant le plan d’ouverture', () => {
     const i = main.indexOf('function suisVueModule2d(')
     expect(main.slice(i, i + 300)).toMatch(/camera\.piloteT !== null \|\| camera\.introEnCours\) return/)
+  })
+  it('les tuiles fines se demandent pour la fenêtre peinte, qui se repeint seule à leur arrivée', () => {
+    expect(main).toMatch(/const pretes = demandeFinesse\(visuel, module2dMp\.image, module2dFenetre\)\s*if \(pretes && finesseAttendue\) \{\s*const proche = peintModule2d\(module2dMp, piecesModule2d, module2dFenetre, module2dGrille\)/)
   })
   it('le peintre peint l’image AVANT la grille, et rien de la coque montée', () => {
     const peintre = source('./module2dCanvas.ts')

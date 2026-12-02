@@ -26,7 +26,7 @@
 // couvre presque tout et il ne reste du module que deux liserés. La grille,
 // elle, se repeint à la finesse de l'écran.
 
-import { imageDuModule, type RepereModule } from './coqueModules'
+import { MODULES_BIOMES, imageDuModule, tuileFineDuModule, type RepereModule } from './coqueModules'
 import { TOILE_MAX, pasVoie, type FormeModule, type MiseEnPage, type Rect, type VueModule2d } from './module2d'
 
 /** de part et d'autre des voies extrêmes, ce que le voile de la grille
@@ -113,13 +113,22 @@ export function miseEnPageImage(salle: Rect, vue: VueModule2d, cle: string, r: R
 // ---- L'image, chargée pour le module où l'on joue ------------------------------
 
 export type EtatImageModule = 'attente' | 'pret' | 'rate'
+type Source = ImageBitmap | HTMLImageElement
 interface ImageModule {
   cle: string
   etat: EtatImageModule
-  source: ImageBitmap | HTMLImageElement | null
+  source: Source | null
   /** l'heure du dernier échec, et si une nouvelle demande est partie */
   rateA: number
   enVol: boolean
+  /** les tuiles du rendu fin, par numéro (voir demandeFinesse) */
+  tuiles: Map<number, Tuile>
+}
+interface Tuile {
+  etat: 'attente' | 'pret' | 'rate'
+  source: Source | null
+  /** la dernière fois qu'une fenêtre l'a voulue (pour rendre les plus loin) */
+  vue: number
 }
 /** UNE SEULE IMAGE À LA FOIS, celle du module en cours : entière, décodée,
  *  elle tient 27 Mo (3568 × 1898 × 4) — gardée parce que la toile fine se
@@ -133,31 +142,21 @@ let aVenir: ImageModule | null = null
  *  à CHAQUE image (main.ts, majModule2d) */
 const REESSAI_MS = 10000
 
-function rends(f: ImageModule): void {
-  if (f.source && 'close' in f.source) f.source.close()
-  f.source = null
+const ferme = (s: Source | null): void => {
+  if (s && 'close' in s) s.close()
 }
 
-/** Charger et décoder l'image de `f`, hors de la boucle. */
-function charge(f: ImageModule): void {
-  f.enVol = true
-  const pose = (source: ImageBitmap | HTMLImageElement): void => {
-    f.enVol = false
-    // le module a changé pendant le chargement : l'image n'a plus de place
-    if (enCours !== f && aVenir !== f) {
-      if ('close' in source) source.close()
-      return
-    }
-    f.source = source
-    f.etat = 'pret'
-  }
-  const rate = (): void => {
-    f.enVol = false
-    f.etat = 'rate'
-    f.rateA = performance.now()
-  }
-  const url = imageDuModule(f.cle)
-  // le chemin de secours : l'élément image, décodé hors de la boucle (decode)
+function rends(f: ImageModule): void {
+  ferme(f.source)
+  f.source = null
+  for (const t of f.tuiles.values()) ferme(t.source)
+  f.tuiles.clear()
+}
+
+/** CHARGER ET DÉCODER une image, hors de la boucle : `pose` la reçoit, ou
+ *  `rate` est appelé. createImageBitmap décode à l'écart ; l'élément image
+ *  (decode) est le chemin de secours. */
+function decode(url: string, pose: (s: Source) => void, rate: () => void): void {
   const parImage = (): void => {
     const img = new Image()
     img.decoding = 'async'
@@ -168,9 +167,6 @@ function charge(f: ImageModule): void {
       img.onerror = rate
     }
   }
-  // DÉCODER HORS DE LA BOUCLE, comme la carte (carteNeo/biomes.ts) : le
-  // fichier vient du cache — la mini-carte l'a chargé avant qu'on entre —,
-  // c'est son décodage qui coûte, et createImageBitmap le fait à l'écart
   if (typeof createImageBitmap === 'function' && typeof fetch === 'function')
     fetch(url)
       .then((rep) => (rep.ok ? rep.blob() : Promise.reject(new Error(String(rep.status)))))
@@ -180,7 +176,29 @@ function charge(f: ImageModule): void {
   else parImage()
 }
 
-const neuve = (cle: string): ImageModule => ({ cle, etat: 'attente', source: null, rateA: 0, enVol: false })
+/** Charger l'image entière de `f`. Le fichier vient d'ordinaire du cache —
+ *  la mini-carte l'a chargé avant qu'on entre —, c'est son décodage qui
+ *  coûte, et il se fait à l'écart. */
+function charge(f: ImageModule): void {
+  f.enVol = true
+  decode(
+    imageDuModule(f.cle),
+    (source) => {
+      f.enVol = false
+      // le module a changé pendant le chargement : l'image n'a plus de place
+      if (enCours !== f && aVenir !== f) return ferme(source)
+      f.source = source
+      f.etat = 'pret'
+    },
+    () => {
+      f.enVol = false
+      f.etat = 'rate'
+      f.rateA = performance.now()
+    },
+  )
+}
+
+const neuve = (cle: string): ImageModule => ({ cle, etat: 'attente', source: null, rateA: 0, enVol: false, tuiles: new Map() })
 
 /** ANNONCER le module où l'on va entrer (null : aucun) : son image se
  *  charge dès que sa mini-carte s'ouvre, sans rendre celle du module en
@@ -221,10 +239,94 @@ export function demandeImageModule(cle: string | null): EtatImageModule | null {
   return f.etat
 }
 
-/** L'image du module en cours se fait-elle encore attendre ? (la carte
- *  tient l'écran jusque-là : main.ts) */
+/** L'image du module en cours se fait-elle encore attendre — elle, ou les
+ *  tuiles fines qu'on a demandées ? (la carte tient l'écran jusque-là : main.ts) */
 export function imageModuleAttendue(): boolean {
-  return enCours?.etat === 'attente'
+  if (!enCours) return false
+  if (enCours.etat === 'attente') return true
+  for (const t of enCours.tuiles.values()) if (t.etat === 'attente') return true
+  return false
+}
+
+// ---- Le rendu fin, en tuiles, autour de ce qu'on regarde ----------------------
+//
+// L'IMAGE ENTIÈRE EST DOUCE DE PRÈS (02/12, « les fonds de biome ne sont
+// clairement pas assez nets ») : rendue à 320 px par largeur de salle, elle
+// s'agrandissait 1,4 fois autour d'une salle haute en vue de jeu, 3,6 fois
+// autour d'une salle large en plein écran. Le même module est rendu PLUS
+// FIN (RepereModule.fin) et livré en tuiles : on ne charge que celles qui
+// couvrent la fenêtre fine qu'on peint (module2d.ts, fenetreProche,
+// fenetreVue), et l'image entière reste dessous — pour le reste de la toile,
+// et pour une tuile qui manque.
+
+/** au plus autant de tuiles décodées (une tuile de 512² : 1 Mo) */
+const TUILES_GARDEES = 24
+let horloge = 0
+
+/** Les tuiles fines d'un module qui touchent `zone` (pixels de l'image entière). */
+export function tuilesDe(r: RepereModule, zone: { x: number; y: number; l: number; h: number }): number[] {
+  const f = r.fin
+  if (!f) return []
+  const t = f.tuile / f.echelle
+  const c0 = Math.max(0, Math.floor(zone.x / t)), c1 = Math.min(f.colonnes - 1, Math.floor((zone.x + zone.l) / t))
+  const l0 = Math.max(0, Math.floor(zone.y / t)), l1 = Math.min(f.lignes - 1, Math.floor((zone.y + zone.h) / t))
+  const vides = new Set(f.vides)
+  const n: number[] = []
+  for (let l = l0; l <= l1; l++) for (let c = c0; c <= c1; c++) if (!vides.has(l * f.colonnes + c)) n.push(l * f.colonnes + c)
+  return n
+}
+
+/** La zone de l'image entière qu'une fenêtre de la toile couvre (pixels de
+ *  la toile → pixels de l'image). */
+export function zoneDeFenetre(im: NonNullable<MiseEnPage['image']>, r: RepereModule, fen: { x: number; y: number; l: number; h: number }): { x: number; y: number; l: number; h: number } {
+  const e = im.l / r.largeur
+  return { x: (fen.x - im.x) / e, y: (fen.y - im.y) / e, l: fen.l / e, h: fen.h / e }
+}
+
+/** DEMANDER LES TUILES FINES qui couvrent une fenêtre du module en cours.
+ *  Rend vrai quand elles sont toutes là (ou manquées : l'image entière fait
+ *  l'affaire) — c'est alors que la fenêtre vaut d'être repeinte. Un module
+ *  sans rendu fin, ou une fenêtre qui n'est pas plus fine que l'image
+ *  entière, n'en demande aucune. */
+export function demandeFinesse(cle: string, im: NonNullable<MiseEnPage['image']>, fen: { x: number; y: number; l: number; h: number; k: number }): boolean {
+  const f = enCours
+  const r = MODULES_BIOMES[cle]
+  if (!f || f.cle !== cle || !r?.fin) return true
+  // la fenêtre, en pixels d'écran par pixel de l'image entière : à peine
+  // plus, l'image suffit
+  if ((fen.k * im.l) / r.largeur <= 1.05) return true
+  const voulues = tuilesDe(r, zoneDeFenetre(im, r, fen))
+  horloge++
+  let pretes = true
+  for (const n of voulues) {
+    let t = f.tuiles.get(n)
+    if (!t) {
+      t = { etat: 'attente', source: null, vue: horloge }
+      f.tuiles.set(n, t)
+      const tu = t
+      const fin = r.fin
+      decode(
+        tuileFineDuModule(cle, n % fin.colonnes, Math.floor(n / fin.colonnes)),
+        (s) => {
+          if (enCours !== f || f.tuiles.get(n) !== tu) return ferme(s)
+          tu.source = s
+          tu.etat = 'pret'
+        },
+        () => void (tu.etat = 'rate'),
+      )
+    }
+    t.vue = horloge
+    if (t.etat === 'attente') pretes = false
+  }
+  // les plus anciennes rendues, jamais une qu'on vient de vouloir
+  if (f.tuiles.size > TUILES_GARDEES) {
+    const vieilles = [...f.tuiles.entries()].filter(([, t]) => t.vue < horloge && t.etat !== 'attente').sort((a, b) => a[1].vue - b[1].vue)
+    for (const [n, t] of vieilles.slice(0, f.tuiles.size - TUILES_GARDEES)) {
+      ferme(t.source)
+      f.tuiles.delete(n)
+    }
+  }
+  return pretes
 }
 
 /** PEINDRE l'image du module sur la toile (déjà à la transformation de sa
@@ -233,12 +335,27 @@ export function imageModuleAttendue(): boolean {
  *  détachent. En « source-atop » le voile ne touche que le module, pas le
  *  ciel — il faut donc le poser AVANT la grille. Sans image prête : rien. */
 export function peintImageModule(c: CanvasRenderingContext2D, im: NonNullable<MiseEnPage['image']>): void {
-  const source = enCours && enCours.cle === im.cle ? enCours.source : null
-  if (!source) return
+  const f = enCours && enCours.cle === im.cle ? enCours : null
+  const source = f?.source
+  if (!f || !source) return
   c.save()
   c.imageSmoothingEnabled = true
   c.imageSmoothingQuality = 'high'
   c.drawImage(source, im.x, im.y, im.l, im.h)
+  // les tuiles fines arrivées, par-dessus : elles sont le même module, plus net
+  const fin = MODULES_BIOMES[im.cle]?.fin
+  if (fin && f.tuiles.size) {
+    const e = im.l / MODULES_BIOMES[im.cle].largeur / fin.echelle
+    for (const [n, t] of f.tuiles) {
+      if (!t.source) continue
+      const x = im.x + (n % fin.colonnes) * fin.tuile * e
+      const y = im.y + Math.floor(n / fin.colonnes) * fin.tuile * e
+      // posée PAR-DESSUS, sans vider sa place : à un pas non entier, le bord
+      // d'un vidage se serait vu en liseré entre deux tuiles, alors que
+      // l'image entière dessous est le même module
+      c.drawImage(t.source, x, y, t.source.width * e, t.source.height * e)
+    }
+  }
   const { y, demi, fondu } = im.voile
   const voile = c.createLinearGradient(0, y - demi - fondu, 0, y + demi + fondu)
   const bord = fondu / (2 * (demi + fondu))

@@ -659,6 +659,17 @@ Reste le chargement de la salle lui-même (peinture et envoi de la toile du
 module : 470 à 550 ms sans tête) : il se passe derrière le tableau immobile
 que la carte laisse à l'écran.
 
+**La netteté du module autour de la salle (02/12/2026).** « Les fonds de
+biome ne sont clairement pas assez nets » : l'image entière, rendue à 320 px
+par largeur de salle, était agrandie de 1,4 à 3,6 fois autour de la salle
+jouée. Chaque module a désormais un rendu deux fois plus fin, livré en tuiles
+(assets-ia §40) : `module2dImage.ts`, `demandeFinesse`, ne charge que les
+tuiles de la fenêtre fine peinte autour de la salle (et de celle qui suit la
+vue), et `main.ts` repeint cette fenêtre seule quand elles sont arrivées. La
+carte attend ces tuiles avant de s'effacer : la repeinte (~420 ms sans tête)
+se fait derrière elle. Derrière la mini-carte, l'image entière suffit (elle
+y est réduite).
+
 **La taille des caissons (02/12/2026).** « Un peu trop gros », avec « un mix
 en taille entre celle de la nouvelle version et celle de l'ancienne » :
 `CAISSON` passe de 128 × 94 à 108 × 79, soit 48 % du pas d'un rang, entre les
