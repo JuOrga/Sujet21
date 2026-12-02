@@ -114,9 +114,12 @@ describe('la grille du module vue du jeu : celle de la mini-carte', () => {
       // du même côté que sa voie
       expect(Math.sign(y)).toBe(Math.sign(v - vue.voie))
     }
-    // sans la poussée, ils auraient mordu : c'est bien elle qui les écarte
+    // sans la poussée, ils seraient venus au ras de la salle, à moins du jeu
+    // que grilleJeu.ts leur laisse (JEU_VOISINE, 10) : c'est bien elle qui
+    // les écarte. Avec les caissons de 79 de haut ils mordaient carrément ;
+    // les cases de 59 (02/12) ne font plus que l'effleurer
     const voisine = mp.cellules.find((k) => k.rang === vue.rang && k.voie === 0)!
-    expect(Math.abs(voisine.y - q.oy) / q.k - CAISSON.h / 2).toBeLessThan(demiSalle)
+    expect(Math.abs(voisine.y - q.oy) / q.k - CAISSON.h / 2).toBeLessThan(demiSalle + 10)
     for (const k of mp.cellules.filter((k) => k.rang !== vue.rang)) expect(q.oy + q.pos(k.rang, k.voie)[1] * q.k).toBeCloseTo(k.y, 6)
   })
 

@@ -50,7 +50,7 @@ import {
   MAT_VIDE,
 } from '../game/level'
 import { ICONES_NOEUD, iconeDuNoeud, type MiniCarte, type NoeudVoie } from '../game/voiesModule'
-import { peintCaisson, peintSas as peintTrappe } from './modules'
+import { peintBaie, peintSas as peintTrappe } from './modules'
 import { cuite, motif as motifCuit } from './cuisson'
 import type { Rangee } from '../game/carteNeoRegles'
 import { PAS_X, PAS_Y, fondPret, geometrieBiome, type GeoBiome } from './biomes'
@@ -173,23 +173,35 @@ export interface PlanModule {
 // la grille est celle de la coque du jeu (biomes.ts) : les caissons tombent
 // sur ses rangs et ses voies
 export { PAS_X, PAS_Y }
-/** LE CAISSON D'UNE SALLE : les proportions de ceux du plan (150 × 110),
- *  plus petit. Sa baie (modules.ts) fait 62 % × 60 % du caisson, remontée
- *  de 6 % : c'est par elle qu'on zoome sur le tableau.
+/** LA CASE D'UNE SALLE DE LA MINI-CARTE, et sa baie.
  *
- *  SA TAILLE EST UN MILIEU (02/12). Les tuiles de l'ancienne mini-carte
- *  tenaient 39 % du pas d'un rang (voiesModule.ts, dessinMiniCarteSVG : 36
- *  sur 92) ; les premiers caissons, 57 % (128 sur 226) — « un peu trop gros »
- *  pour le concepteur, qui a demandé « un mix en taille entre celle de la
- *  nouvelle version et celle de l'ancienne ». 108 sur 226 : 48 %. Le module
+ *  SON HISTOIRE (02/12). Les premières cases étaient les caissons du plan de
+ *  la station (150 × 110 réduits à 128 × 94, 57 % du pas d'un rang), « un peu
+ *  trop gros » pour le concepteur, qui voulait « un mix en taille entre celle
+ *  de la nouvelle version et celle de l'ancienne » (les tuiles de l'ancienne
+ *  mini-carte tenaient 39 % du pas). Ramenés à 108 × 79 (48 %), caisson ET
+ *  icône rétrécissaient ensemble — et le second retour a précisé : ce sont
+ *  les CONTENANTS qu'il fallait réduire, « sans réduire les icônes, ou alors
+ *  les faire différents afin qu'on ne confonde pas avec les modules du
+ *  vaisseau ». Les deux sont faits : la case n'est plus un caisson de la
+ *  station mais un écran cerclé de la teinte de la salle (peintCaseSalle),
+ *  serré autour d'une baie qui garde la taille de celle des caissons à 108 ×
+ *  79 — l'icône aussi, donc. 79 sur 226 : 35 % du pas d'un rang. Le module
  *  que le jeu montre autour de la salle lit la même taille (grilleJeu.ts). */
-export const CAISSON = { w: 108, h: 79 }
+export const CAISSON = { w: 79, h: 59 }
+/** la baie de la case, au centre : c'est par elle qu'on zoome sur le tableau */
+export const BAIE_SALLE = { w: 67, h: 47 }
 /** du premier rang au col d'entrée, et du dernier au sas : partagé avec la
  *  grille que le jeu peint autour de la salle (grilleJeu.ts) */
 export const COL_MODULE = 126
 export const R_SALLE = CAISSON.h / 2
+/** UNE HALTE, UNE RENCONTRE : le rayon de sa trappe (il suivait la hauteur
+ *  des caissons, 39,5 à 79 de haut), et son icône, gardée à sa taille quand
+ *  la trappe s'est resserrée avec les cases (02/12) */
+export const R_TRAPPE = 30
+const ICONE_TRAPPE = 26
 export function baieDe(x: number, y: number, k = 1): { x: number; y: number; w: number; h: number } {
-  return { x, y: y - CAISSON.h * k * 0.06, w: CAISSON.w * k * 0.62, h: CAISSON.h * k * 0.6 }
+  return { x, y, w: BAIE_SALLE.w * k, h: BAIE_SALLE.h * k }
 }
 
 export function planModule(mc: MiniCarte, biome?: string | null, visuel?: string | null): PlanModule {
@@ -716,8 +728,66 @@ function peintLosange(g: CanvasRenderingContext2D, x: number, y: number, r: numb
 
 /** l'icône d'un nœud fermé : plus présente que son caisson (0,32), pour rester lisible */
 const PRESENCE_ICONE_FERMEE = 0.5
-/** la tôle d'un caisson du jeu ne se cuit pas plus fin (modules.ts, palierMax) */
-const PALIER_JEU = 384
+
+/** LA CASE D'UNE SALLE : un écran serré autour de sa baie, cerclé de la
+ *  teinte de la salle, deux bornes où les coursives se branchent. Ni tôle,
+ *  ni roues, ni bandeau de feux, ni code au pochoir : ce sont les signes des
+ *  modules de la station (modules.ts, peintCaisson), et les deux se
+ *  confondaient (02/12). La baie, elle, est la même salle (peintBaie). */
+function peintCaseSalle(
+  g: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  b: { x: number; y: number; w: number; h: number },
+  rangee: Rangee | 'anti',
+  te: string,
+  e: { vif: boolean; eteint: boolean; ouvert: boolean },
+  t: number,
+  F: number,
+): void {
+  const x0 = x - w / 2, y0 = y - h / 2
+  const rc = Math.min(w, h) * 0.18
+  g.save()
+  // l'ombre : un décalage plutôt qu'un flou, la mini-carte en pose une
+  // vingtaine à chaque image
+  g.fillStyle = 'rgba(0,0,0,0.45)'
+  g.beginPath()
+  g.roundRect(x0 + 2, y0 + 4, w, h, rc)
+  g.fill()
+  const fond = g.createLinearGradient(0, y0, 0, y0 + h)
+  fond.addColorStop(0, '#1c2733')
+  fond.addColorStop(1, '#0a1119')
+  g.fillStyle = fond
+  g.beginPath()
+  g.roundRect(x0, y0, w, h, rc)
+  g.fill()
+  // le cercle de la teinte : il s'allume quand on vise ou qu'on peut entrer
+  g.strokeStyle = hexA(te, e.eteint ? 0.22 : e.vif ? 0.95 : 0.55)
+  g.lineWidth = e.vif ? 2.4 : 1.6
+  if (e.vif) {
+    g.shadowColor = te
+    g.shadowBlur = 12 * F
+  }
+  g.stroke()
+  g.restore()
+  peintBaie(g, b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, rangee, { vif: e.vif, eteint: e.eteint }, t + x * 0.01)
+  // les deux bornes : la coursive y entre à gauche, en sort à droite ; leur
+  // feu bat quand la case s'ouvre pour vous
+  const feu = e.ouvert ? 0.55 + 0.45 * Math.sin(t * 6) : e.eteint ? 0.15 : 0.5
+  for (const bx of [x0, x0 + w]) {
+    g.save()
+    g.fillStyle = '#0a141f'
+    g.strokeStyle = hexA(e.ouvert ? '#7fffd4' : te, feu)
+    g.lineWidth = 1.6
+    g.beginPath()
+    g.arc(bx, y, 4.5, 0, 6.283)
+    g.fill()
+    g.stroke()
+    g.restore()
+  }
+}
 
 /** UN NŒUD : un caisson pour une salle — sa baie montre la mécanique —,
  *  une trappe cerclée de sa teinte pour une halte ou une rencontre. */
@@ -794,7 +864,7 @@ export function peintNoeud(
 
   if (nd.nature === 'salle') {
     const rangee = nd.mecanique === 3 ? 'anti' : rangeeDeSalle(nd)
-    peintCaisson(g, x, y, w, h, rangee, { vif, eteint: e === 'ferme', ouvert: e === 'porte', code: `${nd.rang + 1}·${'HMB'[nd.voie] ?? ''}`, palierMax: o.fixe ? PALIER_JEU : undefined }, t + x * 0.01)
+    peintCaseSalle(g, x, y, w, h, baie, rangee, te, { vif, eteint: e === 'ferme', ouvert: e === 'porte' && !o.fixe }, t, F)
     // l'icône dans la baie : la nature de la salle (pool, figure, mécanique)
     const ic = iconeDuNoeud(nd)
     g.save()
@@ -804,7 +874,7 @@ export function peintNoeud(
     g.restore()
   } else {
     // une halte, une rencontre : une trappe, cerclée de sa teinte
-    const r = h * 0.5
+    const r = R_TRAPPE * k
     g.save()
     g.strokeStyle = vif ? te : hexA(te, 0.55)
     g.lineWidth = 3
@@ -830,7 +900,7 @@ export function peintNoeud(
     g.restore()
     g.save()
     if (e === 'ferme') g.globalAlpha = PRESENCE_ICONE_FERMEE * ease(apparition)
-    peintIcone(g, iconeDuNoeud(nd), x, y, r * 0.66, te)
+    peintIcone(g, iconeDuNoeud(nd), x, y, ICONE_TRAPPE * k, te)
     g.restore()
   }
 
