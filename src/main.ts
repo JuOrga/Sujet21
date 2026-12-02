@@ -394,6 +394,9 @@ import {
   type VueModule2d,
 } from './render/module2d'
 import { chargePiecesModule2d, peintCelluleSeule, peintModule2d, type PeintreGrille, type Pieces } from './render/module2dCanvas'
+import { demandeImageModule, miseEnPageImage } from './render/module2dImage'
+import { MODULES_BIOMES } from './render/coqueModules'
+import { visuelEnJeu } from './carteNeo/visuels'
 import { MAX_BOXES, Renderer } from './render/renderer'
 import { HAUTEUR_BLOCS } from './render/hauteurs'
 import { fractionSommet, hauteurAppui, pointDuSommet, pointPose } from './render/reliefParois'
@@ -1938,6 +1941,10 @@ let salle2d:
       /** la carte peinte est-elle celle du jeu ? Alors sa grille est aussi
        *  celle du module (majModule2d) */
       neo: boolean
+      /** le module entier de son biome, s'il en a un et qu'il y tient : il
+       *  se montre alors autour de la salle à la place de la coque montée
+       *  (render/module2dImage.ts) */
+      visuel: string | null
     })
   | null = null
 let salle2dNum = 0
@@ -1947,6 +1954,7 @@ function releveSalle2d(): void {
   // le biome donne la forme du module ET sa teinte (module2dCanvas, THEMES)
   // — à l'essai, celui que le TABLEAU porte (carteStation.ts, biomeDeSalle)
   const biome = biomeDeSalle(carte, m?.biome, level.biome, testLevel !== null)
+  const neo = carteNeoActive()
   salle2d = {
     module: m?.id ?? '',
     niveau: carteRun.niveau,
@@ -1957,7 +1965,11 @@ function releveSalle2d(): void {
     num: ++salle2dNum,
     mini: mini ?? miniCarteDAttente(vue),
     teinte: teinteDuModule(m),
-    neo: carteNeoActive(),
+    neo,
+    // seulement avec la carte peinte (le repli sur l'ancien plan garde tout
+    // l'ancien module) et dans une vraie run : un essai de l'éditeur n'est
+    // dans aucun module de la carte
+    visuel: neo && reel && m ? visuelEnJeu(m.id, vue.rangs) : null,
   }
 }
 // les pièces se chargent à la première salle ; un échec se retente au bout
@@ -2001,14 +2013,25 @@ function majModule2d(b: Rect2d): void {
   const neo = salle2d.neo
   if (neo) chargeGrilleJeu()
   const grillePrete = neo && grilleJeuPrete()
-  const cle = `${b.minX},${b.minY},${b.maxX},${b.maxY}|${salle2d.num}|${neo ? (grillePrete ? 'carte' : 'nue') : 'moteur'}`
+  // LE MODULE ENTIER DE SON BIOME, À LA PLACE DE LA COQUE MONTÉE (02/12) :
+  // derrière la mini-carte on venait de voir les silos du Cryostat, et en
+  // dézoomant du tableau on retombait sur la station étagée du moteur. Son
+  // image se demande ici (elle sort du cache : la carte l'a chargée) ; tant
+  // qu'elle n'est pas décodée la toile ne porte que la grille — jamais
+  // l'ancienne coque, qui clignoterait une image avant de céder sa place —,
+  // et si elle manque pour de bon, la coque du moteur revient plutôt que le vide.
+  const imageModule = demandeImageModule(salle2d.visuel)
+  const visuel = imageModule === 'rate' ? null : salle2d.visuel
+  const cle = `${b.minX},${b.minY},${b.maxX},${b.maxY}|${salle2d.num}|${neo ? (grillePrete ? 'carte' : 'nue') : 'moteur'}|${visuel ? imageModule : 'coque'}`
   const T = COQUE_EPAISSEUR
   const avecCoque = { minX: b.minX - T, minY: b.minY - T, maxX: b.maxX + T, maxY: b.maxY + T }
   if (cle !== module2dCle) {
     module2dCle = cle
     module2dVersion++
     // une forme FIXE par type de module (module2d.ts, formeDuBiome)
-    const mp = miseEnPage(avecCoque, salle2d.vue, salle2d.forme, salle2d.biome)
+    const mp = visuel
+      ? miseEnPageImage(avecCoque, salle2d.vue, visuel, MODULES_BIOMES[visuel], salle2d.forme, salle2d.biome)
+      : miseEnPage(avecCoque, salle2d.vue, salle2d.forme, salle2d.biome)
     const { vue, mini, teinte } = salle2d
     const grille: PeintreGrille | undefined = !neo ? undefined : grillePrete ? (c, K) => peintGrilleEnJeu(c, K, mp, vue, mini, teinte) : () => {}
     // et, autour de la salle, une toile plus fine : la toile entière était
@@ -24146,6 +24169,9 @@ function corpsImage(now: number): boolean {
   if (module2dIci) majModule2d(sim.bounds)
   else {
     renderer.setModule2d(null)
+    // l'image du module quitté se rend (27 Mo décodée) : au hub, entre deux
+    // descentes, plus rien ne la montre
+    demandeImageModule(null)
     // LES PIÈCES SE DEMANDENT DÈS QU'ON JOUE, même dans une salle sans module
     // autour (le hub bâti en structures) : attendues à la première salle d'un
     // module, elles arrivaient après son chargement, et le plan d'ensemble de

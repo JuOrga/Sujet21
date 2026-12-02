@@ -6,7 +6,7 @@ import { TISSAGE_DEFAUT, tisseMiniCarte } from '../game/voiesModule'
 import { MODULES_BIOMES, centreDeSalle, imageDeLaVignette, imageDuModule } from '../render/coqueModules'
 import { PAS_X, PAS_Y, geometrieBiome } from './biomes'
 import { CAISSON, planModule, posNoeud } from './module'
-import { visuelDuModule } from './visuels'
+import { visuelDuModule, visuelEnJeu } from './visuels'
 
 const source = (f: string): string => readFileSync(new URL(f, import.meta.url), 'utf8')
 
@@ -17,6 +17,17 @@ describe('quel visuel pour quel module', () => {
     expect(['T1', 'C1', 'P1'].map(visuelDuModule)).toEqual(['echangeurs', 'cryostat', 'puits'])
     expect(['T2', 'C2', 'P2'].map(visuelDuModule)).toEqual([null, 'pompage', 'laboratoire'])
     expect(['T3', 'C3', 'P3'].map(visuelDuModule)).toEqual([null, 'turbines', 'tokamak'])
+  })
+
+  // en jeu, autour de la salle : le même module que derrière la mini-carte,
+  // et la coque du moteur dès que l'image ne tient plus ses rangs — sur les
+  // deux écrans à la fois (une carte publiée peut allonger un module)
+  it('en jeu le visuel est le même, tant que le module tient dans son image', () => {
+    expect(visuelEnJeu('C1', 6)).toBe('cryostat')
+    expect(visuelEnJeu('C2', 3)).toBe('pompage')
+    expect(visuelEnJeu('C1', 7)).toBeNull()
+    expect(geometrieBiome('cryo', 7, 0, 0, 'cryostat').visuel).toBeUndefined()
+    for (const id of ['HUB', 'T2', 'T3', 'N1', 'ANTI', 'OBS', '']) expect(visuelEnJeu(id, 6), id).toBeNull()
   })
 
   it('la Serre, la Chaufferie, les nœuds, l’antichambre et l’observatoire gardent la coque du moteur', () => {

@@ -40,6 +40,7 @@
 import { MODULES_BIOMES, imageDeLaVignette, imageDuModule } from '../render/coqueModules'
 import { PAS_RANG, formeDuBiome, miseEnPage, pasVoie, type MiseEnPage } from '../render/module2d'
 import { chargePiecesModule2d, peintModule2d, type Pieces } from '../render/module2dCanvas'
+import { imageTient } from '../render/module2dImage'
 
 /** D'un rang au suivant, en unités du monde du module. */
 export const PAS_X = 226
@@ -117,7 +118,7 @@ export function geometrieBiome(biome: string, n: number, x0: number, y1: number,
   // des rangs. Un module plus LONG que l'image n'a pas de visuel à sa mesure
   // (l'étirer déformerait les machines) : il garde la coque du moteur.
   const r = visuel ? MODULES_BIOMES[visuel] : undefined
-  if (r && rangs <= r.rangs) {
+  if (r && imageTient(r, rangs)) {
     const ui = PAS_X / r.pasRang
     // un module plus COURT (les Soutes : trois salles pour une image de six
     // rangs) se pose au milieu de l'image, pas contre son bout gauche
