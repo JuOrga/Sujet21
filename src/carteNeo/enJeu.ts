@@ -30,6 +30,7 @@ import {
   arc,
   cadre,
   eclaireStation,
+  eclaireStationSurPhoto,
   courbe,
   ease,
   peintParticules,
@@ -1193,9 +1194,12 @@ export class CarteEnJeu {
     }
     if (!fige) peintParticules(g, this.particules, dt)
     peintVolume(g, this.volume.x, this.volume.y, t)
-    // la lumière du décor par-dessus, en px d'écran (scene.ts)
+    // la lumière du décor par-dessus, en px d'écran (scene.ts) ; figée, la
+    // station est une photo sur toile transparente (descente.ts) : la
+    // lumière n'y doit rester que sur la tôle
     g.setTransform(base)
-    eclaireStation(g, this.W, this.H, this.ciel.etape.atmosphere)
+    if (fige) eclaireStationSurPhoto(g, this.W, this.H, this.ciel.etape.atmosphere)
+    else eclaireStation(g, this.W, this.H, this.ciel.etape.atmosphere)
   }
 
   private image(): void {
