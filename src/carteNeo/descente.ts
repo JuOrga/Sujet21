@@ -49,6 +49,7 @@ import {
   type VueSalle,
 } from './module'
 import { demandeFond, fondEnCours } from './biomes'
+import { visuelDuModule } from './visuels'
 import { TEINTES, ease, peintParticules, peintVolume, point, rayon, teinteDe, type Camera, type Particule } from './scene'
 
 
@@ -202,7 +203,7 @@ export class Descente {
   /** Le module posé, tel que la vue le lit (aucune transition lancée). */
   private pose(m: ModuleCarte, mc: MiniCarte, depot: boolean): NonNullable<Descente['mod']> {
     const p = placeDe(m.id)
-    const plan = planModule(mc, m.biome)
+    const plan = planModule(mc, m.biome, visuelDuModule(m.id))
     this.mod = {
       m,
       plan,
@@ -317,7 +318,7 @@ export class Descente {
    *  l'appelle pour chaque module joignable pendant qu'on lit le plan. */
   prepareBiome(m: ModuleCarte): void {
     if (m.niveaux <= 0 || !m.biome) return
-    const plan = planModule({ voies: 3, rangs: Array.from({ length: m.niveaux }, () => []) } as unknown as MiniCarte, m.biome)
+    const plan = planModule({ voies: 3, rangs: Array.from({ length: m.niveaux }, () => []) } as unknown as MiniCarte, m.biome, visuelDuModule(m.id))
     if (plan.fond) demandeFond(plan.fond, this.echelleModule(plan))
   }
 

@@ -25,7 +25,19 @@
 // concepteur juge un à-coup rédhibitoire. Le fond se cuit donc par BANDES,
 // une par image, pendant qu'on lit le plan de la station — bien avant d'y
 // plonger. Tant qu'il manque, la mini-carte garde son caisson générique.
+//
+// DIX BIOMES SONT UNE IMAGE (01/12, le soir : « ils remplacent le fond
+// derrière la mini-carte et les aperçus des baies »). Montés des pièces du
+// moteur, dix biomes neufs donnaient dix fois la même station à la couleur
+// près ; chacun est donc un module entier vu en coupe, d'un seul tenant
+// (render/coqueModules.ts). Pour ceux-là rien ne se cuit : l'image se charge,
+// se décode hors de la boucle, et se pose à l'échelle de la grille par ses
+// repères. Quel module de la carte prend quelle image : visuels.ts. La Serre,
+// la Chaufferie, l'antichambre, l'observatoire et les nœuds gardent la coque
+// du moteur — et le jeu la garde pour TOUS autour de la salle jouée (à
+// 320 px par salle, une image ne tient pas le gros plan).
 
+import { MODULES_BIOMES, imageDeLaVignette, imageDuModule } from '../render/coqueModules'
 import { PAS_RANG, formeDuBiome, miseEnPage, pasVoie, type MiseEnPage } from '../render/module2d'
 import { chargePiecesModule2d, peintModule2d, type Pieces } from '../render/module2dCanvas'
 
@@ -66,12 +78,17 @@ export interface GeoBiome {
   toile: Boite
   /** le corps de la coque — là où vivent les salles */
   corps: Boite
+  /** LE MODULE ENTIER d'un biome (render/coqueModules.ts) : le fond est son
+   *  image, pas la coque du moteur. `toile` est alors la boîte de ce qui
+   *  n'est pas du ciel, `u` les unités du monde par pixel de l'image, et
+   *  (ox, oy) le coin de l'image */
+  visuel?: string
 }
 
 const geos = new Map<string, GeoBiome>()
 
-export function geometrieBiome(biome: string, n: number, x0: number, y1: number): GeoBiome {
-  const cle = `${biome}|${n}|${x0}|${y1}`
+export function geometrieBiome(biome: string, n: number, x0: number, y1: number, visuel?: string | null): GeoBiome {
+  const cle = `${biome}|${n}|${x0}|${y1}|${visuel ?? ''}`
   const deja = geos.get(cle)
   if (deja) return deja
   const rangs = Math.max(1, n)
@@ -88,20 +105,37 @@ export function geometrieBiome(biome: string, n: number, x0: number, y1: number)
   const cy = (mp.salle.minY + mp.salle.maxY) / 2
   const ox = x0 - cx * u
   const oy = y1 - cy * u
-  const geo: GeoBiome = {
-    biome,
-    n: rangs,
-    mp,
-    u,
-    ox,
-    oy,
-    toile: { x: ox, y: oy, w: mp.largeur * u, h: mp.hauteur * u },
-    corps: {
-      x: ox + mp.corps.minX * u,
-      y: oy + mp.corps.minY * u,
-      w: (mp.corps.maxX - mp.corps.minX) * u,
-      h: (mp.corps.maxY - mp.corps.minY) * u,
-    },
+  const corps: Boite = {
+    x: ox + mp.corps.minX * u,
+    y: oy + mp.corps.minY * u,
+    w: (mp.corps.maxX - mp.corps.minX) * u,
+    h: (mp.corps.maxY - mp.corps.minY) * u,
+  }
+  let geo: GeoBiome = { biome, n: rangs, mp, u, ox, oy, toile: { x: ox, y: oy, w: mp.largeur * u, h: mp.hauteur * u }, corps }
+  // L'IMAGE D'UN MODULE ENTIER, posée par ses repères : son rang 0 sur le
+  // premier rang de la grille, sa voie du milieu sur la nôtre, à l'échelle
+  // des rangs. Un module plus LONG que l'image n'a pas de visuel à sa mesure
+  // (l'étirer déformerait les machines) : il garde la coque du moteur.
+  const r = visuel ? MODULES_BIOMES[visuel] : undefined
+  if (r && rangs <= r.rangs) {
+    const ui = PAS_X / r.pasRang
+    // un module plus COURT (les Soutes : trois salles pour une image de six
+    // rangs) se pose au milieu de l'image, pas contre son bout gauche
+    const ix = x0 - ((r.rangs - rangs) / 2) * PAS_X - r.rang0X * ui
+    const iy = y1 - r.voieMilieuY * ui
+    geo = {
+      biome,
+      n: rangs,
+      mp,
+      u: ui,
+      ox: ix,
+      oy: iy,
+      toile: { x: ix + r.contenu.x * ui, y: iy + r.contenu.y * ui, w: r.contenu.l * ui, h: r.contenu.h * ui },
+      // le corps reste celui de la grille : le col d'entrée, le sas et les
+      // étiquettes des salles s'y accrochent, quelle que soit la silhouette
+      corps,
+      visuel: visuel!,
+    }
   }
   if (geos.size > 40) geos.clear()
   geos.set(cle, geo)
@@ -166,6 +200,7 @@ function finesse(geo: GeoBiome, pxParUnite: number): number {
  *  l'on entre. */
 export function demandeFond(geo: GeoBiome, pxParUnite: number, urgent = false): void {
   if (typeof document === 'undefined') return
+  if (geo.visuel) return demandeImage(geo.visuel, pxParUnite * geo.u)
   const k = finesse(geo, pxParUnite)
   const cle = cleFond(geo, k)
   let f = fonds.get(cle)
@@ -197,6 +232,11 @@ export function demandeFond(geo: GeoBiome, pxParUnite: number, urgent = false): 
 
 /** Le meilleur fond PRÊT pour cette géométrie (le plus fin), ou null. */
 export function fondPret(geo: GeoBiome): { toile: HTMLCanvasElement; x: number; y: number; w: number; h: number } | null {
+  if (geo.visuel) {
+    const f = fondsImages.get(geo.visuel)
+    const r = MODULES_BIOMES[geo.visuel]
+    return f?.toile ? { toile: f.toile, x: geo.ox, y: geo.oy, w: r.largeur * geo.u, h: r.hauteur * geo.u } : null
+  }
   let mieux: Fond | null = null
   for (const f of fonds.values())
     if (f.geo.biome === geo.biome && f.geo.n === geo.n && f.bande >= BANDES && (!mieux || f.k > mieux.k)) mieux = f
@@ -209,6 +249,7 @@ export function fondPret(geo: GeoBiome): { toile: HTMLCanvasElement; x: number; 
 
 /** Reste-t-il à cuire pour cette géométrie ? (la plongée attend la fin) */
 export function fondEnCours(geo: GeoBiome): boolean {
+  if (geo.visuel) return fondsImages.get(geo.visuel)?.etat === 'attente'
   if (!pieces) return false
   for (const f of file) if (f.geo.biome === geo.biome && f.geo.n === geo.n) return true
   return false
@@ -227,6 +268,111 @@ export function avanceBiomes(): boolean {
   f.toile.getContext('2d')!.drawImage(bande, f.bande * f.lb, 0)
   if (++f.bande >= BANDES) file.shift()
   return true
+}
+
+// ---- Le module entier d'un biome : une image qui se charge ---------------------
+
+interface FondImage {
+  etat: 'attente' | 'pret' | 'rate'
+  /** l'image, posée à la finesse voulue ; null tant qu'elle n'est pas là */
+  toile: HTMLCanvasElement | null
+  /** pixels du fond par pixel de l'image */
+  k: number
+  /** l'heure de l'échec (performance.now), pour ne pas redemander à chaque image */
+  rateA: number
+}
+const fondsImages = new Map<string, FondImage>()
+/** on ne redemande une image manquée qu'après ce délai : la carte demande
+ *  ses fonds à CHAQUE image tant qu'on lit le plan */
+const REESSAI_MS = 5000
+/** l'opacité du voile sous la grille des salles */
+const VOILE_GRILLE = 0.3
+
+/** DEMANDER L'IMAGE d'un module entier. On ne charge que celles des modules
+ *  qu'on peut choisir et de celui où l'on joue (trois à quatre, de 190 à
+ *  350 ko chacune) : les dix d'un coup pèseraient 2,6 Mo. L'image se décode
+ *  et se réduit hors de la boucle, UNE fois, à la finesse de l'écran —
+ *  gardée entière elle tiendrait 27 Mo, réduite de moitié 7. */
+function demandeImage(visuel: string, besoin: number): void {
+  const r = MODULES_BIOMES[visuel]
+  const plafond = Math.min(1, COTE_MAX / r.largeur, COTE_MAX / r.hauteur)
+  const k = Math.max(0.25, Math.min(plafond, Math.ceil(besoin * 4) / 4))
+  const deja = fondsImages.get(visuel)
+  if (deja) {
+    if (deja.etat === 'attente') return
+    if (deja.etat === 'pret' && deja.k >= k) return
+    // manquée (ou sa version plus fine) : pas avant le délai
+    if (deja.rateA && performance.now() - deja.rateA < REESSAI_MS) return
+  } else if (fondsImages.size >= 4) {
+    // quatre au plus, comme les fonds cuits : le plus ancien cède sa place
+    fondsImages.delete(fondsImages.keys().next().value as string)
+  }
+  // une image plus fine se recharge (du cache du navigateur) : l'ancienne
+  // toile reste posée jusque-là
+  const f: FondImage = { etat: 'attente', toile: deja?.toile ?? null, k: deja?.k ?? 0, rateA: 0 }
+  fondsImages.set(visuel, f)
+  const largeur = Math.max(1, Math.round(r.largeur * k)), hauteur = Math.max(1, Math.round(r.hauteur * k))
+  const rate = (): void => {
+    if (fondsImages.get(visuel) !== f) return
+    f.etat = f.toile ? 'pret' : 'rate'
+    f.rateA = performance.now()
+  }
+  const pose = (source: CanvasImageSource): void => {
+    if (fondsImages.get(visuel) !== f) return
+    const toile = document.createElement('canvas')
+    toile.width = largeur
+    toile.height = hauteur
+    const g = toile.getContext('2d')
+    if (!g) return rate()
+    g.imageSmoothingQuality = 'high'
+    g.drawImage(source, 0, 0, largeur, hauteur)
+    // LE VOILE DE LA GRILLE, cuit dans l'image : là où vivent les salles, le
+    // module s'efface d'un cran pour que les caissons et les coursives s'en
+    // détachent. En « source-atop » il ne touche que la coque (pas le ciel),
+    // et il se fond vers le haut et le bas — taillé en rectangle par-dessus,
+    // il se voyait sur une silhouette qui déborde de la grille de partout.
+    const milieu = r.voieMilieuY * k, demi = (r.pasVoie + 0.42 * r.pxParSalle) * k, fondu = 0.5 * r.pxParSalle * k
+    const voile = g.createLinearGradient(0, milieu - demi - fondu, 0, milieu + demi + fondu)
+    const bord = fondu / (2 * (demi + fondu))
+    voile.addColorStop(0, 'rgba(4,8,14,0)')
+    voile.addColorStop(bord, `rgba(4,8,14,${VOILE_GRILLE})`)
+    voile.addColorStop(1 - bord, `rgba(4,8,14,${VOILE_GRILLE})`)
+    voile.addColorStop(1, 'rgba(4,8,14,0)')
+    g.globalCompositeOperation = 'source-atop'
+    g.fillStyle = voile
+    g.fillRect(0, milieu - demi - fondu, largeur, 2 * (demi + fondu))
+    f.toile = toile
+    f.k = k
+    f.etat = 'pret'
+  }
+  const url = imageDuModule(visuel)
+  // le chemin de secours : l'élément image. Son décodage est hors de la
+  // boucle (decode), mais pas sa réduction, qui se fait à la pose
+  const parImage = (): void => {
+    const img = new Image()
+    img.decoding = 'async'
+    img.src = url
+    if (typeof img.decode === 'function') img.decode().then(() => pose(img), rate)
+    else {
+      img.onload = () => pose(img)
+      img.onerror = rate
+    }
+  }
+  // RÉDUIRE HORS DE LA BOUCLE : posée telle quelle, l'image se réduisait sur
+  // le fil de la page — un trou de ~160 ms entre deux images au moment où
+  // elle arrivait (mesuré le 02/12, rendu logiciel, la page à 35-40 ms par
+  // image), pendant qu'on lit le plan. createImageBitmap décode ET réduit à
+  // l'écart : le trou tombe à 65-75 ms, la pose n'est plus qu'une copie (5 ms)
+  if (typeof createImageBitmap === 'function' && typeof fetch === 'function')
+    fetch(url)
+      .then((rep) => (rep.ok ? rep.blob() : Promise.reject(new Error(String(rep.status)))))
+      .then((b) => createImageBitmap(b, { resizeWidth: largeur, resizeHeight: hauteur, resizeQuality: 'high' }))
+      .then((bm) => {
+        pose(bm)
+        bm.close()
+      })
+      .catch(parImage)
+  else parImage()
 }
 
 // ---- L'aperçu d'un biome, pour la baie d'un module de la station --------------
@@ -256,6 +402,7 @@ const aCuire: string[] = []
 /** L'aperçu d'un biome à cet éclat, ou null tant qu'il n'est pas cuit (il se
  *  met alors en file : avanceBiomes le cuira). */
 export function apercuBiome(biome: string, eclat: EclatApercu): HTMLCanvasElement | null {
+  if (MODULES_BIOMES[biome]) return vignette(biome)?.[eclat] ?? null
   const a = apercus.get(biome)
   if (a) return a[eclat]
   if (!aCuire.includes(biome)) aCuire.push(biome)
@@ -284,4 +431,36 @@ function cuitApercu(): boolean {
   }
   apercus.set(biome, sortie)
   return true
+}
+
+// LA VIGNETTE D'UN MODULE ENTIER : un fichier à part (600 × 400, de 13 à
+// 44 ko), parce que la station montre toutes ses baies d'un coup. Ses trois
+// éclats se cuisent à son arrivée — hors de la boucle, et tous à la fois :
+// la baie les fond l'un dans l'autre, il ne peut pas en manquer un.
+const vignettes = new Map<string, { eclats: Record<EclatApercu, HTMLCanvasElement> | null }>()
+
+function vignette(cle: string): Record<EclatApercu, HTMLCanvasElement> | null {
+  const deja = vignettes.get(cle)
+  if (deja) return deja.eclats
+  if (typeof document === 'undefined') return null
+  const v: { eclats: Record<EclatApercu, HTMLCanvasElement> | null } = { eclats: null }
+  vignettes.set(cle, v)
+  const img = new Image()
+  img.decoding = 'async'
+  img.onload = () => {
+    const sortie = {} as Record<EclatApercu, HTMLCanvasElement>
+    for (const e of Object.keys(FILTRES) as EclatApercu[]) {
+      const t = document.createElement('canvas')
+      t.width = img.naturalWidth
+      t.height = img.naturalHeight
+      const g = t.getContext('2d')!
+      g.filter = FILTRES[e]
+      g.drawImage(img, 0, 0)
+      sortie[e] = t
+    }
+    v.eclats = sortie
+  }
+  // manquée : la cellule neutre tient la place (modules.ts), comme avant
+  img.src = imageDeLaVignette(cle)
+  return null
 }

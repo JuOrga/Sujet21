@@ -185,7 +185,7 @@ export function baieDe(x: number, y: number, k = 1): { x: number; y: number; w: 
   return { x, y: y - CAISSON.h * k * 0.06, w: CAISSON.w * k * 0.62, h: CAISSON.h * k * 0.6 }
 }
 
-export function planModule(mc: MiniCarte, biome?: string | null): PlanModule {
+export function planModule(mc: MiniCarte, biome?: string | null, visuel?: string | null): PlanModule {
   const n = Math.max(1, mc.rangs.length)
   const X0 = 200
   const x = (r: number): number => X0 + r * PAS_X
@@ -195,11 +195,23 @@ export function planModule(mc: MiniCarte, biome?: string | null): PlanModule {
     // les salles) et le cadre (ce qu'on montre d'elle — ses dômes, son
     // berceau, l'équipement de son toit ; la pointe d'une tour peut passer
     // sous le titre, elle ne commande pas l'échelle)
-    const geo = geometrieBiome(biome, n, x(0), y(1))
+    const geo = geometrieBiome(biome, n, x(0), y(1), visuel)
     const c = geo.corps, t = geo.toile
     const coque = { x0: c.x, x1: c.x + c.w, y0: c.y, y1: c.y + c.h }
-    const gauche = Math.max(t.x, coque.x0 - 330), droite = Math.min(t.x + t.w, coque.x1 + 330)
-    const haut = Math.max(t.y, coque.y0 - 150), bas = Math.min(t.y + t.h, coque.y1 + 170)
+    let gauche = Math.max(t.x, coque.x0 - 330), droite = Math.min(t.x + t.w, coque.x1 + 330)
+    let haut = Math.max(t.y, coque.y0 - 150), bas = Math.min(t.y + t.h, coque.y1 + 170)
+    if (geo.visuel) {
+      // UN MODULE ENTIER SE MONTRE ENTIER : sa silhouette est ce qui le fait
+      // reconnaître (les silos du cryostat, le puits qui pend sous le puits
+      // froid). Le cadre prend donc toute sa largeur, et toute sa hauteur
+      // moins ce qui peut passer SOUS le titre, qui reste à l'écran
+      // (descente.ts, camModule : 118 px réservés en haut, 60 sur un petit
+      // écran)
+      gauche = t.x
+      droite = t.x + t.w
+      haut = Math.max(t.y, Math.min(t.y + SOUS_LE_TITRE, haut))
+      bas = Math.min(t.y + t.h, Math.max(t.y + t.h - SOUS_LE_BOUTON, bas))
+    }
     return {
       n,
       x,
@@ -227,6 +239,14 @@ export function planModule(mc: MiniCarte, biome?: string | null): PlanModule {
     monde: { x: x0 - 130, y: coque.y0 - 90, w: x1 - x0 + 260, h: coque.y1 - coque.y0 + 180 },
   }
 }
+
+/** ce qu'un module entier peut glisser sous le titre et sous la bande du
+ *  bas, en unités du monde : à l'échelle d'un écran (0,5 à 1,1 px par unité)
+ *  cela reste dans les bandes que la carte leur réserve. Presque rien en
+ *  bas : le bouton « voir la station » y est au milieu, et il cachait le
+ *  fond du puits froid (capture du 02/12 en 1280 × 800) */
+const SOUS_LE_TITRE = 90
+const SOUS_LE_BOUTON = 20
 
 export const cleNoeud = (r: number, v: number): string => `${r}-${v}`
 
@@ -554,6 +574,9 @@ function peintCoque(g: CanvasRenderingContext2D, p: PlanModule, v: VueModule, t:
   const fond = p.fond && fondPret(p.fond)
   if (fond) {
     g.drawImage(fond.toile, fond.x, fond.y, fond.w, fond.h)
+    // un module entier déborde de la grille de tous les côtés : le voile,
+    // taillé au corps de la coque du moteur, y dessinait un rectangle
+    if (p.fond!.visuel) return
     const c = p.coque
     const nuit = g.createLinearGradient(0, c.y0, 0, c.y1)
     nuit.addColorStop(0, 'rgba(4,8,14,0.26)')

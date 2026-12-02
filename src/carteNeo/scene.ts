@@ -19,6 +19,7 @@
 
 import type { CarteStation, ModuleCarte } from '../game/carteStation'
 import { placeDe, type Rangee } from '../game/carteNeoRegles'
+import { visuelDuModule } from './visuels'
 import { peintVaisseau } from './vaisseau'
 import { cielDeLEtape, type CielEtape } from '../render/cielEtapes'
 import { voileCaisson, peintAntichambre, peintCaisson, peintCuveHub, peintSas, type EtatCaisson } from './modules'
@@ -866,7 +867,8 @@ function peintModule(g: CanvasRenderingContext2D, v: Vue, m: ModuleCarte, t: num
     // un caisson pressurisé, plus une cuve : le retour du concepteur
     // (01/12) — « là ce sont des bulles qui contiennent du liquide »
     const k = r / 52
-    peintCaisson(g, m.x, m.y, 150 * k, 110 * k, p.rangee!, caisson(e, vif, m.id, fondu(`${m.id}|eclat`, vif ? 1 : 0, t), m.biome), t)
+    // la baie montre la vignette du module entier, s'il en a un (visuels.ts)
+    peintCaisson(g, m.x, m.y, 150 * k, 110 * k, p.rangee!, caisson(e, vif, m.id, fondu(`${m.id}|eclat`, vif ? 1 : 0, t), visuelDuModule(m.id) ?? m.biome), t)
     voileCaisson(g, m.x, m.y, 150 * k, 110 * k, voile)
     if (m.cran) pastille(g, `+${m.cran}`, m.x + 66 * k, m.y - 55 * k, '#ff7480', 'rgba(40,6,10,0.9)')
   } else if (p.genre === 'noeud') {

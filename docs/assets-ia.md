@@ -3137,8 +3137,9 @@ ou dans Blender : `DOSSIER = r'…/tools/images/blender'`, exécuter
 > **Rendus dans Blender** (`tools/images/blender/biomes.py`, pièce `module`) :
 > une image par biome, `coque2d-module-<biome>.webp`, à 320 px par largeur de
 > salle, sa vignette `coque2d-vignette-<biome>.webp` pour la carte de la
-> station, et ses repères dans `src/render/coqueModules.json`. **Pas encore
-> branchés** : le moteur ne les lit nulle part (voir « Ce qui reste »).
+> station, et ses repères dans `src/render/coqueModules.json`. **Branchés
+> dans la carte le 02/12** (la mini-carte et les baies de la station ; pas la
+> vue de jeu autour de la salle — voir « Le branchement »).
 
 La carte range ses modules en trois rangées — en haut la glace, au milieu le
 liquide, en bas le gaz. Douze biomes sont prévus : Cryostat, Baie des
@@ -3237,15 +3238,36 @@ coupe est une matière sombre à gros grain, coiffée d'un trait vif
   les exécute l'un après l'autre) : une `eprouvette` neuve a écrasé celle des
   pièces du laboratoire, qui s'appelait avec un argument de plus.
 
-**Ce qui reste — le branchement, hors de cette livraison :**
+**Le branchement (02/12).** Sept modules de la carte prennent leur image
+derrière la mini-carte et leur vignette dans leur baie ; lequel prend
+laquelle se lit par l'emplacement, en un seul endroit
+(`src/carteNeo/visuels.ts`) : 1A échangeurs, 2A cryostat, 3A puits, 2B
+pompage, 3B laboratoire, 2C turbines, 3C tokamak. La Serre (1B) et la
+Chaufferie (1C) gardent leur coque montée de pièces ; le dortoir, les
+collecteurs et l'infirmerie attendent le tirage des colonnes 2 et 3. L'image
+se pose par ses repères (`carteNeo/biomes.ts`, `geometrieBiome`) ; on ne
+charge que celles des modules qu'on peut choisir et de celui où l'on est.
 
-- remplacer, sur la carte, la coque montée de pièces par l'image du biome,
-  posée par ses repères ; ne charger que l'image du module affiché ;
-- montrer la vignette dans la baie de chaque module de la station
-  (`imageDeLaVignette`), à la place de l'aperçu peint par le moteur ;
+**Les images étaient livrées OPAQUES** : le rendu n'avait pas son film
+transparent, et un module posé derrière la mini-carte était une dalle noire
+qui cachait le ciel. Elles sont découpées de leur noir par la cuisson
+(`coque2d.py`, `decoupe_du_noir`) : le dehors par remplissage depuis les
+bords, plus les JOURS — ce qu'on voit du ciel à travers un chevalement ou
+entre deux ailettes. `python3 tools/images/coque2d.py decoupe` l'a fait sur
+les dix images déjà livrées, sans leurs sources et SANS les recompresser (le
+morceau de couleur du WebP est gardé à l'octet près, on lui ajoute le seul
+morceau d'alpha : +5 à +13 ko par image, 2 567 → 2 653 ko les dix) ; un
+nouveau rendu opaque est découpé à sa cuisson. La cuisson note aussi la
+boîte du `contenu` de chaque image, sur laquelle la carte cadre le module.
+Un test tombe si une image revient sans alpha (`coqueModules.spec.ts`).
+
+**Ce qui reste :**
+
 - **le nombre de rangs** : les dix sont composés pour six rangs, un module en
   compte un nombre variable (`niveaux`). Étirer déforme les machines ; il
-  faudra soit rendre chaque module à ses rangs, soit lui en fixer le nombre ;
+  faudra soit rendre chaque module à ses rangs, soit lui en fixer le nombre.
+  En attendant, un module plus court se pose au milieu de son image, et un
+  module plus long garde la coque du moteur ;
 - **le gros plan** : à 320 px par salle l'image tient la mini-carte, pas la vue
   de jeu autour de la salle jouée (~850 px par salle, `DENSITE_PROCHE`), qui se
   monte toujours des pièces du moteur — d'où un écart entre les deux vues ;
