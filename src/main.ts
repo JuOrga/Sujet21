@@ -392,8 +392,8 @@ import {
   type VueModule2d,
 } from './render/module2d'
 import { chargePiecesModule2d, peintCelluleSeule, peintModule2d, type Pieces } from './render/module2dCanvas'
-import { animDuModule } from './render/module2dAnim'
 import { MAX_BOXES, Renderer } from './render/renderer'
+import { animDuModule } from './render/module2dAnim'
 import { HAUTEUR_BLOCS } from './render/hauteurs'
 import { fractionSommet, hauteurAppui, pointDuSommet, pointPose } from './render/reliefParois'
 import {
