@@ -631,3 +631,36 @@ salles d'après elles. `?carte-neo` les montre toujours.
 **La fluidité.** Pendant que la carte couvre l'écran, le tableau dessous
 n'est plus rendu (`main.ts`, autour de `renderer.render`). Le ciel posé
 derrière les autres étapes est figé, peint trois fois à l'ouverture.
+
+**Les à-coups du choix d'un tableau (02/12/2026).** Retour du concepteur sur
+l'aperçu commun : « il y a des à-coups lors du chargement du tableau quand on
+fait le choix du tableau suivant sur la mini-carte ». Mesuré dans le vrai jeu
+sans tête (1280 × 720, rendu logiciel, traces de Chromium), trois causes :
+
+- **Le module se repeignait en direct pendant le zoom dans la baie** (et
+  pendant le dézoom du retour) : ses caissons agrandis jusqu'à vingt fois, leur
+  coque recuite à chaque palier — de 55 à 235 ms par image dans la Serre,
+  jusqu'à 296 dans le Cryostat, pour ~30 à l'arrêt. Il est désormais FIGÉ EN
+  PHOTO comme la station l'était déjà pendant la plongée
+  (`carteNeo/cliche.ts`, partagé par les deux zooms) : l'écran entier, plus
+  les abords de la baie, peints par tuiles pendant que le volume gagne la
+  porte. Au retour, le tableau tient l'écran une dizaine d'images, le temps de
+  la photo. Mêmes conditions : 20 à 45 ms par image pendant le zoom.
+- **La toile du module se peignait deux fois** pour un module image : sans
+  son image (pas encore décodée), puis avec — et la seconde, 547 ms, tombait
+  pendant le fondu de la carte. L'image se demande dès que la mini-carte du
+  module s'ouvre (`annonceImageModule`), et la carte attend son décodage
+  avant de s'effacer.
+- **La fenêtre fine se repeignait pendant le plan d'ouverture** (75 ms en
+  plein fondu, puis 77 à l'arrivée de la plongée) : elle attend maintenant la
+  fin de l'ouverture (`suisVueModule2d`).
+
+Reste le chargement de la salle lui-même (peinture et envoi de la toile du
+module : 470 à 550 ms sans tête) : il se passe derrière le tableau immobile
+que la carte laisse à l'écran.
+
+**La taille des caissons (02/12/2026).** « Un peu trop gros », avec « un mix
+en taille entre celle de la nouvelle version et celle de l'ancienne » :
+`CAISSON` passe de 128 × 94 à 108 × 79, soit 48 % du pas d'un rang, entre les
+57 % des premiers caissons et les 39 % des tuiles de l'ancienne mini-carte.
+La mini-carte et le module autour de la salle jouée lisent la même taille.
