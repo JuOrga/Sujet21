@@ -22,6 +22,7 @@ import { placeDe, type Rangee } from '../game/carteNeoRegles'
 import { visuelDuModule } from './visuels'
 import { peintVaisseau } from './vaisseau'
 import { cielDeLEtape, type CielEtape } from '../render/cielEtapes'
+import { auraRangee, chaleur, fournaise, givre, ondule } from './ambiance'
 import { CAISSON_STATION, voileCaisson, peintAntichambre, peintCaisson, peintCuveHub, peintSas, type EtatCaisson } from './modules'
 
 export const TEINTES: Record<Rangee | 'noeud' | 'anti' | 'obs' | 'hub' | 'depot', { c: string; clair: string; fonce: string }> = {
@@ -877,9 +878,23 @@ function peintModule(g: CanvasRenderingContext2D, v: Vue, m: ModuleCarte, t: num
     // un caisson pressurisé, plus une cuve : le retour du concepteur
     // (01/12) — « là ce sont des bulles qui contiennent du liquide »
     const cw = CAISSON_STATION.biome.w * r, ch = CAISSON_STATION.biome.h * r
+    // LA RANGÉE SE VOIT SUR LE MODULE (ambiance.ts) : givre en haut, chaleur
+    // en bas. Plus discrète sur un module éteint ou hors d'atteinte, sans
+    // disparaître : c'est ce qu'il demande, pas seulement son état.
+    const rg = p.rangee === 'haut' || p.rangee === 'bas' ? p.rangee : null
+    const ambiance = Math.max(0.25, 1 - voile * 1.1)
+    if (rg) auraRangee(g, m.x, m.y, cw, ch, rg, t + m.x * 0.003, ambiance)
     // la baie montre la vignette du module entier, s'il en a un (visuels.ts)
-    peintCaisson(g, m.x, m.y, cw, ch, p.rangee!, caisson(e, vif, fondu(`${m.id}|eclat`, vif ? 1 : 0, t), visuelDuModule(m.id) ?? m.biome), t)
-    voileCaisson(g, m.x, m.y, cw, ch, voile)
+    const eclat = fondu(`${m.id}|eclat`, vif ? 1 : 0, t)
+    const peint = (c: CanvasRenderingContext2D): void => {
+      peintCaisson(c, m.x, m.y, cw, ch, p.rangee!, caisson(e, vif, eclat, visuelDuModule(m.id) ?? m.biome), t)
+      if (rg === 'haut') givre(c, m.x, m.y, cw, ch, t + m.x * 0.01, ambiance)
+      if (rg === 'bas') fournaise(c, m.x, m.y, cw, ch, t + m.x * 0.01, ambiance)
+      voileCaisson(c, m.x, m.y, cw, ch, voile)
+    }
+    if (rg === 'bas') ondule(g, m.id, m.x, m.y, cw, ch, t + m.x * 0.01, ambiance, peint)
+    else peint(g)
+    if (rg === 'bas') chaleur(g, m.x, m.y, cw, ch, t + m.x * 0.01, ambiance)
     if (m.cran) pastille(g, `+${m.cran}`, m.x + cw * 0.44, m.y - ch / 2, '#ff7480', 'rgba(40,6,10,0.9)')
   } else if (p.genre === 'noeud') {
     // un sas rond : la trappe du jeu, cerclée de trois feux — un par
@@ -971,7 +986,8 @@ function peintModule(g: CanvasRenderingContext2D, v: Vue, m: ModuleCarte, t: num
   g.globalAlpha = a
 
   // le nom, sous le module
-  const dessous = p.genre === 'hub' ? 128 * zoom : r + (p.genre === 'noeud' ? 20 : 24)
+  // sous un module du haut, ses stalactites (ambiance.ts) : le nom descend d'autant
+  const dessous = p.genre === 'hub' ? 128 * zoom : r + (p.genre === 'noeud' ? 20 : p.rangee === 'haut' ? 30 : 24)
   const clair = vif || projete ? '#ffffff' : 'rgba(205,222,240,0.85)'
   if (p.genre !== 'noeud' || v.vise === m.id)
     etiquette(g, m.nom, m.x, m.y + dessous, p.genre === 'noeud' ? 8.5 : 11, clair, p.genre === 'noeud' ? 1.2 : 2.2)
