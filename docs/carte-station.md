@@ -689,3 +689,27 @@ qu'avant (`modules.ts`, `peintBaie`, sortie de `peintCaisson`). Les trappes
 des haltes et des rencontres se resserrent (rayon 30 au lieu de 39,5),
 leur icône garde ses 26. La mini-carte et le module autour de la salle
 jouée lisent la même taille.
+
+## Zoomer et faire glisser la vue pendant le choix (02/12/2026)
+
+Demande du concepteur : « il faut pouvoir permettre le zoom et dézoom dans la
+station et la mini-map quand on fait les choix ». Le plan et la mini-carte se
+cadrent pour tenir entiers ; sur Steam Deck ou téléphone, les caissons y sont
+petits. Une **loupe** (`src/carteNeo/loupe.ts`) se pose par-dessus le cadrage :
+grossissement de 1 (tout voir) à 3, jamais de vide au-delà des bords.
+
+| Geste | Effet |
+| --- | --- |
+| molette | grossit ou réduit autour du pointeur ; dans un module, une fois revenue au cadrage entier, elle remonte vers la station comme avant |
+| glisser (souris, doigt) | déplace la vue ; un glisser de plus de 8 px ne choisit rien |
+| pincer à deux doigts | grossit autour du milieu des doigts |
+| `+` / `−` | grossit ou réduit au centre |
+| manette | stick droit : glisser ; RT / LT : grossir / réduire (comme la caméra du jeu) |
+
+Tout ce qui lit la caméra passe par la loupe : la peinture, les boutons posés
+sur les modules et les salles (déplacés sans être refaits, pour que la visée de
+la manette tienne), la fiche, le foyer de la plongée et la photo du zoom dans un
+tableau. La loupe du plan revient à 1 à chaque ouverture de la carte, celle de
+la mini-carte à chaque module. Le module entier d'un biome se recharge plus fin
+quand on s'en approche. Mesuré sur le banc sans tête (1280 × 800) : médiane
+~20 ms par image pendant le geste, comme à l'arrêt.
