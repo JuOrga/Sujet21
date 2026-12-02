@@ -47,7 +47,7 @@ describe('la loupe, branchée', () => {
   const jeu = source('./enJeu.ts')
   const descente = source('./descente.ts')
   it('le plan se voit à travers la loupe, et ses boutons la suivent', () => {
-    expect(jeu).toMatch(/get cam\(\): Camera \{\s*return appliqueLoupe\(this\.camBase, this\.loupe\)/)
+    expect(jeu).toMatch(/get cam\(\): Camera \{[\s\S]*?return appliqueLoupe\(\{ s: b\.s, ox: b\.ox \+ this\.flotte\.x, oy: b\.oy \+ this\.flotte\.y \}, this\.loupe\)/)
     expect(jeu).toMatch(/private metLoupe[\s\S]*?this\.majCibles\(\)/)
   })
   it('la mini-carte aussi, et la photo du zoom dans un tableau le sait', () => {

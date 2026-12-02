@@ -29,6 +29,7 @@ import {
   Ciel,
   arc,
   cadre,
+  eclaireStation,
   courbe,
   ease,
   peintParticules,
@@ -256,8 +257,16 @@ export class CarteEnJeu {
   /** le cadrage du plan entier ; on le voit à travers la loupe (loupe.ts) */
   private camBase: Camera = { s: 1, ox: 0, oy: 0 }
   private loupe: Loupe = loupeNeutre()
+  /** LE FLOTTEMENT DE LA STATION (02/12, « comment faire pour que la
+   *  station paraisse en mouvement ») : quelques pixels, sur deux périodes
+   *  qui ne se rejoignent pas. Il passe par la caméra, pour que les boutons
+   *  des modules et la fiche le suivent ; il se fige pendant une plongée —
+   *  la photo de la station (cliche.ts) se reprendrait sinon à chaque image,
+   *  l'à-coup corrigé le 01/12. */
+  private flotte = { x: 0, y: 0 }
   private get cam(): Camera {
-    return appliqueLoupe(this.camBase, this.loupe)
+    const b = this.camBase
+    return appliqueLoupe({ s: b.s, ox: b.ox + this.flotte.x, oy: b.oy + this.flotte.y }, this.loupe)
   }
   /** un geste a fait glisser la vue : le clic qui le termine ne choisit rien */
   private avaleClic = false
@@ -329,7 +338,7 @@ export class CarteEnJeu {
       sallesAvant: () => 0,
       peintCiel: (t) => {
         this.g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0)
-        this.ciel.peint(this.g, this.W, this.H, t, this.souris)
+        this.ciel.peint(this.g, this.W, this.H, t, this.souris, this.flotte)
       },
       peintStation: (ctx, base, t, dt, fige) => this.peintCoucheStation(ctx, base, t, dt, fige),
       sortie: () => {
@@ -1184,6 +1193,9 @@ export class CarteEnJeu {
     }
     if (!fige) peintParticules(g, this.particules, dt)
     peintVolume(g, this.volume.x, this.volume.y, t)
+    // la lumière du décor par-dessus, en px d'écran (scene.ts)
+    g.setTransform(base)
+    eclaireStation(g, this.W, this.H, t, this.ciel.etape.atmosphere)
   }
 
   private image(): void {
@@ -1249,6 +1261,12 @@ export class CarteEnJeu {
     }
     this.descente.avance(dt)
     if (!this.visible()) return
+    if (!this.descente.actif() && !this.env.sansAnimation()) {
+      this.flotte = { x: Math.sin(t * 0.48) * 3, y: Math.sin(t * 0.7 + 1) * 4 }
+      // les boutons suivent (déplacés, pas refaits : voir majCibles)
+      this.majCibles()
+      if (this.vise && !this.voyage) this.posFiche(this.vise)
+    }
     const p = `${this.descente.palier()}|${this.descente.actif()}|${this.descente.mod?.vue.trajet ? 1 : 0}|${this.descente.mod?.vue.niveau ?? ''}`
     if (p !== this.dernierPalier) {
       this.dernierPalier = p
