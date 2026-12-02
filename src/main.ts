@@ -83,6 +83,7 @@ import {
 } from './game/levelIO'
 import { dessineMiniCarte } from './game/carte'
 import { indexNonVu, piocheEcrite, propositionsSalles } from './game/poule'
+import { accordAPaire, disponiblesDe, placeDe, salleEligible, tirePlan, type PlanMecaniques } from './game/carteNeoRegles'
 import {
   genereNiveauAtelier,
   OPTIONS_DEFAUT,
@@ -1840,6 +1841,33 @@ function graineRun(): string {
     ? new Date().toISOString().slice(0, 10)
     : `r${Math.floor(Math.random() * 36 ** 8).toString(36)}`
 }
+/** LE PLAN DES MÉCANIQUES DE LA RUN (docs/mecaniques-biomes.md, §3) : la
+ *  paire de chaque biome, fixe en colonne 1, tirée ensuite à la graine de
+ *  la run — la descente du jour a donc la même pour tous les postes. Le
+ *  tirage écarte ce que la bibliothèque ne sait pas encore montrer
+ *  (disponiblesDe). RETENU pour la run : la bibliothèque partagée peut
+ *  arriver en cours de route, et une paire annoncée sur la carte ne doit
+ *  pas changer sous les pas du joueur. Une sauvegarde d'avant la graine de
+ *  run tire sur une graine fixe : elle garde au moins un plan stable. */
+let planRetenu: { graine: string; plan: PlanMecaniques } | null = null
+function planDeLaRun(): PlanMecaniques {
+  const graine = carteRun.graineRun || 'sans-graine'
+  if (planRetenu?.graine !== graine) {
+    const salles = playedLevels().filter((lv) => !lv.minijeu)
+    planRetenu = { graine, plan: tirePlan(graine, salles.length ? disponiblesDe(salles) : undefined) }
+  }
+  return planRetenu.plan
+}
+
+/** La rangée et la paire d'un module de la carte — null hors des biomes
+ *  (hub, nœuds, antichambre, observatoire : ils regroupent, ils ne
+ *  trient pas). */
+function paireDuModule(id: string): { rangee: 'haut' | 'milieu' | 'bas'; paire: readonly string[] } | null {
+  const p = placeDe(id)
+  if (p.genre !== 'biome' || !p.colonne || !p.rangee) return null
+  return { rangee: p.rangee, paire: planDeLaRun()[p.colonne][p.rangee] }
+}
+
 /** La graine du tissage d'un module qu'on entre : dérivée de la run, ou
  *  tirée sur place pour une sauvegarde d'avant la graine de run. */
 function graineTissage(id: string): string {
@@ -9590,6 +9618,10 @@ const regie = new Regie(regieEl, {
   tir: (n) => tirABlanc(journalCourant(), scenario, n),
   cle: { posee: clePosee, range: rangeCle, verifie: verifieCle },
   fermer: () => regie.close(),
+  biomes: () => ({
+    salles: playedLevels().filter((lv) => !lv.minijeu),
+    nom: (id) => moduleParId(carte, id)?.nom ?? id,
+  }),
 })
 document.getElementById('home-regie')?.addEventListener('click', () => regie.open())
 // ---- LE MULTI (multi/ecranMulti.ts) : jouer à deux -------------------------
@@ -18330,6 +18362,7 @@ function carteNeoActive(): boolean {
   return !carteAncienne && carteCompatible(carte)
 }
 const ENV_CARTE_NEO = {
+  plan: () => planDeLaRun(),
   ciel: () => cielEtapeVu(),
   sansAnimation: () => sansAnimation(),
   relief: () => RELIEF_K[reliefChoix],
@@ -19023,8 +19056,30 @@ function propositionsVoie(seq: LevelDef[]): CarteVoie[] | null {
     (lv.exige ?? []).every((e) => (e === 'glace' ? solidTenue : vapoTenue))
   // les portes d'un même rang s'excluent entre elles (prisIci, plus bas) :
   // deux nœuds « écrits » pouvaient sinon montrer le même tableau
+  // LA PAIRE DU BIOME TRIE LA PIOCHE (docs/mecaniques-biomes.md, §7) : la
+  // salle d'un biome se lit à son contenu. On cherche d'abord une salle
+  // ÉLIGIBLE à la rangée qui montre une mécanique de la paire annoncée sur
+  // la carte, puis une éligible, puis — la bibliothèque est encore loin du
+  // compte — n'importe quelle salle jouable : la voie ne meurt jamais, et
+  // la rampe (moment, difficulté) continue de trancher à l'intérieur de
+  // chaque palier.
+  const biome = module ? paireDuModule(module.id) : null
+  const paliers: ((lv: LevelDef) => boolean)[] = biome
+    ? [
+        (lv) => salleEligible(lv, biome.rangee) && accordAPaire(lv, biome.paire) > 0,
+        (lv) => salleEligible(lv, biome.rangee),
+        () => true,
+      ]
+    : [() => true]
+  const enPaliers = (tire: (filtre: (lv: LevelDef) => boolean) => LevelDef | null): LevelDef | null => {
+    for (const f of paliers) {
+      const lv = tire(f)
+      if (lv) return lv
+    }
+    return null
+  }
   const pioche = (): LevelDef | null => {
-    const lv = piocheEcrite(seq, { moment, mecanique: 3, difficulte }, new Set([...voieVues, ...prisIci]), jouable, alea, jouee, voiePlan.poids)
+    const lv = enPaliers((f) => piocheEcrite(seq, { moment, mecanique: 3, difficulte }, new Set([...voieVues, ...prisIci]), (x) => jouable(x) && f(x), alea, jouee, voiePlan.poids))
     if (lv) prisIci.add(lv.code)
     return lv
   }
@@ -19046,7 +19101,7 @@ function propositionsVoie(seq: LevelDef[]): CarteVoie[] | null {
     const exclus = new Set<string>([...voieVues, ...prisIci])
     const memeMecanique = (lv: LevelDef): boolean =>
       jouable(lv) && decodeCodeAtelier(lv.code)?.mecanique === mec
-    const meme = piocheEcrite(seq, { moment, mecanique: mec, difficulte: diff }, exclus, memeMecanique, alea, null, voiePlan.poids)
+    const meme = enPaliers((f) => piocheEcrite(seq, { moment, mecanique: mec, difficulte: diff }, exclus, (x) => memeMecanique(x) && f(x), alea, null, voiePlan.poids))
     if (meme) {
       prisIci.add(meme.code)
       return { lv: meme, manque: null }
@@ -19056,7 +19111,7 @@ function propositionsVoie(seq: LevelDef[]): CarteVoie[] | null {
     // sauvegarde recomptait le même trou (revue du 16/09)
     const manque = { biome: biomeCourant, mecanique: mec, moment, difficulte: diff, module: module?.id ?? '' }
     if (voiePlan.genereSiManque) return { lv: null, manque }
-    const autre = piocheEcrite(seq, { moment, mecanique: 3, difficulte: diff }, exclus, jouable, alea, jouee, voiePlan.poids)
+    const autre = enPaliers((f) => piocheEcrite(seq, { moment, mecanique: 3, difficulte: diff }, exclus, (x) => jouable(x) && f(x), alea, jouee, voiePlan.poids))
     if (autre) prisIci.add(autre.code)
     return { lv: autre, manque }
   }

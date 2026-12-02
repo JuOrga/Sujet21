@@ -22,9 +22,10 @@
 //   ?fins=2       les départs plus loin
 //   ?depot        un dépôt de condensat attend
 //   ?lecture      le plan en lecture seule (l'écran LA STATION)
+//   ?graine=x     la graine du plan des mécaniques (sinon « banc »)
 
 import { CARTE_LIVREE, cheminLePlusCourt, moduleParId } from '../../src/game/carteStation'
-import { orbeManquant } from '../../src/game/carteNeoRegles'
+import { orbeManquant, tirePlan } from '../../src/game/carteNeoRegles'
 import { injecteDepot } from '../../src/game/depotCondensat'
 import { genereNiveauAtelier } from '../../src/game/generateur'
 import type { LevelDef } from '../../src/game/level'
@@ -52,6 +53,9 @@ const salleEl = document.getElementById('salle')!
 let joue: LevelDef | null = null
 let depuisHalte = false
 
+// le plan des mécaniques : sans bibliothèque ici, le tirage prend ses sacs entiers
+const plan = tirePlan(q.get('graine') ?? 'banc')
+
 const neo = new CarteEnJeu(document.getElementById('mb-veil')!, {
   ciel: () => cielDeLEtape(Math.min(4, fins + 1) as 1 | 2 | 3 | 4, fins >= 3 ? 'devoir' : null),
   sansAnimation: () => q.has('moins'),
@@ -69,6 +73,7 @@ const neo = new CarteEnJeu(document.getElementById('mb-veil')!, {
   },
   encore: () => salleEl.hidden,
   cachee: () => {},
+  plan: () => plan,
 })
 
 function tissage(id: string): MiniCarte {

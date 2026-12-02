@@ -15,7 +15,8 @@
 // d'un coup, sans un second jeu de règles.
 
 import { accessibles, cheminLePlusCourt, moduleParId, type CarteStation, type ModuleCarte } from '../game/carteStation'
-import { placeDe, tirePlan } from '../game/carteNeoRegles'
+import { ETAT_DE_RANGEE, mecanique, mecaniquesDe, placeDe, type PlanMecaniques } from '../game/carteNeoRegles'
+import { iconeOutil } from '../editor/iconesAtelier'
 import type { LevelDef } from '../game/level'
 import { viseePuisEntree } from '../game/porteArmee'
 import { ditNoeud, type MiniCarte, type NoeudVoie } from '../game/voiesModule'
@@ -151,6 +152,9 @@ export interface EnvNeo {
   encore: () => boolean
   /** la carte vient de s'effacer : l'hôte reprend sa scène */
   cachee: () => void
+  /** le plan des mécaniques de la run (la paire de chaque biome) : la fiche
+   *  du survol et la tête du module la disent avant qu'on choisisse */
+  plan: () => PlanMecaniques
 }
 
 /** La carte livrée par le jeu est-elle celle que le nouveau plan sait
@@ -310,7 +314,7 @@ export class CarteEnJeu {
       // la page d'essai tire ses paires et son tissage de ces quatre-là : en
       // jeu, le pont (jeu) répond à leur place
       graine: () => '',
-      plan: () => PLAN_NEUTRE,
+      plan: () => this.env.plan(),
       orbes: () => new Set<string>(),
       depot: () => this.st?.depot ?? null,
       rendDepot: () => {},
@@ -708,7 +712,9 @@ export class CarteEnJeu {
     }
     q('.cn-sur').innerHTML = sur
     q('h1').textContent = lieu
-    q('.cn-sous').textContent = sous
+    // la paire du biome traversé se lit sous son nom, comme sur la fiche
+    const puces = mod && this.md && palier === 'module' ? pucesDuModule(this.env.plan(), mod.m.id) : ''
+    q('.cn-sous').innerHTML = esc(sous) + puces
     q('.cn-pied').innerHTML = pied
     q('.cn-actions').innerHTML = actions
     q('.cn-orbes').innerHTML = st.orbes
@@ -727,6 +733,7 @@ export class CarteEnJeu {
       `<div class="cn-fiche-in" style="--t:${teinteDe(m).c}">` +
       `<div class="cn-f-tete"><h2>${esc(f.nom)}</h2>${f.cran ? `<span class="cn-cran">${esc(f.cran)}</span>` : ''}</div>` +
       `<p class="cn-rang">${esc(f.nature)}</p>` +
+      mecaniquesDuModule(this.env.plan(), id) +
       (f.trouve.length ? `<p class="cn-note cn-trouve"><b>On y trouve</b> · ${esc(f.trouve.join(', '))}</p>` : '') +
       (f.note ? `<p class="cn-note" style="color:#ffcc3d">◆ ${esc(f.note)}</p>` : '') +
       (f.route ? `<p class="cn-infos">${esc(f.route)}</p>` : '') +
@@ -1086,9 +1093,46 @@ export class CarteEnJeu {
   }
 }
 
-/** Le plan de mécaniques que la descente demande à son hôte : en jeu, il ne
- *  sert pas (la fiche et la tête viennent du jeu). */
-const PLAN_NEUTRE = tirePlan('jeu')
+/** LA LIGNE DE RANGÉE ET LES MÉCANIQUES D'UN MODULE, pour la fiche du
+ *  survol. Le concepteur veut une part d'aléatoire dans les paires ; elle
+ *  n'est un choix de route que si on la lit AVANT d'entrer — sinon c'est
+ *  une surprise subie (docs/mecaniques-biomes.md, §3). Les pictogrammes sont
+ *  ceux de la barre de l'atelier : le joueur reconnaît sur la carte ce que
+ *  le concepteur pose. */
+function mecaniquesDuModule(plan: PlanMecaniques, id: string): string {
+  const p = placeDe(id)
+  const ids = mecaniquesDe(plan, id)
+  const rang =
+    p.genre === 'biome'
+      ? `Rangée du ${p.rangee} — <b>${ETAT_DE_RANGEE[p.rangee!]}</b>`
+      : p.genre === 'noeud'
+        ? 'Nœud · <b>un tableau qui reprend la colonne</b>'
+        : p.genre === 'antichambre'
+          ? 'Biome unique · <b>tout ce que la station a montré</b>'
+          : ''
+  if (!rang) return ''
+  const liste = ids.length
+    ? `<ul class="cn-mecas ${ids.length > 2 ? 'serre' : ''}">${ids
+        .map((k) => {
+          const m = mecanique(k)
+          return `<li><span class="cn-ico">${iconeOutil(m.picto)}</span><span><b>${esc(m.nom)}</b><small>${esc(m.dit)}</small></span></li>`
+        })
+        .join('')}</ul>`
+    : ''
+  return `<p class="cn-rang">${rang}</p>${liste}`
+}
+
+/** Les mêmes, en puces, sous le nom du module qu'on traverse. */
+function pucesDuModule(plan: PlanMecaniques, id: string): string {
+  if (placeDe(id).genre !== 'biome') return ''
+  const puces = mecaniquesDe(plan, id)
+    .map((k) => {
+      const m = mecanique(k)
+      return `<span class="cn-puce">${iconeOutil(m.picto)}${esc(m.nom)}</span>`
+    })
+    .join('')
+  return puces ? `<span class="cn-puces">${puces}</span>` : ''
+}
 
 /** Les coursives déjà parcourues, d'après la suite des modules traversés. */
 function parcourues(carte: CarteStation, suite: readonly string[]): Set<number> {
