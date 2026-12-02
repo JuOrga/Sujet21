@@ -198,7 +198,7 @@ export function rognage(sl: number, sh: number, bw: number, bh: number): { sx: n
 }
 
 const CELLULE = { calme: 'brightness(1.25)', vive: 'brightness(1.9)', eteinte: 'brightness(0.35) saturate(0.3)' }
-const eclatDe = (e: EtatCaisson): number => e.eclat ?? (e.vif ? 1 : 0)
+const eclatDe = (e: Pick<EtatCaisson, 'vif' | 'eclat'>): number => e.eclat ?? (e.vif ? 1 : 0)
 
 /** TOUT CUIRE D'AVANCE, dès que les pièces sont là : cuire une variante au
  *  premier survol (la cellule fait 1 229 px) coûtait une image entière, un
@@ -239,7 +239,7 @@ export interface EtatCaisson {
   /** le code peint au pochoir sur la tôle — absent, la tôle reste nue
    *  (les modules de la station : « MOD T1 »… retirés le 02/12) */
   code?: string
-  /** la baie agrandie des modules de la station (baieCaisson) */
+  /** la baie agrandie et centrée des modules de la station (baieCaisson) */
   vitrine?: boolean
   /** LE BIOME QU'ON VOIT PAR LA BAIE (un module de la station) : son vrai
    *  intérieur — la serre, la chaufferie, le cryo — au lieu de la cellule
@@ -313,6 +313,71 @@ export function peintCaisson(
   // LA BAIE : on voit dans la salle
   const baie = baieCaisson(x, y, w, h, e.vitrine)
   const bw = baie.w, bh = baie.h, bx = x - bw / 2, by = baie.y - bh / 2
+  peintBaie(g, bx, by, bw, bh, rangee, e, t)
+
+  // LES DEUX SAS, de part et d'autre : c'est par eux qu'arrivent les coursives
+  const trappe = prete(rangee === 'bas' ? 'chaud-trappe' : 'tempere-trappe')
+  const ts = h * 0.44
+  const tc = trappe && cuite(trappe, e.eteint ? 'brightness(0.6)' : 'brightness(1.35)', 256)
+  if (tc)
+    for (const sx2 of [x - w / 2, x + w / 2]) {
+      g.drawImage(tc.toile, sx2 - ts / 2, y - ts / 2, ts, ts)
+      // son feu : il clignote quand le sas s'ouvre pour vous
+      const feu = e.ouvert ? 0.5 + 0.5 * Math.sin(t * 6) : e.eteint ? 0 : 0.35
+      if (feu > 0) {
+        g.save()
+        g.globalCompositeOperation = 'lighter'
+        g.fillStyle = e.ouvert ? `rgba(120,255,190,${feu})` : `${L.lueur}${feu})`
+        g.beginPath()
+        g.arc(sx2, y - ts / 2 - 3, 2.4, 0, 6.283)
+        g.fill()
+        g.restore()
+      }
+    }
+
+  // le bandeau de feux au-dessus de la baie
+  for (let i = 0; i < 5; i++) {
+    const lx = x - bw / 2 + 6 + (i * (bw - 12)) / 4
+    const a = e.eteint ? 0.08 : 0.4 + 0.45 * Math.max(0, Math.sin(t * 2.4 - i * 0.9))
+    g.fillStyle = `rgba(${L.rgb},${a})`
+    g.fillRect(lx - 3, y - h / 2 + 5, 6, 2)
+  }
+  // les aérations, en bas à gauche, et le code au pochoir, en bas à droite —
+  // la vitrine d'un module de la station les recouvre : elle s'en passe
+  const aer = e.vitrine ? null : prete('detail-aerations')
+  if (aer) {
+    g.save()
+    g.globalAlpha *= 0.85
+    g.drawImage(aer, x - w / 2 + pan * 0.9, y + h / 2 - h * 0.24, h * 0.22, h * 0.19)
+    g.restore()
+  }
+  if (e.code) {
+    g.save()
+    g.font = '600 9px "IBM Plex Mono", monospace'
+    g.textAlign = 'right'
+    g.fillStyle = e.eteint ? 'rgba(200,210,220,0.25)' : 'rgba(225,235,245,0.6)'
+    g.fillText(e.code, x + w / 2 - pan * 0.9, y + h / 2 - 7)
+    g.restore()
+  }
+}
+
+/** LA BAIE D'UN CAISSON : ce qu'on voit dans la salle — l'aperçu du biome,
+ *  ou la cellule neutre à la teinte de sa rangée, sa lampe, sa vie (givre,
+ *  eau, braises), le reflet de la vitre et son cadre. Sortie de peintCaisson
+ *  pour que la case d'une salle de la mini-carte (module.ts, peintCaseSalle)
+ *  montre la MÊME salle dans un contenant à elle. */
+export function peintBaie(
+  g: CanvasRenderingContext2D,
+  bx: number,
+  by: number,
+  bw: number,
+  bh: number,
+  rangee: Rangee | 'anti',
+  e: Pick<EtatCaisson, 'vif' | 'eclat' | 'eteint' | 'biome'>,
+  t: number,
+): void {
+  const L = LUMIERE[rangee]
+  const x = bx + bw / 2
   g.save()
   g.beginPath()
   g.roundRect(bx, by, bw, bh, 5)
@@ -396,51 +461,6 @@ export function peintCaisson(
   g.lineWidth = 1
   g.stroke()
   g.restore()
-
-  // LES DEUX SAS, de part et d'autre : c'est par eux qu'arrivent les coursives
-  const trappe = prete(rangee === 'bas' ? 'chaud-trappe' : 'tempere-trappe')
-  const ts = h * 0.44
-  const tc = trappe && cuite(trappe, e.eteint ? 'brightness(0.6)' : 'brightness(1.35)', 256)
-  if (tc)
-    for (const sx2 of [x - w / 2, x + w / 2]) {
-      g.drawImage(tc.toile, sx2 - ts / 2, y - ts / 2, ts, ts)
-      // son feu : il clignote quand le sas s'ouvre pour vous
-      const feu = e.ouvert ? 0.5 + 0.5 * Math.sin(t * 6) : e.eteint ? 0 : 0.35
-      if (feu > 0) {
-        g.save()
-        g.globalCompositeOperation = 'lighter'
-        g.fillStyle = e.ouvert ? `rgba(120,255,190,${feu})` : `${L.lueur}${feu})`
-        g.beginPath()
-        g.arc(sx2, y - ts / 2 - 3, 2.4, 0, 6.283)
-        g.fill()
-        g.restore()
-      }
-    }
-
-  // le bandeau de feux au-dessus de la baie
-  for (let i = 0; i < 5; i++) {
-    const lx = x - bw / 2 + 6 + (i * (bw - 12)) / 4
-    const a = e.eteint ? 0.08 : 0.4 + 0.45 * Math.max(0, Math.sin(t * 2.4 - i * 0.9))
-    g.fillStyle = `rgba(${L.rgb},${a})`
-    g.fillRect(lx - 3, y - h / 2 + 5, 6, 2)
-  }
-  // les aérations, en bas à gauche, et le code au pochoir, en bas à droite —
-  // la vitrine d'un module de la station les recouvre : elle s'en passe
-  const aer = e.vitrine ? null : prete('detail-aerations')
-  if (aer) {
-    g.save()
-    g.globalAlpha *= 0.85
-    g.drawImage(aer, x - w / 2 + pan * 0.9, y + h / 2 - h * 0.24, h * 0.22, h * 0.19)
-    g.restore()
-  }
-  if (e.code) {
-    g.save()
-    g.font = '600 9px "IBM Plex Mono", monospace'
-    g.textAlign = 'right'
-    g.fillStyle = e.eteint ? 'rgba(200,210,220,0.25)' : 'rgba(225,235,245,0.6)'
-    g.fillText(e.code, x + w / 2 - pan * 0.9, y + h / 2 - 7)
-    g.restore()
-  }
 }
 
 // Les masses du liquide en apesanteur : position et rayon en parts de la
