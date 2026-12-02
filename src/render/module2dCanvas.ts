@@ -21,6 +21,7 @@
 
 import { ICONES_NOEUD } from '../game/voiesModule'
 import { CYL_BERCEAU, TUBE, type EtatCellule, type EtatTube, type FormeModule, type MiseEnPage } from './module2d'
+import { peintImageModule } from './module2dImage'
 
 /** Les pièces, à charger une fois. */
 export const PIECES_MODULE2D = [
@@ -502,6 +503,14 @@ export function peintModule2d(mp: MiseEnPage, p: Pieces, fen?: Fenetre, grille?:
   const c = toile.getContext('2d')!
   const K = fen ? fen.k : 1
   if (fen) c.setTransform(K, 0, 0, K, -fen.x * K, -fen.y * K)
+  // LE MODULE EST UNE IMAGE (module2dImage.ts) : elle, le voile de sa grille,
+  // puis la grille de la carte. Rien de la coque montée — ni tôle, ni cadre,
+  // ni équipements : l'image porte déjà les siens, à leur place
+  if (mp.image) {
+    peintImageModule(c, mp.image)
+    grille?.(c, K)
+    return toile
+  }
   const D = mp.densite
   // f : les mesures (à la moitié des sources) ; fi : les fichiers (à LIVRE)
   const f = D / PX_PAR_SALLE

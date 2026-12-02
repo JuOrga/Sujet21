@@ -3268,9 +3268,17 @@ Un test tombe si une image revient sans alpha (`coqueModules.spec.ts`).
   faudra soit rendre chaque module à ses rangs, soit lui en fixer le nombre.
   En attendant, un module plus court se pose au milieu de son image, et un
   module plus long garde la coque du moteur ;
-- **le gros plan** : à 320 px par salle l'image tient la mini-carte, pas la vue
-  de jeu autour de la salle jouée (~850 px par salle, `DENSITE_PROCHE`), qui se
-  monte toujours des pièces du moteur — d'où un écart entre les deux vues ;
+- **le gros plan** : depuis le 02/12 (la nuit) le jeu montre la MÊME image
+  autour de la salle jouée (`render/module2dImage.ts`) — l'écart entre la
+  mini-carte et la vue de jeu, signalé par le concepteur, est refermé. À
+  320 px par largeur de salle l'image tient la mini-carte et le dézoom ; plus
+  près, elle s'agrandit et devient douce, là où la coque montée de pièces
+  restait nette. Mesuré dans le vrai jeu en 1280 × 720 : autour d'une salle
+  haute (1430 × 2490, vue de jeu à 0,27 px par unité) elle est agrandie
+  1,4 fois, douce mais lisible ; à 3,6 fois — l'échelle d'une salle large en
+  plein écran — la salle couvre presque tout et il ne reste du module que
+  deux liserés. La rendre plus fine (`--px`) ne vaudrait donc que pour les
+  zooms intermédiaires, et à 3 568 px de large elle pèse déjà 27 Mo décodée ;
 - **le plasma du Tokamak est rose** : il s'écarte de la chaleur ambrée de la
   rangée du bas et frôle le violet réservé à la méta (charte §3). À trancher.
 

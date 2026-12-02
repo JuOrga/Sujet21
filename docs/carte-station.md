@@ -582,10 +582,26 @@ de la carte livrée (cryo, tempere, chaud…) continuent de régler le jeu.
 - L'image est décodée et réduite hors de la boucle (`createImageBitmap`),
   demandée pendant qu'on lit le plan pour les modules qu'on peut choisir :
   trois au plus à la fois, jamais les dix.
-- **L'écart qui reste** : autour de la salle jouée, le jeu monte toujours la
-  coque du moteur au code de biome du module — une image à 320 px par salle
-  ne tient pas le gros plan. En dézoomant d'un tableau du Cryostat on voit
-  donc la dorsale givrée, pas les silos.
+- **En jeu aussi, autour de la salle** (02/12, la nuit) : le premier
+  branchement s'arrêtait à la carte, et en dézoomant d'un tableau du Cryostat
+  on voyait encore la dorsale givrée du moteur, pas les silos qu'on venait de
+  quitter. Le module autour de la salle jouée est désormais LA MÊME IMAGE
+  (`render/module2dImage.ts`, `miseEnPageImage`) : la toile du moteur devient
+  la boîte de l'image, la salle tombe sur la case de son rang et de sa voie,
+  la grille de la carte se pose dessus comme avant. Mêmes sept modules, même
+  tri que derrière la mini-carte (`visuels.ts`, `visuelEnJeu`) ; la Serre, la
+  Chaufferie, les nœuds, l'antichambre, l'observatoire et le repli
+  `?carte-ancienne` gardent la coque montée de pièces. L'image entière
+  (27 Mo décodée) n'est gardée que pour le module en cours ; tant qu'elle
+  n'est pas décodée la toile ne porte que la grille, et si elle manque la
+  coque du moteur revient.
+- **Ce que l'image ne tient pas : le gros plan.** Rendue à 320 px par largeur
+  de salle, elle s'agrandit dès qu'on se rapproche — douce là où la coque
+  montée restait nette (mesures dans assets-ia §40 : 1,4 fois autour d'une
+  salle haute en vue de jeu ; une salle large en plein écran ne laisse voir
+  que deux liserés du module). La grille, elle, se repeint à la finesse de
+  l'écran. Pour le voir sans le jeu :
+  `node tools/banc-module2d/capture.cjs toile sortie.png "biome=cryo&neo=1&teinte=haut&visuel=cryostat"`.
 
 **Vérifier dans le vrai jeu, sans carte graphique.** Le banc ne passe pas par
 `main.ts` : il ne voit pas ces nœuds. Pour les voir, jouer la vraie partie

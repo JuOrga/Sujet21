@@ -202,9 +202,10 @@ describe('le module du jeu prend la grille de la carte peinte (câblage)', () =>
 
   it('la carte peinte active, jamais l’ancien réseau : la coque nue en attendant les pièces', () => {
     expect(main).toMatch(/const grille: PeintreGrille \| undefined = !neo \? undefined : grillePrete \? \(c, K\) => peintGrilleEnJeu\(c, K, mp, vue, mini, teinte\) : \(\) => \{\}/)
-    // la toile se repeint quand les pièces arrivent : l'état de la grille est dans sa clé
-    expect(main).toMatch(/\|\$\{neo \? \(grillePrete \? 'carte' : 'nue'\) : 'moteur'\}`/)
-    expect(main).toMatch(/neo: carteNeoActive\(\),/)
+    // la toile se repeint quand les pièces arrivent : l'état de la grille est
+    // dans sa clé (suivi, depuis le 02/12, de celui de l'image du module)
+    expect(main).toMatch(/\|\$\{neo \? \(grillePrete \? 'carte' : 'nue'\) : 'moteur'\}\|/)
+    expect(main).toMatch(/const neo = carteNeoActive\(\)\n  salle2d = \{/)
   })
 
   it('une grille fournie prend la place des tubes, des cellules et de leur lueur', () => {

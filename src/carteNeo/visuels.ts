@@ -25,6 +25,7 @@
 
 import { placeDe, type Rangee } from '../game/carteNeoRegles'
 import { MODULES_BIOMES } from '../render/coqueModules'
+import { imageTient } from '../render/module2dImage'
 
 const GRILLE: Readonly<Record<1 | 2 | 3, Readonly<Record<Rangee, string | null>>>> = {
   1: { haut: 'echangeurs', milieu: null, bas: null },
@@ -41,4 +42,14 @@ export function visuelDuModule(id: string): string | null {
   if (p.genre !== 'biome') return null
   const cle = GRILLE[p.colonne!][p.rangee!]
   return cle && MODULES_BIOMES[cle] ? cle : null
+}
+
+/** Le même visuel, EN JEU, autour de la salle jouée — ou null si le module
+ *  n'y tient pas : l'image a été composée pour un nombre de rangs, et une
+ *  carte publiée peut en donner davantage à un module (carteNeo/biomes.ts
+ *  fait le même tri derrière la mini-carte : les deux écrans montrent ainsi
+ *  toujours le même module, image ou coque montée, jamais l'un et l'autre). */
+export function visuelEnJeu(id: string, rangs: number): string | null {
+  const cle = visuelDuModule(id)
+  return cle && imageTient(MODULES_BIOMES[cle], rangs) ? cle : null
 }

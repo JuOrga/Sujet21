@@ -31,8 +31,18 @@
     const mc = miniCarteDEssai(vue)
     grille = (c, K) => G.peintGrilleEnJeu(c, K, mp, vue, mc, TEINTES[q.get('teinte') ?? 'milieu'])
   }
+  // visuel=<clé> : le module entier d'un biome à la place de la coque montée,
+  // comme en jeu (render/module2dImage.ts) — son image est attendue ici
+  let mp
+  const visuel = q.get('visuel')
+  if (visuel) {
+    const I = await import('/src/render/module2dImage.ts')
+    const { MODULES_BIOMES } = await import('/src/render/coqueModules.ts')
+    if (!document.querySelector('base')) document.head.appendChild(Object.assign(document.createElement('base'), { href: '/' }))
+    while (I.demandeImageModule(visuel) === 'attente') await new Promise((r) => setTimeout(r, 50))
+    mp = I.miseEnPageImage(salle, vue, visuel, MODULES_BIOMES[visuel], forme, biome)
+  } else mp = M.miseEnPage(salle, vue, forme, biome)
   const t0 = performance.now()
-  const mp = M.miseEnPage(salle, vue, forme, biome)
   const fen = q.has('fen') ? M.fenetreProche(mp) : undefined
   const toile = peintModule2d(mp, pieces, fen, grille)
   const tPeint = performance.now() - t0
