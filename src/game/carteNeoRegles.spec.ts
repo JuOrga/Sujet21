@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
   COLONNE_1,
+  accordAPaire,
+  disponiblesDe,
+  mecaniquesDeSalle,
+  rangeesDeSalle,
+  salleEligible,
   MECANIQUES,
   mecanique,
   mecaniquesDe,
@@ -92,5 +97,87 @@ describe('le plan des mécaniques de la nouvelle carte', () => {
   it('compte seize mécaniques, toutes avec un pictogramme', () => {
     expect(MECANIQUES).toHaveLength(16)
     for (const m of MECANIQUES) expect(m.picto).toBeTruthy()
+  })
+})
+
+describe('l’éligibilité d’une salle, lue à son contenu', () => {
+  // les matériaux de level.ts : 1 hydrophile, 2 hydrophobe, 4 aura froide,
+  // 5 évent, 6 chaudière, 7 membrane, 8 rideau, 11 vide
+  const boite = (material: number): { material: number } => ({ material })
+
+  it('lit les mécaniques d’une salle, sans compter la porte scénarisée', () => {
+    const m = mecaniquesDeSalle({
+      boxes: [boite(0), boite(8), boite(1)],
+      sponges: [{}],
+      zones: [{ force: 'glace' }, { force: 'libre' }],
+      portes: [{ canal: -1 }],
+      chasses: [{}],
+    })
+    expect([...m].sort()).toEqual(['courant', 'eponge', 'hydrophile', 'rideau', 'zone-glace'])
+    expect(mecaniquesDeSalle({ portes: [{ canal: 2 }] }).has('laser')).toBe(true)
+  })
+
+  it('une salle à rideau va en haut, pas au milieu ni en bas', () => {
+    const lv = { boxes: [boite(8), boite(2)] }
+    expect(rangeesDeSalle(lv)).toEqual(['haut'])
+  })
+
+  it('une salle sans état va au milieu seulement — haut et bas exigent leur état', () => {
+    expect(rangeesDeSalle({ boxes: [boite(1)] })).toEqual(['milieu'])
+    expect(rangeesDeSalle({})).toEqual(['milieu']) // le berceau : liquide pur
+  })
+
+  it('l’aura froide est tolérée en bas sans y compter comme état', () => {
+    expect(salleEligible({ boxes: [boite(4), boite(5)] }, 'bas')).toBe(true)
+    expect(salleEligible({ boxes: [boite(4)] }, 'bas')).toBe(false)
+    expect(salleEligible({ boxes: [boite(4)] }, 'haut')).toBe(true)
+  })
+
+  it('glace et gaz mêlés, coupelle ou membrane au milieu : aucune rangée de ce côté', () => {
+    expect(rangeesDeSalle({ boxes: [boite(8), boite(6)] })).toEqual([])
+    expect(rangeesDeSalle({ boxes: [boite(1)], coupelles: [{}] })).toEqual([])
+    expect(salleEligible({ boxes: [boite(7)] }, 'milieu')).toBe(false)
+  })
+
+  it('l’étiquette « exige » du concepteur fait foi', () => {
+    expect(salleEligible({ boxes: [boite(4)], exige: ['vapeur'] }, 'haut')).toBe(false)
+    expect(salleEligible({ exige: ['glace'] }, 'milieu')).toBe(false)
+  })
+
+  it('mesure l’accord d’une salle à la paire tirée', () => {
+    expect(accordAPaire({ boxes: [boite(8), boite(2)] }, ['rideau', 'hydrophobe'])).toBe(2)
+    expect(accordAPaire({ boxes: [boite(8)] }, ['aura-froide', 'membrane'])).toBe(0)
+  })
+})
+
+describe('le tirage s’en tient à ce que la bibliothèque sait montrer', () => {
+  // une bibliothèque minuscule : deux salles par mécanique voulue
+  const b = (...mats: number[]): { boxes: { material: number }[] } => ({ boxes: mats.map((material) => ({ material })) })
+  const salles = [
+    b(8, 2), b(8, 2), b(4, 1), b(4, 1), // haut : rideau, hydrophobe, aura, hydrophile
+    b(1, 2), b(1, 2), { sponges: [{}] }, { sponges: [{}], lasers: [{}] }, { lasers: [{}] }, // milieu
+    b(5, 2), b(5, 2), b(6, 1), b(6, 1), b(9), b(9), // bas : évent, chaudière, surchauffeur
+  ]
+
+  it('compte deux salles au moins par mécanique et par rangée', () => {
+    const d = disponiblesDe(salles)
+    expect([...d.haut].sort()).toEqual(['aura-froide', 'hydrophile', 'hydrophobe', 'rideau'])
+    expect([...d.milieu].sort()).toEqual(['eponge', 'hydrophile', 'hydrophobe', 'laser'])
+    expect(d.bas.has('courant')).toBe(false)
+  })
+
+  it('ne tire jamais une mécanique sans salle, et garde la colonne 1', () => {
+    const d = disponiblesDe(salles)
+    for (let i = 0; i < 300; i++) {
+      const plan = tirePlan(`bib-${i}`, d)
+      expect(plan[1]).toEqual(COLONNE_1)
+      for (const c of [2, 3] as const) for (const r of ['haut', 'milieu', 'bas'] as const) for (const m of plan[c][r]) expect(d[r].has(m)).toBe(true)
+    }
+  })
+
+  it('une bibliothèque vide n’empêche pas la run : les sacs entiers reprennent', () => {
+    const plan = tirePlan('vide', disponiblesDe([]))
+    expect(plan[2].haut).toHaveLength(2)
+    expect(plan[3].bas).toHaveLength(2)
   })
 })
