@@ -565,6 +565,28 @@ deux langues.
   réseau, avec l'ancien plan : chacun reste entier dans sa langue.
 - Le banc : `tools/banc-module2d/capture.cjs toile sortie.png "biome=chaud&neo=1"`.
 
+**Sept modules ont leur visuel à eux (02/12/2026).** Les dix modules entiers
+des biomes (assets-ia §40) remplacent, pour sept emplacements de la carte, la
+coque du moteur derrière la mini-carte et l'aperçu dans la baie de la
+station. `carteNeo/visuels.ts` dit quel emplacement prend quel visuel — une
+table fixe, que le tirage des colonnes 2 et 3 remplacera ; les codes de biome
+de la carte livrée (cryo, tempere, chaud…) continuent de régler le jeu.
+
+- L'image se pose par ses repères, son rang 0 sur le premier rang de la
+  grille (`geometrieBiome`, cinquième argument). Un module plus court que
+  l'image se pose en son milieu ; un module plus long garde la coque du
+  moteur.
+- Le module se montre ENTIER : le cadre (`planModule`, `monde`) prend la
+  boîte du contenu de l'image, moins 90 unités qui peuvent passer sous le
+  titre. Le voile qui détache les caissons est cuit dans l'image, en fondu.
+- L'image est décodée et réduite hors de la boucle (`createImageBitmap`),
+  demandée pendant qu'on lit le plan pour les modules qu'on peut choisir :
+  trois au plus à la fois, jamais les dix.
+- **L'écart qui reste** : autour de la salle jouée, le jeu monte toujours la
+  coque du moteur au code de biome du module — une image à 320 px par salle
+  ne tient pas le gros plan. En dézoomant d'un tableau du Cryostat on voit
+  donc la dorsale givrée, pas les silos.
+
 **Vérifier dans le vrai jeu, sans carte graphique.** Le banc ne passe pas par
 `main.ts` : il ne voit pas ces nœuds. Pour les voir, jouer la vraie partie
 sans tête en neutralisant les appels de dessin WebGL (la logique tourne alors

@@ -3127,3 +3127,160 @@ python3 tools/images/prepare.py porte-blindee porte-trappe porte-trappe-v porte-
 
 ou dans Blender : `DOSSIER = r'…/tools/images/blender'`, exécuter
 `porte_blindee.py`, puis `porte()` et `lance(NOMS, SORTIE, 384)`.
+
+---
+
+---
+
+## 40. LES DOUZE BIOMES DE LA CARTE — dix modules entiers, vus en coupe, et leurs vignettes 🔎 EN APERÇU (01/12)
+
+> **Rendus dans Blender** (`tools/images/blender/biomes.py`, pièce `module`) :
+> une image par biome, `coque2d-module-<biome>.webp`, à 320 px par largeur de
+> salle, sa vignette `coque2d-vignette-<biome>.webp` pour la carte de la
+> station, et ses repères dans `src/render/coqueModules.json`. **Branchés
+> dans la carte le 02/12** (la mini-carte et les baies de la station ; pas la
+> vue de jeu autour de la salle — voir « Le branchement »).
+
+La carte range ses modules en trois rangées — en haut la glace, au milieu le
+liquide, en bas le gaz. Douze biomes sont prévus : Cryostat, Baie des
+échangeurs, Puits froid, Dortoir gelé ; Collecteurs, Station de pompage,
+Laboratoire, Infirmerie ; Serre, Chaufferie, Salle des turbines, Tokamak. La
+Serre et la Chaufferie avaient leur coque (§35) ; il en manquait dix. Quel biome va à
+quel emplacement — et dans quelle rangée tombe la Serre, module tempéré du
+jeu — se décide ailleurs (la progression des mécaniques par biome, encore en
+relecture le 01/12) : rien ici ne le fige, une image ne connaît que son biome.
+
+**Le premier essai, refusé.** Chaque biome recevait les douze pièces de la
+chaufferie (tôle, bords, bouts, baie, colonne, trappe, machinerie), refaites à
+sa couleur, que le moteur assemble sur une forme calculée. Montés, les dix
+avaient la même coque, les mêmes équipements aux mêmes places : « on voit que
+c'est organisé pareil, et bien trop simple, il y a juste 2/3 éléments » (le
+concepteur, 01/12). Les pièces ne sont pas livrées ; leurs scènes
+(`biomes_haut.py`, `biomes_milieu.py`, `biomes_bas.py`) restent le vocabulaire
+du second essai — un ventilateur, une volute, un assemblage de crayons.
+
+**Chaque biome est un module entier, vu en coupe**, comme la serre : composé
+à la main d'un seul tenant, avec une silhouette qu'aucun autre n'a, des étages
+pleins, et ce qui dépasse dehors. Validé sur trois (Cryostat, Station de
+pompage, Tokamak : « Oui, continue ainsi », 01/12), puis les sept autres.
+
+**La Salle des turbines a pris la place du Réacteur** (« mets autre chose à la
+place du réacteur », le concepteur, 01/12). Le Réacteur avait été rendu : une
+enceinte, sa cuve noyée, une salle des machines. Sa composition n'est pas dans
+le dépôt. La Salle des turbines en garde la palette et les deux tours ; la
+vapeur lui arrive de la Chaufferie voisine.
+
+| biome (clé) | ce qui le fait reconnaître de loin | image | poids | sa vignette | poids |
+| --- | --- | --- | --- | --- | --- |
+| Cryostat (`cryostat`) | trois silos qui crèvent le toit, deux bains d'azote pendus sous la quille | 3568 × 1898 | 340 ko | le grand silo et sa jauge | 16 ko |
+| Baie des échangeurs (`echangeurs`) | un fuseau pris entre deux peignes d'ailettes, des ventilateurs sur trois rangs | 3584 × 2045 | 283 ko | les ventilateurs entre deux murs d'ailettes | 31 ko |
+| Puits froid (`puits`) | des gradins, un chevalement à deux molettes dessus, le puits qui plonge dessous | 3456 × 2454 | 247 ko | le puits, sous la quille | 13 ko |
+| Dortoir gelé (`dortoir`) | une capsule aux bouts ronds, trois cents alvéoles, un éventail de radiateurs en queue | 4208 × 1536 | 335 ko | les alvéoles autour du tronc froid | 24 ko |
+| Collecteurs (`collecteurs`) | onze tuyaux d'orgue en coupe, chacun à son niveau, trois trémies dessous | 3632 × 2077 | 226 ko | les tuyaux d'orgue et leurs niveaux | 15 ko |
+| Station de pompage (`pompage`) | deux sphères sur le dos, inégalement pleines, et un château d'eau | 3770 × 2208 | 250 ko | la grande sphère, pleine | 17 ko |
+| Laboratoire (`laboratoire`) | un toit en sheds, une vigie, une sphère d'observation pendue à son bras | 3424 × 2182 | 218 ko | la sphère d'observation et sa goutte | 13 ko |
+| Infirmerie (`infirmerie`) | une croix : la nef et son transept, quatre sphères d'oxygène, des croix allumées | 4080 × 2064 | 187 ko | la croix, les lits, les cuves de soin | 22 ko |
+| Salle des turbines (`turbines`) | une voûte sur la ligne d'arbre ouverte en coupe, deux tours de refroidissement | 3520 × 2208 | 209 ko | la ligne d'arbre, ouverte | 21 ko |
+| Tokamak (`tokamak`) | l'anneau de plasma, qui dépasse la coque en haut et en bas | 3520 × 2048 | 273 ko | l'anneau | 44 ko |
+
+Poids et tailles mesurés à la cuisson du 01/12 : 2,57 Mo les dix modules,
+0,22 Mo les dix vignettes. Un module prend de 4 à 6 minutes, scène et rendu
+(Cycles au processeur, 4 cœurs, 14 échantillons, débruité) ; un essai à
+160 px par salle et 8 échantillons, 1 à 3 minutes.
+
+**L'unité est la largeur de salle**, le rang 0 en x = 0, la voie du milieu en
+z = 0 ; la grille de la mini-carte s'y pose telle quelle — un rang tous les
+1,35, une voie tous les 0,858 (`render/module2d.ts` : `PAS_RANG`,
+`pasVoie(2/3)`), un caisson de 0,765 × 0,56. Deux conséquences pour qui
+compose :
+
+- **un caisson cache le milieu de sa case.** Ce qui doit se lire va ENTRE les
+  rangs (les axes x = 0,675 + 1,35 k, 0,585 de libre), entre les voies (0,30 de
+  libre), autour de la grille et dehors ;
+- **la coque doit contenir la grille** (x de −0,38 à 7,13, z de −1,14 à 1,14
+  pour six rangs) : la silhouette se gagne par ce qu'on AJOUTE autour, pas par
+  ce qu'on rogne.
+
+**Les repères** (`src/render/coqueModules.ts`) : la taille de l'image,
+l'échelle, le centre de la salle du rang 0 sur la voie du milieu, les deux
+pas. Écrits par la scène (`Module.termine`), recopiés par la cuisson — un
+test vérifie que la grille tient dans chaque image et que les pas sont ceux
+du moteur (`coqueModules.spec.ts`).
+
+**Les vignettes — la baie de chaque module, sur la carte de la station.**
+Demandées le 01/12 (« il me faudrait également des visuels pour les vignettes
+des modules sur la station »). Une vignette n'est pas un second rendu : c'est
+un morceau de l'image du module, trois sur deux comme la baie, cadré sur LA
+pièce qui fait reconnaître le biome — une baie fait une centaine de pixels à
+l'écran, il n'y tient qu'une forme. Les cadrages sont dans la cuisson
+(`coque2d.py`, `VIGNETTES`), en largeurs de salle : ils survivent à un nouveau
+rendu. Chaque vignette sort en 600 × 400, assombrie comme son module, sur fond
+transparent ; le repère `vignette` dit d'où elle a été prise dans l'image du
+module, pour qu'une plongée par la baie arrive sur ce qu'on y voyait.
+
+**La lumière.** Une coupe n'a pas de soleil dedans : chaque plancher porte ses
+réglettes, une émission ET une vraie lampe — l'émission seule, à quatorze
+échantillons, ne donnait que du grain. Les scènes sont rendues claires, pour
+que le débruiteur ait de quoi lire, puis assombries à la cuisson de 22 %
+(`SOMBRE_MODULE = 0,78`), sauf ce qui luit (`sombre_sauf_lueur`). Une eau en
+coupe est une matière sombre à gros grain, coiffée d'un trait vif
+(`Module.surface`) : en aplat lumineux, elle se lisait comme un écran allumé.
+
+**Les pièges, vécus :**
+
+- ce qui est DERRIÈRE le masque (y > `K.ym`) est rogné au contour ; ce qui doit
+  dépasser — une antenne, un drain, une chaloupe — se pose DEVANT ;
+- une vitre logée derrière la face de sa caisse ne se voit pas : la fenêtre
+  se construit devant la face ;
+- le givre n'existe que dans la rangée du haut : une bouteille posée dans un
+  laboratoire faisait tomber toute la scène (`KeyError: 'givre'`) ;
+- tous les fichiers de l'atelier partagent un seul espace de noms (`biomes.py`
+  les exécute l'un après l'autre) : une `eprouvette` neuve a écrasé celle des
+  pièces du laboratoire, qui s'appelait avec un argument de plus.
+
+**Le branchement (02/12).** Sept modules de la carte prennent leur image
+derrière la mini-carte et leur vignette dans leur baie ; lequel prend
+laquelle se lit par l'emplacement, en un seul endroit
+(`src/carteNeo/visuels.ts`) : 1A échangeurs, 2A cryostat, 3A puits, 2B
+pompage, 3B laboratoire, 2C turbines, 3C tokamak. La Serre (1B) et la
+Chaufferie (1C) gardent leur coque montée de pièces ; le dortoir, les
+collecteurs et l'infirmerie attendent le tirage des colonnes 2 et 3. L'image
+se pose par ses repères (`carteNeo/biomes.ts`, `geometrieBiome`) ; on ne
+charge que celles des modules qu'on peut choisir et de celui où l'on est.
+
+**Les images étaient livrées OPAQUES** : le rendu n'avait pas son film
+transparent, et un module posé derrière la mini-carte était une dalle noire
+qui cachait le ciel. Elles sont découpées de leur noir par la cuisson
+(`coque2d.py`, `decoupe_du_noir`) : le dehors par remplissage depuis les
+bords, plus les JOURS — ce qu'on voit du ciel à travers un chevalement ou
+entre deux ailettes. `python3 tools/images/coque2d.py decoupe` l'a fait sur
+les dix images déjà livrées, sans leurs sources et SANS les recompresser (le
+morceau de couleur du WebP est gardé à l'octet près, on lui ajoute le seul
+morceau d'alpha : +5 à +13 ko par image, 2 567 → 2 653 ko les dix) ; un
+nouveau rendu opaque est découpé à sa cuisson. La cuisson note aussi la
+boîte du `contenu` de chaque image, sur laquelle la carte cadre le module.
+Un test tombe si une image revient sans alpha (`coqueModules.spec.ts`).
+
+**Ce qui reste :**
+
+- **le nombre de rangs** : les dix sont composés pour six rangs, un module en
+  compte un nombre variable (`niveaux`). Étirer déforme les machines ; il
+  faudra soit rendre chaque module à ses rangs, soit lui en fixer le nombre.
+  En attendant, un module plus court se pose au milieu de son image, et un
+  module plus long garde la coque du moteur ;
+- **le gros plan** : à 320 px par salle l'image tient la mini-carte, pas la vue
+  de jeu autour de la salle jouée (~850 px par salle, `DENSITE_PROCHE`), qui se
+  monte toujours des pièces du moteur — d'où un écart entre les deux vues ;
+- **le plasma du Tokamak est rose** : il s'écarte de la chaleur ambrée de la
+  rangée du bas et frôle le violet réservé à la méta (charte §3). À trancher.
+
+**Refaire** (bpy 5.3, `pip install bpy`) :
+
+```bash
+python3 tools/images/blender/biomes.py turbines SORTIE --px 320 --echantillons 14 module
+cp SORTIE/turbines-module.png SORTIE/turbines-journal.jsonl masters/images/coque2d/modules/
+python3 tools/images/coque2d.py turbines    # l'image, sa vignette, ses repères
+```
+
+Recadrer une vignette ne demande pas de rendu : changer son cadrage dans
+`VIGNETTES`, puis recuire le biome.

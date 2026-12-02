@@ -7625,14 +7625,27 @@
       #editor .ed-pal-tete p { margin: 0; line-height: 1.45; }
       #editor .ed-pal { border: 0; margin: 0 0 12px; padding: 0; min-width: 0; }
       #editor .ed-etat-salle { display: none; }
-      #editor.ed-joueur .ed-etat-salle { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; margin-bottom: 8px; border: 1px solid var(--line); border-radius: 8px; line-height: 1.45; }
+      /* L'encart est devenu le corps du pli Publication (01/12/2026) : le
+         pli fait le cadre, l'encart n'en redessine pas un second. Et il
+         prend le corps de texte de la colonne : sans taille à lui, il
+         héritait de celle de la page (16 px mesurés contre 12,5 autour),
+         et ses trois phrases occupaient environ 310 px de haut sur la
+         capture en 1280 × 800 — 162 px mesurés depuis. */
+      #editor.ed-joueur .ed-etat-salle { display: flex; flex-direction: column; gap: 6px; font-size: calc(12.5px * var(--ui)); line-height: 1.5; }
+      /* le pli Publication n'existe que dans l'atelier. Par le CSS et pas
+         par appliqueProfilDom : l'éditeur naît au profil concepteur sans y
+         passer — le pli, vide, paraissait sous « Tableau » (vu le 01/12). */
+      #editor:not(.ed-joueur) .ed-pli[data-pli='publication'] { display: none; }
       #editor .ed-etat-salle p { margin: 0; }
       #editor .ed-etat-salle .ok { color: #3fd69b; }
       #editor .ed-etat-salle .attente { color: #f2c98e; }
       #editor .ed-mes-salles { display: none; }
-      #editor.ed-joueur .ed-mes-salles { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+      #editor.ed-joueur .ed-mes-salles { display: flex; flex-direction: column; gap: 6px; }
       #editor .ed-ms-titre { font-size: 12px; letter-spacing: .06em; opacity: .8; }
-      #editor .ed-mes-salles ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 220px; overflow-y: auto; }
+      #editor .ed-mes-salles ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 300px; overflow-y: auto; }
+      /* le filtre cache les salles par l'attribut hidden — que le
+         display: flex des lignes écrasait sans cela */
+      #editor .ed-mes-salles li[hidden] { display: none; }
       #editor .ed-mes-salles li { display: flex; gap: 4px; }
       #editor .ed-ms-ouvrir { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 2px; min-height: 44px; padding: 6px 10px; }
       #editor .ed-ms-ouvrir b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
@@ -7863,6 +7876,18 @@
         font-family: var(--font-mono);
         font-size: calc(12.5px * var(--ui));
       }
+      /* sous huit salles, l'atelier n'affiche pas le filtre (editor.ts) —
+         et le display: block ci-dessus écrasait l'attribut hidden */
+      #editor .ed-lib-filtre[hidden] { display: none; }
+      /* le bandeau de l'atelier : pas de code, le NOM de la salle en tête,
+         puis où en est son partage, à la couleur de la pastille */
+      .ed-lib-courant i.ok { color: var(--valid); }
+      .ed-lib-courant i.warn { color: #e8b34a; }
+      /* un nom long cède la place : c'est LUI qui se tronque, l'état du
+         partage reste lisible (« Le couloir gelé broui… », vu le 01/12) */
+      #editor.ed-joueur .ed-lib-courant { display: flex; gap: 8px; }
+      #editor.ed-joueur .ed-lib-courant b { flex: 0 1 auto; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; }
+      #editor.ed-joueur .ed-lib-courant i { flex: none; margin: 0; }
       .ed-lib-livres > summary {
         font-size: calc(11px * var(--ui));
         letter-spacing: 0.1em;
@@ -11375,17 +11400,27 @@
            Désormais : le tableau ouvert en bandeau (la liste repliée
            dedans), puis la sélection et le contrôle, puis les réglages du
            tableau en plis thématiques. Chaque pli est un .ed-group : le
-           profil joueur (appliqueProfilDom) les masque comme avant. -->
+           profil joueur (appliqueProfilDom) masque ceux qui ne sont pas
+           les siens.
+           Le 01/12/2026, la même refonte pour l'ATELIER DU JOUEUR, qui
+           n'en avait gardé que trois plis forcés ouverts : le bandeau
+           devient « Salle ouverte » (MES SALLES repliée dedans), le nom
+           remonte de sous la ligne de flottaison, et l'encart de
+           publication devient un pli à pastille. -->
       <aside class="ed-side ed-side--right">
         <details class="ed-group ed-pli ed-pli-lib" id="ed-lib-pli">
-          <summary class="ed-lib-tete" title="Déplier pour changer de tableau">
-            <span class="ed-lib-tete-k">Tableau ouvert</span>
+          <summary class="ed-lib-tete" id="ed-lib-tete" title="Déplier pour changer de tableau">
+            <span class="ed-lib-tete-k" id="ed-lib-tete-k">Tableau ouvert</span>
             <span class="ed-lib-courant" id="ed-lib-courant"><b>—</b></span>
             <span class="ed-lib-changer" aria-hidden="true"><span class="ed-lib-ferme">Changer ▾</span><span class="ed-lib-ouvert">Replier ▴</span></span>
           </summary>
           <div class="ed-pli-corps">
             <input type="search" id="ed-lib-filtre" class="ed-lib-filtre" placeholder="filtrer : code, nom, auteur…" aria-label="Filtrer les tableaux" />
             <div id="ed-lib"></div>
+            <!-- l'atelier du joueur : MES SALLES (editor/sallesAtelier.ts)
+                 prend ici la place de la bibliothèque — même bandeau, même
+                 liste repliée qu'on ne déplie que pour changer de salle -->
+            <div id="ed-mes-salles" class="ed-mes-salles"></div>
             <details class="ed-details ed-lib-livres">
               <summary class="k" title="Les tableaux GRAVÉS dans le jeu (hub, école, expédition) — rien à voir avec votre bibliothèque partagée ci-dessus. Charger ouvre une COPIE, à étudier ou à republier sous votre nom.">Modèles gravés dans le jeu — ouvrir une copie</summary>
               <div class="ed-f" style="flex-direction: row; gap: 6px; margin-top: 6px">
@@ -11406,10 +11441,6 @@
         </details>
         <details class="ed-group ed-pli" data-pli="tableau" open>
           <summary class="k">Tableau</summary>
-          <!-- l'atelier du joueur : où en est sa salle (enregistrée, partagée) -->
-          <div id="ed-etat-salle" class="ed-etat-salle" role="status"></div>
-          <!-- l'atelier : toutes les salles de ce poste (editor/sallesAtelier.ts) -->
-          <div id="ed-mes-salles" class="ed-mes-salles"></div>
           <label class="ed-f"><span>Nom</span><input id="ed-name" /></label>
           <label class="ed-f"><span>Code</span><input id="ed-code" /></label>
           <p class="ed-code-lecture" id="ed-code-lecture"></p>
@@ -11420,6 +11451,12 @@
           <label class="ed-f" title="Le BIOME : le module de la carte de la station qui peut proposer ce tableau. Universel : tout module le pioche. La liste vient de carteStation.json."><span>Biome</span><select id="ed-biome"><option value="">— universel (tout module) —</option></select></label>
           <label class="ed-f"><span>Par (impulsions)</span><input type="number" id="ed-par" min="1" step="1" /></label>
           <textarea id="ed-journal" placeholder="Entrée du journal de bord…"></textarea>
+        </details>
+        <!-- l'atelier du joueur seulement : où en est sa salle (enregistrée,
+             partagée) et comment la publier. La pastille le dit pli fermé. -->
+        <details class="ed-group ed-pli" data-pli="publication" open>
+          <summary class="k">Publication <span class="ed-pli-badge" id="ed-pub-badge"></span></summary>
+          <div id="ed-etat-salle" class="ed-etat-salle" role="status"></div>
         </details>
         <details class="ed-group ed-pli" data-pli="regles">
           <summary class="k">Règles du jeu</summary>
