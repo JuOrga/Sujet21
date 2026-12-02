@@ -734,10 +734,12 @@ export class CarteEnJeu {
       `<div class="cn-f-tete"><h2>${esc(f.nom)}</h2>${f.cran ? `<span class="cn-cran">${esc(f.cran)}</span>` : ''}</div>` +
       `<p class="cn-rang">${esc(f.nature)}</p>` +
       mecaniquesDuModule(this.env.plan(), id) +
-      (f.trouve.length ? `<p class="cn-note cn-trouve"><b>On y trouve</b> · ${esc(f.trouve.join(', '))}</p>` : '') +
-      (f.note ? `<p class="cn-note" style="color:#ffcc3d">◆ ${esc(f.note)}</p>` : '') +
-      (f.route ? `<p class="cn-infos">${esc(f.route)}</p>` : '') +
-      `<p class="cn-statut ${f.acces.ton === 'neutre' ? '' : f.acces.ton}">${esc(f.acces.texte)}</p>` +
+      // LA FICHE S'ARRÊTE AUX MÉCANIQUES (le concepteur, 02/12 : « supprime
+      // ce texte ») : ce qu'on y trouve, le dépôt, la route projetée et
+      // l'état de la coursive noyaient la paire, qui est ce qu'on lit pour
+      // choisir. Le cadenas, le dépôt et la route se voient déjà sur le
+      // plan ; le jeu fournit encore ces lignes (FicheStation), elles ne
+      // s'affichent plus.
       // le bouton n'existe qu'au doigt : la souris, le clavier et la manette
       // entrent d'un geste sur le module — un bouton de plus dans la fiche
       // serait une cible de plus pour la manette, à côté du module qu'elle vise

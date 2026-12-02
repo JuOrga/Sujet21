@@ -66,7 +66,11 @@ export interface Vue {
 
 /** Ce que la caméra cadre : la coque et l'observatoire. L'équipement de
  *  dehors (panneaux, antenne) déborde dans les marges, sous l'en-tête. */
-export const MONDE = { x: 60, y: 100, w: 1700, h: 632 }
+// La largeur suit la carte : les colonnes ont été écartées le 02/12 (le
+// concepteur : « un peu plus d'espace ») et l'observatoire est passé de
+// x 1520 à 1660 — le monde s'allonge d'autant, sinon le télescope sort du
+// cadre.
+export const MONDE = { x: 60, y: 100, w: 1840, h: 632 }
 
 export interface Camera {
   s: number
