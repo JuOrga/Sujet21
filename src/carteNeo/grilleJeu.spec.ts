@@ -194,9 +194,9 @@ describe('le module du jeu prend la grille de la carte peinte (câblage)', () =>
   const peintre = readFileSync('src/render/module2dCanvas.ts', 'utf8')
   const corps = peintre.slice(peintre.indexOf('export function peintModule2d('))
 
-  it('chaque toile du module — entière, proche, suivie — reçoit la grille', () => {
+  it('chaque toile du module — entière, proche, suivie, repeinte au rendu fin — reçoit la grille', () => {
     const appels = [...main.matchAll(/peintModule2d\(([^)]*)\)/g)].map((m) => m[1])
-    expect(appels.length).toBe(3)
+    expect(appels.length).toBe(4)
     for (const a of appels) expect(a).toMatch(/, (grille|module2dGrille)$/)
   })
 
