@@ -3283,9 +3283,12 @@ Un test tombe si une image revient sans alpha (`coqueModules.spec.ts`).
   (`coque2d-fin-<biome>-<colonne>-<ligne>.webp`, repère `fin` dans
   `coqueModules.json`). Le jeu ne charge que celles qui couvrent la fenêtre
   fine qu'il peint autour de la salle (`demandeFinesse` : une dizaine), l'image
-  entière reste dessous. Cryostat : 31 min de rendu sur le conteneur (4
-  cœurs), 85 tuiles, 957 Ko en tout. Les repères du rendu fin doivent être
-  ceux de l'image entière ×2 au pixel près : la cuisson s'arrête sinon ;
+  entière reste dessous. Les sept modules en service sont rendus fins
+  (02/12) : de 16 à 31 min chacun sur le conteneur (4 cœurs), 80 à 96 tuiles
+  et 568 à 957 Ko par module, 5,0 Mo pour les sept. Les repères du rendu fin
+  doivent être ceux de l'image entière ×2, aux arrondis des deux journaux
+  près (1,5 px fin) : la cuisson s'arrête sinon. Vérifié sur les sept : le
+  rendu fin réduit de moitié tombe sur l'image entière sans décalage ;
 - **le plasma du Tokamak est rose** : il s'écarte de la chaleur ambrée de la
   rangée du bas et frôle le violet réservé à la méta (charte §3). Gardé par
   le concepteur (02/12) ;

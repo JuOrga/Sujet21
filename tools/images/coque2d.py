@@ -565,8 +565,15 @@ def fin(nom: str) -> None:
     a = np.asarray(Image.open(src / f'{nom}-module-fin.png').convert('RGBA')).astype(float) / 255
     ancres = json.loads((src / f'{nom}-journal-fin.jsonl').read_text(encoding='utf-8').strip().split('\n')[-1])['ancres']
     k = ancres['px_par_salle'] / r['pxParSalle']
+    # Les deux journaux notent leurs repères ARRONDIS au pixel : celui de
+    # l'image entière porte jusqu'à un demi-pixel d'écart, que l'échelle
+    # multiplie, et celui du rendu fin un demi de plus. Une tolérance d'un
+    # demi-pixel fin arrêtait trois modules sur sept (02/12, « 2157 pour
+    # 2156 attendu ») dont la géométrie était pourtant exacte : seuls les
+    # arrondis diffèrent. Au-delà, c'est bien le module qui a bougé.
+    tolere = 0.5 * k + 0.5 + 1e-6
     for cle_fin, cle in (('rang0_x', 'rang0X'), ('voie_milieu_y', 'voieMilieuY'), ('pas_rang', 'pasRang'), ('pas_voie', 'pasVoie')):
-        assert abs(ancres[cle_fin] - r[cle] * k) < 0.75, f'{nom} : {cle} fin {ancres[cle_fin]} pour {r[cle] * k:.2f} attendu'
+        assert abs(ancres[cle_fin] - r[cle] * k) <= tolere, f'{nom} : {cle} fin {ancres[cle_fin]} pour {r[cle] * k:.2f} attendu'
     assert abs(a.shape[1] - r['largeur'] * k) < 1.5 and abs(a.shape[0] - r['hauteur'] * k) < 1.5, f'{nom} : taille {a.shape[1]}×{a.shape[0]}'
     cuit = sombre_sauf_lueur(a, SOMBRE_MODULE)
     if a[..., 3].min() >= 1:
