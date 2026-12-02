@@ -496,10 +496,10 @@ import { CLE_REGLAGE_ATH, athAuRepos, litReglageAth, pointeurPres, type ReglageA
 import {
   PARALLAXE_DEFAUTS,
   PLAQUE_DEFAUTS,
-  cadrePlaque,
   facteurG,
 } from './render/parallaxe'
-import { TERRE_DEFAUTS, cadreTerre, lumiereStation, type VueTerre } from './render/terre'
+import { TERRE_DEFAUTS, cadreTerre, lumiereStation } from './render/terre'
+import { FondCompose } from './render/fondCompose'
 import { compteursFins, coteFinal, etapeMonde, lisEtapeApercu, type ApercuEtape } from './game/etapeMonde'
 import { TERRE_NEUTRE, cadreNebuleuse, cielDeLEtape, terreDeLEtape, type CielEtape } from './render/cielEtapes'
 import { decalageStandardMin, lieuDuJoueur } from './render/lieu'
@@ -4825,10 +4825,12 @@ const terreReglages = { ...TERRE_DEFAUTS }
 // changé avec l'arrivée de « chez vous » : l'éclairage doit suivre l'heure
 // du joueur (retour du 30/09), et un choix de L1 fait la veille, quand
 // cette vue n'existait pas, ne doit pas l'en priver.
-const VUES_TERRE: readonly VueTerre[] = ['chez-vous', 'iss', 'l1-lune', 'l1-soleil']
-const CLE_VUE_TERRE = 'sujet21-terre-vue2'
-const vueLue = localStorage.getItem(CLE_VUE_TERRE) as VueTerre | null
-if (vueLue && VUES_TERRE.includes(vueLue)) terreReglages.vue = vueLue
+//
+// LE FOND COMMUN (02/12, render/fondCommun.ts) a retiré ce choix : le hub,
+// les tableaux et la carte de la station montrent le MÊME ciel, la Terre
+// entière vue de loin sous un Soleil fixe — une vue d'ISS ou de point de
+// Lagrange n'aurait plus de jumelle sur la carte. Un choix ancien, resté
+// dans le navigateur, n'est plus lu.
 // OÙ JOUE LE JOUEUR : son fuseau horaire, jamais la géolocalisation
 // (render/lieu.ts)
 {
@@ -4843,6 +4845,10 @@ if (vueLue && VUES_TERRE.includes(vueLue)) terreReglages.vue = vueLue
   terreReglages.lieuLon = lieu.lon
 }
 const terreCadre = new Float32Array(16)
+// LE FOND COMMUN (render/fondCompose.ts) : créé à la première image du ciel
+// TERRE — pas au chargement du module, où le document peut manquer (tests)
+let fondCommunToile: FondCompose | null = null
+const fondCommunDe = (): FondCompose => (fondCommunToile ??= new FondCompose())
 const terreLumiere = new Float32Array(8)
 ;(window as unknown as { __terre: typeof terreReglages }).__terre = terreReglages
 // LES QUATRE CIELS (render/cielEtapes.ts) : la nébuleuse de la supernova,
@@ -4891,8 +4897,6 @@ function cielEtapeVu(): CielEtape {
 // LA TAILLE : la largeur de la galaxie en fraction de l'écran, au zoom de
 // jeu — plafonnée par la netteté (render/parallaxe.ts, cadrePlaque).
 const cielReglages = { force: 1, taille: PLAQUE_DEFAUTS.taille }
-// les réglages du cadre, tenus en un seul objet (pas d'allocation par image)
-const plaqueReglages = { ...PLAQUE_DEFAUTS }
 
 // LA PROFONDEUR DES COUCHES DE FOND : la règle, les valeurs et les tests
 // vivent dans render/parallaxe.ts — ici on n'en tient que la copie RÉGLABLE,
@@ -5179,9 +5183,11 @@ const paramsEl = document.getElementById('params') as HTMLDivElement
     if (!choixCiel) return
     choixCiel.innerHTML = ''
     for (const [mode, label] of [
+      // LE FOND COMMUN (02/12) : la Terre partout, ou le procédural, le
+      // secours des appareils qui peinent. La plaque et la tuile ne sont
+      // plus proposées : elles faisaient un ciel différent de celui du hub
+      // et de la carte de la station.
       ['terre', 'TERRE'],
-      ['plaque', 'PLAQUE'],
-      ['tuile', 'TUILE'],
       ['procedural', 'PROCÉDURAL'],
     ] as const) {
       const b = document.createElement('button')
@@ -5198,35 +5204,6 @@ const paramsEl = document.getElementById('params') as HTMLDivElement
     }
   }
   renderCiel()
-
-  const choixVueTerre = document.getElementById('params-terre-vue') as HTMLDivElement | null
-  const renderVueTerre = (): void => {
-    if (!choixVueTerre) return
-    choixVueTerre.innerHTML = ''
-    for (const [vue, label] of [
-      ['chez-vous', 'AU-DESSUS DE CHEZ VOUS'],
-      ['iss', 'ISS'],
-      ['l1-lune', 'L1 TERRE–LUNE'],
-      ['l1-soleil', 'L1 SOLEIL–TERRE'],
-    ] as const) {
-      const b = document.createElement('button')
-      b.type = 'button'
-      b.textContent = label
-      b.className = terreReglages.vue === vue ? 'actif' : ''
-      b.addEventListener('click', () => {
-        terreReglages.vue = vue
-        localStorage.setItem(CLE_VUE_TERRE, vue)
-        // choisir un point de vue, c'est vouloir voir la Terre
-        cielChoix = 'terre'
-        localStorage.setItem('sujet21-ciel', 'terre')
-        perf.reset()
-        renderCiel()
-        renderVueTerre()
-      })
-      choixVueTerre.appendChild(b)
-    }
-  }
-  renderVueTerre()
 
   // LE CIEL, ÉTAPE (APERÇU) — voir cielApercu. Choisir une étape, c'est
   // vouloir la voir : le ciel passe à la Terre, comme pour le point de vue.
@@ -24338,31 +24315,18 @@ function corpsImage(now: number): boolean {
   // lactée, juste un ciel étoilé », le concepteur, 18/11). Le procédural :
   // des étoiles sur la nuit, rien à télécharger. La partie garde le ciel
   // que le joueur a choisi.
-  // LE HUB MONTRE LA TERRE ET LA NÉBULEUSE (bible §6) : son ciel est celui
-  // des étapes, quel que soit le fond choisi — sauf le PROCÉDURAL, le
-  // secours des appareils qui peinent, qu'on ne leur reprend pas.
+  // LE FOND COMMUN (02/12, render/fondCommun.ts) : le hub ET les tableaux
+  // montrent la Terre et la nébuleuse de l'étape (bible §6), comme la carte
+  // de la station — sauf le PROCÉDURAL, le secours des appareils qui
+  // peinent, qu'on ne leur reprend pas. Une plaque ou une tuile choisies
+  // avant ne valent plus : elles faisaient un ciel à part.
   const cielVu: CielChoix =
     level.code === CODE_ACCUEIL
       ? 'procedural'
-      : salleHub() && cielChoix !== 'procedural'
-        ? 'terre'
-        : cielChoix
+      : cielChoix === 'procedural'
+        ? 'procedural'
+        : 'terre'
   renderer.setCiel(CIEL_MODE[cielVu])
-  // LA PLAQUE, cadrée à l'image : une seule Voie lactée, jamais agrandie
-  // au-delà de ce que l'image rend net sur CET écran (densité native)
-  if (cielVu === 'plaque' && renderer.plaqueTexels > 0) {
-    plaqueReglages.taille = cielReglages.taille
-    const c = cadrePlaque(
-      camera.x, camera.y, camera.zoom, vw, vh,
-      // la densité la plus fine de la TOILE : le ciel y est peint
-      Math.min(window.devicePixelRatio || 1, PLAFOND_DPR),
-      renderer.plaqueTexels,
-      plaqueReglages,
-    )
-    // bornée à 1, comme l'opacité du calque qui la dosait : au-delà, la
-    // photographie sature et le vide passe devant la cuve éclairée
-    renderer.setPlaque(c.cx, c.cy, c.parPx, Math.min(1, Math.max(0, cielReglages.force)))
-  }
   // LA TERRE, à l'horloge du joueur : la station a avancé depuis l'image
   // précédente, le Soleil aussi — c'est Date.now() et non le temps du jeu,
   // qui s'arrête en pause : dehors, l'orbite ne s'arrête pas.
@@ -24370,12 +24334,19 @@ function corpsImage(now: number): boolean {
     renderer.setTerre(
       cadreTerre(Date.now(), camera.x, camera.y, vw, vh, terreCadre, terreReglages),
     )
-    // la station sous la MÊME lumière que la Terre (render/terre.ts)
-    renderer.setLumiereScene(lumiereStation(terreCadre, vw, vh, terreLumiere, terreReglages))
+    // la station du hub sous la MÊME lumière que la Terre (render/terre.ts) ;
+    // PAS les tableaux : « pour la lumière intérieure dans les tableaux, pas
+    // besoin, on gère par l'éditeur » (le concepteur, 02/12)
+    renderer.setLumiereScene(salleHub() ? lumiereStation(terreCadre, vw, vh, terreLumiere, terreReglages) : null)
     // LE CIEL DE L'ÉTAPE : la nébuleuse (chargée à la demande, une seule à
     // la fois) et ce que l'étape fait de la Terre
     const ce = cielEtapeVu()
-    renderer.setNebuleuse(ce.nebuleuse)
+    // les étoiles et la nébuleuse : la toile du FOND COMMUN, la même que
+    // celle de la carte de la station (render/fondCompose.ts), envoyée au
+    // GPU seulement quand elle change
+    const fondCommun = fondCommunDe()
+    fondCommun.maj(vw, vh, ce)
+    renderer.setFond(fondCommun.toile, fondCommun.version)
     renderer.setEtapeCiel(cadreNebuleuse(ce, vw, vh, nebCadre), terreDeLEtape(ce, etapeTerre))
   } else {
     renderer.setLumiereScene(null)

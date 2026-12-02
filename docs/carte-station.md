@@ -742,3 +742,34 @@ voir avec la Terre plutôt que de nuit ».
   carte graphique, ces mélanges sont pris en charge par elle.
 - Le banc (`tools/banc-carte-neo/`) charge désormais les pièces de la carte
   (`<base href="/">`) : il peignait jusqu'ici une station sans tôle.
+
+## Le fond commun : la Terre entière, le Soleil fixe (02/12/2026, soir)
+
+Le concepteur a voulu le MÊME fond partout (hub, tableaux, plan de la
+station) et a retenu le « fond C » (voir `docs/ciel.md`, *Le fond commun*).
+Sur la carte, cela remplace ce qui précède :
+
+- **le ciel** (`scene.ts`, `Ciel`) pose la toile composée du hub
+  (`render/fondCompose.ts` : les étoiles ESO sobres et la nébuleuse de
+  l'étape), au pixel près la même. Les trois couches d'étoiles qui
+  défilaient sont retirées : le fond, infiniment loin, ne bouge plus ; les
+  débris et la poussière, proches, gardent leur parallaxe ;
+- **la Terre** (`terre.ts`) est ENTIÈRE, à droite (`disqueTerre`), vue du
+  même satellite que dans le hub, sous le même Soleil fixe en haut à gauche,
+  avec les mêmes formules (jour, terminateur, brume, roche nue sans
+  atmosphère). Elle ne tourne plus : elle se calcule une fois par taille
+  d'écran (et quand l'atmosphère part), en huit tranches, puis n'est qu'une
+  image posée. La calotte qui tournait en dix minutes est retirée ;
+- **la lumière de la station** (`eclaireStation`) vient du même Soleil, en
+  haut à gauche, l'ombre en bas à droite, et la Terre renvoie son bleu sur
+  ce qui passe devant elle. La station se peint désormais sur **sa propre
+  toile transparente** (`enJeu.ts`, `peintCoucheStation`), éclairée seule
+  en `source-atop`, puis posée sur le ciel : posée sur tout l'écran, la
+  lumière ternissait et bleuissait la Terre, qui est maintenant DERRIÈRE la
+  station. Le `source-atop` règle aussi la photo de la plongée (plus de
+  masque recopié) et le halo clair qu'un multiply laissait autour des lueurs
+  douces.
+- **le coût** : mesuré sur le banc sans tête (rendu logiciel, 1280 × 800,
+  densité 1, médiane sur 90 images) aux quatre étapes, 34 à 43 ms par image
+  avant, 33 ms après : la Terre posée en image et le fond composé une fois
+  font plus que compenser la toile ajoutée pour la station.
