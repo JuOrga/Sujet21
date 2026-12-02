@@ -392,6 +392,7 @@ import {
   type VueModule2d,
 } from './render/module2d'
 import { chargePiecesModule2d, peintCelluleSeule, peintModule2d, type Pieces } from './render/module2dCanvas'
+import { animDuModule } from './render/module2dAnim'
 import { MAX_BOXES, Renderer } from './render/renderer'
 import { HAUTEUR_BLOCS } from './render/hauteurs'
 import { fractionSommet, hauteurAppui, pointDuSommet, pointPose } from './render/reliefParois'
@@ -1986,6 +1987,8 @@ function majModule2d(b: Rect2d): void {
       celluleDepart: peintCelluleSeule(piecesModule2d, mp.forme, 'joue', celluleQuittee(salle2d.vue)),
       // dans la serre, la capsule de culture garde ses proportions
       proportions: mp.forme === 'cylindre',
+      // la serre vit : feuillage, bulles, brume (module2dAnim.ts)
+      anim: animDuModule(mp.forme),
     })
     // envoyées au GPU, les toiles se libèrent tout de suite : deux toiles
     // de plusieurs dizaines de Mo par salle pesaient sur la mémoire (Safari)

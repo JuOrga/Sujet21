@@ -25,12 +25,14 @@
   const sc = creeScene(c)
   const serre = mp.forme === 'cylindre'
   const ici = peintCelluleSeule(pieces, mp.forme, 'ambre', mp.ici)
-  const temps = num('temps', 0)
+  // l'horloge du shader ; video.cjs la fait avancer image par image
+  let temps = num('temps', 0)
+  window.__horloge = (t) => { temps = t }
   const s = {
     toile: sc.tex(peintModule2d(mp, pieces)), proche: sc.tex(peintModule2d(mp, pieces, fp)),
     cellule: sc.tex(ici), celluleDepart: sc.tex(peintCelluleSeule(pieces, mp.forme, 'joue', vue.noeud(rang - 1, joues[rang - 1]))),
     monde: mp.monde, procheMonde: fp.monde, salle: b, coque, ratio: serre ? ici.height / ici.width : 0,
-    extra: (mode, cv) => ({ uOmbre: cv ? cv.ombre : 1, uTemps: temps }),
+    extra: (mode, cv) => ({ uOmbre: cv ? cv.ombre : 1, uTemps: temps, uAnim: num('anim', 0) }),
   }
   const zoomSalle = Math.min(W / R, H / (R * hr)) * 0.92
   // la transition d'essai : ?saut=2 passe par la case du rang d'avant (une rencontre)
