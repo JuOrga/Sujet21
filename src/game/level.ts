@@ -431,8 +431,8 @@ export interface LumiereDef {
   intensite?: number // 0..2 ; absente : 1 — 0 : lampe éteinte (le corps reste)
   couleur?: string // '#rrggbb' ; absente : blanc neutre
   // Le LUMINAIRE (l'objet visible, qui n'éclaire rien de plus) :
-  taille?: number // échelle 0..3 ; absente : 1 — 0 : aucun luminaire dessiné
-  forme?: 'bandeau' // absente : plafonnier rond (l'éclipse)
+  taille?: number // sans effet depuis le 03/12 (la lampe n'a plus de corps) ; gardé pour lire les anciens tableaux
+  forme?: 'bandeau' // absente : lampe ronde (un point)
   longueur?: number // bandeau seulement : longueur totale (u monde) ; absente : 260
   angle?: number // bandeau seulement : degrés ; absente : 0 (horizontal)
 }
