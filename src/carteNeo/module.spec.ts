@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { injecteDepot } from '../game/depotCondensat'
 import { aleaDeGraine } from '../game/voie'
 import { TISSAGE_DEFAUT, tisseMiniCarte, type MiniCarte } from '../game/voiesModule'
-import { etatNoeud, joignables, lisse, planModule, portes, posVolumeModule, rangeeDeSalle, teinteNoeud } from './module'
+import { cadreSalle, contoursPiece, etatNoeud, joignables, lisse, planModule, portes, posVolumeModule, rangeeDeSalle, reliefPiece, teinteNoeud } from './module'
+import { FORME_DISQUE } from '../game/formes'
+import { MAT_HYDROPHILE, MAT_VIDE, MAT_WALL, type LevelDef } from '../game/level'
+import { Camera } from '../render/camera'
+import { HAUTEUR_BLOCS } from '../render/hauteurs'
+import { fractionSommet } from '../render/reliefParois'
 import { TEINTES } from './scene'
 
 const tisse = (graine: string, n = 6): MiniCarte =>
@@ -80,5 +85,92 @@ describe('la mini-carte du module, en essai', () => {
     expect(1 - lisse(0.99)).toBeLessThan(0.001)
     expect(lisse(-1)).toBe(0)
     expect(lisse(2)).toBe(1)
+  })
+})
+
+// LE TABLEAU PEINT ET LA SALLE DU JEU SE PASSENT L'ÉCRAN (enJeu.ts,
+// rendEcran) : la carte s'efface en fondu sur la salle que le moteur vient
+// de rendre. Les deux images doivent donc se superposer — le 01/12, la
+// carte cadrait son tableau avec ses marges à elle, le moteur avec son plan
+// d'ouverture, et l'on rejouait l'ancienne transition pour cacher l'écart.
+describe('le tableau au cadre du jeu se superpose à la salle que le moteur rend', () => {
+  const salle = (b: LevelDef['bounds']): LevelDef => ({ bounds: b }) as LevelDef
+  const SALLES = [
+    { minX: -1200, minY: -750, maxX: 1200, maxY: 750 },
+    { minX: -1185, minY: -645, maxX: 1185, maxY: 645 },
+    // une salle qui n'est pas centrée sur l'origine, et plus haute que large
+    { minX: 200, minY: -1900, maxX: 1400, maxY: 500 },
+  ]
+  const ECRANS = [
+    [1280, 720],
+    [1920, 1080],
+    [844, 390],
+    [390, 844],
+  ]
+
+  it('même échelle que le plan d’ouverture de la caméra, même centre', () => {
+    for (const b of SALLES)
+      for (const [W, H] of ECRANS) {
+        const cam = new Camera()
+        cam.startIntro(b, W, H)
+        const { s, ox, oy } = cadreSalle(salle(b), W, H, true)
+        expect(s).toBeCloseTo(cam.zoom, 9)
+        // le point que la caméra regarde tombe au centre de l'écran
+        // (le monde a y vers le haut, l'écran vers le bas)
+        expect(ox + cam.x * s).toBeCloseTo(W / 2, 6)
+        expect(oy - cam.y * s).toBeCloseTo(H / 2, 6)
+      }
+  })
+
+  it('le cadre de la carte (la page d’essai, le dézoom) garde ses marges : ce n’est pas celui du jeu', () => {
+    const b = SALLES[0]
+    expect(cadreSalle(salle(b), 1280, 720).s).not.toBeCloseTo(cadreSalle(salle(b), 1280, 720, true).s, 3)
+  })
+
+  it('les parois s’y dressent comme dans le moteur : leur dessus fuit le centre de l’écran', () => {
+    const W = 1280, H = 720
+    const b = SALLES[0]
+    const { s, ox, oy } = cadreSalle(salle(b), W, H, true)
+    const X = (x: number): number => ox + x * s
+    const Y = (y: number): number => oy - y * s
+    const mur = { minX: -600, minY: 250, maxX: -520, maxY: 750, material: MAT_WALL }
+    const vs = { cadre: 'moteur' as const, relief: 0.07 }
+    const f = reliefPiece(vs, s, mur)
+    // la fraction du moteur, pour un mur haut, au zoom du plan d'ouverture
+    expect(f).toBeCloseTo(fractionSommet(0.07, s, HAUTEUR_BLOCS), 9)
+    expect(f).toBeGreaterThan(0.03)
+    const [pied] = contoursPiece(mur, X, Y, W / 2, H / 2, 0)
+    const [dessus] = contoursPiece(mur, X, Y, W / 2, H / 2, f)
+    // le pied reste où la physique le pose…
+    expect(pied[0]).toEqual([X(mur.minX), Y(mur.minY)])
+    // … le dessus est son image par l'homothétie du shader, 1 / (1 − f), autour du centre
+    for (let i = 0; i < pied.length; i++) {
+      expect(dessus[i][0] - W / 2).toBeCloseTo((pied[i][0] - W / 2) / (1 - f), 6)
+      expect(dessus[i][1] - H / 2).toBeCloseTo((pied[i][1] - H / 2) / (1 - f), 6)
+    }
+    // mesuré dans le vrai jeu le 01/12 (1280 × 720, relief fort) : une
+    // dizaine de pixels aux cloisons — assez pour voir chaque paroi en double
+    expect(Math.abs(dessus[0][0] - pied[0][0])).toBeGreaterThan(8)
+  })
+
+  it('une pièce moins haute se dresse moins, le vide pas du tout ; hors du cadre du jeu, rien ne bouge', () => {
+    const s = 0.4416
+    const vs = { cadre: 'moteur' as const, relief: 0.07 }
+    const haut = reliefPiece(vs, s, { material: MAT_WALL })
+    const moyen = reliefPiece(vs, s, { material: MAT_HYDROPHILE })
+    expect(moyen).toBeGreaterThan(0)
+    expect(moyen).toBeLessThan(haut)
+    expect(reliefPiece(vs, s, { material: MAT_VIDE })).toBe(0)
+    // relief éteint dans les réglages : le moteur peint à plat, la carte aussi
+    expect(reliefPiece({ cadre: 'moteur', relief: 0 }, s, { material: MAT_WALL })).toBe(0)
+    // la page d'essai, le tableau vu dans sa cuve : pas de relief
+    expect(reliefPiece({ relief: 0.07 }, s, { material: MAT_WALL })).toBe(0)
+  })
+
+  it('une pièce ronde se peint ronde : un disque n’est pas sa boîte', () => {
+    const disque = { minX: -140, minY: -140, maxX: 140, maxY: 140, material: MAT_WALL, forme: FORME_DISQUE }
+    const [c] = contoursPiece(disque, (x) => x, (y) => -y, 0, 0, 0)
+    expect(c.length).toBeGreaterThan(8)
+    for (const [x, y] of c) expect(Math.hypot(x, y)).toBeCloseTo(140, 6)
   })
 })

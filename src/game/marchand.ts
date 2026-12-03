@@ -69,11 +69,26 @@ export function amelioration(id: string): Amelioration | null {
   return AMELIORATIONS.find((a) => a.id === id) ?? null
 }
 
+/** LES ORBES QUI NE SE VENDENT PAS : ils se gagnent en run, à un endroit
+ *  dit. La solidification se prend au NŒUD 1 (décision du 03/12,
+ *  docs/mecaniques-biomes.md §4 bis) : restée à l'étal, le nœud n'aurait
+ *  plus rien offert à qui l'avait achetée avant d'y passer. Ceux qui la
+ *  tiennent déjà la gardent — rien ne se reprend, l'étal seul change. */
+export const ORBES_HORS_ETAL: Readonly<Record<string, string>> = {
+  solidification: 'AU NŒUD DES COURSIVES',
+}
+
+/** Où se trouve un orbe qui n'est pas à l'étal — null : il se vend. */
+export function ouSeGagne(id: string): string | null {
+  return ORBES_HORS_ETAL[id] ?? null
+}
+
 /** Le prix d'un orbe au marchand — celui de sa transformation. Un orbe
- *  d'état, ou une transformation mystère, n'est pas en vente : null. */
+ *  d'état, une transformation mystère, ou un orbe qui se gagne en run
+ *  (ORBES_HORS_ETAL) n'est pas en vente : null. */
 export function prixOrbe(id: string): number | null {
   const t = transfoCycle(id)
-  if (!t || t.etat === 'mystere') return null
+  if (!t || t.etat === 'mystere' || ouSeGagne(id) !== null) return null
   return t.cout
 }
 

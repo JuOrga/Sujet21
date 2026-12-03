@@ -3065,35 +3065,17 @@ void main() {
     // de l'instant, vue de l'ISS ou d'un point de Lagrange.
     vec4 planete = uHasCiel > 0.5 ? terre(css) : vec4(0.004, 0.007, 0.014, 0.0);
     voidCol = planete.rgb;
-    // LA NÉBULEUSE de la supernova (render/cielEtapes.ts), derrière la
-    // Terre : posée sur l'écran comme les étoiles, AJOUTÉE au noir, cachée
-    // par le disque. Une lecture de texture, et seulement dans son carré.
-    if (uNebuleuse.w > 0.0 && uHasStars > 0.5 && planete.a < 1.0) {
-      vec2 uvn = (css - uNebuleuse.xy) * uNebuleuse.z + 0.5;
-      if (all(greaterThan(uvn, vec2(0.0))) && all(lessThan(uvn, vec2(1.0))))
-        voidCol += texture(uTexStars, uvn).rgb * uNebuleuse.w * (1.0 - planete.a);
-    }
-    // LES ÉTOILES, DERRIÈRE ELLE. Infiniment plus loin que la Terre, elles
-    // bougent MOINS qu'elle quand la caméra se déplace ou zoome : pas du
-    // tout. Elles sont donc posées sur l'ÉCRAN, en pixels, jamais sur le
-    // plan de jeu — les premières l'étaient, défilaient à la vitesse de la
-    // station devant une Terre presque immobile, et la profondeur se lisait
-    // à l'envers (« ça fait bizarre quand on déplace »). Ce sont les étoiles
-    // nettes du mode procédural (un noyau d'un pixel et demi, une loi de
-    // puissance sur l'éclat), en quatre couches au lieu de huit, et
-    // seulement HORS DU DISQUE — la Terre les cache, jour comme nuit — et
-    // estompées dans le liseré d'air ; sur le disque, elles ne se paient pas.
-    if (uDecor > 0.5) {
-      float noir = (1.0 - planete.a) * (1.0 - smoothstep(0.004, 0.04, dot(voidCol, vec3(0.33))));
-      if (noir > 0.0) {
-        float px = 1.0 / uDpr; // un pixel de la toile, en px CSS
-        vec3 e = etoilesCouche(css, 11.0, 0.30, px, 0.30, 3.0);
-        e += etoilesCouche(css, 19.0, 0.34, px, 0.42, 19.0);
-        e += etoilesCouche(css, 37.0, 0.40, px, 0.65, 7.0);
-        e += etoilesCouche(css, 89.0, 0.45, px, 1.10, 29.0);
-        voidCol += e * noir;
-      }
-    }
+    // LE FOND COMMUN (render/fondCompose.ts) : les vraies étoiles et la
+    // nébuleuse de l'étape, composées d'avance sur une toile de la taille de
+    // l'écran — la MÊME image que la carte de la station pose derrière son
+    // plan. Posée sur l'ÉCRAN, jamais sur le plan de jeu : infiniment plus
+    // loin que la Terre, elle bouge moins qu'elle quand la caméra se déplace
+    // — pas du tout. (Les premières étoiles l'étaient, défilaient à la
+    // vitesse de la station, et la profondeur se lisait à l'envers.) Cachée
+    // par le disque ; UNE lecture de texture, au lieu des quatre couches
+    // d'étoiles calculées d'avant.
+    if (uHasStars > 0.5 && planete.a < 1.0)
+      voidCol += texture(uTexStars, css / uViewport).rgb * (1.0 - planete.a);
   } else if (uCielMode > 1.5) {
     // LA PLAQUE, PEINTE DANS LA TOILE, comme les autres fonds. Elle a vécu
     // un temps en calque HTML derrière une toile transparente, pour rester
@@ -6725,6 +6707,9 @@ export class Renderer {
    *  la demande comme la Terre, son cadre, et ce que l'étape fait de la
    *  Terre — (0, 0, 1, 1) : la Terre d'avant. */
   private texNebuleuse: WebGLTexture | null = null
+  /** le fond commun composé (fondCompose.ts), et la version envoyée */
+  private texFond: WebGLTexture | null = null
+  private fondVersion = -1
   private nebuleuseDemandee: string | null = null
   private readonly nebCadre = new Float32Array(4)
   private readonly etapeTerre = new Float32Array(TERRE_NEUTRE)
@@ -7283,6 +7268,30 @@ export class Renderer {
     })
   }
 
+  /**
+   * LE FOND COMMUN du ciel TERRE (render/fondCompose.ts) : la toile des
+   * étoiles et de la nébuleuse, envoyée au GPU seulement quand elle a
+   * changé (une étape, une taille d'écran) — jamais à chaque image.
+   */
+  setFond(toile: HTMLCanvasElement, version: number): void {
+    if (version === this.fondVersion && this.texFond) return
+    const gl = this.gl
+    this.fondVersion = version
+    const tex = this.texFond ?? gl.createTexture()!
+    this.texFond = tex
+    // retournée : la ligne 0 de la texture est le BAS de la toile, comme
+    // gl_FragCoord — le shader la lit en css / uViewport
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true)
+    gl.bindTexture(gl.TEXTURE_2D, tex)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, toile)
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+    gl.bindTexture(gl.TEXTURE_2D, null)
+  }
+
   /** Le cadre de la nébuleuse et la Terre de l'étape pour cette image
    *  (cadreNebuleuse, terreDeLEtape). */
   setEtapeCiel(nebuleuse: ArrayLike<number>, terre: ArrayLike<number>): void {
@@ -7426,6 +7435,8 @@ export class Renderer {
       celluleDepart?: TexImageSource
       /** la cellule garde ses proportions (la capsule de la serre) */
       proportions?: boolean
+      /** ce qui vit dans ce module (module2dAnim.ts) ; il vient avec la toile */
+      anim?: number
     } | null,
   ): void {
     if (!m) {
@@ -7435,6 +7446,7 @@ export class Renderer {
     if (m.toile && m.version !== this.module2dVersion) {
       this.texModule2d = this.envoieToile2d(this.texModule2d, m.toile)
       this.module2dVersion = m.version
+      this.module2dAnimCode = m.anim ?? 0
     }
     // la toile fine voyage aussi SEULE : elle suit la vue (main.ts,
     // suisVueModule2d) sans que la toile entière change
@@ -7493,6 +7505,22 @@ export class Renderer {
   /** Le module respire-t-il (module2dShader, respire) ? Faux sous le réglage
    *  système « moins d'animations » (main.ts). */
   module2dAnime = true
+  /** ce qui vit dans le module affiché (module2dAnim.ts, setModule2d) */
+  private module2dAnimCode = 0
+  /** LA SCÈNE qui se joue dans le décor (render/serreScenes.ts) : sa planche
+   *  (envoyée au GPU une fois, à sa première image), le rectangle du monde
+   *  où tombe la case montrée, la case dans la planche, l'opacité. null :
+   *  aucune. */
+  setSceneModule2d(s: { planche: TexImageSource; monde: Rect2d; uv: [number, number, number, number]; alpha: number } | null): void {
+    if (s && s.planche !== this.srcScene2d) {
+      this.texScene2d = this.envoieToile2d(this.texScene2d, s.planche)
+      this.srcScene2d = s.planche
+    }
+    this.scene2d = s
+  }
+  private scene2d: { monde: Rect2d; uv: [number, number, number, number]; alpha: number } | null = null
+  private texScene2d: WebGLTexture | null = null
+  private srcScene2d: TexImageSource | null = null
 
   /** mode 0 : le module autour de la salle ; 1 : la couverture sur la
    *  salle ; 2 : la cellule quittée, nette. */
@@ -7512,6 +7540,14 @@ export class Renderer {
     // hors transition, la salle porte toute son ombre
     gl.uniform1f(u['uOmbre'], cv ? cv.ombre : 1)
     gl.uniform1f(u['uTemps'], this.module2dAnime ? timeSec : 0)
+    gl.uniform1f(u['uAnim'], this.module2dAnimCode)
+    const sc = this.scene2d && this.texScene2d ? this.scene2d : null
+    gl.uniform1f(u['uSceneA'], sc ? sc.alpha : 0)
+    gl.uniform4f(u['uSceneQuad'], sc?.monde.minX ?? 0, sc?.monde.minY ?? 0, sc?.monde.maxX ?? 1, sc?.monde.maxY ?? 1)
+    gl.uniform4f(u['uSceneUV'], ...(sc?.uv ?? ([0, 0, 1, 1] as [number, number, number, number])))
+    gl.activeTexture(gl.TEXTURE3)
+    gl.bindTexture(gl.TEXTURE_2D, sc ? this.texScene2d : this.texModule2d)
+    gl.uniform1i(u['uScene'], 3)
     gl.uniform4f(u['uCoque'], m.coque.minX, m.coque.minY, m.coque.maxX, m.coque.maxY)
     gl.uniform2f(u['uCenter'], camera.x, camera.y)
     gl.uniform2f(u['uViewport'], viewportW, viewportH)
@@ -8429,7 +8465,7 @@ export class Renderer {
     }
     // le ciel TERRE ne lit jamais les étoiles tuilées : leur unité porte
     // alors la nébuleuse de l'étape (cielEtapes.ts)
-    bindTex(1, this.cielMode > 2.5 ? this.texNebuleuse : this.texStars, 'uTexStars', 'uHasStars')
+    bindTex(1, this.cielMode > 2.5 ? this.texFond : this.texStars, 'uTexStars', 'uHasStars')
     bindTex(2, this.texWall, 'uTexWall', 'uHasWall')
     bindTex(6, this.texTank, 'uTexTank', 'uHasTank')
     bindTex(7, this.cielMode > 1.5 ? this.texPlaque : this.texStarsFar, 'uTexCiel', 'uHasCiel')

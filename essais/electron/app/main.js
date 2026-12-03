@@ -11,19 +11,23 @@
 // sans passer par fxc. Vulkan ne sert pas de défaut : sur le PC du
 // concepteur, Chrome disait le réglage Vulkan indisponible pour l'appareil.
 //
-// LE JEU EST EMBARQUÉ (dossier jeu/, la construction de `pnpm build`) et
-// servi par un protocole maison, sujet21://jeu/. Seuls les appels /api/…
-// partent vers le site en ligne : records, journal, sauvegardes partagées
-// restent les mêmes que sur le web, sans toucher une ligne du jeu.
+// L'APPLICATION OUVRE LE SITE EN LIGNE (sujet21.vercel.app). Elle a d'abord
+// embarqué les fichiers du jeu (30/11), mais une copie embarquée se fige :
+// chaque livraison en production aurait demandé de refaire les zips, et
+// aux joueurs de retélécharger ~190 Mo. Le concepteur a choisi le site en
+// ligne (01/12) : une livraison en prod arrive toute seule dans
+// l'application. Ce qui reste à l'application, c'est ce qu'un navigateur
+// ne permet pas — le chemin graphique — et le pont vers la page
+// (preload.js). Les zips ne sont à refaire que si CE dossier change.
 
 'use strict'
-const { app, BrowserWindow, protocol, net, ipcMain, session } = require('electron')
+const { app, BrowserWindow, ipcMain, shell } = require('electron')
 const path = require('node:path')
 const fs = require('node:fs')
 
 const LANCE = Date.now()
-const SITE = 'https://sujet21.vercel.app'
-const JEU = path.join(__dirname, 'jeu')
+// --site=… : ouvrir un aperçu plutôt que la production (essais).
+const SITE = (process.argv.find((x) => x.startsWith('--site=')) || '--site=https://sujet21.vercel.app').slice(7).replace(/\/$/, '')
 
 // ── Le chemin graphique ──────────────────────────────────────────────────
 // --graphisme=opengl | vulkan | d3d11 | d3d9 | auto (Chromium choisit).
@@ -60,71 +64,6 @@ if (process.argv.includes('--premiere-fois')) {
       fs.rmSync(path.join(donnees, d), { recursive: true, force: true })
     } catch {}
   }
-}
-
-protocol.registerSchemesAsPrivileged([
-  {
-    scheme: 'sujet21',
-    privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true, codeCache: true },
-  },
-])
-
-const TYPES = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.mjs': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json',
-  '.wasm': 'application/wasm',
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.webp': 'image/webp',
-  '.avif': 'image/avif',
-  '.svg': 'image/svg+xml',
-  '.ico': 'image/x-icon',
-  '.mp3': 'audio/mpeg',
-  '.ogg': 'audio/ogg',
-  '.wav': 'audio/wav',
-  '.woff': 'font/woff',
-  '.woff2': 'font/woff2',
-  '.ttf': 'font/ttf',
-  '.txt': 'text/plain; charset=utf-8',
-}
-
-async function sert(requete) {
-  const url = new URL(requete.url)
-  // L'API : relayée telle quelle vers le site en ligne. Le relais part du
-  // processus principal, pas de la page : aucune question d'origine croisée.
-  if (url.pathname.startsWith('/api/')) {
-    const entetes = new Headers(requete.headers)
-    entetes.delete('origin')
-    entetes.delete('referer')
-    const init = { method: requete.method, headers: entetes }
-    if (requete.method !== 'GET' && requete.method !== 'HEAD') {
-      init.body = await requete.arrayBuffer()
-    }
-    try {
-      return await net.fetch(SITE + url.pathname + url.search, init)
-    } catch (e) {
-      return new Response('hors ligne', { status: 503 })
-    }
-  }
-  // Le reste : un fichier du jeu embarqué. Un chemin inconnu rend
-  // index.html (le jeu n'a qu'une page ; ses paramètres sont dans ?…).
-  let rel = decodeURIComponent(url.pathname)
-  if (rel === '/' || rel === '') rel = '/index.html'
-  let fichier = path.normalize(path.join(JEU, rel))
-  if (!fichier.startsWith(JEU)) return new Response('interdit', { status: 403 })
-  try {
-    if (!fs.statSync(fichier).isFile()) throw new Error('pas un fichier')
-  } catch {
-    if (path.extname(rel)) return new Response('introuvable', { status: 404 })
-    fichier = path.join(JEU, 'index.html')
-  }
-  const corps = await fs.promises.readFile(fichier)
-  const type = TYPES[path.extname(fichier).toLowerCase()] || 'application/octet-stream'
-  return new Response(corps, { headers: { 'content-type': type, 'cache-control': 'no-cache' } })
 }
 
 // La mesure : écrite à côté de l'application (sinon dans ses données), une
@@ -174,7 +113,6 @@ ipcMain.on('sujet21:plein-ecran', (e) => {
 })
 
 app.whenReady().then(() => {
-  protocol.handle('sujet21', sert)
   // Pas de menu Electron (Fichier, Édition…) : c'est un jeu.
   const { Menu } = require('electron')
   Menu.setApplicationMenu(null)
@@ -193,13 +131,34 @@ app.whenReady().then(() => {
       backgroundThrottling: false,
     },
   })
-  // Les liens externes (s'il y en a) s'ouvrent dans le navigateur, pas ici.
+  // Ce qui sort du site (un lien externe) s'ouvre dans le navigateur du
+  // système : la fenêtre du jeu ne devient jamais un navigateur.
+  const duSite = (url) => url === SITE || url.startsWith(SITE + '/') || url.startsWith(SITE + '?')
   fenetre.webContents.setWindowOpenHandler(({ url }) => {
-    require('electron').shell.openExternal(url)
+    shell.openExternal(url)
     return { action: 'deny' }
   })
+  fenetre.webContents.on('will-navigate', (e, url) => {
+    if (!duSite(url)) {
+      e.preventDefault()
+      shell.openExternal(url)
+    }
+  })
   const parametres = argument('parametres') // ex. --parametres=tableau=1
-  fenetre.loadURL('sujet21://jeu/' + (parametres ? '?' + parametres : ''))
+  const adresse = SITE + '/' + (parametres ? '?' + parametres : '')
+  // SANS CONNEXION : un mot plutôt qu'un écran noir, et l'on réessaie
+  // toutes les 5 s — le jeu repart seul quand le réseau revient.
+  fenetre.webContents.on('did-fail-load', (_e, code, _desc, url, principal) => {
+    if (!principal || code === -3) return // -3 : chargement interrompu, pas une panne
+    const mot =
+      '<body style="margin:0;height:100vh;display:grid;place-items:center;background:#030710;' +
+      'color:#d9ecf7;font:16px ui-monospace,Consolas,monospace;text-align:center">' +
+      '<div>Le jeu se charge depuis internet, et la connexion ne répond pas.<br><br>' +
+      'Nouvel essai toutes les 5 secondes…<br><br><small>Alt+F4 pour quitter</small></div></body>'
+    fenetre.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(mot))
+    setTimeout(() => fenetre.loadURL(adresse), 5000)
+  })
+  fenetre.loadURL(adresse)
 })
 
 app.on('window-all-closed', () => app.quit())

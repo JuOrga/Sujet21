@@ -9,18 +9,45 @@
 <script type="module">
   import * as M from '/src/render/module2d.ts'
   import { chargePiecesModule2d, peintModule2d } from '/src/render/module2dCanvas.ts'
-  import { num, vueDEssai } from './commun.js'
+  import { miniCarteDEssai, num, q, vueDEssai } from './commun.js'
   const { biome, forme, vue } = vueDEssai()
   const hr = num('hr', 0.66)
   const R = 12
   const salle = { minX: 0, maxX: R, minY: 0, maxY: R * hr }
   const pieces = await chargePiecesModule2d()
+  // neo=1 : la grille de la carte peinte (carteNeo/grilleJeu.ts), comme en jeu
+  // quand la carte peinte est active — sinon l'ancien réseau du moteur
+  let grille
+  if (q.get('neo') === '1') {
+    const G = await import('/src/carteNeo/grilleJeu.ts')
+    const { TEINTES } = await import('/src/carteNeo/scene.ts')
+    // les pièces de la carte se demandent en « assets/… », relatif à la page
+    // du jeu : ici, sans cette base, vite rendait sa page d'accueil à la place
+    // de chaque image, et la grille n'était jamais prête
+    document.head.appendChild(Object.assign(document.createElement('base'), { href: '/' }))
+    G.chargeGrilleJeu()
+    while (!G.grilleJeuPrete()) await new Promise((r) => setTimeout(r, 50))
+    await document.fonts.ready
+    const mc = miniCarteDEssai(vue)
+    grille = (c, K) => G.peintGrilleEnJeu(c, K, mp, vue, mc, TEINTES[q.get('teinte') ?? 'milieu'])
+  }
+  // visuel=<clé> : le module entier d'un biome à la place de la coque montée,
+  // comme en jeu (render/module2dImage.ts) — son image est attendue ici
+  let mp
+  const visuel = q.get('visuel')
+  if (visuel) {
+    const I = await import('/src/render/module2dImage.ts')
+    const { MODULES_BIOMES } = await import('/src/render/coqueModules.ts')
+    if (!document.querySelector('base')) document.head.appendChild(Object.assign(document.createElement('base'), { href: '/' }))
+    while (I.demandeImageModule(visuel) === 'attente') await new Promise((r) => setTimeout(r, 50))
+    mp = I.miseEnPageImage(salle, vue, visuel, MODULES_BIOMES[visuel], forme, biome)
+  } else mp = M.miseEnPage(salle, vue, forme, biome)
   const t0 = performance.now()
-  const mp = M.miseEnPage(salle, vue, forme, biome)
-  const toile = peintModule2d(mp, pieces)
+  const fen = q.has('fen') ? M.fenetreProche(mp) : undefined
+  const toile = peintModule2d(mp, pieces, fen, grille)
   const tPeint = performance.now() - t0
   // la seconde peinture : sans le décodage des images ni la reteinte du biome
-  const t1 = performance.now(); peintModule2d(mp, pieces); const tPeint2 = performance.now() - t1
+  const t1 = performance.now(); peintModule2d(mp, pieces, fen, grille); const tPeint2 = performance.now() - t1
   const c = document.getElementById('c')
   const W = num('w', 1600), H = num('h', 900)
   c.width = W; c.height = H

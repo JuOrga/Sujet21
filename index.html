@@ -5399,6 +5399,23 @@
       }
       #state-glace { --teinte: var(--glow); }
       #state-vapeur { --teinte: #f2c98e; }
+      /* L'ÉTAT GAGNÉ (game/orbeEveil.ts) : le logement que l'orbe vient
+         d'ouvrir bat, grandit et rayonne — trois pulsations, le temps que
+         l'œil aille du corps qui dégèle au bouton qui le refera. */
+      #statebar button.st-eveil { opacity: 1 !important; z-index: 2; }
+      #statebar button.st-eveil .st-ico {
+        animation: st-eveil 1.15s ease-in-out 3;
+        border-radius: 50%;
+      }
+      #statebar button.st-eveil .st-label { color: #e8f8ff; text-shadow: 0 0 8px var(--teinte); }
+      @keyframes st-eveil {
+        0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(160, 225, 255, 0); filter: none; }
+        40% { transform: scale(1.32); box-shadow: 0 0 0 10px rgba(160, 225, 255, 0.35), 0 0 28px 8px rgba(120, 205, 255, 0.55); filter: brightness(1.6); }
+        70% { transform: scale(1.12); box-shadow: 0 0 0 18px rgba(160, 225, 255, 0); filter: brightness(1.2); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #statebar button.st-eveil .st-ico { animation: none; box-shadow: 0 0 0 4px rgba(160, 225, 255, 0.6); }
+      }
       #statebar .st-ico {
         display: grid;
         place-items: center;
@@ -12222,43 +12239,26 @@
           <div id="params-voile" class="params-choix" role="group" aria-label="Le voile des cachettes"></div>
           <div class="params-nom" style="margin-top: 16px">LE CIEL DU DEHORS</div>
           <div class="params-desc">
-            Le fond du vide, derrière la station. TERRE (défaut) : la planète
-            à votre heure — le jour et la nuit sont ceux de l'instant (la
-            position de l'ISS au-dessus du globe, elle, est simulée). Elle ne se télécharge qu'à
-            son premier affichage (1 Mo). PLAQUE : le centre
-            de la Voie lactée, une vraie photographie, et des milliers
-            d'étoiles nettes. Elle ne se télécharge qu'à son premier affichage
-            (1,3 Mo) et occupe de la mémoire graphique. TUILE reprend l'ancien fond, et
-            PROCÉDURAL ne charge rien du tout — le vide est alors entièrement
-            calculé.
+            Le fond du vide, derrière la station — le même dans le hub, les
+            tableaux et le plan de la station. TERRE (défaut) : la Terre
+            entière, de jour, sous un Soleil fixe, sur de vraies étoiles, et la
+            nébuleuse de la supernova qui approche au fil des fins. Elle ne se
+            télécharge qu'à son premier affichage. PROCÉDURAL ne charge rien
+            du tout — le vide est alors entièrement calculé, pour les appareils
+            qui peinent.
             <br />Photographie : ESO/S. Brunier, « The Milky Way Panorama »
             (GigaGalaxy Zoom), licence CC BY 4.0. Terre : NASA Earth
             Observatory, Blue Marble et Black Marble (domaine public).
           </div>
           <div id="params-ciel" class="params-choix" role="group" aria-label="Le ciel du dehors"></div>
-          <div class="params-nom" style="margin-top: 16px">LA TERRE, VUE DE…</div>
-          <div class="params-desc">
-            D'où l'on regarde la Terre, avec le ciel TERRE. AU-DESSUS DE CHEZ
-            VOUS (défaut) : un satellite fixe à 36 000 km au-dessus de votre
-            région (devinée d'après le fuseau horaire, sans géolocalisation) —
-            la Terre à votre heure : de jour quand il fait jour chez vous, de
-            nuit quand il fait nuit. ISS : à 420 km, le
-            sol qui défile et l'horizon courbe. L1 TERRE–LUNE : à
-            323 000 km, entre la Terre et la Lune — la Terre entière, et ses
-            PHASES au fil du mois : pleine à la nouvelle Lune, nocturne et
-            semée de villes à la pleine Lune. L1 SOLEIL–TERRE : à 1,5 million
-            de km, là où veille le satellite DSCOVR — la Terre toujours
-            pleine, qui tourne sur elle-même au fil de la journée.
-          </div>
-          <div id="params-terre-vue" class="params-choix" role="group" aria-label="La Terre, vue de"></div>
           <div class="params-nom" style="margin-top: 16px">LE CIEL, ÉTAPE (APERÇU)</div>
           <div class="params-desc">
             Le ciel TERRE change avec les fins : la nébuleuse de la supernova
             approche (étapes 1 à 3), puis disparaît une fois le front passé
             (4). SUIVRE (défaut) montre l'étape où vous en êtes. Les autres
             boutons montrent une étape pour la voir, le temps de la session,
-            sans toucher à la sauvegarde. Dans le hub, le ciel est toujours la
-            Terre.
+            sans toucher à la sauvegarde. Le même ciel partout : le hub, les
+            tableaux et le plan de la station.
           </div>
           <div id="params-ciel-etape" class="params-choix" role="group" aria-label="Le ciel, étape"></div>
           <div class="params-nom" style="margin-top: 16px">RELIEF DES PAROIS</div>

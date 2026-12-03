@@ -12,6 +12,11 @@
 > se règle, les natures de salle et les pistes propres au jeu — est dans
 > [`routes.md`](routes.md). Ici : la carte, ses données, son dessin, son éditeur.
 
+> La PROGRESSION voulue depuis le 01/12/2026 — la rangée fait l'état, deux
+> mécaniques par biome, le nœud reprend sa colonne — est dans
+> [`mecaniques-biomes.md`](mecaniques-biomes.md). Elle n'est pas encore
+> dans le code ni dans la carte livrée.
+
 ## Où sont les choses
 
 | Fichier | Rôle |
@@ -260,8 +265,10 @@ d'accès plus qu'un lieu.
    part réglable des voies prend sa mécanique favorite, jamais les trois
    d'un rang.
 4. **Les cadenas sont des barrières durables.** Une coursive glace ne
-   s'ouvre que si l'orbe de solidification est acquis. Les orbes s'achètent
-   au **marchand du hub** contre de la mémoire (la monnaie durable ; le
+   s'ouvre que si l'orbe de solidification est acquis — celui-là se gagne
+   au **nœud 1**, sa leçon de glace le rend déjà tissé (03/12,
+   [`mecaniques-biomes.md`](mecaniques-biomes.md) §4 bis). Les autres
+   orbes s'achètent au **marchand du hub** contre de la mémoire (la monnaie durable ; le
    condensat, lui, est perdu à la fin de la run), et se trouvent aussi en
    run. Le marchand vend également d'autres améliorations durables. L'écran
    des mémoires dépense les orbes pour tisser les transformations.
@@ -433,14 +440,16 @@ Dans l'ordre, une PR vers `dev` par étape :
   `reinitialiseCycle` rend les orbes, plus la mémoire.
 - **L'écran des mémoires** ne dépense plus de mémoire : une transformation
   se tisse avec SON orbe. La ligne dit « ORBE EN POCHE » ou « ORBE
-  MANQUANT · 10 AU MARCHAND ». Le prix d'un orbe est le `cout` de la
+  MANQUANT · 15 AU MARCHAND » — « AU NŒUD DES COURSIVES » pour la
+  solidification, qui n'est plus à l'étal (`ORBES_HORS_ETAL`) ; le nœud 1
+  la donne tissée d'un geste (`recoitTransfo`). Le prix d'un orbe est le `cout` de la
   transformation dans `cycle.ts` : une seule table de valeurs.
 - **Le marchand** (`#marchand`, `src/game/ecranMarchand.ts`, la vue pure
   dans `marchandVue.ts`) : le Semblable du comptoir, peint sur la maquette
   « Marchand v2 » du concepteur. Le voile s'ouvre au hub au contact de
   l'étal (la boîte qui englobe ses alcôves, élargie de 140 unités), ou
   depuis la régie en mode concepteur. Trois rayons, tous payés en
-  mémoire : les orbes (transformations non mystères), les **améliorations
+  mémoire : les orbes (transformations non mystères, hors solidification), les **améliorations
   durables** (`AMELIORATIONS` : réserve élargie +0,5 L, second échantillon
   +1 vie, flair de cachette — trois pour commencer, à étoffer), les
   provisions du comptoir (les mêmes que les alcôves). Le rail des rayons
@@ -481,3 +490,295 @@ Paramètres utiles : `graine=…` (rejoue les mêmes paires), `orbes` (glace et
 gaz acquis), `fins=1..3` (départs plus loin), `depot` (un dépôt attend).
 Le cadenas se lit ici par la RANGÉE, à chaque colonne ; la carte livrée ne
 cadenasse encore que les deux sorties du hub.
+
+## La nouvelle carte, dans le jeu (01/12/2026)
+
+Le concepteur a validé l'essai (« c'est bien ») et demandé qu'il **remplace**
+le plan du jeu. Depuis, le plan de la cérémonie, la mini-carte des modules et
+l'écran LA STATION sont la carte peinte ; l'ancien plan SVG (`dessinCarte.ts`)
+ne sert plus qu'à l'éditeur de carte et de **repli**.
+
+| Fichier | Rôle |
+| --- | --- |
+| `src/carteNeo/enJeu.ts` | La carte montée dans le jeu : `CarteEnJeu` (plan, plongée, mini-carte, retour d'une salle, sortie par le sas), `carteCompatible` (le repli), `cielDeCeremonie` (le ciel du plan derrière les autres étapes). |
+| `src/carteNeo/biomes.ts` | La coque 2D du biome (celle qu'on voit autour d'une salle, `render/module2d.ts`) cuite en fond de la mini-carte, et son aperçu dans la baie de chaque module du plan. |
+| `src/carteNeo/descente.ts` | Le zoom station → module → tableau. En jeu, son `jeu` (PontDescente) remplace tout ce que l'essai simulait. |
+| `tools/banc-carte-neo/` | Le banc : la carte pilotée par une fausse run, sans le moteur (`/tools/banc-carte-neo/index.html` sur le serveur de développement). |
+
+**Qui décide quoi.** La carte ne décide rien : `main.ts` lui donne les
+coursives offertes (`choixModules`, cadenas et départs plus loin compris), le
+tissage du module (`miniCarteDuModule`, dépôt compris), le chemin joué et les
+portes qu'il a fabriquées (`propositionsVoie`). Elle rend la main par deux
+appels : `entre(id)` quand le volume est arrivé au module (→ `entreModuleRun`),
+`ouvre()` quand il est à la porte et que le zoom sur le tableau est fait (la
+même suite qu'un clic sur une porte d'avant : la trace, la prime, le dépôt,
+puis `fermeMiseEnBonbonne` et `avanceSalle`, ou `ouvreNoeud` pour une halte).
+
+**L'enchaînement.** Plan → le volume file dans la coursive → on plonge par la
+baie du module → mini-carte, le biome derrière → une porte : le zoom montre
+son tableau, la salle se charge. Au retour de la salle (bilan, versement,
+tirage : inchangés), la mini-carte revient EN DÉZOOMANT du tableau joué ; après
+une halte, sans détour. Le module traversé, son bilan, puis le volume gagne le
+sas et l'on remonte au plan. « Moins d'animations » saute chaque transition.
+
+**Les trois passages, câblés dans `main.ts` (01/12/2026, le soir).** La
+première intégration montrait la carte mais pas ses transitions : le banc et
+la page d'essai les jouaient, le jeu non (« il n'y a pas les belles
+transitions […], j'ai vu apparaître l'ancien système pendant une
+transition »). Trois nœuds, que `src/carteNeo/enJeu.spec.ts` relit dans la
+source de `main.ts` :
+
+- **Plan → module.** `entreModuleRun` ne ferme plus la carte
+  (`mbCartes(gardeCarte)`) : fermée puis rouverte, elle ne se savait plus
+  « sur le plan » et montrait le module d'un bloc, sans la plongée.
+- **Porte → salle.** La carte ne se coupe plus, elle **rend l'écran**
+  (`CarteEnJeu.rendEcran`) : le dernier tableau peint reste à l'écran, sorti
+  du voile de la cérémonie, le jeu charge sa salle dessous, et la carte
+  s'efface en fondu (0,55 s) une fois trois images rendues
+  (`retiensEcran` / `leveEcran`). Pour que les deux images se superposent,
+  le tableau se cadre comme le plan d'ouverture de la caméra
+  (`cadreSalle(…, true)`, `PART_PLAN_OUVERTURE`), ses pièces prennent leur
+  vraie forme (`contoursPiece`) et se dressent comme dans le moteur
+  (`reliefPiece` — sans quoi chaque paroi se voyait en double, 10 à 22 px
+  d'écart sur un 1280 × 720). Une halte s'ouvre par le même zoom et le même
+  fondu.
+- **L'ancienne transition du moteur ne joue plus** dès que la carte peinte
+  est active (`restart` : `lanceTransition2d`, l'ancien module en 2D qui
+  tient l'écran puis plonge, ne sert plus que sous `?carte-ancienne` ou une
+  carte incompatible). Une salle chargée sans passer par une porte (descente
+  reprise) s'ouvre sur son plan large.
+
+**Le module autour de la salle parle la langue de la carte (01/12/2026, plus
+tard le même soir).** En dézoomant d'un tableau, le moteur montre la coque du
+biome — la même que derrière la mini-carte — mais il y peignait encore SON
+réseau : tubes droits à angles, pastilles à écusson, cellules barrées. Retour
+du concepteur : « ce n'est plus vraiment en accord, surtout les chemins et les
+icônes ». Désormais, dès que la carte peinte est celle du jeu,
+`peintModule2d` reçoit une `grille` (`carteNeo/grilleJeu.ts`) qui prend la
+place de ses tubes et de ses cellules, et cette grille est peinte par
+`peintGrille` (`carteNeo/module.ts`) — le geste même de la mini-carte, qui
+passe par lui elle aussi. Deux poses, un seul dessin : il ne peut plus y avoir
+deux langues.
+
+- Ce que le jeu montre est la mini-carte **telle qu'on la retrouvera en
+  sortant de la salle** (`vueDeRetour`) : chemin joué plein, portes du rang
+  suivant allumées, le reste éteint. La salle jouée tient la place de son
+  caisson, à taille réelle ; ses coursives s'arrêtent sous ses bords.
+- Les nœuds tombent sur les rangs et les voies de la coque (`poseEnJeu`,
+  testé contre `miseEnPage`). Une salle plus haute que large **pousse** les
+  caissons de son rang : le pas des voies était réglé pour les petites
+  cellules d'avant.
+- La toile du jeu est une image arrêtée (`fixe`) : ni pouls, ni chevron, ni
+  pastille. Le flou des ombres suit la finesse de la toile (`flou`).
+- Le repli (`?carte-ancienne`, carte publiée non livrée) garde l'ancien
+  réseau, avec l'ancien plan : chacun reste entier dans sa langue.
+- Le banc : `tools/banc-module2d/capture.cjs toile sortie.png "biome=chaud&neo=1"`.
+
+**Sept modules ont leur visuel à eux (02/12/2026).** Les dix modules entiers
+des biomes (assets-ia §40) remplacent, pour sept emplacements de la carte, la
+coque du moteur derrière la mini-carte et l'aperçu dans la baie de la
+station. `carteNeo/visuels.ts` dit quel emplacement prend quel visuel — une
+table fixe, que le tirage des colonnes 2 et 3 remplacera ; les codes de biome
+de la carte livrée (cryo, tempere, chaud…) continuent de régler le jeu.
+
+- L'image se pose par ses repères, son rang 0 sur le premier rang de la
+  grille (`geometrieBiome`, cinquième argument). Un module plus court que
+  l'image se pose en son milieu ; un module plus long garde la coque du
+  moteur.
+- Le module se montre ENTIER : le cadre (`planModule`, `monde`) prend la
+  boîte du contenu de l'image, moins 90 unités qui peuvent passer sous le
+  titre. Le voile qui détache les caissons est cuit dans l'image, en fondu.
+- L'image est décodée et réduite hors de la boucle (`createImageBitmap`),
+  demandée pendant qu'on lit le plan pour les modules qu'on peut choisir :
+  trois au plus à la fois, jamais les dix.
+- **En jeu aussi, autour de la salle** (02/12, la nuit) : le premier
+  branchement s'arrêtait à la carte, et en dézoomant d'un tableau du Cryostat
+  on voyait encore la dorsale givrée du moteur, pas les silos qu'on venait de
+  quitter. Le module autour de la salle jouée est désormais LA MÊME IMAGE
+  (`render/module2dImage.ts`, `miseEnPageImage`) : la toile du moteur devient
+  la boîte de l'image, la salle tombe sur la case de son rang et de sa voie,
+  la grille de la carte se pose dessus comme avant. Mêmes sept modules, même
+  tri que derrière la mini-carte (`visuels.ts`, `visuelEnJeu`) ; la Serre, la
+  Chaufferie, les nœuds, l'antichambre, l'observatoire et le repli
+  `?carte-ancienne` gardent la coque montée de pièces. L'image entière
+  (27 Mo décodée) n'est gardée que pour le module en cours ; tant qu'elle
+  n'est pas décodée la toile ne porte que la grille, et si elle manque la
+  coque du moteur revient.
+- **Ce que l'image ne tient pas : le gros plan.** Rendue à 320 px par largeur
+  de salle, elle s'agrandit dès qu'on se rapproche — douce là où la coque
+  montée restait nette (mesures dans assets-ia §40 : 1,4 fois autour d'une
+  salle haute en vue de jeu ; une salle large en plein écran ne laisse voir
+  que deux liserés du module). La grille, elle, se repeint à la finesse de
+  l'écran. Pour le voir sans le jeu :
+  `node tools/banc-module2d/capture.cjs toile sortie.png "biome=cryo&neo=1&teinte=haut&visuel=cryostat"`.
+
+**Vérifier dans le vrai jeu, sans carte graphique.** Le banc ne passe pas par
+`main.ts` : il ne voit pas ces nœuds. Pour les voir, jouer la vraie partie
+sans tête en neutralisant les appels de dessin WebGL (la logique tourne alors
+en temps réel), conduire la descente par les manœuvres du pupitre
+(`__pupitre('hub-principal' | 'valider-salle' | 'valider-module')`) et filmer
+image par image sous une horloge virtuelle ; ne rallumer le moteur que pour
+les images où l'on veut voir la salle rendue (~30 s l'image en 1280 × 720).
+
+**Les gestes** passent par des boutons transparents posés sur la toile, un par
+module ou par nœud : la manette (`navigueMenu`), le clavier, le doigt (premier
+toucher : la fiche ; second, ou son bouton : on y va) et la lecture d'écran
+marchent sans règle à part. La fiche ne prend aucun geste : posée à côté du
+module visé, elle couvrait son voisin.
+
+**Le repli sur l'ancien plan.** La carte peinte place ses modules par leur
+identifiant (`placeDe`) : elle ne sait peindre que la carte livrée. Une carte
+publiée qui ajoute ou renomme un module, des portes sans voie de tissage, ou
+l'adresse `?carte-ancienne` gardent le SVG et les portes en vignettes. Dans
+ce cas seulement, le moteur rejoue sa transition d'arrivée d'avant.
+
+**Ce que la fiche d'un module dit en jeu** : ce que le jeu sait (nature,
+salles, « on y trouve », route, dépôt), PAS les paires de mécaniques de
+l'essai (`carteNeoRegles.ts`, `tirePlan`) — le jeu ne tire pas encore ses
+salles d'après elles. `?carte-neo` les montre toujours.
+
+**La fluidité.** Pendant que la carte couvre l'écran, le tableau dessous
+n'est plus rendu (`main.ts`, autour de `renderer.render`). Le ciel posé
+derrière les autres étapes est figé, peint trois fois à l'ouverture.
+
+**Les à-coups du choix d'un tableau (02/12/2026).** Retour du concepteur sur
+l'aperçu commun : « il y a des à-coups lors du chargement du tableau quand on
+fait le choix du tableau suivant sur la mini-carte ». Mesuré dans le vrai jeu
+sans tête (1280 × 720, rendu logiciel, traces de Chromium), trois causes :
+
+- **Le module se repeignait en direct pendant le zoom dans la baie** (et
+  pendant le dézoom du retour) : ses caissons agrandis jusqu'à vingt fois, leur
+  coque recuite à chaque palier — de 55 à 235 ms par image dans la Serre,
+  jusqu'à 296 dans le Cryostat, pour ~30 à l'arrêt. Il est désormais FIGÉ EN
+  PHOTO comme la station l'était déjà pendant la plongée
+  (`carteNeo/cliche.ts`, partagé par les deux zooms) : l'écran entier, plus
+  les abords de la baie, peints par tuiles pendant que le volume gagne la
+  porte. Au retour, le tableau tient l'écran une dizaine d'images, le temps de
+  la photo. Mêmes conditions : 20 à 45 ms par image pendant le zoom.
+- **La toile du module se peignait deux fois** pour un module image : sans
+  son image (pas encore décodée), puis avec — et la seconde, 547 ms, tombait
+  pendant le fondu de la carte. L'image se demande dès que la mini-carte du
+  module s'ouvre (`annonceImageModule`), et la carte attend son décodage
+  avant de s'effacer.
+- **La fenêtre fine se repeignait pendant le plan d'ouverture** (75 ms en
+  plein fondu, puis 77 à l'arrivée de la plongée) : elle attend maintenant la
+  fin de l'ouverture (`suisVueModule2d`).
+
+Reste le chargement de la salle lui-même (peinture et envoi de la toile du
+module : 470 à 550 ms sans tête) : il se passe derrière le tableau immobile
+que la carte laisse à l'écran.
+
+**La netteté du module autour de la salle (02/12/2026).** « Les fonds de
+biome ne sont clairement pas assez nets » : l'image entière, rendue à 320 px
+par largeur de salle, était agrandie de 1,4 à 3,6 fois autour de la salle
+jouée. Chaque module a désormais un rendu deux fois plus fin, livré en tuiles
+(assets-ia §40) : `module2dImage.ts`, `demandeFinesse`, ne charge que les
+tuiles de la fenêtre fine peinte autour de la salle (et de celle qui suit la
+vue), et `main.ts` repeint cette fenêtre seule quand elles sont arrivées. La
+carte attend ces tuiles avant de s'effacer : la repeinte (~420 ms sans tête)
+se fait derrière elle. Derrière la mini-carte, l'image entière suffit (elle
+y est réduite).
+
+**La taille des caissons (02/12/2026).** « Un peu trop gros », avec « un mix
+en taille entre celle de la nouvelle version et celle de l'ancienne » :
+`CAISSON` passe de 128 × 94 à 108 × 79, soit 48 % du pas d'un rang, entre les
+57 % des premiers caissons et les 39 % des tuiles de l'ancienne mini-carte.
+
+**La case d'une salle (02/12/2026, second retour).** Le caisson et son icône
+avaient rétréci ensemble ; le concepteur voulait le CONTENANT plus petit
+« sans réduire les icônes, ou alors les faire différents afin qu'on ne
+confonde pas avec les modules du vaisseau », et sans les étiquettes « 1-H »,
+« 2-M »… Une salle de la mini-carte n'est donc plus un caisson de la
+station : c'est une case à elle (`module.ts`, `peintCaseSalle`), un écran
+de 79 × 59 (35 % du pas) cerclé de la teinte de la salle, deux bornes où
+les coursives se branchent, sans tôle, sans roues, sans bandeau de feux ni
+code au pochoir. Sa baie (`BAIE_SALLE`, 67 × 47, au centre) garde la taille
+de celle des caissons de 108 × 79, l'icône aussi ; on y voit la même salle
+qu'avant (`modules.ts`, `peintBaie`, sortie de `peintCaisson`). Les trappes
+des haltes et des rencontres se resserrent (rayon 30 au lieu de 39,5),
+leur icône garde ses 26. La mini-carte et le module autour de la salle
+jouée lisent la même taille.
+
+## Zoomer et faire glisser la vue pendant le choix (02/12/2026)
+
+Demande du concepteur : « il faut pouvoir permettre le zoom et dézoom dans la
+station et la mini-map quand on fait les choix ». Le plan et la mini-carte se
+cadrent pour tenir entiers ; sur Steam Deck ou téléphone, les caissons y sont
+petits. Une **loupe** (`src/carteNeo/loupe.ts`) se pose par-dessus le cadrage :
+grossissement de 1 (tout voir) à 3, jamais de vide au-delà des bords.
+
+| Geste | Effet |
+| --- | --- |
+| molette | grossit ou réduit autour du pointeur ; dans un module, une fois revenue au cadrage entier, elle remonte vers la station comme avant |
+| glisser (souris, doigt) | déplace la vue ; un glisser de plus de 8 px ne choisit rien |
+| pincer à deux doigts | grossit autour du milieu des doigts |
+| `+` / `−` | grossit ou réduit au centre |
+| manette | stick droit : glisser ; RT / LT : grossir / réduire (comme la caméra du jeu) |
+
+Tout ce qui lit la caméra passe par la loupe : la peinture, les boutons posés
+sur les modules et les salles (déplacés sans être refaits, pour que la visée de
+la manette tienne), la fiche, le foyer de la plongée et la photo du zoom dans un
+tableau. La loupe du plan revient à 1 à chaque ouverture de la carte, celle de
+la mini-carte à chaque module. Le module entier d'un biome se recharge plus fin
+quand on s'en approche. Mesuré sur le banc sans tête (1280 × 800) : médiane
+~20 ms par image pendant le geste, comme à l'arrêt.
+
+## La station vivante, la Terre de jour (02/12/2026)
+
+Demandes du concepteur : « comment faire pour que la station paraisse en
+mouvement ? et qu'elle soit mieux intégrée dans le fond. De même j'aimerais
+voir avec la Terre plutôt que de nuit ».
+
+- **La Terre de jour** (`src/carteNeo/terre.ts`) : la carte du jour du jeu
+  (`public/assets/terre-jour.webp`, 2048 × 1024, tirée de `terre.webp`
+  sans son alpha de villes, `tools/ciel/prepare-terre-jour.py`) projetée sur un vrai globe, vu d'orbite, éclairé
+  par le Soleil en haut à droite ; un tour en dix minutes. La calotte se
+  calcule pixel par pixel sur une petite toile (960 px au plus), par tranches
+  d'un huitième à chaque image : ~1 à 2 ms par image sans tête au lieu de
+  ~6 ms d'un bloc. Sans atmosphère (fin liberté), la roche nue.
+- **Le mouvement** : la station flotte de quelques pixels (par la caméra, pour
+  que boutons et fiche suivent ; figée pendant une plongée, dont la photo se
+  reprendrait sinon à chaque image), les trois couches d'étoiles défilent à
+  des vitesses différentes et suivent le flottement à rebours, sept débris
+  passent en tournant. Les feux de navigation des pointes existaient déjà.
+- **La lumière** (`scene.ts`, `eclaireStation`) : ombre à l'opposé du Soleil,
+  Soleil chaud, fixe, bleu renvoyé par la Terre sur les flancs du bas. Le
+  reflet qui glissait le long des coques en quarante secondes a été retiré
+  le 02/12 : il passait en barre claire sur les aperçus des biomes. Uniquement des
+  mélanges qui MULTIPLIENT (multiply, color-dodge) : en lumière ajoutée, le
+  voile éclaircissait le ciel et son bord dessinait un cadre. Coût mesuré sans
+  tête (rendu logiciel, 1280 × 800, densité 2) : ~7 ms par image ; sur une
+  carte graphique, ces mélanges sont pris en charge par elle.
+- Le banc (`tools/banc-carte-neo/`) charge désormais les pièces de la carte
+  (`<base href="/">`) : il peignait jusqu'ici une station sans tôle.
+
+## Le fond commun : la Terre entière, le Soleil fixe (02/12/2026, soir)
+
+Le concepteur a voulu le MÊME fond partout (hub, tableaux, plan de la
+station) et a retenu le « fond C » (voir `docs/ciel.md`, *Le fond commun*).
+Sur la carte, cela remplace ce qui précède :
+
+- **le ciel** (`scene.ts`, `Ciel`) pose la toile composée du hub
+  (`render/fondCompose.ts` : les étoiles ESO sobres et la nébuleuse de
+  l'étape), au pixel près la même. Les trois couches d'étoiles qui
+  défilaient sont retirées : le fond, infiniment loin, ne bouge plus ; les
+  débris et la poussière, proches, gardent leur parallaxe ;
+- **la Terre** (`terre.ts`) est ENTIÈRE, à droite (`disqueTerre`), vue du
+  même satellite que dans le hub, sous le même Soleil fixe en haut à gauche,
+  avec les mêmes formules (jour, terminateur, brume, roche nue sans
+  atmosphère). Elle ne tourne plus : elle se calcule une fois par taille
+  d'écran (et quand l'atmosphère part), en huit tranches, puis n'est qu'une
+  image posée. La calotte qui tournait en dix minutes est retirée ;
+- **la lumière de la station** (`eclaireStation`) vient du même Soleil, en
+  haut à gauche, l'ombre en bas à droite, et la Terre renvoie son bleu sur
+  ce qui passe devant elle. La station se peint désormais sur **sa propre
+  toile transparente** (`enJeu.ts`, `peintCoucheStation`), éclairée seule
+  en `source-atop`, puis posée sur le ciel : posée sur tout l'écran, la
+  lumière ternissait et bleuissait la Terre, qui est maintenant DERRIÈRE la
+  station. Le `source-atop` règle aussi la photo de la plongée (plus de
+  masque recopié) et le halo clair qu'un multiply laissait autour des lueurs
+  douces.
+- **le coût** : mesuré sur le banc sans tête (rendu logiciel, 1280 × 800,
+  densité 1, médiane sur 90 images) aux quatre étapes, 34 à 43 ms par image
+  avant, 33 ms après : la Terre posée en image et le fond composé une fois
+  font plus que compenser la toile ajoutée pour la station.

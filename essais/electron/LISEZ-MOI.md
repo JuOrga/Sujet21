@@ -18,11 +18,15 @@ imposé : ANGLE y est déjà sur OpenGL.
 
 ## Le jeu et le serveur
 
-`pnpm build` est embarqué (`resources/app/jeu/`) et servi par le protocole
-`sujet21://jeu/`. Seuls les appels `/api/…` sont relayés, depuis le
-processus principal, vers `https://sujet21.vercel.app` : records, journal et
-réglages partagés sont ceux du site. Le localStorage est celui de
-l'application, distinct de Chrome.
+L'application ouvre **le site en ligne** (`https://sujet21.vercel.app`,
+`--site=…` pour un aperçu) : une livraison en production y arrive seule,
+les zips ne sont à refaire que si `essais/electron/` change. Les premiers
+zips (30/11) embarquaient le jeu et le servaient par `sujet21://jeu/` :
+abandonné le 01/12, une copie embarquée se figeait. Le jeu reconnaît
+l'application au pont que pose `preload.js` (`window.sujet21Application`) :
+QUITTER LE JEU y paraît, la ligne APPLICATION y disparaît. Sans connexion,
+un mot s'affiche et l'on réessaie toutes les 5 s. Le localStorage est celui
+de l'application, distinct de Chrome.
 
 ## La mesure
 
@@ -40,7 +44,7 @@ essais/electron/construit.sh   # → essais/electron/sortie/*.zip
 ```
 
 Pas d'outil d'emballage : l'Electron officiel (45.3.3) pour chaque système,
-le jeu posé dans `resources/app`, l'exécutable renommé — sans Wine, d'où
+`app/` posé dans `resources/app`, l'exécutable renommé — sans Wine, d'où
 l'icône Electron par défaut sous Windows.
 
 Vérifié dans le conteneur (Linux, Xvfb, sans carte graphique, rendu

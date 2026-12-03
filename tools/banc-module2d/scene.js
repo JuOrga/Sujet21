@@ -105,6 +105,18 @@ export function creeScene(canvas) {
           gl.uniform1i(u.uCellule, 1)
           gl.uniform1f(u.uRatioCellule, s.ratio ?? 0)
         }
+        // la scène de la serre (render/serreScenes.ts), comme main.ts la pose
+        if (u.uSceneA) {
+          const sc = s.scene?.()
+          gl.uniform1f(u.uSceneA, sc ? sc.alpha : 0)
+          if (sc) {
+            r4(u.uSceneQuad, sc.monde)
+            gl.uniform4f(u.uSceneUV, ...sc.uv)
+            gl.activeTexture(gl.TEXTURE3)
+            gl.bindTexture(gl.TEXTURE_2D, sc.tex)
+            gl.uniform1i(u.uScene, 3)
+          }
+        }
         // les uniformes propres à une version du shader (banc avant / après)
         for (const [nom, v] of Object.entries(s.extra?.(mode, cv) ?? {})) if (u[nom]) gl.uniform1f(u[nom], v)
         gl.activeTexture(gl.TEXTURE0)

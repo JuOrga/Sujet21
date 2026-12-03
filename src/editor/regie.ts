@@ -14,6 +14,7 @@
 
 import { reperesTirABlanc, type RangTirABlanc } from '../game/tirABlanc'
 import type { EtatCle } from '../game/cleConcepteur'
+import { pageBiomes, STYLE_BIOMES, type SourceBiomes } from './regieBiomes'
 
 export interface SectionRegie {
   id: string
@@ -49,6 +50,8 @@ export interface HooksRegie {
     verifie(): Promise<EtatCle>
   }
   fermer(): void
+  /** la bibliothèque et la carte jouées, pour la page LES BIOMES */
+  biomes(): SourceBiomes
 }
 
 const esc = (t: string): string =>
@@ -61,6 +64,7 @@ export class Regie {
   private combien = 12
   private etatCle: EtatCle | null = null
   private verifCle = false
+  private graineBiomes = 'regie'
 
   constructor(
     private host: HTMLElement,
@@ -70,6 +74,15 @@ export class Regie {
     host.addEventListener('click', (e) => this.clic(e))
     host.addEventListener('input', (e) => {
       const t = e.target as HTMLInputElement
+      if (t.id === 'rgb-graine') {
+        // la grille suit la frappe ; le champ, repeint, garde le curseur
+        this.graineBiomes = t.value
+        this.peintBiomes()
+        const champ = this.host.querySelector<HTMLInputElement>('#rgb-graine')
+        champ?.focus()
+        champ?.setSelectionRange(t.value.length, t.value.length)
+        return
+      }
       if (t.id === 'rg-combien') {
         this.combien = Math.max(1, Math.min(200, Math.round(Number(t.value) || 12)))
         this.peintTir()
@@ -113,6 +126,7 @@ export class Regie {
     const fixes: [string, string, string][] = [
       ['ensemble', '◈', "VUE D'ENSEMBLE"],
       ['tir', '▶', 'TIR À BLANC'],
+      ['biomes', '◫', 'LES BIOMES'],
       ['cle', '⚿', 'CLÉ CONCEPTEUR'],
     ]
     rail.innerHTML =
@@ -130,6 +144,7 @@ export class Regie {
     if (this.courante === 'ensemble') this.peintEnsemble()
     else if (this.courante === 'tir') this.peintTir()
     else if (this.courante === 'cle') this.peintCle()
+    else if (this.courante === 'biomes') this.peintBiomes()
     else this.peintSection()
   }
 
@@ -213,6 +228,10 @@ export class Regie {
       `<div class="rg-defil"><table class="rg-table rg-table--tir"><thead><tr><th>Run</th><th>Fragment</th><th>Fin</th><th>Fragments</th><th>Fins</th><th>Révélation</th><th>Dénouement</th><th>Cinématiques</th></tr></thead><tbody>${lignes}</tbody></table></div>`
   }
 
+  private peintBiomes(): void {
+    this.el('rg-pane').innerHTML = `<style>${STYLE_BIOMES}</style>` + pageBiomes(this.hooks.biomes(), this.graineBiomes)
+  }
+
   private peintCle(): void {
     const pane = this.el('rg-pane')
     const e = this.etatCle
@@ -264,6 +283,17 @@ export class Regie {
     if (b.dataset.section) {
       this.courante = b.dataset.section
       this.render()
+      return
+    }
+    if (b.id === 'rgb-autre') {
+      this.graineBiomes = `r${Math.floor(Math.random() * 36 ** 6).toString(36)}`
+      this.peintBiomes()
+      return
+    }
+    if (b.id === 'rgb-jour') {
+      // la graine de la descente du jour (main.ts, graineRun) : la date
+      this.graineBiomes = new Date().toISOString().slice(0, 10)
+      this.peintBiomes()
       return
     }
     if (b.id === 'rg-relire') {

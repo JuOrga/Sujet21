@@ -132,6 +132,32 @@ function sacs(rangee: Rangee): { etat: string[]; communes: string[] } {
   return { etat, communes }
 }
 
+/** Ce que la bibliothèque permet de MONTRER, par rangée : les mécaniques
+ *  qu'au moins SALLES_PAR_MECANIQUE salles éligibles de la rangée mettent
+ *  en jeu. Absent : tout est tirable (la page d'essai, les tests). */
+export type Disponibles = Readonly<Record<Rangee, ReadonlySet<string>>>
+
+/** Le seuil d'une mécanique tirable dans une rangée. Le concepteur, le
+ *  02/12 : une mécanique sans salle ne se tire pas — la carte annoncerait
+ *  ce que le biome ne montrera jamais. Deux salles, pas une : un biome en
+ *  tire plusieurs, et une salle unique reviendrait à chaque run. */
+export const SALLES_PAR_MECANIQUE = 2
+
+/** Les sacs d'une rangée, réduits à ce que la bibliothèque sait montrer.
+ *  Si la réduction rend la paire impossible (plus de mécanique d'état, ou
+ *  moins de deux communes), la rangée tire dans ses sacs entiers : mieux
+ *  vaut une annonce que la salle générée honorera mal qu'une run sans
+ *  plan. */
+function sacsDisponibles(rangee: Rangee, dispo?: Disponibles): { etat: string[]; communes: string[] } {
+  const plein = sacs(rangee)
+  if (!dispo) return plein
+  const d = dispo[rangee]
+  const etat = plein.etat.filter((id) => d.has(id))
+  const communes = plein.communes.filter((id) => d.has(id))
+  const assez = (rangee === 'milieu' || etat.some((id) => !TOLEREES_EN_BAS.includes(id))) && communes.length >= (rangee === 'milieu' ? 3 : 2)
+  return assez ? { etat, communes } : plein
+}
+
 /** Les zones qui imposent un état, et le puits : pas avant la colonne 3
  *  (docs/mecaniques-biomes.md, §3 — elles retirent le pilotage, on les
  *  garde pour la fin). */
@@ -156,8 +182,9 @@ function tirePaire(
   rangee: Rangee,
   dejaVues: ReadonlySet<string>,
   paires: ReadonlySet<string>,
+  dispo?: Disponibles,
 ): [string, string] {
-  const { etat, communes } = sacs(rangee)
+  const { etat, communes } = sacsDisponibles(rangee, dispo)
   const permis = (l: string[]): string[] => (col === 3 ? l : l.filter((id) => !TARDIVES.includes(id)))
   const frais = (l: string[]): string[] => {
     const f = l.filter((id) => !dejaVues.has(id))
@@ -184,7 +211,10 @@ function tirePaire(
  *  rangée, la paire. */
 export type PlanMecaniques = Record<1 | 2 | 3, Record<Rangee, readonly [string, string]>>
 
-export function tirePlan(graine: string): PlanMecaniques {
+/** LE PLAN D'UNE RUN. `dispo` (disponiblesDe) écarte ce que la
+ *  bibliothèque ne sait pas encore montrer ; la colonne 1, fixe, n'en
+ *  dépend pas — c'est l'école, ses salles existent. */
+export function tirePlan(graine: string, dispo?: Disponibles): PlanMecaniques {
   const r = alea(`mecaniques:${graine}`)
   const vues: Record<Rangee, Set<string>> = {
     haut: new Set(COLONNE_1.haut),
@@ -196,7 +226,7 @@ export function tirePlan(graine: string): PlanMecaniques {
   for (const col of [2, 3] as const) {
     const c = {} as Record<Rangee, readonly [string, string]>
     for (const rangee of ['haut', 'milieu', 'bas'] as const) {
-      const p = tirePaire(r, col, rangee, vues[rangee], paires)
+      const p = tirePaire(r, col, rangee, vues[rangee], paires, dispo)
       c[rangee] = p
       p.forEach((id) => vues[rangee].add(id))
       paires.add(clePaire(p))
@@ -253,4 +283,130 @@ export function orbeManquant(id: string, orbes: ReadonlySet<string>): string | n
   if (p.genre !== 'biome') return null
   const o = ORBE_DE_RANGEE[p.rangee!]
   return o && !orbes.has(o) ? o : null
+}
+
+// ---- L'ÉLIGIBILITÉ D'UNE SALLE : ce qu'elle contient, lu sans étiquette ------
+//
+// Aucun tableau de la bibliothèque ne porte de biome (relevé du 01/12 sur les
+// 88 de la sauvegarde) : les étiqueter à la main aurait été un chantier en
+// soi, et une étiquette se périme dès qu'on retouche la salle. On LIT donc
+// ce que la salle contient — ses matériaux, ses zones, ses faisceaux — et la
+// rangée se déduit du contenu (docs/mecaniques-biomes.md, §7). Une salle
+// qu'on modifie change de rangée d'elle-même.
+
+/** Le matériau d'une boîte → la mécanique qu'il pose. Les autres (paroi,
+ *  sortie, baie) ne sont pas des mécaniques. Les numéros sont ceux de
+ *  level.ts (MAT_*) ; recopiés ici pour garder ce fichier sans dépendance
+ *  au moteur. */
+const MECANIQUE_DU_MATERIAU: Readonly<Record<number, string>> = {
+  1: 'hydrophile',
+  2: 'hydrophobe',
+  4: 'aura-froide',
+  5: 'event',
+  6: 'chaudiere',
+  7: 'membrane',
+  8: 'rideau',
+  9: 'surchauffeur',
+  10: 'laser', // le miroir : il n'a de sens qu'avec un faisceau
+  11: 'vide',
+}
+
+/** Ce que la lecture regarde d'un tableau — un sous-ensemble de LevelDef,
+ *  pour qu'un test se passe d'un tableau entier. */
+export interface ContenuSalle {
+  boxes?: readonly { material: number }[]
+  sponges?: readonly unknown[]
+  zones?: readonly { force: string }[]
+  lasers?: readonly unknown[]
+  cibles?: readonly unknown[]
+  portes?: readonly { canal: number }[]
+  rails?: readonly unknown[]
+  chasses?: readonly unknown[]
+  puits?: readonly unknown[]
+  coupelles?: readonly unknown[]
+  mires?: readonly unknown[]
+  exige?: readonly ('glace' | 'vapeur')[]
+}
+
+/** La coupelle et le tir de glace ne sont pas dans le schéma du concepteur
+ *  (docs/mecaniques-biomes.md, §2) : ils ne se tirent pas. Une salle qui en
+ *  porte n'est éligible à AUCUNE rangée — elle reste aux nœuds et à
+ *  l'antichambre, qui regroupent tout. */
+export const HORS_SCHEMA = ['coupelle', 'tir-glace'] as const
+
+/** LES MÉCANIQUES QU'UNE SALLE MET EN JEU, par les identifiants de
+ *  MECANIQUES (plus HORS_SCHEMA). Une porte au canal négatif est
+ *  scénarisée (une séquence la crève, aucun faisceau) : elle ne fait pas
+ *  du laser. */
+export function mecaniquesDeSalle(lv: ContenuSalle): Set<string> {
+  const s = new Set<string>()
+  for (const b of lv.boxes ?? []) {
+    const m = MECANIQUE_DU_MATERIAU[b.material]
+    if (m) s.add(m)
+  }
+  if (lv.sponges?.length) s.add('eponge')
+  for (const z of lv.zones ?? []) {
+    if (z.force === 'glace') s.add('zone-glace')
+    else if (z.force === 'vapeur') s.add('zone-gaz')
+    else if (z.force === 'eau') s.add('zone-eau')
+  }
+  if (lv.lasers?.length || lv.cibles?.length || lv.rails?.length || (lv.portes ?? []).some((p) => p.canal >= 0)) s.add('laser')
+  if (lv.chasses?.length) s.add('courant')
+  if (lv.puits?.length) s.add('puits')
+  if (lv.coupelles?.length) s.add('coupelle')
+  if (lv.mires?.length) s.add('tir-glace')
+  return s
+}
+
+/** UNE SALLE EST ÉLIGIBLE À UNE RANGÉE quand tout ce qu'elle met en jeu
+ *  peut se TIRER dans cette rangée (les sacs du tirage, plus haut : une
+ *  seule règle pour la paire et pour la salle) — et, en haut et en bas,
+ *  quand elle porte au moins une mécanique d'ÉTAT de la rangée : sinon
+ *  elle n'exige pas la glace ou le gaz que la rangée promet, sa place est
+ *  au milieu. L'aura froide tolérée en bas n'y compte pas comme état : elle
+ *  recondense, elle n'exige pas le gaz. Au milieu, la membrane et la zone
+ *  liquide écartent la salle comme elles sont écartées de la paire. Une
+ *  salle sans aucune mécanique (le berceau) reste au milieu : c'est du
+ *  liquide pur. Enfin l'étiquette `exige` du concepteur fait foi : une
+ *  salle qui exige la glace ne va ni au milieu ni en bas. */
+export function salleEligible(lv: ContenuSalle, rangee: Rangee): boolean {
+  const exige = lv.exige ?? []
+  if (rangee === 'milieu' ? exige.length > 0 : exige.includes(rangee === 'haut' ? 'vapeur' : 'glace')) return false
+  const m = mecaniquesDeSalle(lv)
+  const { etat, communes } = sacs(rangee)
+  const admises = new Set([...etat, ...communes])
+  for (const id of m) if (!admises.has(id)) return false
+  if (rangee === 'milieu') return true
+  const famille = rangee === 'haut' ? 'glace' : 'gaz'
+  for (const id of m) if (PAR_ID.get(id)?.famille === famille) return true
+  return false
+}
+
+/** Les rangées où une salle peut paraître — vide : seulement aux nœuds et
+ *  à l'antichambre. */
+export function rangeesDeSalle(lv: ContenuSalle): Rangee[] {
+  return (['haut', 'milieu', 'bas'] as const).filter((r) => salleEligible(lv, r))
+}
+
+/** LA SALLE ET LA PAIRE DU BIOME : combien des deux mécaniques tirées la
+ *  salle montre (0, 1 ou 2). La pioche s'en sert pour préférer, parmi les
+ *  salles éligibles, celles qui présentent ce que la carte a annoncé. */
+export function accordAPaire(lv: ContenuSalle, paire: readonly string[]): number {
+  const m = mecaniquesDeSalle(lv)
+  return paire.filter((id) => m.has(id)).length
+}
+
+/** CE QUE LA BIBLIOTHÈQUE SAIT MONTRER, rangée par rangée : une mécanique
+ *  y est disponible quand SALLES_PAR_MECANIQUE salles éligibles au moins la
+ *  mettent en jeu. Relevé du 02/12 sur les 86 tableaux de la sauvegarde :
+ *  le courant et la zone gaz n'ont aucune salle, le vide et le puits une
+ *  seule. Ils reviennent d'eux-mêmes quand leurs salles s'écrivent. */
+export function disponiblesDe(salles: readonly ContenuSalle[]): Disponibles {
+  const compte: Record<Rangee, Map<string, number>> = { haut: new Map(), milieu: new Map(), bas: new Map() }
+  for (const lv of salles) {
+    const m = mecaniquesDeSalle(lv)
+    for (const r of rangeesDeSalle(lv)) for (const id of m) compte[r].set(id, (compte[r].get(id) ?? 0) + 1)
+  }
+  const garde = (r: Rangee): Set<string> => new Set([...compte[r]].filter(([, n]) => n >= SALLES_PAR_MECANIQUE).map(([id]) => id))
+  return { haut: garde('haut'), milieu: garde('milieu'), bas: garde('bas') }
 }
