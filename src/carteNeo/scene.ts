@@ -82,13 +82,49 @@ export interface Camera {
   oy: number
 }
 
-export function cadre(w: number, h: number, marges = { haut: 96, bas: 70, cotes: 24 }): Camera {
-  const s = Math.min((w - 2 * marges.cotes) / MONDE.w, (h - marges.haut - marges.bas) / MONDE.h)
+/** LE CADRE SERRÉ D'UN PETIT ÉCRAN (03/12). Retour du concepteur sur Steam
+ *  Deck (1280 × 800) : « la station est petite et difficile à lire ». Le
+ *  monde entier y tombait à 0,68 px par unité — un nom de module à 7 px,
+ *  sa température à 6 px — parce que c'est la LARGEUR qui commande : le
+ *  plan est 3 fois plus large que haut, l'écran 1,6 fois, et 150 px de haut
+ *  restaient vides. Sous ce seuil, on cadre du bord du croissant (les
+ *  panneaux du hub débordent, comme le reste du décor) au télescope, rentré
+ *  au-dessus de l'observatoire : +12 % sur un Deck. Au-dessus (un écran de
+ *  PC, 1920 de large et plus), rien ne change. */
+export const MONDE_SERRE = { x: 150, y: 100, w: 1650, h: 632 }
+export const SEUIL_SERRE = 0.8
+
+/** CE QUE LE DERNIER CADRAGE DIT À LA PEINTURE : l'échelle de base (sans la
+ *  loupe) et si le monde est serré. Les étiquettes se grossissent d'après
+ *  ELLE et non d'après la transformation courante : sinon, pendant une
+ *  plongée ou sous la loupe, elles changeraient de taille dans le monde. */
+export const lecture = { s: 1, serre: false }
+
+function pose(w: number, h: number, marges: { haut: number; bas: number; cotes: number }, M: typeof MONDE): Camera {
+  const s = Math.min((w - 2 * marges.cotes) / M.w, (h - marges.haut - marges.bas) / M.h)
   return {
     s,
-    ox: (w - MONDE.w * s) / 2 - MONDE.x * s,
-    oy: marges.haut + (h - marges.haut - marges.bas - MONDE.h * s) / 2 - MONDE.y * s,
+    ox: (w - M.w * s) / 2 - M.x * s,
+    oy: marges.haut + (h - marges.haut - marges.bas - M.h * s) / 2 - M.y * s,
   }
+}
+
+export function cadre(w: number, h: number, marges = { haut: 96, bas: 70, cotes: 24 }): Camera {
+  let cam = pose(w, h, marges, MONDE)
+  const serre = cam.s < SEUIL_SERRE
+  if (serre) cam = pose(w, h, marges, MONDE_SERRE)
+  lecture.s = cam.s
+  lecture.serre = serre
+  return cam
+}
+
+/** UNE TAILLE DE TEXTE LISIBLE : `taille` en unités du monde, jamais moins
+ *  de `px` pixels à l'écran au cadrage de base `s`. Sur un PC c'est la
+ *  taille d'avant ; sur un Deck, le texte grossit dans le monde pour garder
+ *  `px` pixels. */
+// Sans cadre serré (un écran de PC), le plan garde ses tailles d'avant.
+export function tailleLue(taille: number, px: number, s = lecture.serre ? lecture.s : Infinity): number {
+  return Math.max(taille, px / Math.max(0.1, s))
 }
 
 /** La taille d'un module sur le plan, en unités du monde. */
@@ -702,6 +738,16 @@ export function halo(g: CanvasRenderingContext2D, x: number, y: number, r: numbe
 const etiquettes = new Map<string, { toile: HTMLCanvasElement; ech: number; w: number; h: number }>()
 
 export function etiquette(g: CanvasRenderingContext2D, texte: string, x: number, y: number, taille: number, couleur: string, espacement = 2): void {
+  const e = etiquetteCuite(g, texte, taille, couleur, espacement)
+  g.drawImage(e.toile, x - e.w / 2, y - e.h / 2, e.w, e.h)
+}
+
+/** La largeur d'une étiquette dans le monde, marges de cuisson ôtées. */
+export function largeurEtiquette(g: CanvasRenderingContext2D, texte: string, taille: number, couleur: string, espacement = 2): number {
+  return etiquetteCuite(g, texte, taille, couleur, espacement).w - 16
+}
+
+function etiquetteCuite(g: CanvasRenderingContext2D, texte: string, taille: number, couleur: string, espacement: number): { toile: HTMLCanvasElement; ech: number; w: number; h: number } {
   const tr = g.getTransform()
   const ech = Math.max(0.5, Math.ceil(Math.hypot(tr.a, tr.b) * 4) / 4)
   const cle = `${texte}|${taille}|${couleur}|${espacement}|${ech}`
@@ -735,7 +781,7 @@ export function etiquette(g: CanvasRenderingContext2D, texte: string, x: number,
     e = { toile, ech, w, h }
     etiquettes.set(cle, e)
   }
-  g.drawImage(e.toile, x - e.w / 2, y - e.h / 2, e.w, e.h)
+  return e
 }
 
 export function pastille(g: CanvasRenderingContext2D, texte: string, x: number, y: number, couleur: string, fond = 'rgba(6,12,22,0.85)'): void {
@@ -981,11 +1027,14 @@ function peintModule(g: CanvasRenderingContext2D, v: Vue, m: ModuleCarte, t: num
     g.strokeStyle = '#2b4058'
     g.lineWidth = 7
     g.beginPath()
-    g.moveTo(m.x + 30, m.y - r + 6)
-    g.quadraticCurveTo(m.x + 40, m.y - r - 60, m.x + 90, m.y - r - 92)
+    // dans le cadre serré, il se rentre au-dessus du module : sinon il sort
+    // de l'écran par la droite
+    const rentre = lecture.serre ? 45 : 0
+    g.moveTo(m.x + 30 - rentre * 0.4, m.y - r + 6)
+    g.quadraticCurveTo(m.x + 40 - rentre * 0.6, m.y - r - 60, m.x + 90 - rentre, m.y - r - 92)
     g.stroke()
     g.restore()
-    peintTelescope(g, m.x + 110, m.y - r - 110, t)
+    peintTelescope(g, m.x + 110 - rentre, m.y - r - 110, t)
     // son anneau d'acier, comme les caissons : c'est une pièce du vaisseau,
     // pas une lueur du ciel
     g.save()
@@ -1044,27 +1093,59 @@ function peintModule(g: CanvasRenderingContext2D, v: Vue, m: ModuleCarte, t: num
   // le reste — noms, pastilles, marques d'état — garde son fondu
   g.globalAlpha = a
 
-  // le nom, sous le module
-  // sous un module du haut, ses stalactites (ambiance.ts) : le nom descend d'autant
-  const dessous = p.genre === 'hub' ? 128 * zoom : r + (p.genre === 'noeud' ? 20 : p.rangee === 'haut' ? 30 : 24)
-  const clair = vif || projete ? '#ffffff' : 'rgba(205,222,240,0.85)'
-  if (p.genre !== 'noeud' || v.vise === m.id)
-    etiquette(g, m.nom, m.x, m.y + dessous, p.genre === 'noeud' ? 8.5 : 11, clair, p.genre === 'noeud' ? 1.2 : 2.2)
+  // le nom, sous le module. Ses tailles ont un plancher EN PIXELS (tailleLue) :
+  // 12,5 px pour un nom, 10,5 px pour la température — sur Steam Deck ils
+  // tombaient à 7 et 6 px (03/12). Plus gros, ils s'espacent moins, pour
+  // tenir entre deux colonnes.
+  const noeud = p.genre === 'noeud'
+  const taille = noeud ? tailleLue(8.5, 10) : tailleLue(11, 12.5)
+  const espace = (noeud ? 1.2 : 2.2) * Math.min(1, ((noeud ? 8.5 : 11) / taille) ** 1.5)
+  const tailleTemp = tailleLue(9.5, 10.5)
+  // sous un module du haut, ses stalactites (ambiance.ts) : le nom descend
+  // d'autant (r + 30 et r + 24 à la taille d'origine)
+  const dessous = p.genre === 'hub' ? 128 * zoom : r + (noeud ? 20 : (p.rangee === 'haut' ? 24.5 : 18.5) + taille / 2)
+  const clair = vif || projete ? '#ffffff' : 'rgba(205,222,240,0.9)'
+  // LE TEXTE S'ÉTEINT MOINS QUE LE CORPS : à 20 % pour un module fermé, son
+  // nom ne se lisait plus (« peu contrasté », 03/12). Le voile du caisson
+  // dit déjà l'état ; le nom garde au moins 60 % pour se lire.
+  const aTexte = Math.min(1, 0.5 + 0.5 * a)
+  g.globalAlpha = aTexte
+  // UNE PLAQUE SOMBRE sous le nom et sa température, dans le cadre serré :
+  // l'ombre des lettres ne suffisait pas sur les nuages blancs de la Terre
+  // (l'antichambre et le laboratoire s'y effaçaient, capture du 03/12)
+  if (lecture.serre && !noeud) {
+    const lw = Math.max(largeurEtiquette(g, m.nom, taille, clair, espace), p.genre === 'biome' ? tailleTemp * 9 : 0) + taille * 1.2
+    const lh = p.genre === 'biome' ? taille + tailleTemp * 1.6 + taille * 0.5 : taille * 1.5
+    // à pleine force même sous un nom éteint : c'est elle qui le détache
+    g.globalAlpha = Math.max(aTexte, 0.85)
+    g.fillStyle = 'rgba(3,7,13,0.62)'
+    g.beginPath()
+    g.roundRect(m.x - lw / 2, m.y + dessous - taille * 0.75, lw, lh, taille * 0.4)
+    g.fill()
+    g.globalAlpha = aTexte
+  }
+  if (!noeud || v.vise === m.id) etiquette(g, m.nom, m.x, m.y + dessous, taille, clair, espace)
   if (p.genre === 'biome') {
     const sous = p.rangee === 'haut' ? '❄  GLACE' : p.rangee === 'bas' ? '♨  GAZ' : '◇  LIQUIDE'
     g.save()
-    g.font = '600 9.5px "IBM Plex Mono", monospace'
+    g.font = `600 ${tailleTemp}px "IBM Plex Mono", monospace`
     g.textAlign = 'center'
     g.fillStyle = te.c
-    g.globalAlpha = a * 0.9
-    g.fillText(`${sous}  ·  ${m.temp}°C`, m.x, m.y + dessous + 17)
+    g.globalAlpha = aTexte * 0.95
+    // une ombre, comme les noms : la ligne passe sur la Terre et les nuages
+    g.shadowColor = 'rgba(0,0,0,0.95)'
+    g.shadowBlur = 3
+    g.fillText(`${sous}  ·  ${m.temp}°C`, m.x, m.y + dessous + taille / 2 + tailleTemp * 1.2)
     g.restore()
   }
+  g.globalAlpha = a
   if (p.genre === 'observatoire') pastille(g, 'OBJECTIF', m.x, m.y - r - 20, '#d4b8ff')
   if (v.departs.has(m.id)) pastille(g, `DÉPART · −${Math.round((m.depart?.retenue ?? 0) * 100)} %`, m.x, m.y - r - 22, TEINTES.depot.c)
 
   // l'état, par-dessus
-  if (e === 'choix') chevron(g, m.x, m.y - r - (p.genre === 'noeud' ? 16 : 22), '#ffffff', t)
+  // dans le cadre serré, plus près du caisson : à 22, celui d'un module du
+  // milieu tombait sur la température du module du dessus
+  if (e === 'choix') chevron(g, m.x, m.y - r - (p.genre === 'noeud' ? 16 : lecture.serre ? 13 : 22), '#ffffff', t)
   if (e === 'visite') {
     g.strokeStyle = 'rgba(220,240,255,0.8)'
     g.lineWidth = 2.5
