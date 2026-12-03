@@ -140,6 +140,45 @@ tiré.
   la run avec moins de ressources (bible du lore, §9) : une raison de plus
   de le borner à six.
 
+## 4 bis. La glace se débloque au nœud 1 — décidé le 03/12 (11 h 45)
+
+Jusqu'ici la glace ne venait pas de la run : l'orbe de solidification
+s'achetait au marchand du hub contre de la mémoire, et le cadenas du hub
+vers 1A le lisait. Elle arrivait quand la bourse le permettait, sans moment
+à elle. Le concepteur veut la débloquer **au premier nœud** ; des trois
+façons proposées, il a retenu celle-ci (carte de décision) :
+
+- **Le nœud 1 donne l'orbe de solidification, une fois pour toutes.** Il
+  est durable, comme l'orbe d'une cache : pris une fois par poste, gardé
+  d'une run à l'autre.
+- **Le tableau du nœud 1 devient la leçon de glace** : une zone forcée la
+  fait goûter avant de la posséder, l'orbe attend à la sortie.
+- **La première run passe par le milieu.** 1A (baie des échangeurs) reste
+  sous cadenas tant que l'orbe n'est pas acquis ; le joueur prend la glace
+  au nœud, et le cryostat, en 2A, s'ouvre aussitôt. Dès la run suivante,
+  1A s'ouvre depuis le hub.
+- **Rien ne bouge ailleurs** : le haut reste la rangée de la glace
+  manuelle, la colonne 1 reste fixe, la grille des biomes est la même.
+
+Ce que le choix entraîne — à faire, pas encore fait :
+
+- **L'orbe de solidification quitte le marchand**, sinon le nœud n'offre
+  plus rien à qui l'a déjà acheté. Les joueurs qui le tiennent déjà le
+  gardent.
+- **À la première run, le nœud 1 ne peut pas être l'examen de 1A** : le
+  joueur n'y est jamais allé. Sa voie de glace doit donc *présenter* le
+  rideau lamellaire, pas le supposer connu.
+- **Le cadenas N1 → 2A devient une formalité** : qui sort du nœud 1 tient
+  l'orbe. Il ne sert plus qu'à qui commencerait la run plus loin.
+
+Écartées : la glace regagnée à chaque run (1A ne serait plus jamais
+jouable, la grille validée serait à refaire) ; le marchand et le nœud à la
+fois (le moment perd son sens pour qui a acheté avant).
+
+**Le gaz reste une question ouverte.** S'il se vend toujours au hub, 1C
+s'ouvre avant 1A ; la symétrie serait de le donner au nœud 2 (proposé, sans
+réponse).
+
 ## 5. Trois colonnes, et l'antichambre regroupe tout — décidé
 
 On démarre à **trois colonnes**. L'**antichambre** reste un biome unique,
