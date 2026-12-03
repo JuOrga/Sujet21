@@ -51,7 +51,7 @@ describe('la loupe, branchée', () => {
     expect(jeu).toMatch(/private metLoupe[\s\S]*?this\.majCibles\(\)/)
   })
   it('la mini-carte aussi, et la photo du zoom dans un tableau le sait', () => {
-    expect(descente).toMatch(/return appliqueLoupe\(\{ s, ox:/)
+    expect(descente).toMatch(/return appliqueLoupe\(cadreDuModule\(this\.mod!\.plan, W, H\), this\.loupe\)/)
     expect(descente).toMatch(/\|\$\{cleLoupe\(this\.loupe\)\}`/)
   })
   it('la molette, le doigt, les touches et la manette y mènent', () => {
