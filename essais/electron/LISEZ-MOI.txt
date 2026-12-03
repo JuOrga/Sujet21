@@ -1,10 +1,11 @@
 SUJET21 — ESSAI : LE JEU WEB EN APPLICATION
 ============================================
 
-C'est le jeu tel qu'il est en ligne, emballé dans une application
-(Electron : un Chromium embarqué). Les fichiers du jeu sont DANS
-l'application ; seuls les records, le journal et les sauvegardes
-partagées passent par le site en ligne, comme dans le navigateur.
+C'est le jeu en ligne (sujet21.vercel.app), ouvert dans une application
+(Electron : un Chromium embarqué) qui choisit elle-même son mode
+graphique. Il faut une connexion internet ; en échange, l'application
+est toujours à jour : chaque nouvelle version du jeu y arrive seule,
+sans rien retélécharger.
 Les réglages et la progression sont propres à l'application : ils
 ne reprennent pas ceux de Chrome.
 

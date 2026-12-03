@@ -406,6 +406,19 @@ export class Records {
     return true
   }
 
+  /** REÇOIT UNE TRANSFORMATION DÉJÀ TISSÉE : l'orbe et le tissage d'un seul
+   * geste — celui du nœud 1, qui donne la glace en pleine run (leconGlace.ts).
+   * Un orbe de la même transformation déjà en poche se consomme : on ne
+   * garde pas un doublon pour rien. false si le lien était déjà tissé. */
+  recoitTransfo(id: string): boolean {
+    if (this.data.eveil.includes(id)) return false
+    const i = this.data.orbes.indexOf(id)
+    if (i >= 0) this.data.orbes.splice(i, 1)
+    this.data.eveil.push(id)
+    this.save()
+    return true
+  }
+
   // ---- LES AMÉLIORATIONS DURABLES du marchand ------------------------------
 
   ameliorations(): string[] {

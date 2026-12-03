@@ -121,6 +121,11 @@ export interface MiseEnPage {
   equipements: { nom: string; x: number; y: number }[]
   /** les deux colliers : l'entrée (bord gauche) et la sortie (bord droit) */
   colliers: { gauche: { x: number; y: number; h: number }; droite: { x: number; y: number; h: number } }
+  /** LE MODULE EST UNE IMAGE (module2dImage.ts, miseEnPageImage) : où elle
+   *  tombe sur la toile, entière, et la bande où vit la grille des salles
+   *  (son milieu, sa demi-hauteur, son fondu), le tout en pixels de toile.
+   *  Absent : la coque se monte de pièces, comme toujours. */
+  image?: { cle: string; x: number; y: number; l: number; h: number; voile: { y: number; demi: number; fondu: number } }
 }
 
 // LA GRILLE, en largeurs de salle (la maquette v2 du 01/10)

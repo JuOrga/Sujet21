@@ -57,7 +57,7 @@ describe('la carte livrée porte trois nœuds, un entre chaque colonne', () => {
   it('le rang de départ tient la place des salles sautées : la descente garde sa longueur', () => {
     expect(rangDuNoeud(CARTE_LIVREE, 'N1')).toBe(6)
     expect(rangDuNoeud(CARTE_LIVREE, 'N2')).toBe(13)
-    expect(rangDuNoeud(CARTE_LIVREE, 'N3')).toBe(17)
+    expect(rangDuNoeud(CARTE_LIVREE, 'N3')).toBe(20) // six salles au laboratoire depuis le 01/12
     const depuisHub = longueurRun(CARTE_LIVREE, departCarte(CARTE_LIVREE), 0)
     for (const id of ['N1', 'N2', 'N3']) {
       const e = entreModule(CARTE_LIVREE, departCarte(CARTE_LIVREE), id, ORBES_TOUS, '', 3)!

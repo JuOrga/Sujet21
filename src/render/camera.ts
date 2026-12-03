@@ -21,6 +21,12 @@ const RECUL_MAX = 0.25
 // 8 % de l'écran, de quoi voir le module entier (six rangs).
 export const RECUL_MODULE = 0.08
 
+// LE PLAN D'OUVERTURE montre la salle entière à 92 % de la dimension de
+// l'écran qui la contraint. La carte peinte (carteNeo/module.ts, cadreSalle)
+// cadre son tableau au MÊME nombre : quand elle rend l'écran au jeu, la salle
+// rendue se trouve exactement sous la salle peinte.
+export const PART_PLAN_OUVERTURE = 0.92
+
 // L'horloge du plan d'ouverture ne compte jamais plus qu'une image « lente »
 // par image réelle. Le début d'un tableau est précisément le moment des
 // accrocs (le tableau se charge, la salle se dessine pour la première fois,
@@ -77,7 +83,7 @@ export class Camera {
       Math.min(
         viewportW / (bounds.maxX - bounds.minX),
         viewportH / (bounds.maxY - bounds.minY),
-      ) * 0.92
+      ) * PART_PLAN_OUVERTURE
     // une salle chargée en pleine transition (un nouvel essai, le hub) :
     // la transition s'arrête là, SANS sa suite — elle recadrerait sur
     // l'ancienne salle

@@ -128,7 +128,6 @@ import {
 import { FOND_DALLE } from './fondCuve'
 import { TERRE_NEUTRE } from './cielEtapes'
 import { OMBRE_POINTE_GLSL } from './ombrePointe'
-import { tranchesBandeau } from './lampes'
 import {
   AFFINAGE,
   CORPS_RELIEF_GLSL,
@@ -1214,8 +1213,6 @@ uniform vec2 uCentroide;
 uniform vec2 uGelCentre;
 uniform float uGelAngle;
 uniform float uRayonCorps;
-uniform float uLampeSpriteRond; // 1 : un asset dessine les plafonniers
-uniform float uLampeSpriteBande; // 1 : un asset dessine les bandes
 // RELIEF 2.5D : les parois ont une hauteur — leur sommet fuit le centre de
 // la caméra (perspective), et la face latérale se révèle du côté qui
 // regarde le centre. En se déplaçant, on « aperçoit » les flancs des
@@ -3065,35 +3062,17 @@ void main() {
     // de l'instant, vue de l'ISS ou d'un point de Lagrange.
     vec4 planete = uHasCiel > 0.5 ? terre(css) : vec4(0.004, 0.007, 0.014, 0.0);
     voidCol = planete.rgb;
-    // LA NÉBULEUSE de la supernova (render/cielEtapes.ts), derrière la
-    // Terre : posée sur l'écran comme les étoiles, AJOUTÉE au noir, cachée
-    // par le disque. Une lecture de texture, et seulement dans son carré.
-    if (uNebuleuse.w > 0.0 && uHasStars > 0.5 && planete.a < 1.0) {
-      vec2 uvn = (css - uNebuleuse.xy) * uNebuleuse.z + 0.5;
-      if (all(greaterThan(uvn, vec2(0.0))) && all(lessThan(uvn, vec2(1.0))))
-        voidCol += texture(uTexStars, uvn).rgb * uNebuleuse.w * (1.0 - planete.a);
-    }
-    // LES ÉTOILES, DERRIÈRE ELLE. Infiniment plus loin que la Terre, elles
-    // bougent MOINS qu'elle quand la caméra se déplace ou zoome : pas du
-    // tout. Elles sont donc posées sur l'ÉCRAN, en pixels, jamais sur le
-    // plan de jeu — les premières l'étaient, défilaient à la vitesse de la
-    // station devant une Terre presque immobile, et la profondeur se lisait
-    // à l'envers (« ça fait bizarre quand on déplace »). Ce sont les étoiles
-    // nettes du mode procédural (un noyau d'un pixel et demi, une loi de
-    // puissance sur l'éclat), en quatre couches au lieu de huit, et
-    // seulement HORS DU DISQUE — la Terre les cache, jour comme nuit — et
-    // estompées dans le liseré d'air ; sur le disque, elles ne se paient pas.
-    if (uDecor > 0.5) {
-      float noir = (1.0 - planete.a) * (1.0 - smoothstep(0.004, 0.04, dot(voidCol, vec3(0.33))));
-      if (noir > 0.0) {
-        float px = 1.0 / uDpr; // un pixel de la toile, en px CSS
-        vec3 e = etoilesCouche(css, 11.0, 0.30, px, 0.30, 3.0);
-        e += etoilesCouche(css, 19.0, 0.34, px, 0.42, 19.0);
-        e += etoilesCouche(css, 37.0, 0.40, px, 0.65, 7.0);
-        e += etoilesCouche(css, 89.0, 0.45, px, 1.10, 29.0);
-        voidCol += e * noir;
-      }
-    }
+    // LE FOND COMMUN (render/fondCompose.ts) : les vraies étoiles et la
+    // nébuleuse de l'étape, composées d'avance sur une toile de la taille de
+    // l'écran — la MÊME image que la carte de la station pose derrière son
+    // plan. Posée sur l'ÉCRAN, jamais sur le plan de jeu : infiniment plus
+    // loin que la Terre, elle bouge moins qu'elle quand la caméra se déplace
+    // — pas du tout. (Les premières étoiles l'étaient, défilaient à la
+    // vitesse de la station, et la profondeur se lisait à l'envers.) Cachée
+    // par le disque ; UNE lecture de texture, au lieu des quatre couches
+    // d'étoiles calculées d'avant.
+    if (uHasStars > 0.5 && planete.a < 1.0)
+      voidCol += texture(uTexStars, css / uViewport).rgb * (1.0 - planete.a);
   } else if (uCielMode > 1.5) {
     // LA PLAQUE, PEINTE DANS LA TOILE, comme les autres fonds. Elle a vécu
     // un temps en calque HTML derrière une toile transparente, pour rester
@@ -3225,17 +3204,10 @@ void main() {
     tank *= eclFond;
     // un léger surcroît dans les pleins feux — la teinte suit les lampes
     tank += lm * lm * 0.06;
-    // la monture de chaque lampe : un point de sa couleur au plafond —
-    // large et doux quand elle est haute, serré quand elle rase le sol
-    for (int li = 0; li < MAX_LUMIERES; li++) {
-      if (li >= uLampeCount) break;
-      float dl = length(world - pointLampe(li, world));
-      // le halo au sol suit la taille du luminaire : un grand capot doit
-      // baigner dans une flaque plus large que lui, jamais l'inverse
-      float rayon = (26.0 + uLampes[li].z * 0.05) * max(1.0, uLampesFix[li].x);
-      float halo = pow(max(0.0, 1.0 - dl / rayon), 2.0);
-      tank += (uLampesCol[li] * 0.5 + vec3(0.1, 0.09, 0.06)) * halo * 0.55 * uLampesInt[li];
-    }
+    // Plus de « monture » au pied de la lampe (03/12) : ce point clair
+    // de sa couleur, sans le capot qui le couvrait, devenait un trait
+    // lumineux le long d'un bandeau — lu, lui aussi, comme une paroi.
+    // La flaque de la carte cuite suffit à dire d'où vient la lumière.
   }
   // L'OMBRE AU PIED DE LA COQUE (coque.ts : ombrePiedCoque). Sa face
   // dressée tombait sur le fond sans rien qui l'y pose (le concepteur,
@@ -5234,76 +5206,11 @@ void main() {
     colZero = mix(colZero, vec3(0.60, 0.70, 0.78), voile);
   }
 
-  // ---- LE PLAFONNIER : la source se VOIT. Un luminaire de station vu du
-  // dessus — verre teinté à trois barreaux de grille, monture d'acier à
-  // quatre pattes — dessiné PAR-DESSUS l'eau : il est au plafond, le fluide
-  // passe dessous, et l'ombre du corps ne l'atteint pas. Il n'éclaire rien
-  // de plus (tout l'éclairage vient de la carte cuite) : c'est l'objet, pas
-  // la lumière. Seules les lampes DÉCLARÉES ont un corps — la lampe par
-  // défaut des tableaux sans lumière reste invisible, comme avant.
-  if (uLumiere > 0.5) {
-    for (int li = 0; li < MAX_LUMIERES; li++) {
-      if (li >= uLampeCount) break;
-      vec4 fx = uLampesFix[li];
-      // taille 0 : la lampe éclaire sans corps (c'est aussi le cas de la
-      // lampe par défaut des tableaux sans lumière déclarée)
-      if (fx.x < 0.02) continue;
-      // un sprite généré remplace le dessin procédural, forme par forme
-      if (fx.y < 0.5 && uLampeSpriteRond > 0.5) continue;
-      if (fx.y > 0.5 && uLampeSpriteBande > 0.5) continue;
-      vec2 rel = world - uLampes[li].xy;
-      // plus la lampe est HAUTE, plus elle est proche de la caméra : le
-      // luminaire grossit un peu avec la hauteur (14 u à 420, la valeur
-      // par défaut) — puis la TAILLE réglée à l'éditeur multiplie tout
-      float R = clamp(9.0 + uLampes[li].z * 0.012, 11.0, 26.0) * fx.x;
-      // en bandeau, la distance de référence est celle au SEGMENT : tout le
-      // dessin (couronne, halo) suit alors la forme allongée
-      vec2 lp = rel;
-      float dl;
-      if (fx.y > 0.5) {
-        float ca = cos(fx.w);
-        float sa = sin(fx.w);
-        lp = vec2(ca * rel.x + sa * rel.y, -sa * rel.x + ca * rel.y);
-        dl = length(vec2(max(abs(lp.x) - fx.z, 0.0), lp.y));
-      } else {
-        dl = length(rel);
-      }
-      if (dl > R * 2.4) continue;
-      float px = 1.4 / uZoom; // adoucissement ~1 px, stable au zoom
-      float lint = clamp(uLampesInt[li], 0.0, 2.0);
-      vec3 teinte = uLampesCol[li];
-
-      float ang = atan(rel.y, rel.x);
-
-      // LE LUMINAIRE, sobre : vu du dessus, on regarde le DOS de la lampe —
-      // du métal, rien d'autre. Pas d'anneau lumineux dessiné : la lumière
-      // qu'on voit autour est l'ÉCLAIRAGE RÉEL — la flaque de la carte de
-      // lumière et le halo au pied de la lampe, déjà posés sur le sol sous
-      // l'objet. dl est la distance au disque (plafonnier) ou au segment
-      // (bandeau) : le même dessin sert aux deux formes.
-      // le capot : acier sombre, brossage concentrique discret, un moyeu
-      // central un peu plus clair (le boulon de fixation)
-      float capot = 1.0 - smoothstep(R - px, R + px, dl);
-      vec3 metal = vec3(0.13, 0.165, 0.21)
-        * (0.85 + 0.10 * sin(dl * 2.2))
-        + vec3(0.05, 0.06, 0.08) * (1.0 - smoothstep(0.0, R * 0.28, dl));
-      // le bord du capot accroche un peu de la lumière qui remonte du sol —
-      // un liseré discret, teinté lampe : l'objet reste métal, pas vitrine
-      metal += teinte * (0.10 + 0.08 * lint) * smoothstep(R * 0.55, R, dl);
-
-      // les pattes de fixation, en métal, qui débordent du capot.
-      // Bandeau : une patte tous les ~150 u le long du rail ; rond : quatre
-      // pattes en croix.
-      float motifPattes = fx.y > 0.5
-        ? cos(lp.x * 6.2832 / 150.0)
-        : cos(ang * 4.0 + 0.7854);
-      float pattes = smoothstep(0.86, 0.97, motifPattes)
-        * smoothstep(R * 1.28 + px, R * 1.04, dl) * step(R * 0.8, dl);
-
-      col = mix(col, metal, max(capot, pattes));
-      colZero = mix(colZero, metal, max(capot, pattes));
-    }
-  }
+  // LE LUMINAIRE N'A PLUS DE CORPS (03/12). Un capot de métal, rond ou en
+  // rail, se dessinait à la position de chaque lampe, par-dessus l'eau :
+  // les joueurs le prenaient pour un obstacle, une paroi qu'il fallait
+  // contourner. Seule la lumière reste — la flaque de la carte cuite et le
+  // halo au pied de la lampe, posés sous le fluide comme le sol.
 
   // Le vaisseau refroidit (§5) : la lumière vire au bleu et faiblit — la
   // pression temporelle se voit, elle ne se chronomètre pas
@@ -6704,8 +6611,6 @@ export class Renderer {
   private readonly planches = new Map<DecalDef['kind'], { tex: WebGLTexture; vues: number; largeur: number }>()
   // sprites de luminaires (optionnels : tant que les fichiers n'existent
   // pas, le dessin procédural du shader reste en place)
-  private texLampeRonde: WebGLTexture | null = null
-  private texLampeBande: WebGLTexture | null = null
   // Tableau de textures des zones (calques : 0 buses/eau, 1 hublot/glace,
   // 2 conduite/vapeur) : une seule unité de texture pour les trois images.
   private texZones: WebGLTexture | null = null
@@ -6725,6 +6630,9 @@ export class Renderer {
    *  la demande comme la Terre, son cadre, et ce que l'étape fait de la
    *  Terre — (0, 0, 1, 1) : la Terre d'avant. */
   private texNebuleuse: WebGLTexture | null = null
+  /** le fond commun composé (fondCompose.ts), et la version envoyée */
+  private texFond: WebGLTexture | null = null
+  private fondVersion = -1
   private nebuleuseDemandee: string | null = null
   private readonly nebCadre = new Float32Array(4)
   private readonly etapeTerre = new Float32Array(TERRE_NEUTRE)
@@ -7092,18 +7000,6 @@ export class Renderer {
         this.chargePlanche(kind, fichier, img.naturalWidth, img.naturalHeight)
       })
     }
-    this.loadTexture(
-      '/assets/lampe-plafonnier.webp',
-      false,
-      true,
-      (t) => (this.texLampeRonde = t),
-    )
-    this.loadTexture(
-      '/assets/lampe-bande.webp',
-      false,
-      true,
-      (t) => (this.texLampeBande = t),
-    )
     // Images de zones : la cause peinte (voir zoneDecor). Sans mipmaps —
     // échantillonnées dans une branche non uniforme du shader. En calques
     // d'un même tableau de textures : une seule unité pour les trois.
@@ -7283,6 +7179,30 @@ export class Renderer {
     })
   }
 
+  /**
+   * LE FOND COMMUN du ciel TERRE (render/fondCompose.ts) : la toile des
+   * étoiles et de la nébuleuse, envoyée au GPU seulement quand elle a
+   * changé (une étape, une taille d'écran) — jamais à chaque image.
+   */
+  setFond(toile: HTMLCanvasElement, version: number): void {
+    if (version === this.fondVersion && this.texFond) return
+    const gl = this.gl
+    this.fondVersion = version
+    const tex = this.texFond ?? gl.createTexture()!
+    this.texFond = tex
+    // retournée : la ligne 0 de la texture est le BAS de la toile, comme
+    // gl_FragCoord — le shader la lit en css / uViewport
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true)
+    gl.bindTexture(gl.TEXTURE_2D, tex)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, toile)
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+    gl.bindTexture(gl.TEXTURE_2D, null)
+  }
+
   /** Le cadre de la nébuleuse et la Terre de l'étape pour cette image
    *  (cadreNebuleuse, terreDeLEtape). */
   setEtapeCiel(nebuleuse: ArrayLike<number>, terre: ArrayLike<number>): void {
@@ -7426,6 +7346,8 @@ export class Renderer {
       celluleDepart?: TexImageSource
       /** la cellule garde ses proportions (la capsule de la serre) */
       proportions?: boolean
+      /** ce qui vit dans ce module (module2dAnim.ts) ; il vient avec la toile */
+      anim?: number
     } | null,
   ): void {
     if (!m) {
@@ -7435,6 +7357,7 @@ export class Renderer {
     if (m.toile && m.version !== this.module2dVersion) {
       this.texModule2d = this.envoieToile2d(this.texModule2d, m.toile)
       this.module2dVersion = m.version
+      this.module2dAnimCode = m.anim ?? 0
     }
     // la toile fine voyage aussi SEULE : elle suit la vue (main.ts,
     // suisVueModule2d) sans que la toile entière change
@@ -7493,6 +7416,22 @@ export class Renderer {
   /** Le module respire-t-il (module2dShader, respire) ? Faux sous le réglage
    *  système « moins d'animations » (main.ts). */
   module2dAnime = true
+  /** ce qui vit dans le module affiché (module2dAnim.ts, setModule2d) */
+  private module2dAnimCode = 0
+  /** LA SCÈNE qui se joue dans le décor (render/serreScenes.ts) : sa planche
+   *  (envoyée au GPU une fois, à sa première image), le rectangle du monde
+   *  où tombe la case montrée, la case dans la planche, l'opacité. null :
+   *  aucune. */
+  setSceneModule2d(s: { planche: TexImageSource; monde: Rect2d; uv: [number, number, number, number]; alpha: number } | null): void {
+    if (s && s.planche !== this.srcScene2d) {
+      this.texScene2d = this.envoieToile2d(this.texScene2d, s.planche)
+      this.srcScene2d = s.planche
+    }
+    this.scene2d = s
+  }
+  private scene2d: { monde: Rect2d; uv: [number, number, number, number]; alpha: number } | null = null
+  private texScene2d: WebGLTexture | null = null
+  private srcScene2d: TexImageSource | null = null
 
   /** mode 0 : le module autour de la salle ; 1 : la couverture sur la
    *  salle ; 2 : la cellule quittée, nette. */
@@ -7512,6 +7451,14 @@ export class Renderer {
     // hors transition, la salle porte toute son ombre
     gl.uniform1f(u['uOmbre'], cv ? cv.ombre : 1)
     gl.uniform1f(u['uTemps'], this.module2dAnime ? timeSec : 0)
+    gl.uniform1f(u['uAnim'], this.module2dAnimCode)
+    const sc = this.scene2d && this.texScene2d ? this.scene2d : null
+    gl.uniform1f(u['uSceneA'], sc ? sc.alpha : 0)
+    gl.uniform4f(u['uSceneQuad'], sc?.monde.minX ?? 0, sc?.monde.minY ?? 0, sc?.monde.maxX ?? 1, sc?.monde.maxY ?? 1)
+    gl.uniform4f(u['uSceneUV'], ...(sc?.uv ?? ([0, 0, 1, 1] as [number, number, number, number])))
+    gl.activeTexture(gl.TEXTURE3)
+    gl.bindTexture(gl.TEXTURE_2D, sc ? this.texScene2d : this.texModule2d)
+    gl.uniform1i(u['uScene'], 3)
     gl.uniform4f(u['uCoque'], m.coque.minX, m.coque.minY, m.coque.maxX, m.coque.maxY)
     gl.uniform2f(u['uCenter'], camera.x, camera.y)
     gl.uniform2f(u['uViewport'], viewportW, viewportH)
@@ -8359,8 +8306,6 @@ export class Renderer {
     gl.uniform1f(cu['uGelAngle'], sim.gelAngle)
     gl.uniform1f(cu['uRayonCorps'], Math.max(40, sim.stats.rmsRadius * 1.9))
     this.setPlafond(plafond)
-    gl.uniform1f(cu['uLampeSpriteRond'], this.texLampeRonde ? 1 : 0)
-    gl.uniform1f(cu['uLampeSpriteBande'], this.texLampeBande ? 1 : 0)
     gl.uniform1f(cu['uRelief'], relief)
     // le volume n'a de lumière à recevoir que si la pièce en a une
     gl.uniform1f(
@@ -8429,7 +8374,7 @@ export class Renderer {
     }
     // le ciel TERRE ne lit jamais les étoiles tuilées : leur unité porte
     // alors la nébuleuse de l'étape (cielEtapes.ts)
-    bindTex(1, this.cielMode > 2.5 ? this.texNebuleuse : this.texStars, 'uTexStars', 'uHasStars')
+    bindTex(1, this.cielMode > 2.5 ? this.texFond : this.texStars, 'uTexStars', 'uHasStars')
     bindTex(2, this.texWall, 'uTexWall', 'uHasWall')
     bindTex(6, this.texTank, 'uTexTank', 'uHasTank')
     bindTex(7, this.cielMode > 1.5 ? this.texPlaque : this.texStarsFar, 'uTexCiel', 'uHasCiel')
@@ -8504,7 +8449,6 @@ export class Renderer {
 
     // Passe B ter — décalques de décor (tuyaux, vannes), effacés sous l'eau
     this.drawDecals(decals, camera, viewportW, viewportH, params, timeSec)
-    this.drawLampes(lampes, camera, viewportW, viewportH, params)
 
     // Passe C — cellules d'éponge
     this.drawSponges(sim, camera, viewportW, viewportH, dprPasses)
@@ -8870,9 +8814,8 @@ export class Renderer {
       gl.disable(gl.BLEND)
       if (this.reliefK > 0) {
         this.passeSousSommets(false)
-        // drawLampes reprend ce programme : il n'hérite pas du sommet du
-        // dernier décalque (sans effet tant que les lampes ne lisent pas
-        // l'eau, mais un jour elles le pourraient)
+        // le prochain qui reprend ce programme n'hérite pas du sommet du
+        // dernier décalque
         gl.uniform1f(du['uSommet'], 0)
         gl.uniform1f(du['uCorps'], 0)
       }
@@ -8922,100 +8865,6 @@ export class Renderer {
       if (dansForme(bx, x, y)) return this.hauteursBoites[i] ?? 0
     }
     return -1
-  }
-
-  // Les SPRITES de luminaires : des assets générés, dessinés au-dessus de
-  // l'eau (l'eau ne les efface pas — ils sont au plafond) à la position de
-  // chaque lampe posée. Le quad est pivoté pour les bandes. Tant que les
-  // fichiers /assets/lampe-*.webp n'existent pas, cette passe ne dessine
-  // rien et le shader garde son dessin procédural.
-  private drawLampes(
-    lampes: {
-      x: number
-      y: number
-      h: number
-      taille: number
-      bandeau: boolean
-      demiLong: number
-      angleRad: number
-    }[],
-    camera: Camera,
-    viewportW: number,
-    viewportH: number,
-    params: SimParams,
-  ): void {
-    const gl = this.gl
-    const du = this.uniforms['decal']
-    let started = false
-    for (const l of lampes) {
-      if (l.taille < 0.02) continue
-      const tex = l.bandeau ? this.texLampeBande : this.texLampeRonde
-      if (!tex) continue
-      if (!started) {
-        started = true
-        gl.useProgram(this.decalProgram)
-        gl.uniform2f(du['uCenter'], camera.x, camera.y)
-        gl.uniform2f(du['uViewport'], viewportW, viewportH)
-        gl.uniform1f(du['uZoom'], camera.zoom)
-        gl.activeTexture(gl.TEXTURE1)
-        gl.bindTexture(gl.TEXTURE_2D, this.fieldTex)
-        gl.uniform1i(du['uField'], 1)
-        gl.uniform2f(
-          du['uCanvasSize'],
-          this.cibleW,
-          this.cibleH,
-        )
-        gl.uniform1f(du['uThreshold'], params.fieldThreshold)
-        gl.uniform1f(du['uSoftness'], params.fieldSoftness)
-        gl.uniform1f(du['uFieldScale'], this.fieldScale)
-        gl.enable(gl.BLEND)
-        // l'ALPHA se compose à part : au-dessus du ciel transparent, un
-        // décor doit rendre son couvrement tel quel (sinon compté au carré)
-        gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
-        gl.bindVertexArray(this.decalVao)
-      }
-      // même rayon que le dessin procédural, marge des pattes comprise
-      const R = Math.min(26, Math.max(11, 9 + l.h * 0.012)) * l.taille * 1.35
-      const hh = R
-      const ca = Math.cos(l.angleRad)
-      const sa = Math.sin(l.angleRad)
-      gl.activeTexture(gl.TEXTURE0)
-      gl.bindTexture(gl.TEXTURE_2D, tex)
-      gl.uniform1i(du['uTexDecal'], 0)
-      gl.uniform1f(du['uFade'], 0.92)
-      gl.uniform1f(du['uEfface'], 0)
-      // même programme que les décalques : un luminaire n'hérite pas de la
-      // panne de la dernière pièce dessinée
-      gl.uniform1f(du['uPanne'], 0)
-      gl.bindBuffer(gl.ARRAY_BUFFER, this.decalVbo)
-      // LE BANDEAU EN TROIS TRANCHES (lampes.ts) : deux embouts carrés, un
-      // milieu qui prend la longueur. D'un seul quad, l'image s'étirait
-      // avec la lampe — ses embouts ronds en pointes, ses boulons en ovales.
-      // Le plafonnier, lui, tient dans un quad.
-      const tranches = l.bandeau ? tranchesBandeau(l.demiLong, R) : [{ x0: -R, x1: R, u0: 0, u1: 1 }]
-      for (const t of tranches) {
-        const q = this.decalScratch
-        let o = 0
-        const put = (dx: number, dy: number, u: number, v: number): void => {
-          q[o++] = l.x + dx * ca - dy * sa
-          q[o++] = l.y + dx * sa + dy * ca
-          q[o++] = u
-          q[o++] = v
-        }
-        put(t.x0, -hh, t.u0, 0)
-        put(t.x1, -hh, t.u1, 0)
-        put(t.x1, hh, t.u1, 1)
-        put(t.x0, -hh, t.u0, 0)
-        put(t.x1, hh, t.u1, 1)
-        put(t.x0, hh, t.u0, 1)
-        gl.bufferSubData(gl.ARRAY_BUFFER, 0, q)
-        gl.drawArrays(gl.TRIANGLES, 0, 6)
-      }
-    }
-    if (started) {
-      gl.bindVertexArray(null)
-      gl.disable(gl.BLEND)
-    }
   }
 
   private drawSponges(

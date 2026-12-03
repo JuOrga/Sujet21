@@ -431,8 +431,8 @@ export interface LumiereDef {
   intensite?: number // 0..2 ; absente : 1 — 0 : lampe éteinte (le corps reste)
   couleur?: string // '#rrggbb' ; absente : blanc neutre
   // Le LUMINAIRE (l'objet visible, qui n'éclaire rien de plus) :
-  taille?: number // échelle 0..3 ; absente : 1 — 0 : aucun luminaire dessiné
-  forme?: 'bandeau' // absente : plafonnier rond (l'éclipse)
+  taille?: number // sans effet depuis le 03/12 (la lampe n'a plus de corps) ; gardé pour lire les anciens tableaux
+  forme?: 'bandeau' // absente : lampe ronde (un point)
   longueur?: number // bandeau seulement : longueur totale (u monde) ; absente : 260
   angle?: number // bandeau seulement : degrés ; absente : 0 (horizontal)
 }
@@ -1013,6 +1013,14 @@ export interface LevelDef {
   // automatiquement, une récompense qu'on place à la main. Un éclat pris
   // l'est pour toute la RUN (pas de ferme au R).
   eclats?: EclatPose[]
+  // L'ORBE D'ÉVEIL : une transformation qui se DÉBLOQUE au contact — l'orbe
+  // rayonnante posée dans le tableau (game/orbeEveil.ts). Absorbée, elle
+  // tisse sa transformation pour de bon, joue sa cérémonie (le corps la
+  // goûte, puis revient), et inscrit la phrase dans le décor. Une seule par
+  // tableau ; elle ne se montre plus à qui tient déjà la transformation.
+  // Posée en code pour l'instant (la leçon de glace) : le format de fichier
+  // ne la lit pas encore.
+  orbeEveil?: { x: number; y: number; transfo: string; phrase?: { x: number; y: number } }
   // Lampes posées à l'éditeur (au plus MAX_LUMIERES allumées). Absentes :
   // la lampe par défaut de la cuve fait l'éclairage.
   lumieres?: LumiereDef[]

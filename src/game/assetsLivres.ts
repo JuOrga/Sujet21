@@ -68,8 +68,6 @@ const NOMS: Record<string, string> = {
   'decal-vanne.webp': 'Décalque — vanne',
   'decal-ecran-on.webp': 'Décalque — écran de contrôle (allumé)',
   'decal-ecran-off.webp': 'Décalque — écran de contrôle (éteint)',
-  'lampe-plafonnier.webp': 'Luminaire — plafonnier (vu du dessus)',
-  'lampe-bande.webp': 'Luminaire — bande lumineuse (vu du dessus)',
   'plafond.webp': 'Plafond du reflet (vu du dessous)',
   'iris.webp': 'Sas — iris mécanique',
   'hull.webp': 'Coque de la cuve',
@@ -78,6 +76,8 @@ const NOMS: Record<string, string> = {
   'stars-far.webp': 'Ciel étoilé (lointain, station)',
   'ciel.webp': 'Plaque de ciel — la Voie lactée, à la taille de sa source (tools/ciel/prepare-plaque.py)',
   'terre.webp': 'La Terre vue de l’ISS — le jour en RVB, les villes dans l’alpha inversé (tools/ciel/prepare-terre.py)',
+  'ciel-etoiles.webp': 'Les étoiles du fond commun (hub, tableaux, carte) — la plaque ESO réduite à ses étoiles les plus vives, 1466 × 824 (tools/ciel/prepare-etoiles.py)',
+  'terre-jour.webp': 'La Terre du fond commun sur la carte de la station — terre.webp sans son alpha de villes, 2048 × 1024 (carteNeo/terre.ts)',
   'nebuleuse-1.webp': 'La nébuleuse de la supernova, étape 1 : lointaine (tools/ciel/prepare-nebuleuse.py)',
   'nebuleuse-2.webp': 'La nébuleuse de la supernova, étape 2 : plus proche (tools/ciel/prepare-nebuleuse.py)',
   'nebuleuse-3.webp': 'La nébuleuse de la supernova, étape 3 : très proche (tools/ciel/prepare-nebuleuse.py)',
@@ -158,6 +158,10 @@ export function rubriqueDe(url: string): string {
   // les nébuleuses des quatre ciels (render/cielEtapes.ts) : leur dossier
   // fait foi, comme pour les autres sous-dossiers
   if (url.includes('/ciel/')) return 'Coque & fonds'
+  // les planches des scènes de la serre (le drone, le bras : serreScenes.ts)
+  // se nomment par la scène, pas « serre-… » : sans cette règle, elles
+  // tombaient dans « Autres » le jour de leur livraison
+  if (url.includes('/serre-scenes/')) return 'Serre & cultures'
   if (/^(wall|paroi|phile|phobe|conduite|chaudiere|filtres|sponge|legende-surfaces)/.test(f))
     return 'Surfaces & matériaux'
   if (f.startsWith('zone-')) return 'Zones d’état'

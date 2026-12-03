@@ -1,7 +1,54 @@
 # La plaque de ciel — remplacer le fond du vide
 
-Le fond du vide, derrière la station, a quatre formes (PARAMÈTRES › **LE CIEL DU
-DEHORS**) :
+## Le fond commun (02/12/2026) — ce qui fait foi aujourd'hui
+
+Le concepteur : « il y a un problème avec les fonds, ce n'est pas toujours le
+même, que ce soit dans le hub, la station ou un tableau. Il faut que ce soit
+le même partout, qui évolue bien sûr. » Quatre plans lui ont été proposés en
+images (`/mnt/project-files/fonds-proposes/`) ; il a retenu le **fond C** :
+
+- **la Terre entière, à droite**, vue de loin (un satellite à l'altitude
+  géostationnaire au-dessus de la région du joueur, le nord en haut) ;
+- **la nébuleuse de l'étape**, inchangée (« la nébuleuse c'est bien »), là
+  où `cielEtapes.ts` la pose ;
+- **de vraies étoiles, sobres** : la panoramique ESO/S. Brunier réduite à
+  ses étoiles les plus vives (`public/assets/ciel-etoiles.webp`,
+  `tools/ciel/prepare-etoiles.py`, densité « 2 » des planches) — le ciel
+  d'avant, « trop chargé et lumineux », ne faisait pas réaliste ;
+- **un Soleil fixe, hors champ, en haut à gauche** (son choix : « hors
+  champ, une direction commune ») : la Terre est **toujours de jour**,
+  partout. L'éclairage à l'heure locale du joueur (retour du 30/09) est
+  abandonné ; le calcul reste dans `terre.ts` (`soleilVue: null`) et ses
+  tests ;
+- **pas de lumière du Soleil dans les tableaux** (« on gère par
+  l'éditeur ») : le Soleil commun n'éclaire que le fond et l'extérieur de la
+  station sur la carte. Le hub garde sa lumière de scène.
+
+Où chaque morceau vit :
+
+| quoi | où |
+|---|---|
+| la règle commune : `SOLEIL_VUE`, la place et la taille du disque (`TERRE_FOND`, `disqueTerre`), le cadrage des étoiles (`couvreEcran`) | `src/render/fondCommun.ts` (testé : `fondCommun.spec.ts`) |
+| les étoiles + la nébuleuse de l'étape, composées UNE fois sur une toile de la taille de l'écran (repeinte seulement si l'écran ou l'étape changent) | `src/render/fondCompose.ts` |
+| hub et tableaux : la toile composée montée en texture (unité 1, `setFond`), la Terre par-dessus dans le shader | `src/render/renderer.ts` (ciel TERRE), `src/main.ts` |
+| carte de la station : la même toile posée telle quelle, la Terre calculée une fois par taille d'écran | `src/carteNeo/scene.ts` (`Ciel`), `src/carteNeo/terre.ts` |
+
+Ce que ce choix a retiré : le choix du point de vue (PARAMÈTRES › LA TERRE,
+VUE DE…), les fonds PLAQUE et TUILE du menu (ils faisaient un ciel à part ;
+TERRE et PROCÉDURAL restent, le procédural pour les appareils qui peinent),
+les quatre couches d'étoiles calculées de la branche TERRE du shader (une
+lecture de la toile composée les remplace), la Terre qui tournait en bas de
+la carte (sous un Soleil et d'un point fixes, elle ne change plus : elle se
+calcule une fois, puis n'est qu'une image posée). L'écran d'accueil garde son
+ciel procédural.
+
+Les sections qui suivent décrivent le ciel d'avant ; ce qui y contredit
+celle-ci ne vaut plus.
+
+---
+
+Le fond du vide, derrière la station, avait quatre formes (PARAMÈTRES › **LE CIEL DU
+DEHORS** ; depuis le 02/12, seules TERRE et PROCÉDURAL y sont proposées) :
 
 | mode | ce que c'est | ce que ça coûte |
 |---|---|---|
@@ -139,16 +186,17 @@ leur somme :
   (question ouverte au concepteur, bible §13, q. 5), la Terre n'a plus
   d'atmosphère : ni liseré bleu, ni brume, ni couchant, ni villes, le sol nu
   et gris-brun. Après le **devoir**, la Terre d'aujourd'hui.
-- **Dans le hub, le ciel est toujours la Terre**, quel que soit le fond
-  choisi (sauf PROCÉDURAL, le secours des appareils qui peinent). En
-  expédition, la nébuleuse se voit avec le ciel TERRE.
+- **Dans le hub ET les tableaux, le ciel est la Terre** (le fond commun,
+  02/12), sauf PROCÉDURAL, le secours des appareils qui peinent.
 - **La nébuleuse est posée sur l'écran**, comme les étoiles : infiniment
   loin, elle ne bouge ni ne grandit avec la caméra. Elle s'**ajoute** au noir
   et la Terre la cache.
 - **Une image à la fois**, téléchargée à son affichage et rendue en
-  changeant d'étape (comme la plaque et la Terre). Elle prend l'unité de
-  texture des étoiles tuilées, que le ciel TERRE ne lit jamais : les seize
-  unités de la composition sont prises.
+  changeant d'étape. Depuis le fond commun (02/12), elle n'est plus lue par
+  le shader : elle est composée avec les étoiles sur une toile
+  (`render/fondCompose.ts`), qui prend l'unité de texture des étoiles
+  tuilées, que le ciel TERRE ne lit jamais — les seize unités de la
+  composition sont prises.
 - **Coût** : une lecture de texture par pixel, dans le seul carré de la
   nébuleuse et hors du disque. **À mesurer sur le Steam Deck** à l'étape 3,
   où elle couvre presque tout l'écran.

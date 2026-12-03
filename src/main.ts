@@ -83,6 +83,7 @@ import {
 } from './game/levelIO'
 import { dessineMiniCarte } from './game/carte'
 import { indexNonVu, piocheEcrite, propositionsSalles } from './game/poule'
+import { accordAPaire, disponiblesDe, placeDe, salleEligible, tirePlan, type PlanMecaniques } from './game/carteNeoRegles'
 import {
   genereNiveauAtelier,
   OPTIONS_DEFAUT,
@@ -110,6 +111,7 @@ import {
 } from './game/voie'
 import {
   CARTE_LIVREE,
+  litCondition,
   rangDuNoeud,
   type CarteStation,
   ORBES,
@@ -129,6 +131,7 @@ import {
   dessinMiniCarteSVG,
   portesDuRang,
   tisseMiniCarte,
+  aUneVoie,
   iconeDuNoeud,
   typesDuModule,
   type MiniCarte,
@@ -143,6 +146,8 @@ import {
   REPERES_VOIE,
 } from './game/voiesModule'
 import { armeAuToucher, viseePuisEntree } from './game/porteArmee'
+import { CarteEnJeu, carteCompatible, cielDeCeremonie, type FicheStation, type PorteNeo, type SourceStation } from './carteNeo/enJeu'
+import { chargeGrilleJeu, grilleJeuPrete, miniCarteDAttente, peintGrilleEnJeu, teinteDuModule } from './carteNeo/grilleJeu'
 import { CLE_MANQUES, inventairePool, litManques, noteManque, type Manque } from './game/manques'
 import {
   arriveRafales,
@@ -391,8 +396,13 @@ import {
   type PositionSalle,
   type VueModule2d,
 } from './render/module2d'
-import { chargePiecesModule2d, peintCelluleSeule, peintModule2d, type Pieces } from './render/module2dCanvas'
+import { casesSerre, chargePiecesModule2d, peintCelluleSeule, peintModule2d, type PeintreGrille, type Pieces } from './render/module2dCanvas'
+import { annonceImageModule, demandeFinesse, demandeImageModule, imageModuleAttendue, miseEnPageImage } from './render/module2dImage'
+import { MODULES_BIOMES } from './render/coqueModules'
+import { visuelEnJeu } from './carteNeo/visuels'
 import { MAX_BOXES, Renderer } from './render/renderer'
+import { ANIM_SERRE, animDuModule } from './render/module2dAnim'
+import { chargePlanches, etatScene, quadDe, sceneA, type CaseMonde, type Planches } from './render/serreScenes'
 import { HAUTEUR_BLOCS } from './render/hauteurs'
 import { fractionSommet, hauteurAppui, pointDuSommet, pointPose } from './render/reliefParois'
 import {
@@ -490,10 +500,10 @@ import { CLE_REGLAGE_ATH, athAuRepos, litReglageAth, pointeurPres, type ReglageA
 import {
   PARALLAXE_DEFAUTS,
   PLAQUE_DEFAUTS,
-  cadrePlaque,
   facteurG,
 } from './render/parallaxe'
-import { TERRE_DEFAUTS, cadreTerre, lumiereStation, type VueTerre } from './render/terre'
+import { TERRE_DEFAUTS, cadreTerre, lumiereStation } from './render/terre'
+import { FondCompose } from './render/fondCompose'
 import { compteursFins, coteFinal, etapeMonde, lisEtapeApercu, type ApercuEtape } from './game/etapeMonde'
 import { TERRE_NEUTRE, cadreNebuleuse, cielDeLEtape, terreDeLEtape, type CielEtape } from './render/cielEtapes'
 import { decalageStandardMin, lieuDuJoueur } from './render/lieu'
@@ -734,6 +744,9 @@ import {
   estEconomat,
   type ArticleEconomat,
 } from './game/economat'
+import { ouSeGagne } from './game/marchand'
+import { TABLEAU_LECON_GLACE, leconDue } from './game/leconGlace'
+import { RAYON_ORBE_EVEIL, etatGoute, phraseEveil, posePhrase, tempsEveil } from './game/orbeEveil'
 import {
   fetchSharedBoard,
   pushExpeditionRecord,
@@ -745,7 +758,7 @@ import type { Pane } from 'tweakpane'
 import { amorcePresets } from './bench/amorcePresets'
 import { creeGardeImage, type PanneImage } from './game/gardeBoucle'
 import { appelle } from './game/reseau'
-import { URL_APPLICATION, dansApplication, pontApplication } from './game/application'
+import { URL_APPLICATION, dansApplication, pontApplication, texteVersion } from './game/application'
 import { chargeCle, clePosee, rangeCle, verifieCle } from './game/cleConcepteur'
 import {
   audessusDuVide,
@@ -1543,6 +1556,10 @@ function poseSalleChoix(): void {
   salleChoixIntercalaire = salleDuChoix(compteursSalleChoix)
   engagementChoix = ENGAGEMENT_NUL
 }
+// Aide au level design : ?tableau=1&lecon=glace ouvre la leçon de glace du
+// nœud 1 (game/leconGlace.ts) — son sas ne rend rien hors d'une run.
+const leconParAide = new URLSearchParams(location.search).get('lecon') === 'glace'
+if (leconParAide) voieIntercalaire = TABLEAU_LECON_GLACE
 // Aide au level design : ?tableau=1&choix=2,1 (ou 2-1) ouvre directement la salle du
 // choix, montrée comme à 2 miroirs posés et 1 élément de capsule (le décor
 // seulement — le geste, lui, remplit les vrais compteurs de ce poste).
@@ -1639,6 +1656,25 @@ let plotsPosesDedans: boolean[] = []
 // les ÉCLATS DE MÉMOIRE : gravés une fois par RUN (pas de ferme au R) —
 // la clé note la salle et l'index de l'éclat
 const eclatsPrisRun = new Set<string>()
+// L'ORBE D'ÉVEIL du tableau (game/orbeEveil.ts) : posée tant que sa
+// transformation n'est pas tenue ; `ceremonieEveil` est la cérémonie en cours (son
+// départ, sur l'horloge du jeu) — elle survit à la salle : la phrase reste
+// gravée jusqu'au sas, le bouton peut briller encore au tableau suivant
+let orbeEveilEssai: { x: number; y: number; transfo: string; phrase?: { x: number; y: number } } | null = null
+/** la salle pour laquelle l'orbe a été semée (poseLevel ne la ressème
+ *  qu'à une salle nouvelle) */
+let orbeEveilPour: string | null = null
+/** L'orbe d'éveil ne se montre qu'à qui n'a pas sa transformation. */
+function semeOrbeEveil(): void {
+  orbeEveilPour = level.code
+  const oe = level.orbeEveil
+  orbeEveilEssai =
+    oe && !transfoTenue(oe.transfo, records.eveilAcquis(), records.verrousCycle()) ? { ...oe } : null
+}
+let ceremonieEveil: { t0: number; transfo: string; x: number; y: number; phrase: { x: number; y: number }; code: string } | null = null
+// la transformation vient de s'ouvrir : le prochain plan de la station
+// anime les coursives qu'elle déverrouille (carteNeo/enJeu.ts, devoile)
+let transfoADevoiler: string | null = null
 let eclatsEssai: { x: number; y: number; memoire: number; cle: string }[] = []
 let eclatsPrisEssai: boolean[] = []
 let bancMemoiresDedans = false
@@ -1838,6 +1874,33 @@ function graineRun(): string {
     ? new Date().toISOString().slice(0, 10)
     : `r${Math.floor(Math.random() * 36 ** 8).toString(36)}`
 }
+/** LE PLAN DES MÉCANIQUES DE LA RUN (docs/mecaniques-biomes.md, §3) : la
+ *  paire de chaque biome, fixe en colonne 1, tirée ensuite à la graine de
+ *  la run — la descente du jour a donc la même pour tous les postes. Le
+ *  tirage écarte ce que la bibliothèque ne sait pas encore montrer
+ *  (disponiblesDe). RETENU pour la run : la bibliothèque partagée peut
+ *  arriver en cours de route, et une paire annoncée sur la carte ne doit
+ *  pas changer sous les pas du joueur. Une sauvegarde d'avant la graine de
+ *  run tire sur une graine fixe : elle garde au moins un plan stable. */
+let planRetenu: { graine: string; plan: PlanMecaniques } | null = null
+function planDeLaRun(): PlanMecaniques {
+  const graine = carteRun.graineRun || 'sans-graine'
+  if (planRetenu?.graine !== graine) {
+    const salles = playedLevels().filter((lv) => !lv.minijeu)
+    planRetenu = { graine, plan: tirePlan(graine, salles.length ? disponiblesDe(salles) : undefined) }
+  }
+  return planRetenu.plan
+}
+
+/** La rangée et la paire d'un module de la carte — null hors des biomes
+ *  (hub, nœuds, antichambre, observatoire : ils regroupent, ils ne
+ *  trient pas). */
+function paireDuModule(id: string): { rangee: 'haut' | 'milieu' | 'bas'; paire: readonly string[] } | null {
+  const p = placeDe(id)
+  if (p.genre !== 'biome' || !p.colonne || !p.rangee) return null
+  return { rangee: p.rangee, paire: planDeLaRun()[p.colonne][p.rangee] }
+}
+
 /** La graine du tissage d'un module qu'on entre : dérivée de la run, ou
  *  tirée sur place pour une sauvegarde d'avant la graine de run. */
 function graineTissage(id: string): string {
@@ -1853,7 +1916,7 @@ function tisseModule(m: ModuleCarte, graine: string, rangEntree: number): MiniCa
     transfoTenue('solidification', acquis, verrous),
     transfoTenue('vaporisation', acquis, verrous),
   )
-  return tisseMiniCarte(
+  const mc = tisseMiniCarte(
     m.niveaux,
     aleaDeGraine(graine),
     permises,
@@ -1862,6 +1925,10 @@ function tisseModule(m: ModuleCarte, graine: string, rangEntree: number): MiniCa
     voiePlan.ecrites,
     reglagesTissage(m),
   )
+  // UN NŒUD EST UN SEUL NIVEAU (le concepteur, 03/12) : la mini-carte n'en
+  // montre qu'une salle. Réduire les portes seules laissait trois caissons
+  // à l'écran (« quand on entre sur le nœud il y a toujours 3 salles »)
+  return placeDe(m.id).genre === 'noeud' ? aUneVoie(mc) : mc
 }
 /** LA MINI-CARTE À VOIES du module en cours, retissée depuis sa graine —
  *  null sans graine (un outil, une carte d'avant) ou sans salle. */
@@ -1894,9 +1961,9 @@ function avecDepot(m: ModuleCarte): boolean {
  *  Lue UNE fois, au chargement de la salle (restart) : pendant la
  *  cérémonie, la run a déjà compté la salle franchie, et peut même avoir
  *  changé de module. */
-function vueModule2d(): { vue: VueModule2d; reel: boolean } {
+function vueModule2d(): { vue: VueModule2d; reel: boolean; mini: MiniCarte | null } {
   const mini = miniCarteDuModule()
-  if (!mini || mini.rangs.length === 0) return { vue: vueGenerique(), reel: false }
+  if (!mini || mini.rangs.length === 0) return { vue: vueGenerique(), reel: false, mini: null }
   const rang = Math.min(carteRun.niveau, mini.rangs.length - 1)
   const tr = carteRun.trace[rang]
   const voie = typeof tr === 'number' ? tr : (derniereVoie(carteRun) ?? Math.floor(mini.voies / 2))
@@ -1916,20 +1983,56 @@ function vueModule2d(): { vue: VueModule2d; reel: boolean } {
       },
     },
     reel: true,
+    mini,
   }
 }
 /** LA SALLE CHARGÉE, relevée une fois au chargement (restart) : sa position
  *  (module2d.ts, transitionPermise), et tout ce que la coque en montre — sa
  *  mini-carte, la forme de son module. Rien n'y est relu à chaque image. */
-let salle2d: (PositionSalle & { vue: VueModule2d; reel: boolean; forme: FormeModule; biome: string; num: number }) | null = null
+let salle2d:
+  | (PositionSalle & {
+      vue: VueModule2d
+      reel: boolean
+      forme: FormeModule
+      biome: string
+      num: number
+      /** la mini-carte du module et sa teinte sur le plan : ce que la grille
+       *  de la carte peinte en montre (carteNeo/grilleJeu.ts) */
+      mini: MiniCarte
+      teinte: ReturnType<typeof teinteDuModule>
+      /** la carte peinte est-elle celle du jeu ? Alors sa grille est aussi
+       *  celle du module (majModule2d) */
+      neo: boolean
+      /** le module entier de son biome, s'il en a un et qu'il y tient : il
+       *  se montre alors autour de la salle à la place de la coque montée
+       *  (render/module2dImage.ts) */
+      visuel: string | null
+    })
+  | null = null
 let salle2dNum = 0
 function releveSalle2d(): void {
   const m = moduleEnCours()
-  const { vue, reel } = vueModule2d()
+  const { vue, reel, mini } = vueModule2d()
   // le biome donne la forme du module ET sa teinte (module2dCanvas, THEMES)
   // — à l'essai, celui que le TABLEAU porte (carteStation.ts, biomeDeSalle)
   const biome = biomeDeSalle(carte, m?.biome, level.biome, testLevel !== null)
-  salle2d = { module: m?.id ?? '', niveau: carteRun.niveau, vue, reel, forme: formeDuBiome(biome), biome, num: ++salle2dNum }
+  const neo = carteNeoActive()
+  salle2d = {
+    module: m?.id ?? '',
+    niveau: carteRun.niveau,
+    vue,
+    reel,
+    forme: formeDuBiome(biome),
+    biome,
+    num: ++salle2dNum,
+    mini: mini ?? miniCarteDAttente(vue),
+    teinte: teinteDuModule(m),
+    neo,
+    // seulement avec la carte peinte (le repli sur l'ancien plan garde tout
+    // l'ancien module) et dans une vraie run : un essai de l'éditeur n'est
+    // dans aucun module de la carte
+    visuel: neo && reel && m ? visuelEnJeu(m.id, vue.rangs) : null,
+  }
 }
 // les pièces se chargent à la première salle ; un échec se retente au bout
 // de dix secondes (une seule image manquante laissait le module invisible
@@ -1938,12 +2041,33 @@ let piecesModule2d: Pieces | null = null
 let piecesModule2dDemandeesA = -Infinity
 // la toile se recompose seulement quand la salle change (la clé)
 let module2dCle = ''
+/** la serre et ses scènes : ses cases dans le monde, la salle, l'heure
+ *  d'entrée, la graine du tirage (render/serreScenes.ts) */
+let serreScenes: { cases: CaseMonde[]; salle: Rect2d; debut: number; graine: number } | null = null
+let planchesSerre: Planches | null = null
+/** LA SCÈNE DE LA SERRE À CETTE IMAGE : ce que le programme joue à l'heure
+ *  dite, posé dans le monde — rien sous « moins d'animations » */
+function poseSceneSerre(maintenant: number): void {
+  const s = serreScenes
+  const p = planchesSerre
+  if (!s || !p || !module2dActif || sansAnimation()) return renderer.setSceneModule2d(null)
+  const sc = sceneA(s.cases, s.salle, s.debut, maintenant, s.graine)
+  const e = sc && etatScene(sc, maintenant)
+  const im = e && p.images.get(e.sequence)
+  const f = e && p.fiches.get(e.sequence)
+  if (!e || !im || !f) return renderer.setSceneModule2d(null)
+  const q = quadDe(e, f, sc!.case.salle / f.pxParSalle, im.naturalWidth, im.naturalHeight)
+  renderer.setSceneModule2d({ planche: im, monde: q.monde, uv: q.uv, alpha: e.alpha })
+}
 let module2dVersion = 0
 let module2dMonde: { monde: Rect2d; proche: Rect2d } | null = null
 // LA TOILE FINE SUIT LA VUE (module2d.ts, fenetreVue) : la mise en page de la
 // salle, la fenêtre fine en place, et depuis quand la caméra est arrêtée
 let module2dMp: MiseEnPage | null = null
+let module2dGrille: PeintreGrille | undefined
 let module2dFenetre: FenetreMonde | null = null
+/** des tuiles fines sont-elles en route pour la fenêtre peinte ? (majModule2d) */
+let finesseAttendue = false
 let module2dCam: SuiviCamera | null = null
 type Rect2d = { minX: number; minY: number; maxX: number; maxY: number }
 function demandePiecesModule2d(): void {
@@ -1958,19 +2082,45 @@ function demandePiecesModule2d(): void {
 function majModule2d(b: Rect2d): void {
   demandePiecesModule2d()
   if (!piecesModule2d || !salle2d) return
-  const cle = `${b.minX},${b.minY},${b.maxX},${b.maxY}|${salle2d.num}`
+  // LA GRILLE DU MODULE PARLE LA LANGUE DE LA CARTE. Dès que la carte peinte
+  // est celle du jeu, le module autour de la salle montre SES coursives et
+  // SES caissons, pas les tubes droits ni les pastilles du moteur : on vient
+  // de choisir sa salle sur la mini-carte, et en dézoomant du tableau on
+  // retombait sur un autre dessin du même module (retour du concepteur,
+  // 01/12 : « surtout les chemins et les icônes »). Ses pièces arrivent
+  // d'ordinaire avec la carte ; si elles manquent encore (un essai de
+  // l'éditeur n'est pas passé par elle), la coque se peint NUE, et la toile
+  // se repeint à leur arrivée — jamais l'ancien réseau en attendant, qui
+  // aurait été un écran de l'ancien système de plus.
+  const neo = salle2d.neo
+  if (neo) chargeGrilleJeu()
+  const grillePrete = neo && grilleJeuPrete()
+  // LE MODULE ENTIER DE SON BIOME, À LA PLACE DE LA COQUE MONTÉE (02/12) :
+  // derrière la mini-carte on venait de voir les silos du Cryostat, et en
+  // dézoomant du tableau on retombait sur la station étagée du moteur. Son
+  // image se demande ici (elle sort du cache : la carte l'a chargée) ; tant
+  // qu'elle n'est pas décodée la toile ne porte que la grille — jamais
+  // l'ancienne coque, qui clignoterait une image avant de céder sa place —,
+  // et si elle manque pour de bon, la coque du moteur revient plutôt que le vide.
+  const imageModule = demandeImageModule(salle2d.visuel)
+  const visuel = imageModule === 'rate' ? null : salle2d.visuel
+  const cle = `${b.minX},${b.minY},${b.maxX},${b.maxY}|${salle2d.num}|${neo ? (grillePrete ? 'carte' : 'nue') : 'moteur'}|${visuel ? imageModule : 'coque'}`
   const T = COQUE_EPAISSEUR
   const avecCoque = { minX: b.minX - T, minY: b.minY - T, maxX: b.maxX + T, maxY: b.maxY + T }
   if (cle !== module2dCle) {
     module2dCle = cle
     module2dVersion++
     // une forme FIXE par type de module (module2d.ts, formeDuBiome)
-    const mp = miseEnPage(avecCoque, salle2d.vue, salle2d.forme, salle2d.biome)
+    const mp = visuel
+      ? miseEnPageImage(avecCoque, salle2d.vue, visuel, MODULES_BIOMES[visuel], salle2d.forme, salle2d.biome)
+      : miseEnPage(avecCoque, salle2d.vue, salle2d.forme, salle2d.biome)
+    const { vue, mini, teinte } = salle2d
+    const grille: PeintreGrille | undefined = !neo ? undefined : grillePrete ? (c, K) => peintGrilleEnJeu(c, K, mp, vue, mini, teinte) : () => {}
     // et, autour de la salle, une toile plus fine : la toile entière était
     // floue dès qu'on zoomait (aperçu du 02/10)
     const fp = fenetreProche(mp)
-    const toile = peintModule2d(mp, piecesModule2d)
-    const proche = peintModule2d(mp, piecesModule2d, fp)
+    const toile = peintModule2d(mp, piecesModule2d, undefined, grille)
+    const proche = peintModule2d(mp, piecesModule2d, fp, grille)
     renderer.setModule2d({
       toile,
       monde: mp.monde,
@@ -1986,15 +2136,56 @@ function majModule2d(b: Rect2d): void {
       celluleDepart: peintCelluleSeule(piecesModule2d, mp.forme, 'joue', celluleQuittee(salle2d.vue)),
       // dans la serre, la capsule de culture garde ses proportions
       proportions: mp.forme === 'cylindre',
+      // la serre vit : feuillage, bulles, brume (module2dAnim.ts)
+      anim: animDuModule(mp.forme, visuel),
     })
     // envoyées au GPU, les toiles se libèrent tout de suite : deux toiles
     // de plusieurs dizaines de Mo par salle pesaient sur la mémoire (Safari)
     toile.width = toile.height = proche.width = proche.height = 0
+    // LES SCÈNES DE LA SERRE (render/serreScenes.ts) : les cases du cylindre
+    // dans le monde, et l'heure d'entrée — le programme se tire de là
+    serreScenes = null
+    if (animDuModule(mp.forme, visuel) === ANIM_SERRE) {
+      const ph = piecesModule2d.get('serre-haut')
+      const pb = piecesModule2d.get('serre-bande-feuillus')
+      const pbas = piecesModule2d.get('serre-bas')
+      if (ph && pb && pbas) {
+        const ux = (mp.monde.maxX - mp.monde.minX) / mp.largeur
+        const uy = (mp.monde.maxY - mp.monde.minY) / mp.hauteur
+        const cases: CaseMonde[] = casesSerre(mp, ph.height, pb.height, pbas.height, pb.width).map((c) => ({
+          minX: mp.monde.minX + c.x0 * ux,
+          maxX: mp.monde.minX + c.x1 * ux,
+          maxY: mp.monde.maxY - c.y0 * uy,
+          minY: mp.monde.maxY - c.y1 * uy,
+          piece: c.piece,
+          poste: c.poste,
+          salle: mp.densite * ux,
+        }))
+        serreScenes = { cases, salle: avecCoque, debut: performance.now() / 1000, graine: salle2d.num }
+        void chargePlanches().then((p) => (planchesSerre = p))
+      }
+    }
     module2dMonde = { monde: mp.monde, proche: fp.monde }
     module2dMp = mp
+    module2dGrille = grille
     module2dFenetre = fp
+    finesseAttendue = false
   }
   suisVueModule2d(b, avecCoque)
+  // LE RENDU FIN, EN TUILES, autour de la fenêtre peinte (module2dImage.ts,
+  // demandeFinesse) : elles arrivent après la première peinture, et la
+  // fenêtre — elle seule, pas la toile entière — se repeint une fois
+  // qu'elles sont toutes là. La carte attend ce moment pour s'effacer
+  // (imageModuleAttendue) : la repeinte se fait derrière elle.
+  if (visuel && module2dMp?.image && module2dFenetre && piecesModule2d && module2dMonde) {
+    const pretes = demandeFinesse(visuel, module2dMp.image, module2dFenetre)
+    if (pretes && finesseAttendue) {
+      const proche = peintModule2d(module2dMp, piecesModule2d, module2dFenetre, module2dGrille)
+      renderer.setModule2d({ version: module2dVersion, ...module2dMonde, procheToile: proche, salle: b, coque: avecCoque })
+      proche.width = proche.height = 0
+    }
+    finesseAttendue = !pretes
+  }
   if (module2dMonde) renderer.setModule2d({ version: module2dVersion, ...module2dMonde, salle: b, coque: avecCoque })
   // la transition en cours : la cellule qui grossit sur la salle
   const tt = camera.piloteT
@@ -2005,10 +2196,20 @@ function majModule2d(b: Rect2d): void {
 /** LA TOILE FINE SUIT LA VUE : la caméra posée, si la fenêtre fine ne couvre
  *  plus ce que l'écran montre (on a dézoomé, ou glissé vers le dôme), une
  *  autre se repeint sur la vue, à la finesse de l'écran. Pas pendant une
- *  transition : la caméra y est pilotée, et la salle d'après repeindra. */
+ *  transition : la caméra y est pilotée, et la salle d'après repeindra.
+ *
+ *  NI PENDANT LE PLAN D'OUVERTURE (02/12). Il se tient plus d'une seconde,
+ *  immobile : la vue y était « posée », et dès que la salle était plus haute
+ *  que l'écran la fenêtre se repeignait sur ce plan large — 75 ms sans tête,
+ *  en plein fondu de la carte — puis une seconde fois à l'arrivée de la
+ *  plongée, parce que cette fenêtre large n'était plus assez fine pour la
+ *  vue de jeu (77 ms, au moment où l'on reprend la main). La fenêtre peinte
+ *  au chargement (fenetreProche : la salle et 0,6 largeur autour) couvre la
+ *  vue de jeu ; on la garde pendant l'ouverture, quitte à ce que les bords
+ *  d'un plan très large restent ceux de la toile entière deux secondes. */
 function suisVueModule2d(salle: Rect2d, coque: Rect2d): void {
   const mp = module2dMp
-  if (!mp || !piecesModule2d || !module2dMonde || camera.piloteT !== null) return
+  if (!mp || !piecesModule2d || !module2dMonde || camera.piloteT !== null || camera.introEnCours) return
   const dl = window.innerWidth / (2 * camera.zoom)
   const dh = window.innerHeight / (2 * camera.zoom)
   const { suivi, posee } = suisCamera(module2dCam, camera, dl, dh, performance.now())
@@ -2020,7 +2221,7 @@ function suisVueModule2d(salle: Rect2d, coque: Rect2d): void {
   if (vueCouverte(module2dFenetre, mp, vue, px)) return
   const fv = fenetreVue(mp, vue, px)
   if (!fv) return
-  const proche = peintModule2d(mp, piecesModule2d, fv)
+  const proche = peintModule2d(mp, piecesModule2d, fv, module2dGrille)
   module2dFenetre = fv
   module2dMonde = { monde: module2dMonde.monde, proche: fv.monde }
   renderer.setModule2d({ version: module2dVersion, ...module2dMonde, procheToile: proche, salle, coque })
@@ -2240,6 +2441,11 @@ function applyLevel(): void {
 /** Ce qui se déduit de la salle posée : parois du rendu, bouche du sas,
  *  ambiance, étiquettes. Rejoué tel quel quand la pause rend la salle. */
 function poseLevel(): void {
+  // la salle de DÉPART (?tableau=…, ?lecon=glace) est posée sans essai
+  // remis à zéro : l'orbe d'éveil restait à null, invisible et imbuvable.
+  // Semée ici à chaque NOUVELLE salle — pas au retour de pause, qui repose
+  // la même et rendrait une orbe déjà bue.
+  if (level.code !== orbeEveilPour) semeOrbeEveil()
   levelHasCold = level.boxes.some((b) => b.material === MAT_FROID)
   rebuildRenderBoxes()
   exitMouth.x = (level.exit.minX + level.exit.maxX) * 0.5
@@ -3258,7 +3464,7 @@ const livraisonsEl = document.getElementById('livraisons') as HTMLDivElement
   // la version, affichée partout depuis la même source : au coin de
   // l'accueil (en petit) et dans l'en-tête du voile
   const versionJeu = document.getElementById('version-jeu')
-  if (versionJeu) versionJeu.textContent = `v${VERSION}`
+  if (versionJeu) versionJeu.textContent = texteVersion(VERSION, pontApplication(window))
 
   // ---- MODE CONCEPTEUR : deux accueils dans le même jeu ----
   // L'accueil PUBLIC ne montre que l'essentiel (jouer, records, codex,
@@ -3988,7 +4194,7 @@ function renderCycleVoile(): void {
             ? 'TISSÉE'
             : statut === 'payable'
               ? '▸ TISSER · ORBE EN POCHE'
-              : `ORBE MANQUANT · ${t.cout} AU MARCHAND`
+              : `ORBE MANQUANT · ${ouSeGagne(t.id) ?? `${t.cout} AU MARCHAND`}`
     const plaque = cycleScene.querySelector<HTMLElement>(
       `.cy-transfo[data-transfo="${t.id}"]`,
     )
@@ -4701,10 +4907,12 @@ const terreReglages = { ...TERRE_DEFAUTS }
 // changé avec l'arrivée de « chez vous » : l'éclairage doit suivre l'heure
 // du joueur (retour du 30/09), et un choix de L1 fait la veille, quand
 // cette vue n'existait pas, ne doit pas l'en priver.
-const VUES_TERRE: readonly VueTerre[] = ['chez-vous', 'iss', 'l1-lune', 'l1-soleil']
-const CLE_VUE_TERRE = 'sujet21-terre-vue2'
-const vueLue = localStorage.getItem(CLE_VUE_TERRE) as VueTerre | null
-if (vueLue && VUES_TERRE.includes(vueLue)) terreReglages.vue = vueLue
+//
+// LE FOND COMMUN (02/12, render/fondCommun.ts) a retiré ce choix : le hub,
+// les tableaux et la carte de la station montrent le MÊME ciel, la Terre
+// entière vue de loin sous un Soleil fixe — une vue d'ISS ou de point de
+// Lagrange n'aurait plus de jumelle sur la carte. Un choix ancien, resté
+// dans le navigateur, n'est plus lu.
 // OÙ JOUE LE JOUEUR : son fuseau horaire, jamais la géolocalisation
 // (render/lieu.ts)
 {
@@ -4719,6 +4927,10 @@ if (vueLue && VUES_TERRE.includes(vueLue)) terreReglages.vue = vueLue
   terreReglages.lieuLon = lieu.lon
 }
 const terreCadre = new Float32Array(16)
+// LE FOND COMMUN (render/fondCompose.ts) : créé à la première image du ciel
+// TERRE — pas au chargement du module, où le document peut manquer (tests)
+let fondCommunToile: FondCompose | null = null
+const fondCommunDe = (): FondCompose => (fondCommunToile ??= new FondCompose())
 const terreLumiere = new Float32Array(8)
 ;(window as unknown as { __terre: typeof terreReglages }).__terre = terreReglages
 // LES QUATRE CIELS (render/cielEtapes.ts) : la nébuleuse de la supernova,
@@ -4767,8 +4979,6 @@ function cielEtapeVu(): CielEtape {
 // LA TAILLE : la largeur de la galaxie en fraction de l'écran, au zoom de
 // jeu — plafonnée par la netteté (render/parallaxe.ts, cadrePlaque).
 const cielReglages = { force: 1, taille: PLAQUE_DEFAUTS.taille }
-// les réglages du cadre, tenus en un seul objet (pas d'allocation par image)
-const plaqueReglages = { ...PLAQUE_DEFAUTS }
 
 // LA PROFONDEUR DES COUCHES DE FOND : la règle, les valeurs et les tests
 // vivent dans render/parallaxe.ts — ici on n'en tient que la copie RÉGLABLE,
@@ -5055,9 +5265,11 @@ const paramsEl = document.getElementById('params') as HTMLDivElement
     if (!choixCiel) return
     choixCiel.innerHTML = ''
     for (const [mode, label] of [
+      // LE FOND COMMUN (02/12) : la Terre partout, ou le procédural, le
+      // secours des appareils qui peinent. La plaque et la tuile ne sont
+      // plus proposées : elles faisaient un ciel différent de celui du hub
+      // et de la carte de la station.
       ['terre', 'TERRE'],
-      ['plaque', 'PLAQUE'],
-      ['tuile', 'TUILE'],
       ['procedural', 'PROCÉDURAL'],
     ] as const) {
       const b = document.createElement('button')
@@ -5074,35 +5286,6 @@ const paramsEl = document.getElementById('params') as HTMLDivElement
     }
   }
   renderCiel()
-
-  const choixVueTerre = document.getElementById('params-terre-vue') as HTMLDivElement | null
-  const renderVueTerre = (): void => {
-    if (!choixVueTerre) return
-    choixVueTerre.innerHTML = ''
-    for (const [vue, label] of [
-      ['chez-vous', 'AU-DESSUS DE CHEZ VOUS'],
-      ['iss', 'ISS'],
-      ['l1-lune', 'L1 TERRE–LUNE'],
-      ['l1-soleil', 'L1 SOLEIL–TERRE'],
-    ] as const) {
-      const b = document.createElement('button')
-      b.type = 'button'
-      b.textContent = label
-      b.className = terreReglages.vue === vue ? 'actif' : ''
-      b.addEventListener('click', () => {
-        terreReglages.vue = vue
-        localStorage.setItem(CLE_VUE_TERRE, vue)
-        // choisir un point de vue, c'est vouloir voir la Terre
-        cielChoix = 'terre'
-        localStorage.setItem('sujet21-ciel', 'terre')
-        perf.reset()
-        renderCiel()
-        renderVueTerre()
-      })
-      choixVueTerre.appendChild(b)
-    }
-  }
-  renderVueTerre()
 
   // LE CIEL, ÉTAPE (APERÇU) — voir cielApercu. Choisir une étape, c'est
   // vouloir la voir : le ciel passe à la Terre, comme pour le point de vue.
@@ -7817,9 +8000,43 @@ function peintLegendeStation(): void {
   if (l) l.innerHTML = legendeCarteHTML(carte)
 }
 
+/** LE PLAN DE L'ÉCRAN « LA STATION » EST LE MÊME QUE CELUI DE LA CÉRÉMONIE
+ *  (carteNeo/enJeu.ts), en lecture seule : on y vise un module pour lire sa
+ *  fiche, on n'y choisit rien. L'ancien plan SVG reste le repli d'une carte
+ *  que le nouveau ne sait pas peindre (carteNeoActive). */
+let stationNeo: CarteEnJeu | null = null
+function montreStationNeo(): boolean {
+  if (!stationEl || !carteNeoActive()) {
+    stationEl?.classList.remove('st-neo')
+    return false
+  }
+  stationEl.classList.add('st-neo')
+  stationNeo ??= new CarteEnJeu(
+    stationEl,
+    { ...ENV_CARTE_NEO, tropTot: () => false, encore: () => !stationEl.hidden, cachee: () => {} },
+    'ecran',
+  )
+  const m = moduleEnCours()
+  const total = longueurRun()
+  stationNeo.montreStation(
+    sourceStationNeo(
+      'LA STATION · <b>COMPLEXE ORBITAL MÉDUSE</b>',
+      enRunCarte()
+        ? `${m && m.niveaux > 0 ? `Salle ${Math.min(m.niveaux, carteRun.niveau + 1)} / ${m.niveaux} du module · ` : ''}salle ${Math.min(total, voieRang + 1)} / ${total} de la descente`
+        : 'Au module d’accueil — visez un module pour le lire',
+      true,
+    ),
+  )
+  return true
+}
+
 function renderStation(): void {
   const hote = document.getElementById('station-plan')
   if (!hote) return
+  if (montreStationNeo()) {
+    hote.innerHTML = ''
+    return
+  }
   hote.innerHTML = dessinCarteSVG(carte, optionsStation())
   const cadre = cadreCarte(carte, 'jeu')
   hote.style.setProperty('--cadre', `${cadre.w} / ${cadre.h}`)
@@ -7843,18 +8060,21 @@ function ouvreStation(v: boolean): void {
   if (!stationEl) return
   if (v) {
     stationVise = null
+    // l'écran affiché AVANT le plan : caché, il n'a pas de taille, et la
+    // carte peinte se dresserait dans une toile d'un pixel
+    stationEl.hidden = false
     renderStation()
     // le plan couvre l'écran : on fige, sauf si la partie l'était déjà
     if (hasPlayed && !input.paused) {
       input.togglePause()
       stationAPose = true
     }
-    stationEl.hidden = false
     // une fois l'écran affiché : caché, le plan n'a pas de taille à défiler
     const plan = document.getElementById('station-plan')
     if (plan) centrePlanSurIci(plan)
   } else {
     stationEl.hidden = true
+    stationNeo?.cache()
     if (stationAPose && input.paused) input.togglePause()
     stationAPose = false
   }
@@ -9507,6 +9727,10 @@ const regie = new Regie(regieEl, {
   tir: (n) => tirABlanc(journalCourant(), scenario, n),
   cle: { posee: clePosee, range: rangeCle, verifie: verifieCle },
   fermer: () => regie.close(),
+  biomes: () => ({
+    salles: playedLevels().filter((lv) => !lv.minijeu),
+    nom: (id) => moduleParId(carte, id)?.nom ?? id,
+  }),
 })
 document.getElementById('home-regie')?.addEventListener('click', () => regie.open())
 // ---- LE MULTI (multi/ecranMulti.ts) : jouer à deux -------------------------
@@ -9540,7 +9764,7 @@ document.getElementById('home-multi')?.addEventListener('click', () => ouvreMult
 {
   const porte = document.getElementById('home-application')
   if (porte) {
-    if (dansApplication(location.protocol)) porte.hidden = true
+    if (dansApplication(window, location.protocol)) porte.hidden = true
     else porte.addEventListener('click', () => window.open(URL_APPLICATION, '_blank', 'noopener'))
   }
 }
@@ -10038,8 +10262,13 @@ function defileCouche(couche: CoucheMenu, dt: number): void {
 /** La navigation d'un écran de menu, une image. */
 function navigueMenu(couche: CoucheMenu, dt: number): void {
   const host = document.getElementById(couche.id)!
+  // LA CARTE PEINTE DE LA CÉRÉMONIE : le stick droit fait glisser la vue et
+  // les gâchettes zooment, comme la caméra du jeu (carteNeo/loupe.ts) — il
+  // n'y a rien à y défiler
+  const carteVue = couche.id === 'mb-veil' && carteNeoJeu?.visible() ? carteNeoJeu : null
+  if (carteVue) carteVue.pad(manette.panX, manette.panY, manette.rtVal, manette.ltVal, dt)
   // le stick droit défile — dans tous les écrans, légers compris
-  defileCouche(couche, dt)
+  else defileCouche(couche, dt)
   // B : la porte de sortie de l'écran
   if (manette.edge(BOUTON.B) && couche.retour) {
     const porte = document.getElementById(couche.retour)
@@ -10453,6 +10682,155 @@ function dessineIconeArticle(
   g.fillText(emoji, cx, cy)
 }
 
+/** L'ORBE D'ÉVEIL (game/orbeEveil.ts) : une sphère de givre qui rayonne.
+ *  Plus grosse qu'une pastille de condensat (et d'une autre famille : la
+ *  pastille est une goutte qui respire, l'orbe est un astre froid) — un
+ *  halo qui bat, une couronne de rais qui tourne, un flocon à six bras qui
+ *  tourne en sens contraire dans le cœur, et des paillettes en orbite. Tout
+ *  au vecteur, en attendant une image livrée. */
+function dessineOrbeEveil(g: CanvasRenderingContext2D, cx: number, cy: number, r: number, t: number): void {
+  const pouls = 0.5 + 0.5 * Math.sin(t * 2.2)
+  g.save()
+  // le halo : le froid se voit de loin
+  const halo = g.createRadialGradient(cx, cy, r * 0.4, cx, cy, r * (3.2 + pouls * 0.5))
+  halo.addColorStop(0, 'rgba(170,230,255,0.42)')
+  halo.addColorStop(0.45, 'rgba(110,200,255,0.14)')
+  halo.addColorStop(1, 'rgba(110,200,255,0)')
+  g.fillStyle = halo
+  g.beginPath()
+  g.arc(cx, cy, r * (3.2 + pouls * 0.5), 0, Math.PI * 2)
+  g.fill()
+  // la couronne : douze rais effilés, longs et courts en alternance
+  g.globalCompositeOperation = 'lighter'
+  for (let k = 0; k < 12; k++) {
+    const a = t * 0.35 + (k * Math.PI) / 6
+    const long = r * (k % 2 === 0 ? 2.5 : 1.7) * (0.9 + 0.1 * Math.sin(t * 3 + k))
+    const ca = Math.cos(a)
+    const sa = Math.sin(a)
+    const larg = r * 0.13
+    g.beginPath()
+    g.moveTo(cx + ca * r * 0.8 - sa * larg, cy + sa * r * 0.8 + ca * larg)
+    g.lineTo(cx + ca * long, cy + sa * long)
+    g.lineTo(cx + ca * r * 0.8 + sa * larg, cy + sa * r * 0.8 - ca * larg)
+    g.closePath()
+    g.fillStyle = `rgba(200,240,255,${(0.28 + 0.18 * pouls).toFixed(3)})`
+    g.fill()
+  }
+  g.globalCompositeOperation = 'source-over'
+  // le cœur : la sphère de glace
+  const coeur = g.createRadialGradient(cx - r * 0.3, cy - r * 0.35, r * 0.1, cx, cy, r)
+  coeur.addColorStop(0, '#ffffff')
+  coeur.addColorStop(0.35, '#c9f0ff')
+  coeur.addColorStop(0.8, '#5fb8ec')
+  coeur.addColorStop(1, '#2d79b8')
+  g.fillStyle = coeur
+  g.beginPath()
+  g.arc(cx, cy, r, 0, Math.PI * 2)
+  g.fill()
+  g.lineWidth = Math.max(1.5, r * 0.06)
+  g.strokeStyle = 'rgba(235,250,255,0.9)'
+  g.stroke()
+  // le flocon, à rebours de la couronne
+  g.strokeStyle = 'rgba(255,255,255,0.85)'
+  g.lineWidth = Math.max(1, r * 0.07)
+  g.lineCap = 'round'
+  for (let k = 0; k < 6; k++) {
+    const a = -t * 0.6 + (k * Math.PI) / 3
+    const ca = Math.cos(a)
+    const sa = Math.sin(a)
+    const bx = cx + ca * r * 0.45
+    const by = cy + sa * r * 0.45
+    g.beginPath()
+    g.moveTo(cx, cy)
+    g.lineTo(cx + ca * r * 0.72, cy + sa * r * 0.72)
+    for (const d of [-1, 1]) {
+      const ab = a + d * 0.7
+      g.moveTo(bx, by)
+      g.lineTo(bx + Math.cos(ab) * r * 0.22, by + Math.sin(ab) * r * 0.22)
+    }
+    g.stroke()
+  }
+  // les paillettes en orbite
+  for (let k = 0; k < 5; k++) {
+    const a = t * (0.9 + k * 0.17) + k * 1.3
+    const d = r * (1.35 + 0.25 * Math.sin(t + k))
+    g.beginPath()
+    g.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.8, Math.max(1, r * 0.07), 0, Math.PI * 2)
+    g.fillStyle = 'rgba(230,248,255,0.9)'
+    g.fill()
+  }
+  g.restore()
+}
+
+/** L'ONDE DE L'ABSORPTION : un anneau de givre qui s'élargit depuis le point
+ *  où l'orbe a été bue, et s'éteint en s'éloignant. */
+function dessineOndeEveil(g: CanvasRenderingContext2D, cx: number, cy: number, z: number, onde: number): void {
+  const e = 1 - (1 - onde) * (1 - onde) // part vite, ralentit
+  g.save()
+  for (const [k, retard] of [
+    [1, 0],
+    [0.6, 0.18],
+  ] as const) {
+    const u = Math.max(0, Math.min(1, (e - retard) / (1 - retard)))
+    if (u <= 0) continue
+    g.beginPath()
+    g.arc(cx, cy, (60 + u * 900 * k) * z, 0, Math.PI * 2)
+    g.strokeStyle = `rgba(190,236,255,${((1 - u) * 0.8).toFixed(3)})`
+    g.lineWidth = Math.max(1.5, (1 - u) * 14 * z)
+    g.stroke()
+  }
+  g.restore()
+}
+
+/** LA PHRASE DANS LE DÉCOR : elle s'écrit lettre à lettre sur la paroi, au
+ *  monde (elle suit la caméra, elle est DU lieu, pas un bandeau d'écran).
+ *  La lettre qui vient de s'écrire brille blanc et vacille un instant ;
+ *  les autres tiennent un bleu de givre, auréolé. Un trait de givre court
+ *  sous les lettres au rythme de l'écriture. Passée la cérémonie, la phrase
+ *  reste, pâle, gravée — jusqu'à ce qu'on quitte la salle. */
+function dessinePhraseEveil(
+  g: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  z: number,
+  phrase: string,
+  lettres: number,
+  alpha: number,
+  t: number,
+): void {
+  const fs = Math.max(10, Math.round(46 * z))
+  g.save()
+  g.font = `600 ${fs}px system-ui, sans-serif`
+  g.textBaseline = 'middle'
+  g.textAlign = 'left'
+  const largeur = g.measureText(phrase).width
+  let x = cx - largeur / 2
+  const vive = alpha >= 0.999
+  for (let i = 0; i < Math.min(lettres, phrase.length); i++) {
+    const ch = phrase[i]
+    const w = g.measureText(ch).width
+    const derniere = vive && i === lettres - 1 && lettres < phrase.length
+    // un vacillement de projection, très léger, propre à chaque lettre
+    const vac = vive ? 0.88 + 0.12 * Math.sin(t * 23 + i * 2.7) : 1
+    g.globalAlpha = alpha * vac
+    g.shadowColor = derniere ? '#ffffff' : '#5fc8ff'
+    g.shadowBlur = (derniere ? 26 : 14) * Math.max(0.5, z) * (vive ? 1 : 0.5)
+    g.fillStyle = derniere ? '#ffffff' : '#c6ecff'
+    g.fillText(ch, x, cy + (derniere ? Math.sin(t * 40) * 1.5 : 0))
+    x += w
+  }
+  // le trait de givre, sous ce qui est écrit
+  g.shadowBlur = 0
+  g.globalAlpha = alpha * 0.7
+  g.strokeStyle = '#9fdcff'
+  g.lineWidth = Math.max(1, 2 * z)
+  g.beginPath()
+  g.moveTo(cx - largeur / 2, cy + fs * 0.75)
+  g.lineTo(x, cy + fs * 0.75)
+  g.stroke()
+  g.restore()
+}
+
 /** L'éclat de mémoire. Trois cas : une BANDE de vues déjà tournées (le moteur
  *  y puise la vue du moment), une vignette carrée (il la fait pivoter), ou
  *  rien de livré — et le losange se trace au vecteur, comme aujourd'hui. */
@@ -10676,6 +11054,9 @@ function drawMecanismes(vw: number, vh: number, dpr: number): void {
       (level.bancMemoires ? 1 : 0) +
       (level.marchand ? 1 : 0) +
       (fiolePastille ? 1 : 0) +
+      // l'orbe d'éveil et sa phrase : la leçon de glace n'a rien d'autre à
+      // peindre sur ce calque, qui sinon restait vide (orbe invisible)
+      (orbeEveilEssai || ceremonieEveil ? 1 : 0) +
       (paroiRebours() ? 1 : 0) >
     0
   const dprC = Math.min(dpr, 2)
@@ -12641,6 +13022,22 @@ function drawMecanismes(vw: number, vh: number, dpr: number): void {
     g.fillStyle = 'rgba(109,255,184,0.10)'
     g.fill()
     dessineEclat(g, p.sx, p.sy, r, nowPastilles * 1.4 + i * 0.9)
+  }
+  // L'ORBE D'ÉVEIL et la PHRASE gravée (game/orbeEveil.ts)
+  if (orbeEveilEssai) {
+    const p = S(orbeEveilEssai.x, orbeEveilEssai.y)
+    dessineOrbeEveil(g, p.sx, p.sy, Math.max(8, RAYON_ORBE_EVEIL * 0.62 * z), nowPastilles)
+  }
+  if (ceremonieEveil) {
+    const te = tempsEveil(nowPastilles - ceremonieEveil.t0, phraseEveil(ceremonieEveil.transfo).length)
+    if (te.onde < 1) {
+      const p = S(ceremonieEveil.x, ceremonieEveil.y)
+      dessineOndeEveil(g, p.sx, p.sy, z, te.onde)
+    }
+    if (te.phrase > 0) {
+      const p = S(ceremonieEveil.phrase.x, ceremonieEveil.phrase.y)
+      dessinePhraseEveil(g, p.sx, p.sy, z, phraseEveil(ceremonieEveil.transfo), te.lettres, te.phrase, nowPastilles)
+    }
   }
 
   // LES CACHETTES, EN DERNIER : le brouillard « non cartographié » couvre
@@ -16474,6 +16871,9 @@ function resetLasers(): void {
     .map((e, i) => ({ ...e, cle: `${level.code}|${i}` }))
     .filter((e) => !eclatsPrisRun.has(e.cle))
   eclatsPrisEssai = eclatsEssai.map(() => false)
+  semeOrbeEveil()
+  // la phrase gravée appartient à SA salle : une autre salle l'efface
+  if (ceremonieEveil && ceremonieEveil.code !== level.code) ceremonieEveil = null
   bancMemoiresDedans = false
   pupitresDedans = (level.pupitres ?? []).map(() => false)
   pupitresASemer = true
@@ -16713,6 +17113,41 @@ function appliqueProvisions(): void {
 let miseEnBonbonne = false
 const mbVeil = document.getElementById('mb-veil') as HTMLDivElement
 const mbScene = document.getElementById('mb-scene') as HTMLDivElement
+// LE CIEL DU PLAN DERRIÈRE CHAQUE ÉTAPE (carteNeo/enJeu.ts, cielDeCeremonie) :
+// repeint quand le voile s'ouvre — quel que soit le chemin qui l'ouvre, d'où
+// l'observateur plutôt qu'un appel à chaque « mbVeil.hidden = false »
+{
+  const fond = mbVeil.querySelector<HTMLElement>('.mb-fond')
+  if (fond) {
+    const mbCiel = cielDeCeremonie(fond, () => cielEtapeVu(), () => !mbVeil.hidden)
+    new MutationObserver(() => {
+      if (!mbVeil.hidden) mbCiel.montre()
+    }).observe(mbVeil, { attributes: true, attributeFilter: ['hidden'] })
+  }
+}
+// LA NOUVELLE CARTE (plus bas : « LA NOUVELLE CARTE DANS LA CÉRÉMONIE ») — son
+// état se déclare ici, avec le voile : fermeMiseEnBonbonne et mbCartes le
+// lisent, et ils peuvent être appelés avant que le fichier n'ait atteint le
+// bloc de la carte.
+let carteNeoJeu: CarteEnJeu | null = null
+const carteAncienne = new URLSearchParams(location.search).has('carte-ancienne')
+/** Le retour sur la mini-carte ne dézoome d'un tableau que si l'on sort
+ *  d'une salle : après une halte ou une rencontre, la mini-carte est là
+ *  sans détour (mbApresHalte le dit ici). */
+let carteNeoDepuisHalte = false
+/** LA SALLE QUI SE CHARGE A ÉTÉ OUVERTE SUR LA CARTE PEINTE : on y est entré
+ *  par la baie de son caisson, le tableau peint tient encore l'écran
+ *  (carteNeo/enJeu.ts, rendEcran) et s'effacera sur la salle rendue. Le plan
+ *  large du moteur se tient alors un souffle de plus, le temps de ce fondu.
+ *  (La transition d'arrivée du moteur — lanceTransition2d : l'ancien module
+ *  en 2D qui tient l'écran puis plonge, ou la cellule qui grossit — ne joue
+ *  plus du tout quand la carte peinte est active : elle rejouait le même
+ *  trajet dans l'ancien langage, juste après le nouveau.) Lu une fois, par
+ *  restart. */
+let arriveeParCarte = false
+/** Les images du moteur qu'il reste à rendre avant que la carte ne s'efface
+ *  par-dessus la salle (restart, corpsImage). */
+let carteNeoImagesAvantFondu = 0
 const mbTimers: number[] = []
 
 // ---- LE FEU, LE FLASH ET LA SECOUSSE : les trois ponctuations de la scène.
@@ -17047,6 +17482,7 @@ function mbEl(id: string): HTMLElement {
 }
 
 function fermeMiseEnBonbonne(): void {
+  carteNeoCache()
   for (const t of mbTimers) clearTimeout(t)
   mbTimers.length = 0
   mbVeil.hidden = true
@@ -17792,7 +18228,11 @@ function mbVerseXp(avantXp: number): void {
 /** Le porte-cartes de la cérémonie, remis à neuf. Versement, tirage et
  * choix de salle le réemploient tour à tour : il ne doit rien garder de
  * l'étape précédente — ni disposition, ni mise en scène en cours. */
-function mbCartes(): HTMLElement {
+function mbCartes(gardeCarte = false): HTMLElement {
+  // toute étape qui prend l'hôte des cartes reprend aussi la scène au plan —
+  // sauf celle qui ne fait que remettre l'hôte à neuf SOUS la carte, qui
+  // reste à l'écran (entreModuleRun : la plongée suit)
+  if (!gardeCarte) carteNeoCache()
   const h = mbEl('mb-cartes')
   h.classList.remove('mb-draft', 'mb-isole', 'mb-elu', 'mb-station', 'mb-trio', 'mb-bannir')
   h.style.removeProperty('--n')
@@ -18193,6 +18633,162 @@ function mbMontreSallesDuModule(): void {
   else mbMontreFin()
 }
 
+// ==== LA NOUVELLE CARTE DANS LA CÉRÉMONIE (carteNeo/enJeu.ts) ================
+// Le plan de la station et la mini-carte des modules ne sont plus un SVG posé
+// dans la scène de la cérémonie : c'est la carte peinte, plein écran, par-
+// dessus elle. Le jeu lui fournit ce qu'il sait (les coursives offertes, le
+// tissage, les portes) et reprend la main quand le volume est arrivé.
+//
+// L'ANCIEN PLAN RESTE LE REPLI : la nouvelle carte place ses modules par leur
+// identifiant, elle ne sait peindre que la carte livrée. Une carte PUBLIÉE qui
+// ajoute ou renomme un module (cartePartage.ts), un module sans tissage, ou
+// l'adresse ?carte-ancienne retombent sur le SVG, qui peint tout.
+function carteNeoActive(): boolean {
+  return !carteAncienne && carteCompatible(carte)
+}
+const ENV_CARTE_NEO = {
+  plan: () => planDeLaRun(),
+  ciel: () => cielEtapeVu(),
+  sansAnimation: () => sansAnimation(),
+  relief: () => RELIEF_K[reliefChoix],
+  pieces: () => piecesModule2d,
+  tropTot: (ouvertA: number) => gesteTropTot(performance.now(), ouvertA),
+  ponctue: (quoi: 'choix' | 'refus') => {
+    if (quoi === 'choix') bande.ponctuation('sting-collecte', 0.7)
+  },
+  apercu: (toile: HTMLCanvasElement, lv: LevelDef) => dessineMiniCarte(toile, lv),
+  // LE FILET : la carte ne reste à l'écran que tant que la cérémonie en est
+  // à l'une de ses deux étapes — une étape qui prendrait la scène sans
+  // passer par mbCartes la ferme quand même
+  encore: () => miseEnBonbonne && (mbEtape === 'carte' || mbEtape === 'salles'),
+  cachee: () => {
+    mbScene.style.display = ''
+  },
+}
+function carteNeo(): CarteEnJeu {
+  carteNeoJeu ??= new CarteEnJeu(mbVeil, ENV_CARTE_NEO)
+  // la scène de la cérémonie s'efface dessous : ses boutons ne doivent plus
+  // être des cibles pour la manette pendant que la carte couvre l'écran
+  mbScene.style.display = 'none'
+  return carteNeoJeu
+}
+function carteNeoCache(): void {
+  if (carteNeoJeu?.visible()) carteNeoJeu.cache()
+}
+
+/** CE QUE LE PLAN MONTRE : l'état de la run, tel que l'ancien plan le lisait
+ *  (choixModules, moduleEffectif) — la fiche d'un module dit la même chose
+ *  qu'avant : sa nature, ce qu'on y trouve, la route, pourquoi on ne peut
+ *  pas y aller. */
+function sourceStationNeo(sur: string, sous: string, lectureSeule: boolean): SourceStation {
+  const enRun = !lectureSeule || enRunCarte()
+  const orbes = orbesAcquis()
+  const etat = enRun ? carteRun : { ...carteRun, module: carte.regles.depart, visites: [] as string[] }
+  const choix = enRun ? choixModules(carte, carteRun, orbes, finsJouees()) : []
+  const depot = enRun && !run.depotModule ? depotEnAttente() : null
+  // un « ? » révélé se peint sous sa nature
+  const vue = { ...carte, modules: carte.modules.map((m) => moduleEffectif(carte, etat, m) ?? m) }
+  const lienDe = (x: (typeof choix)[number]): number | null => {
+    if (x.noeud) return null
+    const k = carte.liens.findIndex((l) =>
+      x.retour ? l.de === x.module.id && l.vers === etat.module : l.de === etat.module && l.vers === x.module.id,
+    )
+    return k >= 0 ? k : null
+  }
+  const fiche = (id: string): FicheStation => {
+    const mod = moduleEffectif(carte, etat, moduleParId(carte, id)) ?? carte.modules[0]
+    const x = choix.find((c) => c.module.id === id)
+    const ouvert = !!x && !x.orbeManquant
+    const acces: FicheStation['acces'] =
+      id === etat.module
+        ? { texte: mod.niveaux > 0 && enRun ? `vous êtes ici · salle ${Math.min(mod.niveaux, carteRun.niveau + 1)} / ${mod.niveaux}` : 'vous êtes ici', ton: 'ici' }
+        : x
+          ? x.orbeManquant
+            ? { texte: `verrouillé — il faut l’orbe : ${nomOrbe(x.orbeManquant)}`, ton: 'verrou' }
+            : x.retour
+              ? { texte: 'revenir sur ses pas — l’objectif est hors de portée d’ici', ton: 'ok' }
+              : x.noeud && mod.depart
+                ? { texte: `départ plus loin — ${rangDuNoeud(carte, mod.id)} salles sautées, ${Math.round(mod.depart.retenue * 100)} % des ressources retenues`, ton: 'depart' }
+                : { texte: `${nomLien(carte, x.lien.type)} — ouverte`, ton: 'ok' }
+          : {
+              texte: ETATS_DITS[etatModule(carte, { courant: etat.module, visites: etat.visites, orbes, retour: choix.find((c) => c.retour)?.module.id ?? null }, mod.id)],
+              ton: 'neutre',
+            }
+    const projection = ouvert ? projectionDepuis(carte, mod.id) : null
+    return {
+      nom: mod.nom,
+      cran: mod.cran > 0 ? `CONFINEMENT +${mod.cran} · MÉMOIRE ×${primeMemoireDu(mod)}` : null,
+      nature:
+        (mod.type === 'inconnu'
+          ? 'Nature inconnue — se révèle à l’entrée'
+          : `${carte.types[mod.type]} · ${mod.niveaux > 0 ? `${mod.niveaux} salle${mod.niveaux > 1 ? 's' : ''}` : 'sans salle'}`) + ` · ${mod.temp} °C`,
+      trouve: ouvert && mod.niveaux > 0 ? typesDuModuleVise(mod) : [],
+      route: projection ? ditProjection(carte, projection) : '',
+      note: ouvert && depot && depotRecoit(mod) ? `votre dépôt de ${depot.cl} cL vous y attend, et ${MEMOIRE_DEPOT} de mémoire` : null,
+      acces,
+    }
+  }
+  const ouvertes = choix.filter((x) => !x.orbeManquant).length
+  // LES COURSIVES QUE L'ORBE VIENT D'OUVRIR (game/orbeEveil.ts) : le
+  // premier plan de la station qui suit l'absorption les anime — une fois
+  const devoilees = new Set<string>()
+  if (transfoADevoiler && !lectureSeule) {
+    for (const x of choix) {
+      if (x.orbeManquant || x.noeud || x.retour) continue
+      const k = lienDe(x)
+      const type = k !== null ? carte.liens[k]?.type : undefined
+      const cond = type ? litCondition(carte.typesLiens[type]?.condition ?? null) : null
+      if (cond?.orbe === transfoADevoiler) devoilees.add(x.module.id)
+    }
+    transfoADevoiler = null
+  }
+  return {
+    carte: vue,
+    courant: etat.module,
+    visites: etat.visites,
+    choix: choix.map((x) => ({
+      id: x.module.id,
+      lien: lienDe(x),
+      verrou: !!x.orbeManquant,
+      depart: !!x.noeud,
+      ...(devoilees.has(x.module.id) ? { devoile: true } : {}),
+    })),
+    orbes: (['solidification', 'vaporisation'] as const).map((o) => ({
+      nom: nomOrbe(o),
+      acquis: orbes.includes(o),
+      rangee: o === 'solidification' ? ('haut' as const) : ('bas' as const),
+    })),
+    depot: depot ? { cl: depot.cl } : null,
+    sur,
+    sous,
+    pied: enRun
+      ? `<span><b>${ouvertes}</b> coursive${ouvertes > 1 ? 's' : ''} ouverte${ouvertes > 1 ? 's' : ''}</span>` +
+        `<span>descente <b>${voieRang}</b> / ${longueurRun()} salles</span>` +
+        (depot ? `<span class="cn-depot">◆ votre dépôt de ${depot.cl} cL attend dans le prochain module de salles</span>` : '')
+      : `<span>${carte.modules.length} modules · objectif : ${htmlSafe(moduleParId(carte, carte.regles.objectif)?.nom ?? '?')}</span>`,
+    lectureSeule,
+    fiche,
+    entre: (id) => entreModuleRun(id),
+  }
+}
+
+/** Pour le banc de capture : ouvrir le plan de la cérémonie sans jouer
+ *  jusqu'au sas (le jeu sans tête rend deux images par seconde). */
+;(window as unknown as { __carteCeremonie: (raison?: 'depart' | 'suite') => void }).__carteCeremonie = (raison = 'depart') =>
+  montreCarteRun(raison)
+
+/** La ligne de contexte du plan, selon ce qui l'a ouvert. */
+function contexteCarte(raison: 'depart' | 'suite'): string {
+  const m = moduleEnCours()
+  return raison === 'depart'
+    ? 'Le sas est franchi — objectif : l’observatoire'
+    : m && choixModules(carte, carteRun, orbesAcquis(), finsJouees()).every((x) => x.retour)
+      ? 'Cul-de-sac : on revient sur ses pas'
+      : m && m.niveaux > 0
+        ? 'Module traversé — la coursive suivante se choisit ici'
+        : 'Une coursive à choisir'
+}
+
 /** LA CARTE DANS LA CÉRÉMONIE. Le module épuisé (ou le sas de lancement
  *  franchi), le plan de la station se déploie et la coursive suivante se
  *  choisit d'un clic — un module fermé dit l'orbe qui manque, un module
@@ -18223,6 +18819,18 @@ function mbMontreCarte(raison: 'depart' | 'suite'): void {
   mbEl('mb-etal').hidden = true
   mbEl('mb-passer').hidden = true
   const m = moduleEnCours()
+  if (carteNeoActive()) {
+    // LE MODULE QU'ON VIENT DE TRAVERSER : sa mini-carte se referme par le
+    // sas, et l'on remonte au plan — le zoom de l'aller, à rebours
+    const mini = m && m.niveaux > 0 && moduleFini(carte, carteRun) ? miniCarteDuModule() : null
+    const sortDe = m && mini && mini.rangs.length > 0 && carteRun.trace.length >= mini.rangs.length ? { module: m, mc: mini, trace: carteRun.trace } : undefined
+    mbEl('mb-cartes').innerHTML = ''
+    carteNeo().montreStation(
+      sourceStationNeo('PLAN DE LA STATION · <b>CHOISISSEZ LA COURSIVE</b>', contexteCarte(raison), false),
+      sortDe,
+    )
+    return
+  }
   mbEl('mb-choix-titre').textContent =
     raison === 'depart'
       ? 'LE SAS EST FRANCHI — CHOISISSEZ UNE COURSIVE'
@@ -18480,6 +19088,36 @@ function prendOrbeDuModule(): string | null {
   return dejaTenu ? null : nomOrbe
 }
 
+/** L'ORBE D'ÉVEIL EST BUE (game/orbeEveil.ts) : la transformation se tisse
+ *  pour de bon — sauf sous un outil ou par l'aide de conception
+ *  (?lecon=glace), où la cérémonie se joue sans rien écrire —, puis la
+ *  cérémonie part : gel, dégel, bouton, phrase au mur. Le plan suivant
+ *  animera les coursives que la transformation ouvre. */
+function absorbeOrbeEveil(o: { x: number; y: number; transfo: string; phrase?: { x: number; y: number } }): void {
+  orbeEveilEssai = null
+  const reel = !testLevel && !leconParAide
+  if (reel && records.recoitTransfo(o.transfo)) {
+    const nom = ORBES.find((x) => x.id === o.transfo)?.nom ?? o.transfo
+    run.recolte.orbes.push(nom)
+    transfoADevoiler = o.transfo
+    majMemoireUI()
+  }
+  ceremonieEveil = { t0: performance.now() / 1000, transfo: o.transfo, x: o.x, y: o.y, phrase: posePhrase(o), code: level.code }
+  reveilleAth() // le cadran doit se voir : c'est lui qu'on va désigner
+  audio.collect(panDepuis(sim.stats.centroidX, o.x))
+}
+
+/** LE BOUTON DE L'ÉTAT GAGNÉ, mis en valeur pendant la cérémonie : une
+ *  classe sur le logement du cadran (l'animation est dans la feuille). */
+let boutonEveil: 'glace' | 'vapeur' | null = null
+function majBoutonEveil(etat: 'glace' | 'vapeur' | null): void {
+  if (etat === boutonEveil) return
+  boutonEveil = etat
+  stateGlace.classList.toggle('st-eveil', etat === 'glace')
+  stateVapeur.classList.toggle('st-eveil', etat === 'vapeur')
+  if (etat) reveilleAth()
+}
+
 /** Entrer dans un module de la carte : un nœud rouvre la carte, un biome
  *  présente ses salles. */
 function entreModuleRun(id: string): void {
@@ -18530,7 +19168,14 @@ function entreModuleRun(id: string): void {
     return
   }
   mbScene.classList.remove('mb-large')
-  mbCartes() // ôte mb-station : la grille des vignettes reprend ses colonnes
+  // ôte mb-station : la grille des vignettes reprend ses colonnes. LA CARTE
+  // PEINTE RESTE À L'ÉCRAN : cachée ici, elle se rouvrait aussitôt sur la
+  // mini-carte sans savoir qu'elle venait du plan — la plongée par la baie
+  // ne jouait jamais en partie, le plan coupait net sur le module (aperçu
+  // du 01/12 ; le banc, qui n'a pas ce chemin, ne le montrait pas). Si les
+  // salles ne peuvent pas se montrer sur elle (mbMontreSallesVoie retombe
+  // sur les portes de la scène), c'est cette étape-là qui la cachera.
+  mbCartes(carteNeoJeu?.visible() ?? false)
   mbMontreSallesDuModule()
 }
 
@@ -18689,6 +19334,18 @@ interface CarteVoie {
   manqueNote?: Omit<Manque, 'fois' | 'dernier'>
   /** la porte du DÉPÔT de la dernière mort (game/depotCondensat.ts) */
   depot?: boolean
+  /** LA LEÇON DE GLACE du nœud 1 (game/leconGlace.ts) : un tableau en dur,
+   *  qui ne va ni au butin ni au registre de la pioche */
+  lecon?: boolean
+}
+
+/** UN NŒUD EST UN SEUL NIVEAU (le concepteur, 03/12) : la scène garde
+ *  l'habillage du choix à trois portes — la mini-carte tissée, ses trois
+ *  voies — mais n'en offre qu'une carte. La voie du milieu si elle porte
+ *  une salle, sinon la première salle, sinon la première porte. */
+function carteDuNoeud(cartes: CarteVoie[]): CarteVoie {
+  const salles = cartes.filter((c) => !c.nature)
+  return salles.find((c) => c.voie === 1) ?? salles[0] ?? cartes[0]
 }
 
 /** LA VOIE SEMI-PROCÉDURALE : le choix du rang suivant, tiré du PLAN de
@@ -18745,8 +19402,30 @@ function propositionsVoie(seq: LevelDef[]): CarteVoie[] | null {
     (lv.exige ?? []).every((e) => (e === 'glace' ? solidTenue : vapoTenue))
   // les portes d'un même rang s'excluent entre elles (prisIci, plus bas) :
   // deux nœuds « écrits » pouvaient sinon montrer le même tableau
+  // LA PAIRE DU BIOME TRIE LA PIOCHE (docs/mecaniques-biomes.md, §7) : la
+  // salle d'un biome se lit à son contenu. On cherche d'abord une salle
+  // ÉLIGIBLE à la rangée qui montre une mécanique de la paire annoncée sur
+  // la carte, puis une éligible, puis — la bibliothèque est encore loin du
+  // compte — n'importe quelle salle jouable : la voie ne meurt jamais, et
+  // la rampe (moment, difficulté) continue de trancher à l'intérieur de
+  // chaque palier.
+  const biome = module ? paireDuModule(module.id) : null
+  const paliers: ((lv: LevelDef) => boolean)[] = biome
+    ? [
+        (lv) => salleEligible(lv, biome.rangee) && accordAPaire(lv, biome.paire) > 0,
+        (lv) => salleEligible(lv, biome.rangee),
+        () => true,
+      ]
+    : [() => true]
+  const enPaliers = (tire: (filtre: (lv: LevelDef) => boolean) => LevelDef | null): LevelDef | null => {
+    for (const f of paliers) {
+      const lv = tire(f)
+      if (lv) return lv
+    }
+    return null
+  }
   const pioche = (): LevelDef | null => {
-    const lv = piocheEcrite(seq, { moment, mecanique: 3, difficulte }, new Set([...voieVues, ...prisIci]), jouable, alea, jouee, voiePlan.poids)
+    const lv = enPaliers((f) => piocheEcrite(seq, { moment, mecanique: 3, difficulte }, new Set([...voieVues, ...prisIci]), (x) => jouable(x) && f(x), alea, jouee, voiePlan.poids))
     if (lv) prisIci.add(lv.code)
     return lv
   }
@@ -18768,7 +19447,7 @@ function propositionsVoie(seq: LevelDef[]): CarteVoie[] | null {
     const exclus = new Set<string>([...voieVues, ...prisIci])
     const memeMecanique = (lv: LevelDef): boolean =>
       jouable(lv) && decodeCodeAtelier(lv.code)?.mecanique === mec
-    const meme = piocheEcrite(seq, { moment, mecanique: mec, difficulte: diff }, exclus, memeMecanique, alea, null, voiePlan.poids)
+    const meme = enPaliers((f) => piocheEcrite(seq, { moment, mecanique: mec, difficulte: diff }, exclus, (x) => memeMecanique(x) && f(x), alea, null, voiePlan.poids))
     if (meme) {
       prisIci.add(meme.code)
       return { lv: meme, manque: null }
@@ -18778,7 +19457,7 @@ function propositionsVoie(seq: LevelDef[]): CarteVoie[] | null {
     // sauvegarde recomptait le même trou (revue du 16/09)
     const manque = { biome: biomeCourant, mecanique: mec, moment, difficulte: diff, module: module?.id ?? '' }
     if (voiePlan.genereSiManque) return { lv: null, manque }
-    const autre = piocheEcrite(seq, { moment, mecanique: 3, difficulte: diff }, exclus, jouable, alea, jouee, voiePlan.poids)
+    const autre = enPaliers((f) => piocheEcrite(seq, { moment, mecanique: 3, difficulte: diff }, exclus, (x) => jouable(x) && f(x), alea, jouee, voiePlan.poids))
     if (autre) prisIci.add(autre.code)
     return { lv: autre, manque }
   }
@@ -18789,6 +19468,24 @@ function propositionsVoie(seq: LevelDef[]): CarteVoie[] | null {
   // et le pool en quatrième
   const mini = miniCarteDuModule()
   const portes: NoeudVoie[] = mini ? portesDuRang(mini, carteRun.niveau, derniereVoie(carteRun)) : []
+  // LA LEÇON DE GLACE (game/leconGlace.ts, docs/mecaniques-biomes.md §4 bis) :
+  // au nœud 1, tant que la glace manque, il n'y a qu'une porte — la sienne.
+  // Pas de choix à faire : c'est là que la run prend la glace, et 2A n'est
+  // jouable qu'avec elle. Elle tient la voie du milieu quand le rang en a
+  // une (la mini-carte peinte veut une voie par porte).
+  if (module && carteRun.niveau === 0 && leconDue(module.id, orbesAcquis())) {
+    const voie = portes.find((p) => p.voie === 1)?.voie ?? portes[0]?.voie
+    return [
+      {
+        lv: TABLEAU_LECON_GLACE,
+        cahier: null,
+        generee: false,
+        etiquette: 'LA LEÇON DE GLACE — L’ORBE DE SOLIDIFICATION ATTEND AU SAS',
+        ...(voie !== undefined ? { voie } : {}),
+        lecon: true,
+      },
+    ]
+  }
   const ecrite = voiePlan.ecrites && portes.length === 0 ? pioche() : null
   const aEcrite = ecrite ? decodeCodeAtelier(ecrite.code) : null
   // la mécanique de la salle qu'on VIENT de jouer s'évite : la foulée varie
@@ -18978,7 +19675,7 @@ function propositionsVoie(seq: LevelDef[]): CarteVoie[] | null {
         })
     }
     // une porte au moins : sinon le filet historique ci-dessous
-    if (cartes.length >= 1) return cartes
+    if (cartes.length >= 1) return module && placeDe(module.id).genre === 'noeud' ? [carteDuNoeud(cartes)] : cartes
   }
   // Sans voies, le choix porte TOUJOURS TROIS salles générées, trois
   // mécaniques — la suite écrite (si la séquence en offre une) s'y ajoute
@@ -19025,6 +19722,8 @@ function propositionsVoie(seq: LevelDef[]): CarteVoie[] | null {
   }
   // il faut au moins une porte pour continuer la descente ; une seule carte
   // reste un choix jouable (la séquence épuisée sur une graine ingrate)
+  // un nœud reste UN niveau, même sans tissage (sauvegarde d'avant les voies)
+  if (cartes.length >= 1 && module && placeDe(module.id).genre === 'noeud') return [carteDuNoeud(cartes)]
   return cartes.length >= 1 ? cartes : null
 }
 
@@ -19055,6 +19754,129 @@ function mbMontreSallesVoie(cartes: CarteVoie[]): void {
     (run.confinementDu > 0 ? ` · STATION RÉVEILLÉE +${run.confinementDu}` : '') +
     (descenteDuJour() ? ' · DESCENTE DU JOUR' : '') +
     stadeNeuf
+  // LES MANQUES DU POOL se notent quand le choix se prend, une fois : ce
+  // sont les trous que ce choix a réellement présentés au joueur
+  let manquesNotes = false
+  const noteLesManques = (): void => {
+    if (manquesNotes) return
+    manquesNotes = true
+    for (const c of cartes) if (c.manqueNote) noteManqueDuPool(c.manqueNote)
+  }
+  /** Ce que le choix d'une porte inscrit dans la run — le même pour les
+   *  portes de la scène et pour celles de la mini-carte peinte. */
+  const prendHalte = (c: CarteVoie): void => {
+    noteLesManques()
+    if (c.voie !== undefined) carteRun = choisitVoie(carteRun, c.voie)
+    run.dansDepot = false
+  }
+  const prendSalle = (c: CarteVoie): void => {
+    noteLesManques()
+    // la porte ouverte s'inscrit dans la trace : la salle suivante
+    // ne s'ouvrira que depuis ce nœud de la mini-carte
+    if (c.voie !== undefined) carteRun = choisitVoie(carteRun, c.voie)
+    // LA PRIME DE LA PORTE : la salle scellée se jouera pour ce qu'elle paie
+    run.primeSalle = c.prime ?? null
+    // la porte du dépôt : l'auréole se posera dans la salle
+    run.dansDepot = c.depot === true
+    // LE CONFINEMENT PROMIS EST SERVI : les trois portes ont été
+    // fabriquées avec ces crans en plus, la dette s'éteint ici —
+    // sinon la station resterait fâchée pour le reste de la run
+    run.confinementDu = 0
+    // LA LEÇON s'intercale comme une générée (elle n'est dans aucune
+    // séquence : salleChoisie la chercherait par son code, en vain), mais
+    // ne va pas au butin — elle n'est ni à rejouer ni à publier
+    if (c.lecon) voieGenereeChoisie = c.lv
+    else if (c.generee) {
+      voieGenereeChoisie = c.lv
+      noteSalleElue(c.lv!) // le butin retient l'élue : rejouable, publiable
+    } else salleChoisie = c.lv
+  }
+  const mini = miniCarteDuModule()
+  // LA MINI-CARTE PEINTE (carteNeo) : le module en coupe, son biome derrière,
+  // les portes du rang à viser dessus. Elle demande que chaque porte tienne
+  // une voie du tissage ; sinon les portes de la scène, comme avant.
+  const voiesDesPortes = cartes.map((c) => c.voie)
+  if (
+    m &&
+    mini &&
+    mini.rangs.length > 0 &&
+    carteNeoActive() &&
+    voiesDesPortes.every((v) => v !== undefined) &&
+    new Set(voiesDesPortes).size === cartes.length &&
+    carteRun.trace.length >= carteRun.niveau
+  ) {
+    const depuisHalte = carteNeoDepuisHalte
+    const portesNeo: PorteNeo[] = cartes.map((c) => {
+      const d = c.nature ? NOMS_NOEUD[c.nature] : null
+      return {
+        voie: c.voie!,
+        lv: c.nature ? null : c.lv,
+        fiche: d
+          ? { titre: d.titre, sous: d.texte, lignes: [d.etiquette], depot: null }
+          : {
+              titre: c.lv!.code,
+              sous: c.lv!.name,
+              lignes: [
+                c.cahier ? `DIFF ${c.cahier.difficulte}` : '',
+                // la mécanique ne se dit que si la salle en demande une seule
+                c.cahier && (c.cahier.mecanique === 1 || c.cahier.mecanique === 2) ? MECANIQUE_NOMS[c.cahier.mecanique].toUpperCase() : '',
+                c.prime ? `PRIME ${NOMS_PRIME[c.prime].toUpperCase()}` : '',
+                c.figure ? `FIGURE ${c.figure.toUpperCase()}` : '',
+                c.generee || c.depot || c.lecon ? '' : 'TABLEAU DU POOL',
+              ].filter(Boolean),
+              depot: c.depot ? c.etiquette.replace(/^VOTRE DÉPÔT — /, '').toLowerCase() : null,
+            },
+        ouvre: () => {
+          if (!miseEnBonbonne) return
+          // la carte vient d'entrer par la baie : le moteur ne rejoue pas
+          // sa propre transition par-dessus (restart)
+          arriveeParCarte = true
+          if (c.nature) {
+            prendHalte(c)
+            ouvreNoeud(c.nature)
+            // une halte qui n'est qu'un écran (rencontre, repos, don, alcôve)
+            // ne charge rien : le drapeau n'attend pas la prochaine salle,
+            // qui viendra d'ailleurs — peut-être sans la carte
+            if (c.nature !== 'economat' && c.nature !== 'minijeu') arriveeParCarte = false
+            return
+          }
+          prendSalle(c)
+          fermeMiseEnBonbonne()
+          avanceSalle()
+        },
+      }
+    })
+    mbReleveHors()
+    mbEl('mb-etal').hidden = true
+    mbEl('mb-passer').hidden = true
+    mbEl('mb-cartes').innerHTML = ''
+    const depotIci = cartes.some((c) => c.depot)
+    // l'image du module se décode pendant qu'on lit sa mini-carte : la
+    // première salle se peint avec elle, une seule fois (module2dImage.ts)
+    annonceImageModule(visuelEnJeu(m.id, mini.rangs.length))
+    carteNeo().montreModule({
+      module: m,
+      mc: mini,
+      trace: carteRun.trace,
+      niveau: carteRun.niveau,
+      depot: avecDepot(m),
+      arrivee: !depuisHalte && carteRun.niveau > 0 ? 'retour' : 'direct',
+      joue: !depuisHalte && carteRun.niveau > 0 ? level : null,
+      sur: `${htmlSafe(carte.types[m.type].toUpperCase())} · <b>CHOISISSEZ LA SALLE SUIVANTE</b>`,
+      sous:
+        `Salle ${Math.min(m.niveaux, carteRun.niveau + 1)} / ${m.niveaux} · descente ${rangSuivant} / ${longueurRun()}` +
+        (m.cran > 0 ? ` · confinement +${m.cran} · mémoire ×${primeMemoireDu(m)}` : '') +
+        (run.confinementDu > 0 ? ` · station réveillée +${run.confinementDu}` : '') +
+        (descenteDuJour() ? ' · descente du jour' : '') +
+        stadeNeuf.toLowerCase(),
+      pied:
+        `<span><b>${cartes.length}</b> porte${cartes.length > 1 ? 's' : ''} à ce rang</span>` +
+        (depotIci ? `<span class="cn-depot">◆ votre dépôt attend derrière l’une d’elles</span>` : ''),
+      portes: portesNeo,
+      station: sourceStationNeo('PLAN DE LA STATION', '', true),
+    })
+    return
+  }
   // L'ÉTAPE ÉPURÉE : ni le relevé de la salle jouée, ni la jauge de
   // maîtrise, ni le rang des jauges, ni la consigne. Le joueur les a lus à
   // l'étape d'avant ; ici, ils empilaient ~180 px au-dessus des portes, qui
@@ -19074,7 +19896,6 @@ function mbMontreSallesVoie(cartes: CarteVoie[]): void {
   // LA MINI-CARTE À VOIES du module, au-dessus des portes : le chemin déjà
   // ouvert, les portes de ce rang allumées, et ce qu'elles ouvrent ensuite
   // — on choisit une porte en voyant où elle mène
-  const mini = miniCarteDuModule()
   if (mini && cartes.some((c) => c.voie !== undefined)) {
     const voies = document.createElement('div')
     voies.className = 'mb-voies'
@@ -19091,14 +19912,6 @@ function mbMontreSallesVoie(cartes: CarteVoie[]): void {
     // porte ferme : elle l'éteint (allume, plus bas)
     host.appendChild(voies)
   }
-  // LES MANQUES DU POOL se notent quand le choix se prend, une fois : ce
-  // sont les trous que ce choix a réellement présentés au joueur
-  let manquesNotes = false
-  const noteLesManques = (): void => {
-    if (manquesNotes) return
-    manquesNotes = true
-    for (const c of cartes) if (c.manqueNote) noteManqueDuPool(c.manqueNote)
-  }
   cartes.forEach((c, i) => {
     const porte = c.nature
       ? mbPorteNoeud(
@@ -19106,9 +19919,7 @@ function mbMontreSallesVoie(cartes: CarteVoie[]): void {
           c.etiquette,
           c.nature,
           () => {
-            noteLesManques()
-            if (c.voie !== undefined) carteRun = choisitVoie(carteRun, c.voie)
-            run.dansDepot = false
+            prendHalte(c)
             ouvreNoeud(c.nature!)
           },
           c.voie,
@@ -19123,24 +19934,7 @@ function mbMontreSallesVoie(cartes: CarteVoie[]): void {
             ...(c.prime ? { prime: c.prime } : {}),
             ...(c.figure ? { figure: c.figure } : {}),
           },
-          () => {
-            noteLesManques()
-            // la porte ouverte s'inscrit dans la trace : la salle suivante
-            // ne s'ouvrira que depuis ce nœud de la mini-carte
-            if (c.voie !== undefined) carteRun = choisitVoie(carteRun, c.voie)
-            // LA PRIME DE LA PORTE : la salle scellée se jouera pour ce qu'elle paie
-            run.primeSalle = c.prime ?? null
-            // la porte du dépôt : l'auréole se posera dans la salle
-            run.dansDepot = c.depot === true
-            // LE CONFINEMENT PROMIS EST SERVI : les trois portes ont été
-            // fabriquées avec ces crans en plus, la dette s'éteint ici —
-            // sinon la station resterait fâchée pour le reste de la run
-            run.confinementDu = 0
-            if (c.generee) {
-              voieGenereeChoisie = c.lv
-              noteSalleElue(c.lv!) // le butin retient l'élue : rejouable, publiable
-            } else salleChoisie = c.lv
-          },
+          () => prendSalle(c),
         )
     // VISER UNE PORTE MONTRE CE QU'ELLE FERME sur la mini-carte : la
     // coursive qui y entre s'allume, son repère aussi, et ce que les autres
@@ -19551,7 +20345,11 @@ function mbApresHalte(): void {
   run.recolte.haltes += 1
   sauveRun()
   if (moduleFini(carte, carteRun)) mbMontreBilanModule()
-  else mbMontreSallesDuModule()
+  else {
+    carteNeoDepuisHalte = true
+    mbMontreSallesDuModule()
+  }
+  carteNeoDepuisHalte = false
 }
 
 /** LA CÉRÉMONIE S'OUVRE EN PLEINE RUN, sans bilan : après l'économat-nœud,
@@ -20654,9 +21452,32 @@ function restart(): void {
   // la salle chargée, relevée ICI une fois (module2d.ts, transitionPermise)
   const salleAvant = salle2d
   releveSalle2d()
+  // ARRIVÉ PAR LA CARTE PEINTE : son tableau tient encore l'écran, cadré
+  // comme le plan d'ouverture. On la retient le temps que le moteur ait
+  // rendu la salle (les premières images d'un tableau sont celles des
+  // accrocs : elles se passent derrière elle), puis elle s'efface — la salle
+  // rendue paraît sous la salle peinte.
+  const parCarte = arriveeParCarte
+  arriveeParCarte = false
+  if (carteNeoJeu?.retiensEcran()) carteNeoImagesAvantFondu = 3
+  // l'image annoncée pour un autre module que celui où l'on arrive ne sert
+  // plus (une descente reprise, un autre chemin) : elle se rend
+  annonceImageModule(salle2d?.visuel ?? null)
   if (document.body.classList.contains('playing')) {
-    const dureeTransition2d = lanceTransition2d(salleAvant, sim.bounds, window.innerWidth, window.innerHeight)
-    if (dureeTransition2d <= 0) camera.startIntro(sim.bounds, window.innerWidth, window.innerHeight)
+    let dureeTransition2d = 0
+    if (carteNeoActive()) {
+      // LA CARTE PEINTE EST LE SEUL LANGAGE DES TRANSITIONS. Ni cellule qui
+      // grossit ni plan d'ensemble : ouverte sur la carte, la salle vient
+      // d'être rejointe par sa baie ; chargée autrement (une descente
+      // reprise, une salle franchie au pupitre), elle s'ouvre sur son plan
+      // large, sans que l'ancien module en 2D ne revienne tenir l'écran
+      transition2d = null
+      renderer.setCouvertureModule2d(null)
+      voileEffets2d(1)
+    } else dureeTransition2d = lanceTransition2d(salleAvant, sim.bounds, window.innerWidth, window.innerHeight)
+    // le plan large se tient un souffle de plus après la carte : son fondu
+    // (0,55 s) se joue dessus, la plongée ne part qu'une fois la salle vue
+    if (dureeTransition2d <= 0) camera.startIntro(sim.bounds, window.innerWidth, window.innerHeight, parCarte ? 1.2 : undefined)
     // le RÉVEIL : tirage du petit scénario joué pendant l'intro caméra —
     // chronométré en temps RÉEL. Le plan d'ouverture, lui, tolère les
     // accrocs (une image longue ne le fait pas sauter, voir camera.ts) : sur
@@ -22523,6 +23344,11 @@ function corpsImage(now: number): boolean {
   // tenu en glace quoi que fasse le joueur — le lancer fini, l'intention
   // redevient la sienne et la glace fond (thawTime du mini-jeu)
   if (level.minijeu?.type === 'palet' && paletEtat.enCours) sim.freezeIntent = true
+  // LA CÉRÉMONIE D'ÉVEIL : le corps goûte l'état qu'il vient de gagner — il
+  // gèle de lui-même, puis l'intention redevient la sienne et il dégèle
+  const ceremonie = ceremonieEveil ? tempsEveil(performance.now() / 1000 - ceremonieEveil.t0, phraseEveil(ceremonieEveil.transfo).length) : null
+  if (ceremonie?.gel && ceremonieEveil && etatGoute(ceremonieEveil.transfo) === 'glace') sim.freezeIntent = true
+  majBoutonEveil(ceremonie?.bouton ? etatGoute(ceremonieEveil!.transfo) : null)
   // La BASCULE en vapeur — G, chaudière à 95 %, zone forcée : toute cause —
   // se règle à l'instant du basculement : péage de 20 % du volume actif
   // (gerbe de gouttes récupérables). Le compteur de dashs, lui, n'est
@@ -22863,6 +23689,13 @@ function corpsImage(now: number): boolean {
       }
       audio.collect()
     }
+  }
+  // ---- L'ORBE D'ÉVEIL : bue au contact, elle tisse sa transformation et
+  // ouvre sa cérémonie (game/orbeEveil.ts)
+  if (orbeEveilEssai && !sim.dispersed) {
+    const o = orbeEveilEssai
+    if (absorbePastilles([{ x: o.x, y: o.y, cl: 0 }], [false], sim, RAYON_ORBE_EVEIL + 14).length > 0)
+      absorbeOrbeEveil(o)
   }
   // la FIOLE de la cachette profonde : l'échantillon scellé rejoint la
   // collection — laquelle, le tableau en décide (celles qui manquent)
@@ -23756,6 +24589,9 @@ function corpsImage(now: number): boolean {
   if (module2dIci) majModule2d(sim.bounds)
   else {
     renderer.setModule2d(null)
+    // l'image du module quitté se rend (27 Mo décodée) : au hub, entre deux
+    // descentes, plus rien ne la montre
+    demandeImageModule(null)
     // LES PIÈCES SE DEMANDENT DÈS QU'ON JOUE, même dans une salle sans module
     // autour (le hub bâti en structures) : attendues à la première salle d'un
     // module, elles arrivaient après son chargement, et le plan d'ensemble de
@@ -23829,31 +24665,18 @@ function corpsImage(now: number): boolean {
   // lactée, juste un ciel étoilé », le concepteur, 18/11). Le procédural :
   // des étoiles sur la nuit, rien à télécharger. La partie garde le ciel
   // que le joueur a choisi.
-  // LE HUB MONTRE LA TERRE ET LA NÉBULEUSE (bible §6) : son ciel est celui
-  // des étapes, quel que soit le fond choisi — sauf le PROCÉDURAL, le
-  // secours des appareils qui peinent, qu'on ne leur reprend pas.
+  // LE FOND COMMUN (02/12, render/fondCommun.ts) : le hub ET les tableaux
+  // montrent la Terre et la nébuleuse de l'étape (bible §6), comme la carte
+  // de la station — sauf le PROCÉDURAL, le secours des appareils qui
+  // peinent, qu'on ne leur reprend pas. Une plaque ou une tuile choisies
+  // avant ne valent plus : elles faisaient un ciel à part.
   const cielVu: CielChoix =
     level.code === CODE_ACCUEIL
       ? 'procedural'
-      : salleHub() && cielChoix !== 'procedural'
-        ? 'terre'
-        : cielChoix
+      : cielChoix === 'procedural'
+        ? 'procedural'
+        : 'terre'
   renderer.setCiel(CIEL_MODE[cielVu])
-  // LA PLAQUE, cadrée à l'image : une seule Voie lactée, jamais agrandie
-  // au-delà de ce que l'image rend net sur CET écran (densité native)
-  if (cielVu === 'plaque' && renderer.plaqueTexels > 0) {
-    plaqueReglages.taille = cielReglages.taille
-    const c = cadrePlaque(
-      camera.x, camera.y, camera.zoom, vw, vh,
-      // la densité la plus fine de la TOILE : le ciel y est peint
-      Math.min(window.devicePixelRatio || 1, PLAFOND_DPR),
-      renderer.plaqueTexels,
-      plaqueReglages,
-    )
-    // bornée à 1, comme l'opacité du calque qui la dosait : au-delà, la
-    // photographie sature et le vide passe devant la cuve éclairée
-    renderer.setPlaque(c.cx, c.cy, c.parPx, Math.min(1, Math.max(0, cielReglages.force)))
-  }
   // LA TERRE, à l'horloge du joueur : la station a avancé depuis l'image
   // précédente, le Soleil aussi — c'est Date.now() et non le temps du jeu,
   // qui s'arrête en pause : dehors, l'orbite ne s'arrête pas.
@@ -23861,12 +24684,19 @@ function corpsImage(now: number): boolean {
     renderer.setTerre(
       cadreTerre(Date.now(), camera.x, camera.y, vw, vh, terreCadre, terreReglages),
     )
-    // la station sous la MÊME lumière que la Terre (render/terre.ts)
-    renderer.setLumiereScene(lumiereStation(terreCadre, vw, vh, terreLumiere, terreReglages))
+    // la station du hub sous la MÊME lumière que la Terre (render/terre.ts) ;
+    // PAS les tableaux : « pour la lumière intérieure dans les tableaux, pas
+    // besoin, on gère par l'éditeur » (le concepteur, 02/12)
+    renderer.setLumiereScene(salleHub() ? lumiereStation(terreCadre, vw, vh, terreLumiere, terreReglages) : null)
     // LE CIEL DE L'ÉTAPE : la nébuleuse (chargée à la demande, une seule à
     // la fois) et ce que l'étape fait de la Terre
     const ce = cielEtapeVu()
-    renderer.setNebuleuse(ce.nebuleuse)
+    // les étoiles et la nébuleuse : la toile du FOND COMMUN, la même que
+    // celle de la carte de la station (render/fondCompose.ts), envoyée au
+    // GPU seulement quand elle change
+    const fondCommun = fondCommunDe()
+    fondCommun.maj(vw, vh, ce)
+    renderer.setFond(fondCommun.toile, fondCommun.version)
     renderer.setEtapeCiel(cadreNebuleuse(ce, vw, vh, nebCadre), terreDeLEtape(ce, etapeTerre))
   } else {
     renderer.setLumiereScene(null)
@@ -23891,8 +24721,21 @@ function corpsImage(now: number): boolean {
     g(par.semisSuivi, par.semisZoom),
     g(par.cuveSuivi, par.cuveZoom),
   )
+  poseSceneSerre(performance.now() / 1000)
   const renderT0 = performance.now()
-  renderer.render(
+  // LA CARTE PEINTE COUVRE TOUT L'ÉCRAN (carteNeo/enJeu.ts) : le tableau
+  // dessous ne se voit pas, on ne le rend pas — la carte se repeint à chaque
+  // image, et rendre en plus une scène cachée lui prenait son temps d'image.
+  // La simulation, elle, n'est pas touchée : la première image rendue au
+  // retour est celle de l'instant.
+  //
+  // LA CARTE SE LÈVE TROIS IMAGES APRÈS LE CHARGEMENT (restart)… sauf si
+  // l'image du module n'est pas encore décodée : la toile se repeindra à son
+  // arrivée, autant que ce soit derrière la carte (dont le filet lève de
+  // toute façon l'écran au bout de 2,5 s, enJeu.ts, rendEcran)
+  const imageAttendue = carteNeoImagesAvantFondu === 1 && imageModuleAttendue()
+  if (carteNeoImagesAvantFondu > 0 && !imageAttendue && --carteNeoImagesAvantFondu === 0) carteNeoJeu?.leveEcran()
+  if (!(carteNeoJeu?.visible() || stationNeo?.visible())) renderer.render(
     sim,
     camera,
     params,
