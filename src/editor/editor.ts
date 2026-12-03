@@ -7075,13 +7075,10 @@ export class LevelEditor {
           `<input type="color" id="p-lmc" value="${l.couleur ?? LAMPE_COULEUR_DEFAUT}" /></label>`,
       )
       rows.push(
-        `<label class="ed-f"><span>Luminaire</span><select id="p-lmf">` +
-          `<option value=""${l.forme !== 'bandeau' ? ' selected' : ''}>Plafonnier (éclipse)</option>` +
-          `<option value="bandeau"${l.forme === 'bandeau' ? ' selected' : ''}>Bandeau lumineux</option>` +
+        `<label class="ed-f"><span>Forme</span><select id="p-lmf">` +
+          `<option value=""${l.forme !== 'bandeau' ? ' selected' : ''}>Ronde (un point)</option>` +
+          `<option value="bandeau"${l.forme === 'bandeau' ? ' selected' : ''}>Bandeau (une ligne)</option>` +
           `</select></label>`,
-      )
-      rows.push(
-        rangeField('Taille (0 = invisible)', 'p-lmt', l.taille ?? 1, 0, 3, 0.1),
       )
       if (l.forme === 'bandeau') {
         rows.push(
@@ -7090,7 +7087,7 @@ export class LevelEditor {
         rows.push(rangeField('Angle (°)', 'p-lmg', l.angle ?? 0, 0, 345, 15))
       }
       rows.push(
-        `<p class="ed-empty">Le LUMINAIRE est l'objet visible à la position de la lampe — il n'éclaire rien de plus, l'éclairage vient des réglages du dessus. Taille 0 : la lampe éclaire sans qu'on la voie.</p>`,
+        `<p class="ed-empty">La lampe n'a PAS de corps visible : on ne voit que sa lumière (la flaque au sol et les ombres). Un capot dessiné, ou un trait lumineux à sa place, se prenait pour un obstacle. Le BANDEAU éclaire depuis toute sa longueur.</p>`,
       )
       rows.push(
         `<p class="ed-empty">La HAUTEUR sculpte l'ombre : haute (≥ ${LAMPE_HAUTEUR_DEFAUT}), la lampe enjambe les blocs — ombres courtes et douces ; basse (~${LAMPE_HAUTEUR_MIN}-200), elle rase le sol — ombres longues et dramatiques. Portée 0 : proportionnelle à la cuve. Au plus ${MAX_LUMIERES} lampes par tableau ; sans lampe posée, la cuve garde sa lampe par défaut. Aperçu réel : ESSAYER.</p>`,
@@ -8096,10 +8093,8 @@ export class LevelEditor {
       if (/^#[0-9a-f]{6}$/.test(couleur) && couleur !== LAMPE_COULEUR_DEFAUT)
         l.couleur = couleur
       else delete l.couleur
-      // le luminaire : mêmes règles d'effacement au défaut
-      const taille = Math.max(0, Math.min(3, val('p-lmt')))
-      if (taille !== 1) l.taille = taille
-      else delete l.taille
+      // plus de champ Taille (03/12) : la lampe n'a plus de corps à
+      // dimensionner ; une taille déjà enregistrée reste, sans effet
       if (text('p-lmf') === 'bandeau') {
         l.forme = 'bandeau'
         const longueur = Math.max(80, Math.min(1600, val('p-lml') || 260))
