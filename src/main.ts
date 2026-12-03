@@ -497,6 +497,16 @@ import { TERRE_DEFAUTS, cadreTerre, lumiereStation, type VueTerre } from './rend
 import { compteursFins, coteFinal, etapeMonde, lisEtapeApercu, type ApercuEtape } from './game/etapeMonde'
 import { TERRE_NEUTRE, cadreNebuleuse, cielDeLEtape, terreDeLEtape, type CielEtape } from './render/cielEtapes'
 import { decalageStandardMin, lieuDuJoueur } from './render/lieu'
+import {
+  COULEUR_TON,
+  peintEtiquette,
+  placeEtiquette,
+  placeZone,
+  degageAuSol,
+  styleEtiquettesDepuis,
+  type EtiquettePeinte,
+  type RectMonde,
+} from './render/etiquettesDecor'
 import { PerfCollector } from './game/perf'
 import {
   fetchLibrary,
@@ -2307,12 +2317,80 @@ function annoncePalierAuHub(): void {
   toastFile.push({ nom: dit, icone: '◐', sur: 'COMPRÉHENSION' })
 }
 
+// LES ÉTIQUETTES DANS LE DÉCOR (render/etiquettesDecor.ts) : en essai,
+// derrière ?etiquettes=peint ou ?etiquettes=plaque. Elles se peignent dans
+// le monde, sur la paroi qu'elles nomment ou au sol, et l'eau passe devant ;
+// le HTML ne garde que la vitre et les pictogrammes.
+const STYLE_ETIQUETTES = styleEtiquettesDepuis(location.search)
+// le rendu naît plus bas dans le module : la première salle se pose avant
+// lui, ses étiquettes attendent ici qu'il les prenne
+let etiquettesEnAttente: EtiquettePeinte[] = []
+let donneEtiquettes: ((l: EtiquettePeinte[]) => void) | null = null
+let generationEtiquettes = 0
+function peintEtiquettesSalle(lv: LevelDef): void {
+  if (STYLE_ETIQUETTES === 'html') return
+  const style = STYLE_ETIQUETTES
+  const gen = ++generationEtiquettes
+  const livre = (l: EtiquettePeinte[]): void => {
+    if (gen !== generationEtiquettes) return
+    etiquettesEnAttente = l
+    donneEtiquettes?.(l)
+  }
+  livre([])
+  // la police d'affiche doit être LÀ avant de peindre : une toile ne se
+  // repeint pas toute seule quand elle arrive
+  const polices = document.fonts
+    ? Promise.all([document.fonts.load('100px Michroma'), document.fonts.load("42px 'IBM Plex Mono'")])
+    : Promise.resolve()
+  void polices
+    .catch(() => undefined)
+    .then(() => {
+      const p = palierCourant()
+      const out: EtiquettePeinte[] = []
+      lv.labels.forEach((l, i) => {
+        if (l.picto || l.scene) return
+        const e = peintEtiquette(textePalier(l.text, p), COULEUR_TON[l.tone], placeEtiquette(l, lv.boxes), style, i * 17 + 3)
+        if (e) out.push(e)
+      })
+      for (const z of lv.zones ?? []) {
+        if (z.force === 'libre') continue
+        const e = peintEtiquette(
+          `${zoneName(z)} · ${z.force.toUpperCase()}`,
+          ZONE_LABEL_COLORS[z.force] ?? COULEUR_TON.zone,
+          placeZone(z),
+          'peint',
+          z.minX + z.minY,
+        )
+        if (e) out.push(e)
+      }
+      // au sol, rien sous une pièce ni sous une éponge
+      const obstacles: RectMonde[] = [
+        ...lv.boxes.map((b) => {
+          const r = Math.hypot(b.maxX - b.minX, b.maxY - b.minY) / 2
+          const cx = (b.minX + b.maxX) / 2
+          const cy = (b.minY + b.maxY) / 2
+          return b.angle ? { minX: cx - r, minY: cy - r, maxX: cx + r, maxY: cy + r } : b
+        }),
+        ...lv.sponges.map((sp) => ({
+          minX: sp.minX,
+          minY: sp.minY,
+          maxX: sp.minX + sp.cols * sp.cellSize,
+          maxY: sp.minY + sp.rows * sp.cellSize,
+        })),
+      ]
+      for (const e of out) Object.assign(e, degageAuSol(e, obstacles))
+      livre(out)
+    })
+}
+
 function buildWorldLabels(): void {
   // différée : la première pose de salle a lieu avant que la file des
   // toasts soit déclarée plus bas dans le module
   setTimeout(annoncePalierAuHub, 0)
   worldLabelsHost.innerHTML = ''
-  labelEls = level.labels.map((l) => {
+  peintEtiquettesSalle(level)
+  const peintes = STYLE_ETIQUETTES !== 'html'
+  labelEls = level.labels.filter((l) => !peintes || l.picto || l.scene).map((l) => {
     const span = document.createElement('span')
     span.className = `world-label wl-${l.tone}`
     // PICTOGRAMME D'ÉTAT (bible v3.1) : un rectangle à la couleur du
@@ -2394,7 +2472,7 @@ function buildWorldLabels(): void {
   })
   // Chaque zone d'état porte son nom en haut de son emprise : la règle du
   // lieu s'annonce, elle ne se découvre pas en la subissant.
-  for (const z of level.zones ?? []) {
+  for (const z of peintes ? [] : (level.zones ?? [])) {
     if (z.force === 'libre') continue
     const span = document.createElement('span')
     span.className = 'world-label wl-zone'
@@ -9770,6 +9848,9 @@ fetch('/noyaux.wasm')
   })
 
 const renderer = new Renderer(canvas, CAPACITY)
+// les étiquettes peintes de la salle déjà posée, et celles des suivantes
+renderer.setEtiquettes(etiquettesEnAttente)
+donneEtiquettes = (l) => renderer.setEtiquettes(l)
 const rendererNe = performance.now() // pour dater l'attente de compilation
 const loop = new FixedLoop()
 const input = new Input()

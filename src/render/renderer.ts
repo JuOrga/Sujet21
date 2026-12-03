@@ -20,6 +20,7 @@ import {
   zonePhases,
 } from '../game/level'
 import type { DecalDef, LumiereDef, ObstacleBox, ZoneDef } from '../game/level'
+import type { EtiquettePeinte } from './etiquettesDecor'
 import { rangsDePeinture } from '../game/ordre'
 import { RIDEAU_RESSORT, SuiviRideaux, TRAVEE_SENS, traveeGlace } from './rideauSuivi'
 import { decalageDe, planchesLivrees, vueCourante, vuesPlanche } from './planche'
@@ -6463,6 +6464,10 @@ precision highp float;
 in vec2 vUv;
 uniform sampler2D uTexDecal;
 uniform float uFade; // atténuation : le décor ne doit jamais crier
+// la teinte du décor : refroidi, fondu dans la cuve (0,52 ; 0,62 ; 0,72) pour
+// la machinerie ; une ÉTIQUETTE peinte (etiquettesDecor.ts) garde sa couleur,
+// celle du code de la légende — elle a un sens, la tuyauterie non
+uniform vec3 uTeinte;
 uniform float uEfface; // 1 : l'eau efface (décor au sol) — 0 : plafond
 // Le champ de fluide de la passe A : un décal est un élément de DÉCOR, le
 // corps passe DEVANT — là où il y a de l'eau, le décal s'efface. Sans ça,
@@ -6489,7 +6494,7 @@ out vec4 outColor;
 ${CORPS_RELIEF_GLSL}
 void main() {
   vec4 t = texture(uTexDecal, vUv);
-  vec3 c = t.rgb * vec3(0.52, 0.62, 0.72); // refroidi, fondu dans la cuve
+  vec3 c = t.rgb * uTeinte;
   // désaturée de 35 %, puis 45 % de sa luminance : morte mais lisible
   if (uPanne > 0.5) c = mix(c, vec3(dot(c, vec3(0.299, 0.587, 0.114))), 0.35) * 0.45;
   vec2 auPied = 0.5 * uCanvasSize + (gl_FragCoord.xy - 0.5 * uCanvasSize) * (1.0 - uSommet);
@@ -6555,6 +6560,9 @@ export function cleBoitesLumiere(
   for (let i = 0; i < boxCount; i++) key += cleBoite(boxes[i])
   return key
 }
+
+/** La teinte des décalques de machinerie : refroidis, fondus dans la cuve. */
+const TEINTE_DECOR: [number, number, number] = [0.52, 0.62, 0.72]
 
 /** Le fichier de chaque sorte de décalque (sans dossier ni extension) :
  *  c'est le nom que la planche de vues reprend (`<fichier>-anime.webp`). */
@@ -7209,6 +7217,10 @@ export class Renderer {
     if (!this.programmes.pret()) return false
     for (const nom of ['splat', 'compose', 'sponge', 'hull', 'decal', 'light', 'vie', 'recopie', 'module2d'])
       this.uniforms[nom] = this.programmes.uniformes(nom)
+    // la teinte des décalques, posée une fois : seules les étiquettes la
+    // changent, et elles la rendent en partant (drawEtiquettes)
+    this.gl.useProgram(this.decalProgram)
+    this.gl.uniform3f(this.uniforms['decal']['uTeinte'], ...TEINTE_DECOR)
     this.programmesPrets = true
     return true
   }
@@ -8502,6 +8514,9 @@ export class Renderer {
     if (!this.solModules)
       this.drawHull(sim, camera, viewportW, viewportH, boxes, timeSec)
 
+    // Passe B ter, d'abord — LES ÉTIQUETTES PEINTES (etiquettesDecor.ts) :
+    // sur les parois et au sol, sous la machinerie, effacées sous l'eau
+    this.drawEtiquettes(camera, viewportW, viewportH, params)
     // Passe B ter — décalques de décor (tuyaux, vannes), effacés sous l'eau
     this.drawDecals(decals, camera, viewportW, viewportH, params, timeSec)
     this.drawLampes(lampes, camera, viewportW, viewportH, params)
@@ -8751,6 +8766,115 @@ export class Renderer {
   // Décalques : un quad par pièce, dessinés en transparence. Le décor n'a pas
   // de physique — il ne coûte qu'un appel de dessin par pièce, et un tableau
   // n'en porte qu'une poignée.
+  // LES ÉTIQUETTES PEINTES (etiquettesDecor.ts, essai ?etiquettes=…) : une
+  // texture par étiquette, refaite à chaque salle — quelques-unes, petites
+  private etiquettes: { tex: WebGLTexture; e: EtiquettePeinte }[] = []
+
+  /** Remplace les étiquettes peintes de la salle (vide : aucune). */
+  setEtiquettes(liste: readonly EtiquettePeinte[]): void {
+    const gl = this.gl
+    for (const x of this.etiquettes) gl.deleteTexture(x.tex)
+    this.etiquettes = []
+    for (const e of liste) {
+      const tex = gl.createTexture()
+      if (!tex) continue
+      gl.bindTexture(gl.TEXTURE_2D, tex)
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true)
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false)
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, e.toile)
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false)
+      gl.generateMipmap(gl.TEXTURE_2D)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+      this.etiquettes.push({ tex, e })
+    }
+  }
+
+  /** Les étiquettes peintes, par le programme des décalques : même champ
+   *  de fluide (l'eau passe devant), même sommet (relief allumé, celle
+   *  d'une paroi glisse avec le dessus du mur). Sa couleur, la sienne. */
+  private drawEtiquettes(camera: Camera, viewportW: number, viewportH: number, params: SimParams): void {
+    if (this.etiquettes.length === 0) return
+    const gl = this.gl
+    const du = this.uniforms['decal']
+    gl.useProgram(this.decalProgram)
+    gl.uniform2f(du['uCenter'], camera.x, camera.y)
+    gl.uniform2f(du['uViewport'], viewportW, viewportH)
+    gl.uniform1f(du['uZoom'], camera.zoom)
+    gl.activeTexture(gl.TEXTURE1)
+    gl.bindTexture(gl.TEXTURE_2D, this.fieldTex)
+    gl.uniform1i(du['uField'], 1)
+    gl.uniform2f(du['uCanvasSize'], this.cibleW, this.cibleH)
+    gl.uniform1f(du['uThreshold'], params.fieldThreshold)
+    gl.uniform1f(du['uSoftness'], params.fieldSoftness)
+    gl.uniform1f(du['uFieldScale'], this.fieldScale)
+    gl.uniform3f(du['uTeinte'], 0.92, 0.94, 0.96)
+    gl.uniform1f(du['uPanne'], 0)
+    gl.uniform1f(du['uEfface'], 1)
+    gl.enable(gl.BLEND)
+    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
+    gl.bindVertexArray(this.decalVao)
+    const q = this.decalScratch
+    for (const { tex, e } of this.etiquettes) {
+      let f = 0
+      if (this.reliefK > 0) {
+        const hSupport = this.hauteurSousDecal(e.cx, e.cy)
+        f = hSupport >= 0 ? fractionSommet(this.reliefK, this.zoomRelief, hSupport) : 0
+        this.passeSousSommets(hSupport < 0)
+        gl.uniform1f(du['uSommet'], f)
+        gl.uniform1f(du['uCorps'], hSupport < 0 ? fractionSommet(this.reliefK, this.zoomRelief, HAUTEUR_CORPS) : 0)
+      }
+      // le quad : couché, le texte suit x ; dressé, il se lit de bas en haut
+      // (u monte avec y, le haut des lettres regarde vers −x)
+      const hw = (e.vertical ? e.large : e.long) / 2
+      const hh = (e.vertical ? e.long : e.large) / 2
+      const coins: [number, number, number, number][] = e.vertical
+        ? [
+            [e.cx - hw, e.cy - hh, 0, 1],
+            [e.cx + hw, e.cy - hh, 0, 0],
+            [e.cx + hw, e.cy + hh, 1, 0],
+            [e.cx - hw, e.cy + hh, 1, 1],
+          ]
+        : [
+            [e.cx - hw, e.cy - hh, 0, 0],
+            [e.cx + hw, e.cy - hh, 1, 0],
+            [e.cx + hw, e.cy + hh, 1, 1],
+            [e.cx - hw, e.cy + hh, 0, 1],
+          ]
+      let o = 0
+      for (const k of [0, 1, 2, 0, 2, 3]) {
+        let [x, y] = coins[k]
+        if (f > 0) {
+          const p = pointDuSommet(x, y, this.centreRelief[0], this.centreRelief[1], f)
+          x = p[0]
+          y = p[1]
+        }
+        q[o++] = x
+        q[o++] = y
+        q[o++] = coins[k][2]
+        q[o++] = coins[k][3]
+      }
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.decalVbo)
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, q)
+      gl.activeTexture(gl.TEXTURE0)
+      gl.bindTexture(gl.TEXTURE_2D, tex)
+      gl.uniform1i(du['uTexDecal'], 0)
+      // la peinture au sol est un peu passée ; la plaque, un objet, non
+      gl.uniform1f(du['uFade'], e.support === 'sol' ? 0.8 : 0.95)
+      gl.drawArrays(gl.TRIANGLES, 0, 6)
+    }
+    gl.bindVertexArray(null)
+    gl.disable(gl.BLEND)
+    gl.uniform3f(du['uTeinte'], ...TEINTE_DECOR)
+    if (this.reliefK > 0) {
+      this.passeSousSommets(false)
+      gl.uniform1f(du['uSommet'], 0)
+      gl.uniform1f(du['uCorps'], 0)
+    }
+  }
+
   /** La texture fixe d'une sorte de décalque — null : image pas encore là
    *  (ou fichier absent), l'appelant saute la pièce. */
   private textureDecal(kind: DecalDef['kind']): WebGLTexture | null {
