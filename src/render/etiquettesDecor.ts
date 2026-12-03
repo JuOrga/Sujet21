@@ -260,7 +260,17 @@ export function peintEtiquette(
   const totalW = largeurRef + margeRef * 2
   const totalH = hauteurRef + margeRef * (style === 'plaque' ? 1.6 : 1.0)
   // la hauteur de lettre visée : le sol a une taille fixe, la paroi s'adapte
-  const k = Math.min(place.longueur / totalW, place.epaisseur / totalH, (place.support === 'sol' ? 24 : 28) / REF)
+  // le GIVRE s'écrit plus gros (JuC137, 03/12 : « un peu plus grosse la
+  // police ») : il ne reste que quelques secondes, il a le droit de déborder
+  // un peu de la pièce qui le porte, en travers
+  const g1 = style === 'givre' ? 1.5 : 1
+  const k = Math.min(
+    // en LONGUEUR il ne déborde pas : le bout du mot tombait au sol, sous
+    // l'eau qui touche la pièce, et s'effaçait (« YDROPHILE »)
+    place.longueur / totalW,
+    (place.epaisseur * g1) / totalH,
+    ((place.support === 'sol' ? 24 : 28) * g1) / REF,
+  )
   if (!(k > 0)) return null
   const long = totalW * k
   const large = totalH * k

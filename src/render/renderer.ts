@@ -8521,13 +8521,16 @@ export class Renderer {
 
     // Passe B ter, d'abord — LES ÉTIQUETTES PEINTES (etiquettesDecor.ts) :
     // sur les parois et au sol, sous la machinerie, effacées sous l'eau
-    this.drawEtiquettes(camera, viewportW, viewportH, params)
+    this.drawEtiquettes(camera, viewportW, viewportH, params, false)
     // Passe B ter — décalques de décor (tuyaux, vannes), effacés sous l'eau
     this.drawDecals(decals, camera, viewportW, viewportH, params, timeSec)
     this.drawLampes(lampes, camera, viewportW, viewportH, params)
 
     // Passe C — cellules d'éponge
     this.drawSponges(sim, camera, viewportW, viewportH, dprPasses)
+    // LE GIVRE (piste B) se pose PAR-DESSUS la machinerie : sous elle, le mot
+    // passait derrière l'image d'une station à réparer (JuC137, 03/12)
+    this.drawEtiquettes(camera, viewportW, viewportH, params, true)
     // LA COUVERTURE de la transition entre deux salles (module2d.ts) : par-
     // dessus TOUTE la salle — sa coque, ses décalques, ses éponges —, la
     // cellule qui grossit ; et la cellule quittée, nette
@@ -8800,8 +8803,8 @@ export class Renderer {
   /** Les étiquettes peintes, par le programme des décalques : même champ
    *  de fluide (l'eau passe devant), même sommet (relief allumé, celle
    *  d'une paroi glisse avec le dessus du mur). Sa couleur, la sienne. */
-  private drawEtiquettes(camera: Camera, viewportW: number, viewportH: number, params: SimParams): void {
-    if (this.etiquettes.length === 0) return
+  private drawEtiquettes(camera: Camera, viewportW: number, viewportH: number, params: SimParams, givre: boolean): void {
+    if (!this.etiquettes.some(({ e }) => (e.ecrit !== undefined) === givre)) return
     const gl = this.gl
     const du = this.uniforms['decal']
     gl.useProgram(this.decalProgram)
@@ -8823,6 +8826,7 @@ export class Renderer {
     gl.bindVertexArray(this.decalVao)
     const q = this.decalScratch
     for (const { tex, e } of this.etiquettes) {
+      if ((e.ecrit !== undefined) !== givre) continue
       // le givre fondu ne se dessine pas
       const alpha = e.alpha ?? 1
       if (alpha <= 0.001) continue
