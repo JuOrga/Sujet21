@@ -580,12 +580,14 @@ import { EcranCreations } from './game/ecranCreations'
 import { bilanPartie } from './game/creationsVue'
 import { CLE_ATELIER_SALLES, reprendAtelierDuNavigateur } from './game/clesAtelier'
 import {
-  ANNONCE_COMMUNAUTE,
+  ANNONCES,
   CLE_ANNONCES_VUES,
-  annonceAMontrer,
+  annoncePourIci,
   lisAnnoncesVues,
   marqueAnnonceVue,
+  prochaineAnnonce,
   rendCarteAnnonce,
+  type Annonce,
 } from './game/annonce'
 import { lisSalles } from './editor/sallesAtelier'
 import { cuveHTML, sceauHTML, SCENES_FIN } from './game/ceremonieObjets'
@@ -6457,12 +6459,15 @@ function majBoutonsRun(): void {
 // écrans qu'elle ouvre changent ce qu'elle dit — un orbe tissé, une fiole
 // équipée — et personne ne prévient la fiche en les refermant.
 // ---- L'ANNONCE DES NOUVEAUTÉS (game/annonce.ts) ----------------------------
-// Une fois par emplacement, par-dessus la fiche : trois cartes à feuilleter.
-// Vue = fermée (la croix, B, Échap, le fond, ou l'un des deux boutons qui
-// mènent droit à COMMUNAUTÉ) : on la retient dans le coffre, comme le
-// voyant du codex.
+// Une fois par emplacement, par-dessus la fiche : des cartes à feuilleter.
+// Vue = fermée (la croix, B, Échap, le fond, ou l'un des boutons de la
+// dernière carte) : on la retient dans le coffre, comme le voyant du codex.
+// Plusieurs en attente (ANNONCES) : une seule par lancement — la suivante
+// attend le prochain, plutôt que de surgir une seconde après la première.
 const annonceEl = document.getElementById('annonce') as HTMLDivElement
 let annonceCarte = 0
+let annonceOuverte: Annonce | null = null
+let annonceDejaMontree = false
 function annoncesVues(): string[] {
   try {
     return lisAnnoncesVues(coffre.stockage.getItem(CLE_ANNONCES_VUES))
@@ -6472,12 +6477,14 @@ function annoncesVues(): string[] {
 }
 function peintAnnonce(): void {
   const corps = document.getElementById('an-corps')
-  if (!corps) return
-  corps.innerHTML = rendCarteAnnonce(ANNONCE_COMMUNAUTE, annonceCarte)
+  if (!corps || !annonceOuverte) return
+  corps.innerHTML = rendCarteAnnonce(annonceOuverte, annonceCarte)
   // le focus sur le bouton qui avance : Entrée, ou A à la manette, feuillette
   corps.querySelector<HTMLElement>('.an-actions .primary')?.focus({ preventScroll: true })
 }
-function ouvreAnnonce(): void {
+function ouvreAnnonce(a: Annonce): void {
+  annonceOuverte = annoncePourIci(a, dansApplication(window, location.protocol))
+  annonceDejaMontree = true
   annonceCarte = 0
   peintAnnonce()
   annonceEl.hidden = false
@@ -6485,14 +6492,17 @@ function ouvreAnnonce(): void {
 function fermeAnnonce(): void {
   if (annonceEl.hidden) return
   annonceEl.hidden = true
+  const id = annonceOuverte?.id
+  if (!id) return
   try {
-    coffre.stockage.setItem(CLE_ANNONCES_VUES, JSON.stringify(marqueAnnonceVue(annoncesVues(), ANNONCE_COMMUNAUTE.id)))
+    coffre.stockage.setItem(CLE_ANNONCES_VUES, JSON.stringify(marqueAnnonceVue(annoncesVues(), id)))
   } catch {
     // stockage refusé : elle reviendra, rien de grave
   }
 }
 function feuillette(i: number): void {
-  annonceCarte = Math.max(0, Math.min(i, ANNONCE_COMMUNAUTE.cartes.length - 1))
+  if (!annonceOuverte) return
+  annonceCarte = Math.max(0, Math.min(i, annonceOuverte.cartes.length - 1))
   peintAnnonce()
 }
 annonceEl.addEventListener('click', (e) => {
@@ -6511,7 +6521,10 @@ annonceEl.addEventListener('click', (e) => {
   } else if (b.id === 'an-creations') {
     fermeAnnonce()
     document.getElementById('home-creations')?.click()
-  }
+  } else if (b.id === 'an-application') {
+    fermeAnnonce()
+    document.getElementById('home-application')?.click()
+  } else if (b.id === 'an-plonger') fermeAnnonce()
 })
 // au clavier : les flèches feuillettent, Échap referme — en CAPTURE, pour
 // que la fiche (qui écoute Échap) ne réagisse pas en même temps
@@ -6570,15 +6583,18 @@ function majAccueil(): void {
     document.body.classList.contains('concepteur')
   const devise = document.getElementById('acc-devise')
   if (devise) devise.hidden = progression
-  // l'annonce des nouveautés : une fois, quand COMMUNAUTÉ paraît dans le rail
-  // (dès le premier lancement depuis le 25/11 : LIEUX_PREMIER_LANCEMENT)
+  // les annonces des nouveautés : chacune une fois — COMMUNAUTÉ quand elle
+  // paraît dans le rail (dès le premier lancement depuis le 25/11 :
+  // LIEUX_PREMIER_LANCEMENT), LA STATION pour qui a déjà joué
   const communauteVisible = progression || LIEUX_PREMIER_LANCEMENT.includes('home-communaute')
-  if (
-    annonceEl.hidden &&
-    !document.body.classList.contains('playing') &&
-    annonceAMontrer(ANNONCE_COMMUNAUTE, { vues: annoncesVues(), lieuVisible: communauteVisible, enPause: hasPlayed })
-  ) {
-    ouvreAnnonce()
+  if (annonceEl.hidden && !annonceDejaMontree && !document.body.classList.contains('playing')) {
+    const a = prochaineAnnonce(ANNONCES, {
+      vues: annoncesVues(),
+      lieuVisible: communauteVisible,
+      enPause: hasPlayed,
+      aJoue: progression,
+    })
+    if (a) ouvreAnnonce(a)
   }
   const etatCarte = enDescente ? carteRun : save?.carte ? litEtatCarteRun(save.carte, carte) : null
   const valeurs = valeursLieux({
