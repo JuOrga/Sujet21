@@ -742,6 +742,8 @@ import {
   estEconomat,
   type ArticleEconomat,
 } from './game/economat'
+import { ouSeGagne } from './game/marchand'
+import { ORBE_DU_NOEUD_1, TABLEAU_LECON_GLACE, estLeconGlace, estNoeud1, leconDue } from './game/leconGlace'
 import {
   fetchSharedBoard,
   pushExpeditionRecord,
@@ -1551,6 +1553,9 @@ function poseSalleChoix(): void {
   salleChoixIntercalaire = salleDuChoix(compteursSalleChoix)
   engagementChoix = ENGAGEMENT_NUL
 }
+// Aide au level design : ?tableau=1&lecon=glace ouvre la leçon de glace du
+// nœud 1 (game/leconGlace.ts) — son sas ne rend rien hors d'une run.
+if (new URLSearchParams(location.search).get('lecon') === 'glace') voieIntercalaire = TABLEAU_LECON_GLACE
 // Aide au level design : ?tableau=1&choix=2,1 (ou 2-1) ouvre directement la salle du
 // choix, montrée comme à 2 miroirs posés et 1 élément de capsule (le décor
 // seulement — le geste, lui, remplit les vrais compteurs de ce poste).
@@ -4157,7 +4162,7 @@ function renderCycleVoile(): void {
             ? 'TISSÉE'
             : statut === 'payable'
               ? '▸ TISSER · ORBE EN POCHE'
-              : `ORBE MANQUANT · ${t.cout} AU MARCHAND`
+              : `ORBE MANQUANT · ${ouSeGagne(t.id) ?? `${t.cout} AU MARCHAND`}`
     const plaque = cycleScene.querySelector<HTMLElement>(
       `.cy-transfo[data-transfo="${t.id}"]`,
     )
@@ -18861,6 +18866,24 @@ function prendOrbeDuModule(): string | null {
   return dejaTenu ? null : nomOrbe
 }
 
+/** LA LEÇON DE GLACE REND SON ORBE à son sas (game/leconGlace.ts) : la
+ *  solidification se donne DÉJÀ TISSÉE — la run file vers 2A, qui exige la
+ *  glace manuelle ; un orbe laissé en poche jusqu'au banc du hub aurait
+ *  ouvert le cadenas sans rien donner pour y jouer. Une fois par poste :
+ *  tissée, la leçon ne se propose plus (leconDue). Jamais sous un outil. */
+function prendLeconGlace(): string | null {
+  if (!estLeconGlace(level) || testLevel) return null
+  // la salle s'ouvre aussi à la main (?lecon=glace) : seul le nœud 1 donne
+  const m = moduleEnCours()
+  if (!m || !estNoeud1(m.id)) return null
+  if (!records.recoitTransfo(ORBE_DU_NOEUD_1)) return null
+  const nomOrbe = ORBES.find((o) => o.id === ORBE_DU_NOEUD_1)?.nom ?? ORBE_DU_NOEUD_1
+  run.recolte.orbes.push(nomOrbe)
+  toastFile.push({ nom: `LA GLACE EST À VOUS — ${nomOrbe.toUpperCase()} TISSÉE`, icone: '🔮', sur: moduleEnCours()?.nom ?? 'LE NŒUD' })
+  majMemoireUI()
+  return nomOrbe
+}
+
 /** Entrer dans un module de la carte : un nœud rouvre la carte, un biome
  *  présente ses salles. */
 function entreModuleRun(id: string): void {
@@ -19077,6 +19100,9 @@ interface CarteVoie {
   manqueNote?: Omit<Manque, 'fois' | 'dernier'>
   /** la porte du DÉPÔT de la dernière mort (game/depotCondensat.ts) */
   depot?: boolean
+  /** LA LEÇON DE GLACE du nœud 1 (game/leconGlace.ts) : un tableau en dur,
+   *  qui ne va ni au butin ni au registre de la pioche */
+  lecon?: boolean
 }
 
 /** LA VOIE SEMI-PROCÉDURALE : le choix du rang suivant, tiré du PLAN de
@@ -19199,6 +19225,24 @@ function propositionsVoie(seq: LevelDef[]): CarteVoie[] | null {
   // et le pool en quatrième
   const mini = miniCarteDuModule()
   const portes: NoeudVoie[] = mini ? portesDuRang(mini, carteRun.niveau, derniereVoie(carteRun)) : []
+  // LA LEÇON DE GLACE (game/leconGlace.ts, docs/mecaniques-biomes.md §4 bis) :
+  // au nœud 1, tant que la glace manque, il n'y a qu'une porte — la sienne.
+  // Pas de choix à faire : c'est là que la run prend la glace, et 2A n'est
+  // jouable qu'avec elle. Elle tient la voie du milieu quand le rang en a
+  // une (la mini-carte peinte veut une voie par porte).
+  if (module && carteRun.niveau === 0 && leconDue(module.id, orbesAcquis())) {
+    const voie = portes.find((p) => p.voie === 1)?.voie ?? portes[0]?.voie
+    return [
+      {
+        lv: TABLEAU_LECON_GLACE,
+        cahier: null,
+        generee: false,
+        etiquette: 'LA LEÇON DE GLACE — L’ORBE DE SOLIDIFICATION ATTEND AU SAS',
+        ...(voie !== undefined ? { voie } : {}),
+        lecon: true,
+      },
+    ]
+  }
   const ecrite = voiePlan.ecrites && portes.length === 0 ? pioche() : null
   const aEcrite = ecrite ? decodeCodeAtelier(ecrite.code) : null
   // la mécanique de la salle qu'on VIENT de jouer s'évite : la foulée varie
@@ -19493,7 +19537,11 @@ function mbMontreSallesVoie(cartes: CarteVoie[]): void {
     // fabriquées avec ces crans en plus, la dette s'éteint ici —
     // sinon la station resterait fâchée pour le reste de la run
     run.confinementDu = 0
-    if (c.generee) {
+    // LA LEÇON s'intercale comme une générée (elle n'est dans aucune
+    // séquence : salleChoisie la chercherait par son code, en vain), mais
+    // ne va pas au butin — elle n'est ni à rejouer ni à publier
+    if (c.lecon) voieGenereeChoisie = c.lv
+    else if (c.generee) {
       voieGenereeChoisie = c.lv
       noteSalleElue(c.lv!) // le butin retient l'élue : rejouable, publiable
     } else salleChoisie = c.lv
@@ -19529,7 +19577,7 @@ function mbMontreSallesVoie(cartes: CarteVoie[]): void {
                 c.cahier && (c.cahier.mecanique === 1 || c.cahier.mecanique === 2) ? MECANIQUE_NOMS[c.cahier.mecanique].toUpperCase() : '',
                 c.prime ? `PRIME ${NOMS_PRIME[c.prime].toUpperCase()}` : '',
                 c.figure ? `FIGURE ${c.figure.toUpperCase()}` : '',
-                c.generee || c.depot ? '' : 'TABLEAU DU POOL',
+                c.generee || c.depot || c.lecon ? '' : 'TABLEAU DU POOL',
               ].filter(Boolean),
               depot: c.depot ? c.etiquette.replace(/^VOTRE DÉPÔT — /, '').toLowerCase() : null,
             },
@@ -24159,7 +24207,8 @@ function corpsImage(now: number): boolean {
     voieRang += 1 // la descente avance : c'est la progression, pas un titre
     carteRun = franchitSalle(carteRun) // et le module se vide d'une salle
     // LA CACHE : un module qui recèle un orbe le donne quand il est épuisé
-    const orbeRendu = sasOutil ? null : prendOrbeDuModule()
+    // — et la leçon du nœud 1 rend le sien à son sas
+    const orbeRendu = sasOutil ? null : (prendLeconGlace() ?? prendOrbeDuModule())
     // la salle s'inscrit à la récolte du module : son code, sa part, ses litres
     const partLivree = surplus / Math.max(0.01, volumeDepart() * params.litersPerParticle)
     run.recolte.salles.push({ code: level.code, pct: partLivree, litres: surplus })

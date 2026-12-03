@@ -160,16 +160,30 @@ façons proposées, il a retenu celle-ci (carte de décision) :
 - **Rien ne bouge ailleurs** : le haut reste la rangée de la glace
   manuelle, la colonne 1 reste fixe, la grille des biomes est la même.
 
-Ce que le choix entraîne — à faire, pas encore fait :
+Ce que le choix entraîne — **fait le 03/12** (`src/game/leconGlace.ts`) :
 
-- **L'orbe de solidification quitte le marchand**, sinon le nœud n'offre
-  plus rien à qui l'a déjà acheté. Les joueurs qui le tiennent déjà le
-  gardent.
+- **L'orbe de solidification quitte le marchand** (`ORBES_HORS_ETAL` dans
+  `marchand.ts`), sinon le nœud n'offre plus rien à qui l'a déjà acheté.
+  Les joueurs qui le tiennent déjà le gardent ; l'écran des mémoires dit
+  « ORBE MANQUANT · AU NŒUD DES COURSIVES ».
 - **À la première run, le nœud 1 ne peut pas être l'examen de 1A** : le
-  joueur n'y est jamais allé. Sa voie de glace doit donc *présenter* le
-  rideau lamellaire, pas le supposer connu.
+  joueur n'y est jamais allé. La leçon *présente* donc le rideau
+  lamellaire : un rideau d'essai hors de la route (l'eau bute), un hublot
+  d'essai hors de la route (on gèle sans risque), puis le grand rideau
+  pleine hauteur au cœur d'un hublot fendu qui impose la glace — la glace
+  garde son élan, les lames s'écartent. L'orbe s'annonce au sas.
+- **La leçon est la seule porte du nœud 1 tant que la glace manque** (en
+  poche ou tissée). Qui la tient retrouve au nœud son tableau ordinaire.
+- **L'orbe se donne déjà tissé**, au sas de la leçon : la run file vers 2A,
+  qui exige la glace manuelle — un orbe laissé en poche jusqu'au banc du
+  hub aurait ouvert le cadenas sans rien donner pour y jouer.
+- **Le nœud 1 se reconnaît à son identifiant** (`N1`, comme le reste de la
+  grille) et non à une donnée du module : une carte publiée depuis
+  l'éditeur remplace `carteStation.json`, l'identifiant y est déjà.
 - **Le cadenas N1 → 2A devient une formalité** : qui sort du nœud 1 tient
   l'orbe. Il ne sert plus qu'à qui commencerait la run plus loin.
+- Pour essayer la salle seule : `?tableau=1&lecon=glace` (son sas ne rend
+  rien hors du nœud 1).
 
 Écartées : la glace regagnée à chaque run (1A ne serait plus jamais
 jouable, la grille validée serait à refaire) ; le marchand et le nœud à la

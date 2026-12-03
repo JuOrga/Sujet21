@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { TRANSFOS_CYCLE } from './cycle'
-import { AMELIORATIONS, amelioration, orbesEnVente, prixOrbe } from './marchand'
+import { AMELIORATIONS, amelioration, orbesEnVente, ouSeGagne, prixOrbe } from './marchand'
 import { Records, type StorageLike } from './records'
 
 function memoryStorage(): StorageLike {
@@ -14,17 +14,24 @@ function memoryStorage(): StorageLike {
 
 describe('le marchand du hub — le catalogue', () => {
   it('le prix d’un orbe est celui de sa transformation ; le mystère et les états ne sont pas en vente', () => {
-    expect(prixOrbe('solidification')).toBe(10)
+    expect(prixOrbe('vaporisation')).toBe(15)
     expect(prixOrbe('sublimation')).toBe(60)
     expect(prixOrbe('ionisation')).toBeNull()
     expect(prixOrbe('solide')).toBeNull()
     expect(prixOrbe('inconnu')).toBeNull()
   })
 
-  it('l’étal des orbes suit l’ordre du cycle, sans les mystères', () => {
+  it('la solidification quitte l’étal : elle se gagne au nœud 1, et l’écran des mémoires le dit', () => {
+    expect(prixOrbe('solidification')).toBeNull()
+    expect(orbesEnVente().some((o) => o.id === 'solidification')).toBe(false)
+    expect(ouSeGagne('solidification')).toBe('AU NŒUD DES COURSIVES')
+    expect(ouSeGagne('vaporisation')).toBeNull()
+  })
+
+  it('l’étal des orbes suit l’ordre du cycle, sans les mystères ni ceux qui se gagnent en run', () => {
     const etal = orbesEnVente()
     expect(etal.map((o) => o.id)).toEqual(
-      TRANSFOS_CYCLE.filter((t) => t.etat !== 'mystere').map((t) => t.id),
+      TRANSFOS_CYCLE.filter((t) => t.etat !== 'mystere' && ouSeGagne(t.id) === null).map((t) => t.id),
     )
     for (const o of etal) expect(o.prix).toBeGreaterThan(0)
   })
@@ -57,6 +64,19 @@ describe('les orbes dans les registres', () => {
     expect(r.tisseAvecOrbe('vaporisation')).toBe(false)
     expect(r.acheteOrbe('solidification', 10)).toBe(false)
     expect(r.gagneOrbe('solidification')).toBe(false)
+  })
+
+  it('le nœud 1 donne une transformation déjà tissée, une fois — un orbe en poche se consomme', () => {
+    const r = new Records(memoryStorage())
+    expect(r.recoitTransfo('solidification')).toBe(true)
+    expect(r.eveilTient('solidification')).toBe(true)
+    expect(r.aOrbe('solidification')).toBe(false)
+    expect(r.recoitTransfo('solidification')).toBe(false)
+    const r2 = new Records(memoryStorage())
+    r2.gagneOrbe('solidification')
+    expect(r2.recoitTransfo('solidification')).toBe(true)
+    expect(r2.orbes()).toEqual([])
+    expect(r2.eveilTient('solidification')).toBe(true)
   })
 
   it('les registres survivent au rechargement, orbes compris', () => {

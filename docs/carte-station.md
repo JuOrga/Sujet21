@@ -265,8 +265,10 @@ d'accès plus qu'un lieu.
    part réglable des voies prend sa mécanique favorite, jamais les trois
    d'un rang.
 4. **Les cadenas sont des barrières durables.** Une coursive glace ne
-   s'ouvre que si l'orbe de solidification est acquis. Les orbes s'achètent
-   au **marchand du hub** contre de la mémoire (la monnaie durable ; le
+   s'ouvre que si l'orbe de solidification est acquis — celui-là se gagne
+   au **nœud 1**, sa leçon de glace le rend déjà tissé (03/12,
+   [`mecaniques-biomes.md`](mecaniques-biomes.md) §4 bis). Les autres
+   orbes s'achètent au **marchand du hub** contre de la mémoire (la monnaie durable ; le
    condensat, lui, est perdu à la fin de la run), et se trouvent aussi en
    run. Le marchand vend également d'autres améliorations durables. L'écran
    des mémoires dépense les orbes pour tisser les transformations.
@@ -438,14 +440,16 @@ Dans l'ordre, une PR vers `dev` par étape :
   `reinitialiseCycle` rend les orbes, plus la mémoire.
 - **L'écran des mémoires** ne dépense plus de mémoire : une transformation
   se tisse avec SON orbe. La ligne dit « ORBE EN POCHE » ou « ORBE
-  MANQUANT · 10 AU MARCHAND ». Le prix d'un orbe est le `cout` de la
+  MANQUANT · 15 AU MARCHAND » — « AU NŒUD DES COURSIVES » pour la
+  solidification, qui n'est plus à l'étal (`ORBES_HORS_ETAL`) ; le nœud 1
+  la donne tissée d'un geste (`recoitTransfo`). Le prix d'un orbe est le `cout` de la
   transformation dans `cycle.ts` : une seule table de valeurs.
 - **Le marchand** (`#marchand`, `src/game/ecranMarchand.ts`, la vue pure
   dans `marchandVue.ts`) : le Semblable du comptoir, peint sur la maquette
   « Marchand v2 » du concepteur. Le voile s'ouvre au hub au contact de
   l'étal (la boîte qui englobe ses alcôves, élargie de 140 unités), ou
   depuis la régie en mode concepteur. Trois rayons, tous payés en
-  mémoire : les orbes (transformations non mystères), les **améliorations
+  mémoire : les orbes (transformations non mystères, hors solidification), les **améliorations
   durables** (`AMELIORATIONS` : réserve élargie +0,5 L, second échantillon
   +1 vie, flair de cachette — trois pour commencer, à étoffer), les
   provisions du comptoir (les mêmes que les alcôves). Le rail des rayons
