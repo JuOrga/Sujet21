@@ -32,13 +32,35 @@ import {
   MAT_WALL,
 } from '../game/level'
 
-export type StyleEtiquette = 'html' | 'peint' | 'plaque'
+/** Un rectangle du monde : une pièce, une éponge — ce qu'un marquage au sol
+ *  ne doit pas chevaucher (il passerait DESSOUS, à moitié caché). */
+export interface RectMonde {
+  minX: number
+  minY: number
+  maxX: number
+  maxY: number
+}
 
-/** Le style demandé par l'adresse : `?etiquettes=peint` ou `=plaque`.
- *  Sans paramètre, rien ne change (les étiquettes HTML d'avant). */
-export function styleEtiquettesDepuis(recherche: string): StyleEtiquette {
+function gonfleRect(r: RectMonde, m: number): RectMonde {
+  return { minX: r.minX - m, minY: r.minY - m, maxX: r.maxX + m, maxY: r.maxY + m }
+}
+
+export type StyleEtiquette = 'html' | 'peint' | 'plaque' | 'givre'
+
+/** Le style demandé par l'adresse : `?etiquettes=peint`, `=plaque`,
+ *  `=givre` ou `=html`. Sans paramètre : null, le jeu choisit (le givre au
+ *  hub, voir styleDeSalle). */
+export function styleEtiquettesDepuis(recherche: string): StyleEtiquette | null {
   const v = new URLSearchParams(recherche).get('etiquettes')
-  return v === 'peint' || v === 'plaque' ? v : 'html'
+  return v === 'peint' || v === 'plaque' || v === 'givre' || v === 'html' ? v : null
+}
+
+/** LE STYLE D'UNE SALLE. Piste B, retenue par JuC137 le 03/12 pour le hub :
+ *  le nom s'écrit en givre sur ce que le volume touche, puis s'efface. Les
+ *  tableaux gardent leurs étiquettes en attendant sa décision. L'adresse
+ *  prime, pour essayer un style partout. */
+export function styleDeSalle(demande: StyleEtiquette | null, auHub: boolean): StyleEtiquette {
+  return demande ?? (auHub ? 'givre' : 'html')
 }
 
 /** Où se pose l'étiquette, en unités du monde (y vers le HAUT). */
@@ -53,6 +75,8 @@ export interface PlaceEtiquette {
   vertical: boolean
   /** paroi : sur le dessus d'une pièce ; sol : à même le plancher */
   support: 'paroi' | 'sol'
+  /** la pièce qui la porte (paroi) : c'est elle que le volume doit toucher */
+  appui?: RectMonde
 }
 
 // Les matières qu'une étiquette de ce ton NOMME : c'est sur l'une d'elles
@@ -132,7 +156,7 @@ export function placeEtiquette(
       const longueur = Math.min(centre - a0, a1 - centre) * 2 * 0.88
       const cx = vertical ? (b.minX + b.maxX) / 2 : centre
       const cy = vertical ? centre : (b.minY + b.maxY) / 2
-      return { cx, cy, longueur, epaisseur, vertical, support: 'paroi' }
+      return { cx, cy, longueur, epaisseur, vertical, support: 'paroi', appui: { minX: b.minX, minY: b.minY, maxX: b.maxX, maxY: b.maxY } }
     }
   }
   return { cx: l.x, cy: l.y, longueur: 560, epaisseur: 34, vertical: false, support: 'sol' }
@@ -175,6 +199,12 @@ export interface EtiquettePeinte {
   large: number
   vertical: boolean
   support: 'paroi' | 'sol'
+  /** où le volume doit passer pour la faire apparaître (style givre) */
+  contact: RectMonde
+  /** style givre : la part écrite (0..1, le long du texte) et l'opacité ;
+   *  absents, l'étiquette est là, entière */
+  ecrit?: number
+  alpha?: number
 }
 
 // Pixels de toile par unité du monde : assez pour rester net au zoom fort
@@ -200,7 +230,7 @@ export function peintEtiquette(
   texte: string,
   couleur: string,
   place: PlaceEtiquette,
-  style: 'peint' | 'plaque',
+  style: 'peint' | 'plaque' | 'givre',
   graine: number,
 ): EtiquettePeinte | null {
   const brut = texte.trim()
@@ -216,7 +246,7 @@ export function peintEtiquette(
   const police = (px: number): string => `${px}px Michroma, 'Arial Black', sans-serif`
   const policeSur = (px: number): string => `${px}px 'IBM Plex Mono', ui-monospace, monospace`
   mesure.font = police(REF)
-  const espace = REF * (style === 'peint' ? 0.16 : 0.12)
+  const espace = REF * (style === 'plaque' ? 0.12 : 0.16)
   const largeurLigne = (s: string): number => mesure.measureText(s).width + espace * Math.max(0, s.length - 1)
   let largeurRef = Math.max(...lignes.map(largeurLigne))
   mesure.font = policeSur(REF * 0.42)
@@ -225,7 +255,8 @@ export function peintEtiquette(
   const hauteurRef = REF * interligne * lignes.length + (lignesSur.length ? REF * 0.6 * lignesSur.length : 0)
 
   // la marge de la plaque (tôle autour du texte) ; le pochoir n'en a presque pas
-  const margeRef = style === 'plaque' ? REF * 0.55 : REF * 0.25
+  // (le givre garde de la place pour son halo)
+  const margeRef = style === 'plaque' ? REF * 0.55 : style === 'givre' ? REF * 0.45 : REF * 0.25
   const totalW = largeurRef + margeRef * 2
   const totalH = hauteurRef + margeRef * (style === 'plaque' ? 1.6 : 1.0)
   // la hauteur de lettre visée : le sol a une taille fixe, la paroi s'adapte
@@ -311,8 +342,8 @@ export function peintEtiquette(
   }
   let y = (totalH - hauteurRef) / 2
   if (lignesSur.length) {
-    g.fillStyle = style === 'plaque' ? 'rgba(200,215,228,0.6)' : couleur
-    g.globalAlpha = style === 'plaque' ? 1 : 0.7
+    g.fillStyle = style === 'plaque' ? 'rgba(200,215,228,0.6)' : style === 'givre' ? eclaircit(couleur, 0.6) : couleur
+    g.globalAlpha = style === 'plaque' ? 1 : 0.75
     for (const ligne of lignesSur) {
       ecrit(ligne, y + REF * 0.3, policeSur(REF * 0.42), REF * 0.42 * 0.3)
       y += REF * 0.6
@@ -321,17 +352,32 @@ export function peintEtiquette(
   }
   // la peinture est plus claire que le code couleur : posée sur une pièce
   // de la MÊME teinte (l'hydrophobe violet), le mot violet s'y perdait
-  g.fillStyle = style === 'peint' ? eclaircit(couleur, 0.45) : couleur
-  if (style === 'plaque') {
+  g.fillStyle = style === 'peint' ? eclaircit(couleur, 0.45) : style === 'givre' ? eclaircit(couleur, 0.82) : couleur
+  if (style === 'givre') {
+    // LE GIVRE : des lettres presque blanches, cernées d'un halo à la
+    // couleur de la matière — la buée qui gèle au contact du volume
+    g.shadowColor = couleur
+    g.shadowBlur = REF * 0.32
+  } else if (style === 'plaque') {
     // rétroéclairé : un halo serré de la couleur du ton
     g.shadowColor = couleur
     g.shadowBlur = REF * 0.18
   }
   for (const ligne of lignes) {
     ecrit(ligne, y + (REF * interligne) / 2, police(REF), espace)
+    // le givre repasse : le halo d'un seul passage était trop pâle
+    if (style === 'givre') ecrit(ligne, y + (REF * interligne) / 2, police(REF), espace)
     y += REF * interligne
   }
   g.shadowBlur = 0
+  if (style === 'givre') {
+    // le trait de givre sous ce qui est écrit (le même que la phrase de
+    // l'orbe d'éveil : une seule écriture pour ce que le volume « lit »)
+    g.fillStyle = eclaircit(couleur, 0.5)
+    g.globalAlpha = 0.6
+    g.fillRect(margeRef * 0.6, totalH - margeRef * 0.55, totalW - margeRef * 1.2, REF * 0.045)
+    g.globalAlpha = 1
+  }
 
   if (style === 'peint') {
     // L'USURE DU POCHOIR : la peinture manque par plaques et par grains —
@@ -374,17 +420,21 @@ export function peintEtiquette(
     }
   }
 
-  return { toile, cx: place.cx, cy: place.cy, long, large, vertical: place.vertical, support: place.support }
+  // la zone de contact : la pièce qui la porte, à un souffle près ; au sol,
+  // les abords du marquage (le volume s'approche, il ne roule pas dessus)
+  const hw = (place.vertical ? large : long) / 2
+  const hh = (place.vertical ? long : large) / 2
+  const contact = place.appui
+    ? gonfleRect(place.appui, MARGE_CONTACT)
+    : gonfleRect({ minX: place.cx - hw, minY: place.cy - hh, maxX: place.cx + hw, maxY: place.cy + hh }, PORTEE_SOL)
+  const e: EtiquettePeinte = { toile, cx: place.cx, cy: place.cy, long, large, vertical: place.vertical, support: place.support, contact }
+  if (style === 'givre') {
+    e.ecrit = 0
+    e.alpha = 0
+  }
+  return e
 }
 
-/** Un rectangle du monde : une pièce, une éponge — ce qu'un marquage au sol
- *  ne doit pas chevaucher (il passerait DESSOUS, à moitié caché). */
-export interface RectMonde {
-  minX: number
-  minY: number
-  maxX: number
-  maxY: number
-}
 
 /** Le marquage AU SOL qui chevauche une pièce ou une éponge glisse à côté :
  *  « ÉPONGE », posé sur l'éponge même, se lisait « ÉP…GE ». On essaie des
@@ -409,4 +459,57 @@ export function degageAuSol(
     ])
       if (libre(e.cx + dx, e.cy + dy)) return { cx: e.cx + dx, cy: e.cy + dy }
   return { cx: e.cx, cy: e.cy }
+}
+
+// ---- LE GIVRE QUI S'ÉCRIT (piste B) ------------------------------------------
+
+/** À quelle distance d'une pièce une goutte du volume compte comme un
+ *  contact (unités du monde : le rayon d'une particule et un peu d'air). */
+export const MARGE_CONTACT = 26
+/** Au sol, le marquage s'écrit quand le volume passe à cette distance. */
+export const PORTEE_SOL = 170
+/** Le temps d'écrire le mot entier, celui qu'il reste après le dernier
+ *  contact, et celui qu'il met à s'effacer (secondes). */
+export const GIVRE_ECRITURE = 0.9
+export const GIVRE_TENUE = 2.2
+export const GIVRE_FONTE = 1.4
+
+/** Où en est le givre d'une étiquette. `depuis` : secondes depuis le dernier
+ *  contact (Infinity : jamais touchée). */
+export interface EtatGivre {
+  ecrit: number
+  alpha: number
+  depuis: number
+}
+
+/** Un pas du givre : au contact il s'écrit lettre à lettre et brille ; sans
+ *  contact il TIENT un moment, puis fond. Fondu entièrement, il se réécrira
+ *  depuis la première lettre au contact suivant — chaque contact est une
+ *  lecture, pas une étiquette qu'on rallume. Pur. */
+export function pasGivre(e: EtatGivre, touche: boolean, dt: number): EtatGivre {
+  const depuis = touche ? 0 : e.depuis + dt
+  if (touche || depuis < GIVRE_TENUE) {
+    const ecrit = touche || e.ecrit > 0 ? Math.min(1, e.ecrit + dt / GIVRE_ECRITURE) : 0
+    return { ecrit, alpha: ecrit > 0 ? 1 : 0, depuis }
+  }
+  const alpha = Math.max(0, e.alpha - dt / GIVRE_FONTE)
+  return { ecrit: alpha > 0 ? e.ecrit : 0, alpha, depuis }
+}
+
+/** Une goutte du volume est-elle dans ce rectangle ? On regarde une goutte
+ *  sur `pas` : quelques centaines suffisent, le volume est d'un tenant. */
+export function volumeDans(
+  r: RectMonde,
+  posX: ArrayLike<number>,
+  posY: ArrayLike<number>,
+  n: number,
+  estVolume: (i: number) => boolean,
+  pas = 3,
+): boolean {
+  for (let i = 0; i < n; i += pas) {
+    const x = posX[i]
+    const y = posY[i]
+    if (x >= r.minX && x <= r.maxX && y >= r.minY && y <= r.maxY && estVolume(i)) return true
+  }
+  return false
 }

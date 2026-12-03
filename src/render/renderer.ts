@@ -6468,6 +6468,9 @@ uniform float uFade; // atténuation : le décor ne doit jamais crier
 // la machinerie ; une ÉTIQUETTE peinte (etiquettesDecor.ts) garde sa couleur,
 // celle du code de la légende — elle a un sens, la tuyauterie non
 uniform vec3 uTeinte;
+// la part ÉCRITE d'une étiquette de givre, le long du texte (u de 0 à 1) :
+// le mot apparaît lettre à lettre ; au-delà de 1, tout est là
+uniform float uRevele;
 uniform float uEfface; // 1 : l'eau efface (décor au sol) — 0 : plafond
 // Le champ de fluide de la passe A : un décal est un élément de DÉCOR, le
 // corps passe DEVANT — là où il y a de l'eau, le décal s'efface. Sans ça,
@@ -6504,7 +6507,8 @@ void main() {
   float th = uThreshold;
   float sfn = max(th * uSoftness, 1e-4);
   float fluide = smoothstep(th - sfn, th + sfn, field) * uEfface;
-  outColor = vec4(c, t.a * uFade * (1.0 - fluide));
+  float ecrit = 1.0 - smoothstep(uRevele - 0.05, uRevele, vUv.x);
+  outColor = vec4(c, t.a * uFade * (1.0 - fluide) * ecrit);
 }`
 
 /** FAUT-IL REPASSER LA TOILE EN NATIF ? Seulement si le joueur l'a DEMANDÉ
@@ -7221,6 +7225,7 @@ export class Renderer {
     // changent, et elles la rendent en partant (drawEtiquettes)
     this.gl.useProgram(this.decalProgram)
     this.gl.uniform3f(this.uniforms['decal']['uTeinte'], ...TEINTE_DECOR)
+    this.gl.uniform1f(this.uniforms['decal']['uRevele'], 2)
     this.programmesPrets = true
     return true
   }
@@ -8818,6 +8823,11 @@ export class Renderer {
     gl.bindVertexArray(this.decalVao)
     const q = this.decalScratch
     for (const { tex, e } of this.etiquettes) {
+      // le givre fondu ne se dessine pas
+      const alpha = e.alpha ?? 1
+      if (alpha <= 0.001) continue
+      // 1,05 : le bord adouci du dernier mot dépasse la fin du texte
+      gl.uniform1f(du['uRevele'], e.ecrit === undefined ? 2 : e.ecrit * 1.05)
       let f = 0
       if (this.reliefK > 0) {
         const hSupport = this.hauteurSousDecal(e.cx, e.cy)
@@ -8862,12 +8872,13 @@ export class Renderer {
       gl.bindTexture(gl.TEXTURE_2D, tex)
       gl.uniform1i(du['uTexDecal'], 0)
       // la peinture au sol est un peu passée ; la plaque, un objet, non
-      gl.uniform1f(du['uFade'], e.support === 'sol' ? 0.8 : 0.95)
+      gl.uniform1f(du['uFade'], (e.ecrit !== undefined ? 1 : e.support === 'sol' ? 0.8 : 0.95) * alpha)
       gl.drawArrays(gl.TRIANGLES, 0, 6)
     }
     gl.bindVertexArray(null)
     gl.disable(gl.BLEND)
     gl.uniform3f(du['uTeinte'], ...TEINTE_DECOR)
+    gl.uniform1f(du['uRevele'], 2)
     if (this.reliefK > 0) {
       this.passeSousSommets(false)
       gl.uniform1f(du['uSommet'], 0)
