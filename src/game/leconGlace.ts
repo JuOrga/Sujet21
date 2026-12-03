@@ -1,9 +1,11 @@
-// LA LEÇON DE GLACE : le tableau du nœud 1, qui donne la solidification.
+// LA LEÇON DE GLACE : le tableau du nœud 1, où la solidification se prend.
 //
-// La décision du concepteur (03/12, docs/mecaniques-biomes.md §4 bis) : la
+// Les décisions du concepteur (03/12, docs/mecaniques-biomes.md §4 bis) : la
 // glace ne s'achète plus au marchand du hub, elle se GAGNE au premier nœud,
-// une fois pour toutes. Avant, elle arrivait quand la bourse le permettait,
-// sans moment à elle ; désormais elle a une salle.
+// une fois pour toutes ; le nœud est UN niveau, présenté dans l'habillage du
+// choix à trois portes mais avec une seule carte ; et la glace s'y prend en
+// absorbant une ORBE rayonnante posée dans le tableau (game/orbeEveil.ts) —
+// cérémonie de gel, bouton mis en valeur, phrase inscrite au mur.
 //
 // Ce que la salle doit tenir :
 //   · le joueur n'a PAS la glace en y entrant — un hublot fendu la lui
@@ -12,10 +14,9 @@
 //     est jamais allé (1A reste sous cadenas tant que l'orbe manque). Le
 //     rideau lamellaire s'y PRÉSENTE donc — d'abord hors de la route, où
 //     l'eau bute, puis sur la route, au cœur du hublot, où la glace passe ;
-//   · l'orbe attend à la sortie : le sas le rend, et la solidification se
-//     tisse sur-le-champ — la run continue vers 2A (le cryostat), qui exige
-//     la glace manuelle. Un orbe laissé en poche jusqu'au banc du hub
-//     aurait ouvert le cadenas de 2A sans rien donner pour y jouer.
+//   · l'orbe attend passé le rideau : absorbée, la solidification se tisse
+//     sur-le-champ — la run continue vers 2A (le cryostat), qui exige la
+//     glace manuelle.
 //
 // Le tableau est en dur, comme l'Économat : il n'appartient à aucune
 // bibliothèque, il n'est jamais pioché, il ne se joue qu'au nœud 1 et tant
@@ -29,7 +30,7 @@ import { placeDe } from './carteNeoRegles'
 export const ORBE_DU_NOEUD_1 = 'solidification'
 
 /** Le code du tableau : hors du code atelier (aucune pioche ne le lit), et
- *  unique — le sas s'en sert pour savoir qu'il rend l'orbe. */
+ *  unique. */
 export const CODE_LECON_GLACE = 'N1-GEL'
 
 export function estLeconGlace(level: { code: string }): boolean {
@@ -67,8 +68,10 @@ function box(minX: number, minY: number, maxX: number, maxY: number, material: n
 //      la conduite qui vaporise). Le hublot impose la glace, la glace garde
 //      son élan, le rideau s'écarte : la porte qu'on ne passait pas, on la
 //      passe dans l'état qu'on ne possède pas encore ;
-//   3. L'ORBE, à la sortie : le sas le rend, et ce qui était imposé devient
-//      un geste à soi. Sorti du hublot, le corps redevient eau de lui-même.
+//   3. L'ORBE, passé le rideau, sur la route : sorti du hublot, le corps
+//      redevient eau, et c'est en eau qu'il la boit — ce qui était imposé
+//      devient un geste à soi. La phrase s'inscrit en haut, sur la paroi
+//      au-dessus de la route, entre le rideau et l'entonnoir du sas.
 // Une zone n'impose son état qu'à 95 % du corps dedans (main.ts, les zones
 // d'état), et le corps de 900 gouttes fait ~220 de large : le hublot de la
 // route commence 340 avant le rideau, pour que le corps y gèle EN ENTIER
@@ -78,6 +81,10 @@ function box(minX: number, minY: number, maxX: number, maxY: number, material: n
 // ressort et l'état qu'il avait choisi lui revient — l'eau.
 export const RIDEAU_ROUTE = box(40, -750, 80, 750, MAT_RIDEAU)
 export const HUBLOT_ROUTE = { minX: -300, minY: -750, maxX: 280, maxY: 750, force: 'glace' as const }
+
+/** L'orbe de la leçon : sur la route, entre la sortie du hublot (280) et
+ *  l'entonnoir du sas (760). */
+export const ORBE_LECON = { x: 540, y: 0 }
 
 export const TABLEAU_LECON_GLACE: LevelDef = {
   name: 'La leçon de glace',
@@ -96,7 +103,7 @@ export const TABLEAU_LECON_GLACE: LevelDef = {
     box(-640, 260, -480, 300, MAT_WALL),
     // 2. le grand rideau, sur la route, au cœur du hublot fendu
     RIDEAU_ROUTE,
-    // 3. l'entonnoir du sas : deux joues qui ramènent le palet vers l'orbe
+    // 3. l'entonnoir du sas : deux joues qui ramènent le corps vers le sas
     box(760, 260, 820, 750, MAT_WALL),
     box(760, -750, 820, -260, MAT_WALL),
   ],
@@ -118,7 +125,6 @@ export const TABLEAU_LECON_GLACE: LevelDef = {
     },
     { x: -560, y: -260, text: 'HUBLOT FENDU — IMPOSE LA GLACE', tone: 'froid' },
     { x: 60, y: -420, text: 'DANS LA GLACE, LE RIDEAU S’ÉCARTE', tone: 'froid', rang: 'secteur' },
-    { x: 940, y: 320, text: 'L’ORBE — LA GLACE, À VOUS', tone: 'froid' },
     { x: 1110, y: 180, text: 'SAS', tone: 'sas' },
   ],
   decals: [{ x: -1080, y: 520, w: 190, h: 285, kind: 'vanne', fade: 0.4 }],
@@ -161,4 +167,5 @@ export const TABLEAU_LECON_GLACE: LevelDef = {
     },
   ],
   ambiante: 0,
+  orbeEveil: { x: ORBE_LECON.x, y: ORBE_LECON.y, transfo: ORBE_DU_NOEUD_1, phrase: { x: 200, y: 560 } },
 }

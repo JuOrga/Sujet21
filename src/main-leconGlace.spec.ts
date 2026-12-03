@@ -28,17 +28,51 @@ describe('la porte du nœud 1', () => {
   })
 })
 
-describe('l’orbe au sas', () => {
-  it('le sas de la leçon rend la solidification DÉJÀ TISSÉE, au nœud 1 seulement, jamais sous un outil', () => {
-    const f = corps('prendLeconGlace')
-    expect(f).toContain('if (!estLeconGlace(level) || testLevel) return null')
-    expect(f).toContain('estNoeud1(m.id)')
-    expect(f).toContain('records.recoitTransfo(ORBE_DU_NOEUD_1)')
-    expect(f).toContain('run.recolte.orbes.push')
+describe('un nœud est un seul niveau', () => {
+  it('les portes d’un nœud se réduisent à une carte, dans l’habillage du choix', () => {
+    expect(SRC).toContain("return module && placeDe(module.id).genre === 'noeud' ? [carteDuNoeud(cartes)] : cartes")
+    const f = corps('carteDuNoeud')
+    expect(f).toContain('c.voie === 1')
+  })
+})
+
+describe('l’orbe d’éveil', () => {
+  it('se pose à l’entrée de la salle tant que sa transformation n’est pas tenue', () => {
+    expect(SRC).toMatch(/orbeEveilEssai =\s+oe && !transfoTenue\(oe\.transfo, records\.eveilAcquis\(\), records\.verrousCycle\(\)\)/)
   })
 
-  it('le sas l’appelle là où la cache rend le sien, sauf sous un outil', () => {
-    expect(SRC).toContain('const orbeRendu = sasOutil ? null : (prendLeconGlace() ?? prendOrbeDuModule())')
+  it('se sème aussi dans la salle de départ, posée sans essai remis à zéro', () => {
+    expect(corps('poseLevel')).toContain('if (level.code !== orbeEveilPour) semeOrbeEveil()')
+    expect(corps('resetLasers')).toContain('semeOrbeEveil()')
+  })
+
+  it('le calque des mécanismes se peint pour elle seule — la leçon n’a rien d’autre à y poser', () => {
+    expect(corps('drawMecanismes')).toContain('(orbeEveilEssai || ceremonieEveil ? 1 : 0)')
+  })
+
+  it('bue, elle tisse la transformation — jamais sous un outil ni par l’aide de conception', () => {
+    const f = corps('absorbeOrbeEveil')
+    expect(f).toContain('const reel = !testLevel && !leconParAide')
+    expect(f).toContain('records.recoitTransfo(o.transfo)')
+    expect(f).toContain('transfoADevoiler = o.transfo')
+    expect(f).toContain('posePhrase(o)')
+  })
+
+  it('la cérémonie gèle le corps, puis désigne le bouton', () => {
+    expect(SRC).toContain("if (ceremonie?.gel && ceremonieEveil && etatGoute(ceremonieEveil.transfo) === 'glace') sim.freezeIntent = true")
+    expect(corps('majBoutonEveil')).toContain("stateGlace.classList.toggle('st-eveil', etat === 'glace')")
+  })
+
+  it('le plan suivant anime les coursives que la transformation ouvre, une fois', () => {
+    const f = corps('sourceStationNeo')
+    expect(f).toContain('cond?.orbe === transfoADevoiler')
+    expect(f).toContain('transfoADevoiler = null')
+    expect(f).toContain('devoile: true')
+  })
+
+  it('le sas ne rend plus l’orbe : c’est l’orbe qu’on boit', () => {
+    expect(SRC).toContain('const orbeRendu = sasOutil ? null : prendOrbeDuModule()')
+    expect(SRC).not.toContain('prendLeconGlace')
   })
 
   it('l’écran des mémoires dit où se gagne un orbe qui n’est plus à l’étal', () => {

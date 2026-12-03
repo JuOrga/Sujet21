@@ -5399,6 +5399,23 @@
       }
       #state-glace { --teinte: var(--glow); }
       #state-vapeur { --teinte: #f2c98e; }
+      /* L'ÉTAT GAGNÉ (game/orbeEveil.ts) : le logement que l'orbe vient
+         d'ouvrir bat, grandit et rayonne — trois pulsations, le temps que
+         l'œil aille du corps qui dégèle au bouton qui le refera. */
+      #statebar button.st-eveil { opacity: 1 !important; z-index: 2; }
+      #statebar button.st-eveil .st-ico {
+        animation: st-eveil 1.15s ease-in-out 3;
+        border-radius: 50%;
+      }
+      #statebar button.st-eveil .st-label { color: #e8f8ff; text-shadow: 0 0 8px var(--teinte); }
+      @keyframes st-eveil {
+        0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(160, 225, 255, 0); filter: none; }
+        40% { transform: scale(1.32); box-shadow: 0 0 0 10px rgba(160, 225, 255, 0.35), 0 0 28px 8px rgba(120, 205, 255, 0.55); filter: brightness(1.6); }
+        70% { transform: scale(1.12); box-shadow: 0 0 0 18px rgba(160, 225, 255, 0); filter: brightness(1.2); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #statebar button.st-eveil .st-ico { animation: none; box-shadow: 0 0 0 4px rgba(160, 225, 255, 0.6); }
+      }
       #statebar .st-ico {
         display: grid;
         place-items: center;

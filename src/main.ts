@@ -111,6 +111,7 @@ import {
 } from './game/voie'
 import {
   CARTE_LIVREE,
+  litCondition,
   rangDuNoeud,
   type CarteStation,
   ORBES,
@@ -743,7 +744,8 @@ import {
   type ArticleEconomat,
 } from './game/economat'
 import { ouSeGagne } from './game/marchand'
-import { ORBE_DU_NOEUD_1, TABLEAU_LECON_GLACE, estLeconGlace, estNoeud1, leconDue } from './game/leconGlace'
+import { TABLEAU_LECON_GLACE, leconDue } from './game/leconGlace'
+import { RAYON_ORBE_EVEIL, etatGoute, phraseEveil, posePhrase, tempsEveil } from './game/orbeEveil'
 import {
   fetchSharedBoard,
   pushExpeditionRecord,
@@ -1555,7 +1557,8 @@ function poseSalleChoix(): void {
 }
 // Aide au level design : ?tableau=1&lecon=glace ouvre la leçon de glace du
 // nœud 1 (game/leconGlace.ts) — son sas ne rend rien hors d'une run.
-if (new URLSearchParams(location.search).get('lecon') === 'glace') voieIntercalaire = TABLEAU_LECON_GLACE
+const leconParAide = new URLSearchParams(location.search).get('lecon') === 'glace'
+if (leconParAide) voieIntercalaire = TABLEAU_LECON_GLACE
 // Aide au level design : ?tableau=1&choix=2,1 (ou 2-1) ouvre directement la salle du
 // choix, montrée comme à 2 miroirs posés et 1 élément de capsule (le décor
 // seulement — le geste, lui, remplit les vrais compteurs de ce poste).
@@ -1652,6 +1655,25 @@ let plotsPosesDedans: boolean[] = []
 // les ÉCLATS DE MÉMOIRE : gravés une fois par RUN (pas de ferme au R) —
 // la clé note la salle et l'index de l'éclat
 const eclatsPrisRun = new Set<string>()
+// L'ORBE D'ÉVEIL du tableau (game/orbeEveil.ts) : posée tant que sa
+// transformation n'est pas tenue ; `ceremonieEveil` est la cérémonie en cours (son
+// départ, sur l'horloge du jeu) — elle survit à la salle : la phrase reste
+// gravée jusqu'au sas, le bouton peut briller encore au tableau suivant
+let orbeEveilEssai: { x: number; y: number; transfo: string; phrase?: { x: number; y: number } } | null = null
+/** la salle pour laquelle l'orbe a été semée (poseLevel ne la ressème
+ *  qu'à une salle nouvelle) */
+let orbeEveilPour: string | null = null
+/** L'orbe d'éveil ne se montre qu'à qui n'a pas sa transformation. */
+function semeOrbeEveil(): void {
+  orbeEveilPour = level.code
+  const oe = level.orbeEveil
+  orbeEveilEssai =
+    oe && !transfoTenue(oe.transfo, records.eveilAcquis(), records.verrousCycle()) ? { ...oe } : null
+}
+let ceremonieEveil: { t0: number; transfo: string; x: number; y: number; phrase: { x: number; y: number }; code: string } | null = null
+// la transformation vient de s'ouvrir : le prochain plan de la station
+// anime les coursives qu'elle déverrouille (carteNeo/enJeu.ts, devoile)
+let transfoADevoiler: string | null = null
 let eclatsEssai: { x: number; y: number; memoire: number; cle: string }[] = []
 let eclatsPrisEssai: boolean[] = []
 let bancMemoiresDedans = false
@@ -2414,6 +2436,11 @@ function applyLevel(): void {
 /** Ce qui se déduit de la salle posée : parois du rendu, bouche du sas,
  *  ambiance, étiquettes. Rejoué tel quel quand la pause rend la salle. */
 function poseLevel(): void {
+  // la salle de DÉPART (?tableau=…, ?lecon=glace) est posée sans essai
+  // remis à zéro : l'orbe d'éveil restait à null, invisible et imbuvable.
+  // Semée ici à chaque NOUVELLE salle — pas au retour de pause, qui repose
+  // la même et rendrait une orbe déjà bue.
+  if (level.code !== orbeEveilPour) semeOrbeEveil()
   levelHasCold = level.boxes.some((b) => b.material === MAT_FROID)
   rebuildRenderBoxes()
   exitMouth.x = (level.exit.minX + level.exit.maxX) * 0.5
@@ -10650,6 +10677,155 @@ function dessineIconeArticle(
   g.fillText(emoji, cx, cy)
 }
 
+/** L'ORBE D'ÉVEIL (game/orbeEveil.ts) : une sphère de givre qui rayonne.
+ *  Plus grosse qu'une pastille de condensat (et d'une autre famille : la
+ *  pastille est une goutte qui respire, l'orbe est un astre froid) — un
+ *  halo qui bat, une couronne de rais qui tourne, un flocon à six bras qui
+ *  tourne en sens contraire dans le cœur, et des paillettes en orbite. Tout
+ *  au vecteur, en attendant une image livrée. */
+function dessineOrbeEveil(g: CanvasRenderingContext2D, cx: number, cy: number, r: number, t: number): void {
+  const pouls = 0.5 + 0.5 * Math.sin(t * 2.2)
+  g.save()
+  // le halo : le froid se voit de loin
+  const halo = g.createRadialGradient(cx, cy, r * 0.4, cx, cy, r * (3.2 + pouls * 0.5))
+  halo.addColorStop(0, 'rgba(170,230,255,0.42)')
+  halo.addColorStop(0.45, 'rgba(110,200,255,0.14)')
+  halo.addColorStop(1, 'rgba(110,200,255,0)')
+  g.fillStyle = halo
+  g.beginPath()
+  g.arc(cx, cy, r * (3.2 + pouls * 0.5), 0, Math.PI * 2)
+  g.fill()
+  // la couronne : douze rais effilés, longs et courts en alternance
+  g.globalCompositeOperation = 'lighter'
+  for (let k = 0; k < 12; k++) {
+    const a = t * 0.35 + (k * Math.PI) / 6
+    const long = r * (k % 2 === 0 ? 2.5 : 1.7) * (0.9 + 0.1 * Math.sin(t * 3 + k))
+    const ca = Math.cos(a)
+    const sa = Math.sin(a)
+    const larg = r * 0.13
+    g.beginPath()
+    g.moveTo(cx + ca * r * 0.8 - sa * larg, cy + sa * r * 0.8 + ca * larg)
+    g.lineTo(cx + ca * long, cy + sa * long)
+    g.lineTo(cx + ca * r * 0.8 + sa * larg, cy + sa * r * 0.8 - ca * larg)
+    g.closePath()
+    g.fillStyle = `rgba(200,240,255,${(0.28 + 0.18 * pouls).toFixed(3)})`
+    g.fill()
+  }
+  g.globalCompositeOperation = 'source-over'
+  // le cœur : la sphère de glace
+  const coeur = g.createRadialGradient(cx - r * 0.3, cy - r * 0.35, r * 0.1, cx, cy, r)
+  coeur.addColorStop(0, '#ffffff')
+  coeur.addColorStop(0.35, '#c9f0ff')
+  coeur.addColorStop(0.8, '#5fb8ec')
+  coeur.addColorStop(1, '#2d79b8')
+  g.fillStyle = coeur
+  g.beginPath()
+  g.arc(cx, cy, r, 0, Math.PI * 2)
+  g.fill()
+  g.lineWidth = Math.max(1.5, r * 0.06)
+  g.strokeStyle = 'rgba(235,250,255,0.9)'
+  g.stroke()
+  // le flocon, à rebours de la couronne
+  g.strokeStyle = 'rgba(255,255,255,0.85)'
+  g.lineWidth = Math.max(1, r * 0.07)
+  g.lineCap = 'round'
+  for (let k = 0; k < 6; k++) {
+    const a = -t * 0.6 + (k * Math.PI) / 3
+    const ca = Math.cos(a)
+    const sa = Math.sin(a)
+    const bx = cx + ca * r * 0.45
+    const by = cy + sa * r * 0.45
+    g.beginPath()
+    g.moveTo(cx, cy)
+    g.lineTo(cx + ca * r * 0.72, cy + sa * r * 0.72)
+    for (const d of [-1, 1]) {
+      const ab = a + d * 0.7
+      g.moveTo(bx, by)
+      g.lineTo(bx + Math.cos(ab) * r * 0.22, by + Math.sin(ab) * r * 0.22)
+    }
+    g.stroke()
+  }
+  // les paillettes en orbite
+  for (let k = 0; k < 5; k++) {
+    const a = t * (0.9 + k * 0.17) + k * 1.3
+    const d = r * (1.35 + 0.25 * Math.sin(t + k))
+    g.beginPath()
+    g.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.8, Math.max(1, r * 0.07), 0, Math.PI * 2)
+    g.fillStyle = 'rgba(230,248,255,0.9)'
+    g.fill()
+  }
+  g.restore()
+}
+
+/** L'ONDE DE L'ABSORPTION : un anneau de givre qui s'élargit depuis le point
+ *  où l'orbe a été bue, et s'éteint en s'éloignant. */
+function dessineOndeEveil(g: CanvasRenderingContext2D, cx: number, cy: number, z: number, onde: number): void {
+  const e = 1 - (1 - onde) * (1 - onde) // part vite, ralentit
+  g.save()
+  for (const [k, retard] of [
+    [1, 0],
+    [0.6, 0.18],
+  ] as const) {
+    const u = Math.max(0, Math.min(1, (e - retard) / (1 - retard)))
+    if (u <= 0) continue
+    g.beginPath()
+    g.arc(cx, cy, (60 + u * 900 * k) * z, 0, Math.PI * 2)
+    g.strokeStyle = `rgba(190,236,255,${((1 - u) * 0.8).toFixed(3)})`
+    g.lineWidth = Math.max(1.5, (1 - u) * 14 * z)
+    g.stroke()
+  }
+  g.restore()
+}
+
+/** LA PHRASE DANS LE DÉCOR : elle s'écrit lettre à lettre sur la paroi, au
+ *  monde (elle suit la caméra, elle est DU lieu, pas un bandeau d'écran).
+ *  La lettre qui vient de s'écrire brille blanc et vacille un instant ;
+ *  les autres tiennent un bleu de givre, auréolé. Un trait de givre court
+ *  sous les lettres au rythme de l'écriture. Passée la cérémonie, la phrase
+ *  reste, pâle, gravée — jusqu'à ce qu'on quitte la salle. */
+function dessinePhraseEveil(
+  g: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  z: number,
+  phrase: string,
+  lettres: number,
+  alpha: number,
+  t: number,
+): void {
+  const fs = Math.max(10, Math.round(46 * z))
+  g.save()
+  g.font = `600 ${fs}px system-ui, sans-serif`
+  g.textBaseline = 'middle'
+  g.textAlign = 'left'
+  const largeur = g.measureText(phrase).width
+  let x = cx - largeur / 2
+  const vive = alpha >= 0.999
+  for (let i = 0; i < Math.min(lettres, phrase.length); i++) {
+    const ch = phrase[i]
+    const w = g.measureText(ch).width
+    const derniere = vive && i === lettres - 1 && lettres < phrase.length
+    // un vacillement de projection, très léger, propre à chaque lettre
+    const vac = vive ? 0.88 + 0.12 * Math.sin(t * 23 + i * 2.7) : 1
+    g.globalAlpha = alpha * vac
+    g.shadowColor = derniere ? '#ffffff' : '#5fc8ff'
+    g.shadowBlur = (derniere ? 26 : 14) * Math.max(0.5, z) * (vive ? 1 : 0.5)
+    g.fillStyle = derniere ? '#ffffff' : '#c6ecff'
+    g.fillText(ch, x, cy + (derniere ? Math.sin(t * 40) * 1.5 : 0))
+    x += w
+  }
+  // le trait de givre, sous ce qui est écrit
+  g.shadowBlur = 0
+  g.globalAlpha = alpha * 0.7
+  g.strokeStyle = '#9fdcff'
+  g.lineWidth = Math.max(1, 2 * z)
+  g.beginPath()
+  g.moveTo(cx - largeur / 2, cy + fs * 0.75)
+  g.lineTo(x, cy + fs * 0.75)
+  g.stroke()
+  g.restore()
+}
+
 /** L'éclat de mémoire. Trois cas : une BANDE de vues déjà tournées (le moteur
  *  y puise la vue du moment), une vignette carrée (il la fait pivoter), ou
  *  rien de livré — et le losange se trace au vecteur, comme aujourd'hui. */
@@ -10873,6 +11049,9 @@ function drawMecanismes(vw: number, vh: number, dpr: number): void {
       (level.bancMemoires ? 1 : 0) +
       (level.marchand ? 1 : 0) +
       (fiolePastille ? 1 : 0) +
+      // l'orbe d'éveil et sa phrase : la leçon de glace n'a rien d'autre à
+      // peindre sur ce calque, qui sinon restait vide (orbe invisible)
+      (orbeEveilEssai || ceremonieEveil ? 1 : 0) +
       (paroiRebours() ? 1 : 0) >
     0
   const dprC = Math.min(dpr, 2)
@@ -12838,6 +13017,22 @@ function drawMecanismes(vw: number, vh: number, dpr: number): void {
     g.fillStyle = 'rgba(109,255,184,0.10)'
     g.fill()
     dessineEclat(g, p.sx, p.sy, r, nowPastilles * 1.4 + i * 0.9)
+  }
+  // L'ORBE D'ÉVEIL et la PHRASE gravée (game/orbeEveil.ts)
+  if (orbeEveilEssai) {
+    const p = S(orbeEveilEssai.x, orbeEveilEssai.y)
+    dessineOrbeEveil(g, p.sx, p.sy, Math.max(8, RAYON_ORBE_EVEIL * 0.62 * z), nowPastilles)
+  }
+  if (ceremonieEveil) {
+    const te = tempsEveil(nowPastilles - ceremonieEveil.t0, phraseEveil(ceremonieEveil.transfo).length)
+    if (te.onde < 1) {
+      const p = S(ceremonieEveil.x, ceremonieEveil.y)
+      dessineOndeEveil(g, p.sx, p.sy, z, te.onde)
+    }
+    if (te.phrase > 0) {
+      const p = S(ceremonieEveil.phrase.x, ceremonieEveil.phrase.y)
+      dessinePhraseEveil(g, p.sx, p.sy, z, phraseEveil(ceremonieEveil.transfo), te.lettres, te.phrase, nowPastilles)
+    }
   }
 
   // LES CACHETTES, EN DERNIER : le brouillard « non cartographié » couvre
@@ -16671,6 +16866,9 @@ function resetLasers(): void {
     .map((e, i) => ({ ...e, cle: `${level.code}|${i}` }))
     .filter((e) => !eclatsPrisRun.has(e.cle))
   eclatsPrisEssai = eclatsEssai.map(() => false)
+  semeOrbeEveil()
+  // la phrase gravée appartient à SA salle : une autre salle l'efface
+  if (ceremonieEveil && ceremonieEveil.code !== level.code) ceremonieEveil = null
   bancMemoiresDedans = false
   pupitresDedans = (level.pupitres ?? []).map(() => false)
   pupitresASemer = true
@@ -18526,11 +18724,30 @@ function sourceStationNeo(sur: string, sous: string, lectureSeule: boolean): Sou
     }
   }
   const ouvertes = choix.filter((x) => !x.orbeManquant).length
+  // LES COURSIVES QUE L'ORBE VIENT D'OUVRIR (game/orbeEveil.ts) : le
+  // premier plan de la station qui suit l'absorption les anime — une fois
+  const devoilees = new Set<string>()
+  if (transfoADevoiler && !lectureSeule) {
+    for (const x of choix) {
+      if (x.orbeManquant || x.noeud || x.retour) continue
+      const k = lienDe(x)
+      const type = k !== null ? carte.liens[k]?.type : undefined
+      const cond = type ? litCondition(carte.typesLiens[type]?.condition ?? null) : null
+      if (cond?.orbe === transfoADevoiler) devoilees.add(x.module.id)
+    }
+    transfoADevoiler = null
+  }
   return {
     carte: vue,
     courant: etat.module,
     visites: etat.visites,
-    choix: choix.map((x) => ({ id: x.module.id, lien: lienDe(x), verrou: !!x.orbeManquant, depart: !!x.noeud })),
+    choix: choix.map((x) => ({
+      id: x.module.id,
+      lien: lienDe(x),
+      verrou: !!x.orbeManquant,
+      depart: !!x.noeud,
+      ...(devoilees.has(x.module.id) ? { devoile: true } : {}),
+    })),
     orbes: (['solidification', 'vaporisation'] as const).map((o) => ({
       nom: nomOrbe(o),
       acquis: orbes.includes(o),
@@ -18866,22 +19083,34 @@ function prendOrbeDuModule(): string | null {
   return dejaTenu ? null : nomOrbe
 }
 
-/** LA LEÇON DE GLACE REND SON ORBE à son sas (game/leconGlace.ts) : la
- *  solidification se donne DÉJÀ TISSÉE — la run file vers 2A, qui exige la
- *  glace manuelle ; un orbe laissé en poche jusqu'au banc du hub aurait
- *  ouvert le cadenas sans rien donner pour y jouer. Une fois par poste :
- *  tissée, la leçon ne se propose plus (leconDue). Jamais sous un outil. */
-function prendLeconGlace(): string | null {
-  if (!estLeconGlace(level) || testLevel) return null
-  // la salle s'ouvre aussi à la main (?lecon=glace) : seul le nœud 1 donne
-  const m = moduleEnCours()
-  if (!m || !estNoeud1(m.id)) return null
-  if (!records.recoitTransfo(ORBE_DU_NOEUD_1)) return null
-  const nomOrbe = ORBES.find((o) => o.id === ORBE_DU_NOEUD_1)?.nom ?? ORBE_DU_NOEUD_1
-  run.recolte.orbes.push(nomOrbe)
-  toastFile.push({ nom: `LA GLACE EST À VOUS — ${nomOrbe.toUpperCase()} TISSÉE`, icone: '🔮', sur: moduleEnCours()?.nom ?? 'LE NŒUD' })
-  majMemoireUI()
-  return nomOrbe
+/** L'ORBE D'ÉVEIL EST BUE (game/orbeEveil.ts) : la transformation se tisse
+ *  pour de bon — sauf sous un outil ou par l'aide de conception
+ *  (?lecon=glace), où la cérémonie se joue sans rien écrire —, puis la
+ *  cérémonie part : gel, dégel, bouton, phrase au mur. Le plan suivant
+ *  animera les coursives que la transformation ouvre. */
+function absorbeOrbeEveil(o: { x: number; y: number; transfo: string; phrase?: { x: number; y: number } }): void {
+  orbeEveilEssai = null
+  const reel = !testLevel && !leconParAide
+  if (reel && records.recoitTransfo(o.transfo)) {
+    const nom = ORBES.find((x) => x.id === o.transfo)?.nom ?? o.transfo
+    run.recolte.orbes.push(nom)
+    transfoADevoiler = o.transfo
+    majMemoireUI()
+  }
+  ceremonieEveil = { t0: performance.now() / 1000, transfo: o.transfo, x: o.x, y: o.y, phrase: posePhrase(o), code: level.code }
+  reveilleAth() // le cadran doit se voir : c'est lui qu'on va désigner
+  audio.collect(panDepuis(sim.stats.centroidX, o.x))
+}
+
+/** LE BOUTON DE L'ÉTAT GAGNÉ, mis en valeur pendant la cérémonie : une
+ *  classe sur le logement du cadran (l'animation est dans la feuille). */
+let boutonEveil: 'glace' | 'vapeur' | null = null
+function majBoutonEveil(etat: 'glace' | 'vapeur' | null): void {
+  if (etat === boutonEveil) return
+  boutonEveil = etat
+  stateGlace.classList.toggle('st-eveil', etat === 'glace')
+  stateVapeur.classList.toggle('st-eveil', etat === 'vapeur')
+  if (etat) reveilleAth()
 }
 
 /** Entrer dans un module de la carte : un nœud rouvre la carte, un biome
@@ -19103,6 +19332,15 @@ interface CarteVoie {
   /** LA LEÇON DE GLACE du nœud 1 (game/leconGlace.ts) : un tableau en dur,
    *  qui ne va ni au butin ni au registre de la pioche */
   lecon?: boolean
+}
+
+/** UN NŒUD EST UN SEUL NIVEAU (le concepteur, 03/12) : la scène garde
+ *  l'habillage du choix à trois portes — la mini-carte tissée, ses trois
+ *  voies — mais n'en offre qu'une carte. La voie du milieu si elle porte
+ *  une salle, sinon la première salle, sinon la première porte. */
+function carteDuNoeud(cartes: CarteVoie[]): CarteVoie {
+  const salles = cartes.filter((c) => !c.nature)
+  return salles.find((c) => c.voie === 1) ?? salles[0] ?? cartes[0]
 }
 
 /** LA VOIE SEMI-PROCÉDURALE : le choix du rang suivant, tiré du PLAN de
@@ -19432,7 +19670,7 @@ function propositionsVoie(seq: LevelDef[]): CarteVoie[] | null {
         })
     }
     // une porte au moins : sinon le filet historique ci-dessous
-    if (cartes.length >= 1) return cartes
+    if (cartes.length >= 1) return module && placeDe(module.id).genre === 'noeud' ? [carteDuNoeud(cartes)] : cartes
   }
   // Sans voies, le choix porte TOUJOURS TROIS salles générées, trois
   // mécaniques — la suite écrite (si la séquence en offre une) s'y ajoute
@@ -23099,6 +23337,11 @@ function corpsImage(now: number): boolean {
   // tenu en glace quoi que fasse le joueur — le lancer fini, l'intention
   // redevient la sienne et la glace fond (thawTime du mini-jeu)
   if (level.minijeu?.type === 'palet' && paletEtat.enCours) sim.freezeIntent = true
+  // LA CÉRÉMONIE D'ÉVEIL : le corps goûte l'état qu'il vient de gagner — il
+  // gèle de lui-même, puis l'intention redevient la sienne et il dégèle
+  const ceremonie = ceremonieEveil ? tempsEveil(performance.now() / 1000 - ceremonieEveil.t0, 0) : null
+  if (ceremonie?.gel && ceremonieEveil && etatGoute(ceremonieEveil.transfo) === 'glace') sim.freezeIntent = true
+  majBoutonEveil(ceremonie?.bouton ? etatGoute(ceremonieEveil!.transfo) : null)
   // La BASCULE en vapeur — G, chaudière à 95 %, zone forcée : toute cause —
   // se règle à l'instant du basculement : péage de 20 % du volume actif
   // (gerbe de gouttes récupérables). Le compteur de dashs, lui, n'est
@@ -23439,6 +23682,13 @@ function corpsImage(now: number): boolean {
       }
       audio.collect()
     }
+  }
+  // ---- L'ORBE D'ÉVEIL : bue au contact, elle tisse sa transformation et
+  // ouvre sa cérémonie (game/orbeEveil.ts)
+  if (orbeEveilEssai && !sim.dispersed) {
+    const o = orbeEveilEssai
+    if (absorbePastilles([{ x: o.x, y: o.y, cl: 0 }], [false], sim, RAYON_ORBE_EVEIL + 14).length > 0)
+      absorbeOrbeEveil(o)
   }
   // la FIOLE de la cachette profonde : l'échantillon scellé rejoint la
   // collection — laquelle, le tableau en décide (celles qui manquent)
@@ -24207,8 +24457,7 @@ function corpsImage(now: number): boolean {
     voieRang += 1 // la descente avance : c'est la progression, pas un titre
     carteRun = franchitSalle(carteRun) // et le module se vide d'une salle
     // LA CACHE : un module qui recèle un orbe le donne quand il est épuisé
-    // — et la leçon du nœud 1 rend le sien à son sas
-    const orbeRendu = sasOutil ? null : (prendLeconGlace() ?? prendOrbeDuModule())
+    const orbeRendu = sasOutil ? null : prendOrbeDuModule()
     // la salle s'inscrit à la récolte du module : son code, sa part, ses litres
     const partLivree = surplus / Math.max(0.01, volumeDepart() * params.litersPerParticle)
     run.recolte.salles.push({ code: level.code, pct: partLivree, litres: surplus })

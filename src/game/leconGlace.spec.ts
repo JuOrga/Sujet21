@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CARTE_LIVREE, moduleParId, orbeRequis } from './carteStation'
 import { MAT_RIDEAU } from './level'
+import { RAYON_ORBE_EVEIL } from './orbeEveil'
 import { decodeCodeAtelier } from './levelIO'
 import {
   CODE_LECON_GLACE,
@@ -90,10 +91,22 @@ describe('la leçon de glace — ce que la salle tient', () => {
     }
   })
 
-  it('le sas est libre, et l’orbe s’y annonce', () => {
+  it('le sas est libre', () => {
     for (const b of T.boxes) expect(croise(b, T.exit)).toBe(false)
-    expect(T.labels.some((l) => /ORBE/.test(l.text))).toBe(true)
     expect(T.labels.some((l) => l.tone === 'sas')).toBe(true)
+  })
+
+  it('l’orbe de glace attend SUR la route, passé le hublot — on la boit en eau, libre de toute pièce', () => {
+    const o = T.orbeEveil!
+    expect(o.transfo).toBe(ORBE_DU_NOEUD_1)
+    expect(o.x).toBeGreaterThan(HUBLOT_ROUTE.maxX + RAYON_ORBE_EVEIL)
+    expect(o.x).toBeLessThan(T.exit.minX)
+    expect(Math.abs(o.y)).toBeLessThanOrEqual(120)
+    for (const b of T.boxes) expect(croise(b, { minX: o.x - 90, minY: o.y - 90, maxX: o.x + 90, maxY: o.y + 90 })).toBe(false)
+    for (const z of T.zones ?? []) expect(croise(z, { minX: o.x - 1, minY: o.y - 1, maxX: o.x + 1, maxY: o.y + 1 })).toBe(false)
+    // la phrase s'inscrit dans la cuve, au-dessus de la route
+    expect(o.phrase!.y).toBeGreaterThan(200)
+    expect(o.phrase!.y).toBeLessThan(T.bounds.maxY)
   })
 })
 
