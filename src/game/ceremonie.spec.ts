@@ -24,6 +24,7 @@ import { LEVIER_FIN_MS } from './finDescente'
 const HTML = readFileSync(new URL('../../index.html', import.meta.url), 'utf-8')
 const MAIN = readFileSync(new URL('../main.ts', import.meta.url), 'utf-8')
 const ONDE = readFileSync(new URL('./ondeVue.ts', import.meta.url), 'utf-8')
+const VUE = readFileSync(new URL('./versementVue.ts', import.meta.url), 'utf-8')
 const corps = (nom: string): string => {
   const debut = MAIN.indexOf(`\nfunction ${nom}(`)
   expect(debut, `la fonction ${nom} manque`).toBeGreaterThan(-1)
@@ -241,49 +242,89 @@ describe('la cérémonie — la coque et ses poignées', () => {
 // LE VERSEMENT « OÙ VERSER LE SURPLUS ? » (étape 2). Il se posait SOUS le
 // bilan resté en grand : deux plaques à bocal et anneau SVG, des chiffres
 // « avant → après », une jauge de 8 px — 789 px de scène pour 717 visibles
-// à 1280 × 720, le bas des plaques coupé (inventaire). Le bilan s'en va ;
-// restent deux cuves rendues et l'orbe du surplus qu'on y verse.
+// à 1280 × 720, le bas des plaques coupé (inventaire). Le bilan s'en est
+// allé ; puis, le 03/12, les deux cuves nues et le cercle au trait sont
+// devenus un écran de RÉCOMPENSE : une goutte vivante entre deux cartes qui
+// disent ce que chaque choix rapporte (game/versementVue.ts bâtit la scène,
+// main.ts garde les crédits, la garde du geste, le son et la suite).
 describe('la cérémonie — le versement', () => {
   it('le versement ne garde pas le bilan au-dessus de lui', () => {
     expect(corps('mbMontreVersement')).toMatch(/mbEl\('mb-releve'\)\.hidden = true|mbScene\.classList\.add\('mb-compact'\)/)
   })
-  it('pose deux cuves rendues, la colonne cerclée de ses anneaux', () => {
-    const v = corps('mbMontreVersement')
-    expect(v).toContain("cuveHTML('reserve', 'mb-v-res')")
-    expect(v).toContain("cuveHTML('maitrise', 'mb-v-mai')")
-    expect(v).toContain('mbPoseCuve(') // jamais une image cassée
-    expect(v).toContain('anneauxHTML(')
-    expect(v).toContain('colonneMaitrise(')
+  it('pose deux cartes à objet rendu : la bonbonne de route, la colonne cerclée de ses anneaux', () => {
+    // la réserve EST la bonbonne (celle de l'ATH, celle du relevé) : elle
+    // était une cuve à part, que rien d'autre dans le jeu ne montrait
+    expect(VUE).toContain("cuveHTML('bonbonne', 'mb-v-res')")
+    expect(VUE).toContain("cuveHTML('maitrise', 'mb-v-mai')")
+    expect(VUE).toContain('anneauxHTML(')
+    expect(VUE).toContain('colonneMaitrise(')
+    // jamais une image cassée : la pose des cuves reste celle de main.ts
+    expect(corps('mbMontreVersement')).toContain('poseVersement(etat, mbPoseCuve)')
   })
-  it('dit un chiffre par cuve : plus de jauge de 8 px, plus de bocal ni d’anneau dessinés', () => {
-    const v = corps('mbMontreVersement')
-    expect(v).not.toContain('mb-dest-jauge')
-    expect(v).not.toContain('<em>→</em>')
-    expect(v).not.toContain('mb-bocal')
+  it('chaque carte dit ce qu’elle rapporte : le genre, l’objet, le nom, la phrase, la mesure, le gain', () => {
+    for (const c of ['mb-dest-genre', 'mb-dest-vitrine', 'mb-dest-nom', 'mb-dest-txt', 'mb-dest-mesure', 'mb-dest-gain', 'mb-dest-plus']) {
+      expect(VUE, c).toContain(`class="${c}`)
+      expect(HTML, c).toContain(`.${c} {`)
+    }
+    // ni la jauge de 8 px ni le bocal dessiné d'avant-hier ne reviennent
+    expect(VUE).not.toContain('mb-dest-jauge')
+    expect(VUE).not.toContain('mb-bocal')
     expect(HTML).not.toContain('.mb-dest-jauge')
     expect(HTML).not.toContain('.mb-bocal')
+    // le chiffre seul sous la cuve (.mb-dest-val) est parti avec elle
+    expect(HTML).not.toContain('.mb-dest-val')
   })
-  it('déverse l’orbe dans la cuve choisie, à sa voix', () => {
+  it('crédite ce que les cartes annoncent : une seule lecture pour l’écran et pour la run', () => {
+    const v = corps('mbMontreVersement')
+    expect(v).toMatch(/const \{ verse, excedent: spill \} = lisVersement\(etat\)/)
+    expect(v).toContain('run.bonbonneLiters = Math.min(cap, run.bonbonneLiters + verse)')
+  })
+  it('fait de la goutte une matière vivante : un noyau et des lobes fondus par un filtre, un cœur de lumière', () => {
+    expect(VUE).toContain('<filter id="mb-goutte-fond"')
+    expect(VUE).toContain('feGaussianBlur')
+    expect(regle('.mb-goutte-matiere')).toMatch(/filter:\s*url\(#mb-goutte-fond\)/)
+    for (const c of ['mb-goutte-noyau', 'mb-goutte-lobe', 'mb-goutte-bras', 'mb-goutte-coeur']) expect(VUE, c).toContain(c)
+    // ses cotes tiennent à UN nombre : elle rapetisse d'un mot sur un petit écran
+    expect(regle('.mb-versement')).toMatch(/--mb-g:\s*1px/)
+    expect(regle('.mb-goutte-corps')).toMatch(/width:\s*calc\(176 \* var\(--mb-g\)\)/)
+  })
+  it('déverse la goutte dans la carte choisie, à sa voix — le feu et le plein tombent à l’impact', () => {
     const v = corps('mbMontreVersement')
     expect(v).toContain("sonCeremonie('deversement'")
     expect(v).not.toContain('sting-collecte') // les stings restent au rang, au record, au palier
-    expect(v).toMatch(/--mb-niveau/) // le liquide de la cible monte
+    expect(v).toContain('vue.deverse(cote, fixe)')
+    expect(VUE).toMatch(/--mb-niveau/) // le liquide de la cible monte
+    // la trajectoire se MESURE au geste : un décalage écrit en dur manquait
+    // la vitrine dès que la mise en page changeait
+    expect(VUE).toMatch(/getBoundingClientRect\(\)[\s\S]*--mb-vol-x/)
+    expect(regle('.mb-versement[data-verse] .mb-goutte-corps')).toMatch(/translate\(var\(--mb-vol-x, 0\), var\(--mb-vol-y, 0\)\)/)
+    // l'impact : ni éclats ni plein avant que la goutte n'ait touché la cuve
+    const impact = v.slice(v.indexOf('// L\'IMPACT'), v.indexOf('mbTimers.push(window.setTimeout(enchaine'))
+    expect(impact).toContain("sonCeremonie('plein')")
+    expect(impact).toContain('mbEclate(c.vitrine')
+    expect(impact).toContain('mbSecousse(')
+    expect(impact).toMatch(/fixe \? 0 : IMPACT_MS/)
     // un geste pendant le déversement enchaîne (gesteAuVersement), une
     // seule fois ; la suite n'arrive que si la cérémonie en est encore là
     expect(v).toMatch(/=== 'enchaine'\) \{?\s*enchaine\(\)/)
     expect(v).toMatch(/if \(suivi \|\| !miseEnBonbonne \|\| mbEtape !== 'versement'\) return/)
   })
-  it('garde la visée, la manette, le bocal plein grisé et le tampon du palier', () => {
+  it('garde la visée, la manette, la bonbonne pleine grisée et l’annonce du palier', () => {
     const v = corps('mbMontreVersement')
     for (const ev of ['pointerenter', 'pad-vise', 'focusin', 'pad-quitte']) expect(v, ev).toContain(`'${ev}'`)
-    expect(v).toContain('mb-pauvre')
-    expect(v).toContain('UN PALIER SE FRANCHIT')
+    expect(VUE).toContain('mb-pauvre')
+    expect(VUE).toContain('FRANCHI — TIRAGE OUVERT')
+  })
+  // la visée s'entend — mais le survol puis le focus d'une même carte en
+  // donnaient deux : la goutte ne tombe que si la visée CHANGE de carte
+  it('fait entendre la visée une fois par carte visée', () => {
+    expect(corps('mbMontreVersement')).toMatch(/if \(cote && cote !== visee\) sonCeremonie\('visee'\)/)
   })
   // le focus posé d'office sur la réserve (pour qu'Entrée, Espace et A
   // trouvent une cible) déclenchait son focusin : l'orbe penchait vers la
   // réserve à l'ouverture, même pour un joueur à la souris qui n'avait rien
   // visé. Une vraie visée : le survol, la manette, la flèche, la tabulation.
-  it('ne penche pas vers la cuve que le focus d’ouverture désigne', () => {
+  it('ne penche pas vers la carte que le focus d’ouverture désigne', () => {
     const v = corps('mbMontreVersement')
     expect(v).toMatch(/mbFocusOuverture = true;?\s*\n\s*[^\n]*\.focus\(\{ preventScroll: true \}\);?\s*\n\s*mbFocusOuverture = false/)
     expect(v).toMatch(/'focusin'[^\n]*\n?[^\n]*mbFocusOuverture/)
@@ -305,6 +346,8 @@ describe('la cérémonie — le versement', () => {
     expect(clic).toMatch(/run\.xp \+= b\.surplus[\s\S]*deverse\('d'/)
     // la mise en scène ne crédite plus : elle part de l'XP d'avant le clic
     expect(corps('mbVerseXp')).not.toMatch(/run\.xp \+=/)
+    // ni la vue : elle ne connaît pas la run
+    expect(VUE).not.toMatch(/\brun\./)
   })
   it('rend la bannière et le bandeau au palier qui suit', () => {
     const x = corps('mbVerseXp')
@@ -312,11 +355,29 @@ describe('la cérémonie — le versement', () => {
     expect(x).toContain("mbEl('mb-titre').textContent = 'SALLE FRANCHIE'")
   })
   it('n’écrit plus d’étiquette sous 10 px', () => {
-    for (const s of ['.mb-goutte-corps i', '.mb-dest-plus.mb-dest-ouvre']) {
+    for (const s of ['.mb-goutte-nom', '.mb-dest-genre', '.mb-dest-plus']) {
       const t = /font-size:\s*calc\((\d+(?:\.\d+)?)px/.exec(regle(s))
       expect(t, s).not.toBeNull()
       expect(Number(t![1]), s).toBeGreaterThanOrEqual(10)
     }
+  })
+  // tout ce qui bouge au versement vit sous « no-preference » : sans
+  // animation, la scène est d'emblée posée et le choix tombe sur son état
+  // final (la garde « règle par règle », plus bas, le vérifie pour toute la
+  // cérémonie ; celle-ci dit que le versement n'a plus besoin du repli)
+  it('n’a plus rien à neutraliser dans le repli « moins d’animations »', () => {
+    const moins = HTML.slice(HTML.indexOf("/* ---- MOINS D'ANIMATIONS : le jeu reste le même"))
+    const repli = moins.slice(0, moins.indexOf('/* ---- Le panneau du GÉNÉRATEUR'))
+    for (const s of ['.mb-goutte', '.mb-flux', '.mb-dest']) expect(repli, s).not.toMatch(new RegExp(`\\${s}\\b`))
+    // et la vue pose l'état final d'un coup quand on le lui demande
+    expect(VUE).toMatch(/if \(fixe \|\| !vue\) \{\s*\n\s*apres\(\)/)
+  })
+  // un téléphone couché (844 × 390) défilait : le genre et la phrase
+  // s'effacent, la vitrine prend ce qui reste
+  it('tient sur un téléphone couché sans ascenseur', () => {
+    const bas = HTML.slice(HTML.indexOf('@media (max-height: 560px) and (min-width: 761px) {\n        /* le versement'))
+    expect(bas.slice(0, 900)).toMatch(/\.mb-dest-genre, \.mb-dest-txt \{ display: none; \}/)
+    expect(bas.slice(0, 900)).toMatch(/\.mb-versement \{ --mb-v-h: clamp\(/)
   })
 })
 

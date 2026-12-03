@@ -9960,113 +9960,152 @@
       .mb-cartouche-reserve { --mb-liseret: var(--mb-bleu); }
       .mb-cartouche-secours { --mb-liseret: var(--glow); }
       .mb-cartouche-profondeur { --mb-liseret: var(--mb-etiquette); }
-      /* ---- LE VERSEMENT : l'orbe du surplus au centre, une cuve rendue de
-         chaque côté (la RÉSERVE, la colonne de MAÎTRISE et ses anneaux). Le
-         bilan s'en est allé : les deux plaques d'avant (bocal et anneau en
-         SVG, « avant → après », jauge de 8 px) tombaient sous le bas d'un
-         écran de 720 px. Viser une cuve fait pencher l'orbe et COULER son
-         flux vers elle ; la choisir l'y déverse, et son liquide monte.
-         --mb-v-h, la hauteur des cuves, suit l'écran : la hauteur pour qu'elles
-         tiennent sous la poutre (46vh ; et sur un écran très bas, ce que
-         laissent la poutre, la ligne de contexte, les noms et les chiffres,
-         ~250 px — un téléphone couché défilait de 11 px), la largeur pour
-         que la réserve (880 × 1024) ne soit jamais plus large que sa
-         plaque. ---- */
+      /* ---- LE VERSEMENT : un écran de RÉCOMPENSE (03/12). Il posait deux
+         cuves nues sur le vide, de part et d'autre d'un cercle au trait :
+         rien n'y disait qu'on venait de gagner quelque chose, ni ce que
+         chaque choix rapportait (« ça ne fait pas du tout écran de
+         récompense de jeu vidéo », le concepteur). Le surplus est une GOUTTE
+         VIVANTE — le corps qu'on joue, en petit — entre DEUX CARTES bâties
+         comme celles du tirage : le genre, l'objet rendu dans sa vitrine, le
+         nom, ce que ça fait, la mesure avant → après, le gain en pied. Viser
+         une carte fait pencher la goutte et couler son filet vers elle ; la
+         choisir l'y fait filer, sa cuve monte, son chiffre roule, l'autre
+         carte tombe (game/versementVue.ts bâtit la scène).
+         --mb-v-h, la hauteur des vitrines, suit l'écran : ce que laissent
+         la question, la ligne de contexte et le texte des cartes — 240 px
+         sur le Steam Deck (1280 × 800), 160 à 1280 × 720, 290 au plus.
+         --mb-v-haut : où la vitrine commence dans la carte. --mb-g : le
+         « pixel » de la goutte — toutes ses cotes en dépendent, elle
+         rapetisse d'un mot sur un petit écran. ---- */
       .mb-versement {
-        --mb-v-h: min(46vh, calc(100vh - 250px), 30vw, 380px);
-        grid-column: 1 / -1; width: 100%; max-width: 980px; margin: 0 auto;
-        display: grid; grid-template-columns: 1fr auto 1fr; gap: 18px; align-items: center;
+        --mb-v-h: clamp(96px, calc(100vh - 560px), 290px);
+        --mb-v-haut: 40px;
+        --mb-g: 1px;
+        grid-column: 1 / -1; width: 100%; max-width: 960px; margin: 0 auto;
+        display: grid; grid-template-columns: minmax(0, 1fr) 190px minmax(0, 1fr); gap: 16px;
+        align-items: stretch; perspective: 1400px;
       }
+      /* LA GOUTTE : à la hauteur des vitrines, pour que son filet coule
+         droit vers l'objet — pas au milieu de la carte, où il visait le texte */
       .mb-goutte {
-        position: relative; width: 132px; height: 132px; flex: none;
-        display: flex; align-items: center; justify-content: center;
-        animation: mb-carte-monte 0.45s cubic-bezier(0.2, 1, 0.3, 1) backwards;
+        position: relative; z-index: 4; align-self: start;
+        margin-top: calc(var(--mb-v-haut) + var(--mb-v-h) / 2 - 88 * var(--mb-g));
+        display: flex; flex-direction: column; align-items: center; gap: 6px;
       }
+      .mb-goutte-filtre { position: absolute; }
       .mb-goutte-corps {
-        position: relative; z-index: 1; width: 108px; height: 108px; border-radius: 50%;
-        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-        /* l'orbe : un cercle au trait sur le voile, le chiffre dedans — comme
-           l'écusson de l'accueil. Elle était une bille bleue en dégradé, sous
-           un halo qui battait */
-        background: var(--mb-voile); border: 1px solid var(--line-strong);
-        transition: transform 0.25s ease, opacity 0.25s ease;
+        position: relative; width: calc(176 * var(--mb-g)); height: calc(176 * var(--mb-g));
+        filter: drop-shadow(0 0 16px rgba(99, 183, 230, 0.5));
       }
-      .mb-goutte-corps b {
-        font-family: var(--font-display); font-size: calc(17px * var(--ui)); color: var(--glow);
-        font-variant-numeric: tabular-nums;
+      /* LA MATIÈRE : un noyau et des lobes d'un même bleu, fondus par le
+         filtre (un flou, puis un seuil : ce qui se touche se soude). Les
+         lobes tournent, chacun à son rythme — la silhouette ne tient jamais
+         en place. C'était un cercle au trait, le chiffre dedans. */
+      .mb-goutte-matiere { position: absolute; inset: 0; filter: url(#mb-goutte-fond); }
+      .mb-goutte-noyau, .mb-goutte-lobe, .mb-goutte-bras, .mb-goutte-perle {
+        position: absolute; left: 50%; top: 50%; border-radius: 50%;
+        background: #4a9fdc;
       }
-      /* « SURPLUS » : 7 px, sous le plancher des étiquettes */
-      .mb-goutte-corps i {
+      .mb-goutte-noyau { width: calc(92 * var(--mb-g)); height: calc(92 * var(--mb-g)); margin: calc(-46 * var(--mb-g)); }
+      .mb-goutte-lobe {
+        --rayon: calc(var(--r) * var(--mb-g));
+        width: calc(var(--d) * var(--mb-g)); height: calc(var(--d) * var(--mb-g));
+        margin: calc(var(--d) * var(--mb-g) / -2);
+        transform: rotate(calc(var(--dep) * -50deg)) translateX(var(--rayon));
+      }
+      /* LE BRAS : une bille qui sort du noyau vers la carte visée — le
+         filtre en fait un cou, la goutte se tend */
+      .mb-goutte-bras {
+        width: calc(38 * var(--mb-g)); height: calc(38 * var(--mb-g)); margin: calc(-19 * var(--mb-g));
+      }
+      .mb-versement[data-vers='g'] .mb-goutte-bras { transform: translateX(calc(-58 * var(--mb-g))); }
+      .mb-versement[data-vers='d'] .mb-goutte-bras { transform: translateX(calc(58 * var(--mb-g))); }
+      /* LE CŒUR : la lumière au milieu du corps, comme en salle. Hors du
+         filtre, qui l'aurait fondue dans le bleu. */
+      .mb-goutte-coeur {
+        position: absolute; inset: calc(44 * var(--mb-g)); border-radius: 50%;
+        background: radial-gradient(circle at 50% 48%, #f4fdff 0 14%, rgba(167, 221, 245, 0.9) 34%, rgba(99, 183, 230, 0.35) 58%, transparent 74%);
+        filter: blur(1.5px);
+      }
+      .mb-goutte-val {
+        font-family: var(--font-display); font-weight: 400; font-size: calc(22px * var(--ui)); line-height: 1.1;
+        color: var(--mb-encre); font-variant-numeric: tabular-nums; white-space: nowrap;
+      }
+      .mb-goutte-nom {
         font-style: normal; font-family: var(--font-display); font-size: calc(10px * var(--ui));
         letter-spacing: 0.16em; color: var(--dim);
       }
-      /* l'orbe penche vers la cuve visée */
-      .mb-versement[data-vers='g'] .mb-goutte-corps { transform: translateX(-10px) scale(0.96); }
-      .mb-versement[data-vers='d'] .mb-goutte-corps { transform: translateX(10px) scale(0.96); }
-      /* choisie, elle part s'y déverser : elle file vers la cuve en fondant */
+      /* elle penche vers la carte visée */
+      .mb-versement[data-vers='g'] .mb-goutte-corps { transform: translateX(-12px) rotate(-4deg); }
+      .mb-versement[data-vers='d'] .mb-goutte-corps { transform: translateX(12px) rotate(4deg); }
+      /* choisie, elle FILE dans la vitrine (--mb-vol-x / -y, mesurés au
+         geste) en rapetissant, et s'y fond ; son compte s'éteint avec elle */
       .mb-versement[data-verse] .mb-goutte-corps {
-        opacity: 0;
-        transition: transform 0.6s cubic-bezier(0.5, 0, 0.8, 0.4), opacity 0.5s 0.15s ease-in;
+        transform: translate(var(--mb-vol-x, 0), var(--mb-vol-y, 0)) scale(0.28); opacity: 0;
       }
-      .mb-versement[data-verse='g'] .mb-goutte-corps { transform: translateX(-90px) translateY(30px) scale(0.25); }
-      .mb-versement[data-verse='d'] .mb-goutte-corps { transform: translateX(90px) translateY(30px) scale(0.25); }
-      /* LE FLUX : des gouttes qui filent de l'orbe vers la cuve visée */
+      .mb-versement[data-verse] :is(.mb-goutte-val, .mb-goutte-nom) { opacity: 0.35; }
+      /* LES PERLES : le filet qui coule de la goutte vers la carte visée */
       .mb-flux {
-        position: absolute; top: 50%; height: 8px; width: 90px; margin-top: -4px;
-        background: radial-gradient(circle, rgba(167, 221, 245, 0.95) 0 2.5px, transparent 3px);
-        background-size: 18px 8px; opacity: 0; transition: opacity 0.2s ease;
+        position: absolute; top: calc(88 * var(--mb-g) - 3px); height: 6px; width: 48px;
+        background: radial-gradient(circle, var(--glow) 0 2.5px, transparent 3px) 0 0 / 16px 6px;
+        opacity: 0;
       }
-      .mb-flux-g { right: 100%; margin-right: -16px; animation: mb-flux-gauche 0.7s linear infinite; }
-      .mb-flux-d { left: 100%; margin-left: -16px; animation: mb-flux-droite 0.7s linear infinite; }
-      .mb-versement[data-vers='g'] .mb-flux-g { opacity: 1; }
-      .mb-versement[data-vers='d'] .mb-flux-d { opacity: 1; }
+      .mb-flux-g { right: calc(50% + 74 * var(--mb-g)); }
+      .mb-flux-d { left: calc(50% + 74 * var(--mb-g)); }
+      .mb-versement[data-vers='g'] .mb-flux-g, .mb-versement[data-vers='d'] .mb-flux-d { opacity: 1; }
       .mb-versement[data-vers='d'] .mb-flux-d { background-image: radial-gradient(circle, var(--mb-menthe) 0 2.5px, transparent 3px); }
-      @keyframes mb-flux-gauche {
-        from { background-position: 0 0; }
-        to { background-position: -18px 0; }
-      }
-      @keyframes mb-flux-droite {
-        from { background-position: 0 0; }
-        to { background-position: 18px 0; }
-      }
-      /* LES CUVES À CHOISIR : le nom, la cuve rendue, un chiffre — posés sur
-         le vide, sans plaque (la primitive .mb-coupe : rien au repos). Elles
-         étaient deux plaques de tôle sous une lueur à leur teinte. Chacune
-         garde sa teinte (--t : l'eau pour la réserve, le vert pour la
-         maîtrise), pour son liquide et ce qu'elle gagne ; la visée (survol,
-         clavier, .pad-focus de la manette) est celle de tout l'écran. */
+      .mb-versement[data-verse] .mb-flux { opacity: 0; }
+      /* LES CARTES : le corps de celles du tirage — un aplat sombre, un filet
+         à leur teinte (--t : l'eau pour la réserve, le vert pour la
+         maîtrise), le coin coupé du verbe. Elles étaient deux cuves sans
+         cadre, un chiffre dessous. La visée (survol, clavier, .pad-focus de
+         la manette) est celle de tout l'écran, par-dessus le corps. */
       .mb-dest {
         --t: var(--mb-bleu);
-        position: relative; min-width: 0; align-self: stretch;
-        display: flex; flex-direction: column; align-items: center; gap: 6px;
-        padding: 12px 14px 14px; border: 0; border-radius: 0;
+        --mb-filet: color-mix(in srgb, var(--t) 30%, transparent);
+        --mb-fond: var(--mb-coque);
+        position: relative; min-width: 0;
+        display: flex; flex-direction: column; align-items: center; gap: 8px;
+        padding: 16px 20px 16px; border: 0; border-radius: 0;
         font: inherit; color: var(--mb-texte); cursor: pointer; text-align: center;
-        animation: mb-carte-monte 0.45s cubic-bezier(0.2, 1, 0.3, 1) backwards;
-        animation-delay: calc(var(--i, 0) * 0.1s);
-        transition: opacity 0.3s ease, filter 0.3s ease;
       }
       .mb-dest-maitrise { --t: var(--mb-menthe); }
+      /* le palier à portée s'annonce au filet : l'ambre de ce qui se gagne */
+      .mb-dest-palier { --mb-filet: color-mix(in srgb, var(--mb-or) 46%, transparent); }
       .mb-dest:hover:not(:disabled), .mb-dest:focus-visible, .mb-dest.pad-focus {
-        outline: none; background: var(--mb-visee);
+        outline: none;
+        background: var(--mb-visee),
+          linear-gradient(225deg, transparent 50%, var(--mb-filet) 50% calc(50% + 1px), transparent calc(50% + 1px)) right top / var(--mb-c) var(--mb-c) no-repeat,
+          var(--mb-coque);
+        --mb-filet: color-mix(in srgb, var(--t) 70%, transparent);
       }
-      .mb-dest:is(:hover:not(:disabled), :focus-visible, .pad-focus) .mb-dest-nom { color: var(--glow); }
-      .mb-dest-nom {
-        font-family: var(--font-display); font-weight: 400; font-size: calc(13px * var(--ui));
-        letter-spacing: 0.16em; color: var(--mb-encre);
+      /* celle qu'on ne vise pas recule sans s'éteindre : on vise pour comparer */
+      .mb-versement[data-vers='g']:not([data-verse]) .mb-dest-maitrise,
+      .mb-versement[data-vers='d']:not([data-verse]) .mb-dest-reserve:not(.mb-pauvre) { filter: brightness(0.78) saturate(0.85); }
+      .mb-dest-genre {
+        font-family: var(--font-display); font-size: calc(10px * var(--ui)); letter-spacing: 0.16em;
+        color: color-mix(in srgb, var(--t) 62%, var(--dim));
       }
-      .mb-dest-cuve { display: grid; place-items: center; height: var(--mb-v-h); max-width: 100%; }
+      /* LA VITRINE : l'objet rendu, debout dans une lueur à sa teinte — la
+         seule lumière de la carte, celle de son liquide */
+      .mb-dest-vitrine {
+        position: relative; align-self: stretch; height: var(--mb-v-h); flex: none;
+        display: grid; place-items: center;
+        background: radial-gradient(ellipse 46% 54% at 50% 56%, color-mix(in srgb, var(--t) 20%, transparent), transparent 100%);
+      }
+      .mb-dest-cuve { display: grid; place-items: center; height: 100%; max-width: 100%; }
       /* le liquide : sa teinte, et le FANTÔME de ce que le versement y
          ajoutera — de --mb-avant à --mb-apres, peint dans le fond de la
          fenêtre, sous l'eau (::before) qui le recouvre en montant */
       .mb-dest .mb-cuve-liquide {
         background: linear-gradient(0deg,
           transparent calc(var(--mb-avant, 0) * 100%),
-          color-mix(in srgb, var(--mb-liquide) var(--mb-fantome, 26%), transparent) calc(var(--mb-avant, 0) * 100%) calc(var(--mb-apres, 0) * 100%),
+          color-mix(in srgb, var(--mb-liquide) var(--mb-fantome, 30%), transparent) calc(var(--mb-avant, 0) * 100%) calc(var(--mb-apres, 0) * 100%),
           color-mix(in srgb, var(--mb-texte) 5%, transparent) calc(var(--mb-apres, 0) * 100%));
       }
       .mb-dest-maitrise .mb-cuve-liquide { --mb-liquide: var(--mb-menthe); }
       .mb-versement[data-vers='g'] .mb-dest-reserve .mb-cuve-liquide,
-      .mb-versement[data-vers='d'] .mb-dest-maitrise .mb-cuve-liquide { --mb-fantome: 52%; }
+      .mb-versement[data-vers='d'] .mb-dest-maitrise .mb-cuve-liquide { --mb-fantome: 58%; }
       /* LES ANNEAUX DE PALIER (colonneMaitrise.ts, anneauxHTML) : la planche
          2 × 1 de l'atelier — intact, puis brisé — posée dans la boîte
          mesurée de chaque siège, par-dessus le verre. Celui qu'un versement
@@ -10084,27 +10123,112 @@
         0%, 100% { filter: drop-shadow(0 0 3px rgba(242, 201, 142, 0.5)); }
         50% { filter: drop-shadow(0 0 10px rgba(242, 201, 142, 0.9)) brightness(1.15); }
       }
-      /* UN CHIFFRE : ce que la cuve contiendra. L'avant et le palier suivant
-         passent dans l'infobulle. */
-      .mb-dest-val {
-        font-family: var(--font-display); font-weight: 400; font-size: calc(26px * var(--ui)); line-height: 1.1;
-        color: var(--mb-encre); font-variant-numeric: tabular-nums; white-space: nowrap;
+      /* QUOI : le nom, à l'encre ; ce que ça fait, en une phrase */
+      .mb-dest-nom {
+        font-family: var(--font-display); font-weight: 400; font-size: calc(17px * var(--ui));
+        letter-spacing: 0.12em; color: var(--mb-encre);
       }
+      .mb-dest-txt {
+        flex: 1 1 auto; max-width: 30ch; font-size: calc(12.5px * var(--ui)); line-height: 1.55;
+        color: var(--mb-texte); text-wrap: balance;
+      }
+      /* COMBIEN : la mesure, sous le seul filet de la carte — ce qu'elle
+         tient, ce qu'elle tiendra (le chiffre d'après roule au déversement) */
+      .mb-dest-mesure {
+        align-self: stretch; display: flex; justify-content: space-between; align-items: baseline; gap: 10px;
+        padding-top: 10px; border-top: 1px solid var(--line);
+        font-size: calc(11.5px * var(--ui)); white-space: nowrap;
+      }
+      .mb-dest-mesure i { font-style: normal; color: var(--dim); }
+      .mb-dest-mesure em { font-style: normal; color: var(--dim); font-variant-numeric: tabular-nums; }
+      .mb-dest-a { font-weight: 400; color: var(--t); }
+      /* LE GAIN : ce que le choix rapporte, en grand, à la teinte de la carte */
+      .mb-dest-gain {
+        font-family: var(--font-display); font-weight: 400; font-size: calc(22px * var(--ui)); line-height: 1.15;
+        color: var(--t); font-variant-numeric: tabular-nums; white-space: nowrap;
+      }
+      /* la ligne de pied tient sa place même vide : d'une carte à l'autre,
+         la mesure et le gain tombent sur la même ligne */
       .mb-dest-plus {
-        font-style: normal; font-size: calc(11px * var(--ui)); letter-spacing: 0.06em; color: var(--t);
+        min-height: 1.3em; font-style: normal; font-family: var(--font-display); font-size: calc(10px * var(--ui));
+        line-height: 1.3; letter-spacing: 0.12em; color: var(--dim); white-space: nowrap;
       }
-      /* la colonne qui FRANCHIT un palier le dit à l'ambre, sous son chiffre.
-         C'était un tampon bordé d'or, et toute la plaque respirait en
-         menthe : l'anneau qui luit sur la colonne le dit déjà. */
-      .mb-dest-plus.mb-dest-ouvre {
-        font-family: var(--font-display); font-size: calc(10px * var(--ui)); letter-spacing: 0.16em;
-        color: var(--mb-or);
-      }
-      /* le BOCAL PLEIN, grisé : on le voit, on ne le choisit pas */
+      /* la colonne qui FRANCHIT un palier le dit à l'ambre, sous son gain */
+      .mb-dest-plus.mb-dest-ouvre { color: var(--mb-or); }
+      /* la BONBONNE PLEINE, grisée : on la voit, on ne la choisit pas */
       .mb-dest.mb-pauvre { cursor: not-allowed; filter: grayscale(0.85) brightness(0.6); }
-      /* le choix fait, l'autre cuve s'efface */
+      /* LE CHOIX : l'élue s'avance, son filet s'épaissit ; l'autre tombe —
+         les deux gestes du tirage (crt-elue, crt-refus) */
+      .mb-dest.mb-dest-elue { z-index: 3; --mb-filet: var(--t); box-shadow: inset 0 0 0 2px var(--t); }
       .mb-versement[data-verse='g'] .mb-dest-maitrise,
-      .mb-versement[data-verse='d'] .mb-dest-reserve { opacity: 0.3; }
+      .mb-versement[data-verse='d'] .mb-dest-reserve { opacity: 0; pointer-events: none; }
+      /* TOUT CE QUI BOUGE vit sous « no-preference » : sans animation, la
+         scène est d'emblée posée, et le choix tombe sur son état final */
+      @media (prefers-reduced-motion: no-preference) {
+        /* L'ENTRÉE : la goutte naît, puis les cartes se relèvent l'une
+           après l'autre, comme on abat une main */
+        .mb-goutte-corps {
+          animation: mb-goutte-nait 0.7s cubic-bezier(0.2, 1.3, 0.4, 1) backwards;
+          transition: transform 0.35s cubic-bezier(0.3, 1.5, 0.4, 1);
+        }
+        .mb-goutte-val, .mb-goutte-nom { animation: mb-monte 0.4s 0.3s ease-out backwards; transition: opacity 0.4s ease; }
+        .mb-goutte-bras { transition: transform 0.4s cubic-bezier(0.3, 1.4, 0.4, 1); }
+        .mb-flux { transition: opacity 0.2s ease; }
+        /* elle part en accélérant, et ne se fond qu'au bout du trajet */
+        .mb-versement[data-verse] .mb-goutte-corps {
+          transition: transform 0.48s cubic-bezier(0.55, 0, 0.85, 0.45), opacity 0.14s 0.4s ease-in;
+        }
+        .mb-dest {
+          animation: mb-dest-arrive 0.62s cubic-bezier(0.2, 1, 0.3, 1) backwards;
+          animation-delay: calc(0.22s + var(--i, 0) * 0.16s);
+          transition: filter 0.25s ease;
+        }
+        .mb-goutte-lobe { animation: mb-goutte-tourne var(--t) linear var(--dep) infinite; }
+        /* l'objet FLOTTE dans sa vitrine : la station est en apesanteur, et
+           une carte dont rien ne bouge se lit comme une étiquette */
+        .mb-dest-cuve { animation: mb-dest-flotte 5.2s ease-in-out calc(var(--i, 0) * -2.1s) infinite; }
+        .mb-flux-g { animation: mb-flux-gauche 0.6s linear infinite; }
+        .mb-flux-d { animation: mb-flux-droite 0.6s linear infinite; }
+        .mb-dest.mb-dest-elue { animation: crt-elue 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+        .mb-versement[data-verse='g'] .mb-dest-maitrise,
+        .mb-versement[data-verse='d'] .mb-dest-reserve { animation: crt-refus 0.32s ease-in forwards; }
+        /* versée, la vitrine s'allume un instant et le gain saute */
+        .mb-dest-versee .mb-dest-vitrine { animation: mb-dest-eclaire 0.7s ease-out; }
+        .mb-dest-versee .mb-dest-gain { animation: mb-dest-saute 0.45s cubic-bezier(0.2, 1.6, 0.4, 1); }
+      }
+      @keyframes mb-goutte-nait {
+        from { opacity: 0; transform: scale(0.2); }
+        60% { opacity: 1; }
+      }
+      @keyframes mb-goutte-tourne {
+        from { transform: rotate(0deg) translateX(var(--rayon)); }
+        to { transform: rotate(calc(var(--sens) * 360deg)) translateX(var(--rayon)); }
+      }
+      @keyframes mb-dest-flotte {
+        0%, 100% { transform: translateY(3px); }
+        50% { transform: translateY(-3px); }
+      }
+      @keyframes mb-dest-arrive {
+        from { opacity: 0; transform: translateY(40px) rotateX(-22deg) scale(0.94); }
+        55% { opacity: 1; }
+      }
+      @keyframes mb-flux-gauche {
+        from { background-position: 0 0; }
+        to { background-position: -16px 0; }
+      }
+      @keyframes mb-flux-droite {
+        from { background-position: 0 0; }
+        to { background-position: 16px 0; }
+      }
+      @keyframes mb-dest-eclaire {
+        0% { filter: brightness(2.2) saturate(1.3); }
+        100% { filter: none; }
+      }
+      @keyframes mb-dest-saute {
+        0% { transform: scale(1); }
+        40% { transform: scale(1.22); }
+        100% { transform: scale(1); }
+      }
       /* LA QUESTION : le titre de scène qui demande quelque chose au joueur
          se lit en grand et en clair */
       .mb-scene.mb-question .mb-titre {
@@ -10517,15 +10641,18 @@
         .mb-halte-a-recit { --mb-heros-l: 96px; grid-template-columns: minmax(0, 1fr); }
         .mb-halte-a-recit > .mb-halte-heros, .mb-halte-a-recit > .mb-ev-recit { grid-column: 1 / -1; justify-self: center; }
         .mb-offre { flex-basis: 100%; }
-        /* les deux cuves restent côte à côte (le choix se lit d'un regard),
-           l'orbe passe au-dessus d'elles */
-        .mb-versement { --mb-v-h: min(30vh, 40vw); grid-template-columns: 1fr 1fr; gap: 10px; }
-        .mb-goutte { grid-column: 1 / -1; order: -1; width: 100px; height: 100px; margin: 0 auto; }
-        .mb-goutte-corps { width: 92px; height: 92px; }
-        .mb-flux { display: none; }
-        .mb-versement[data-vers] .mb-goutte-corps { transform: none; }
-        .mb-versement[data-verse] .mb-goutte-corps { transform: translateY(40px) scale(0.25); }
-        .mb-dest-val { font-size: calc(20px * var(--ui)); }
+        /* les deux cartes restent côte à côte (le choix se lit d'un regard),
+           la goutte passe au-dessus d'elles, plus petite ; elle ne penche
+           plus (ses cartes sont dessous) mais y file toujours. Dans une
+           carte étroite, la mesure s'empile et le pied va à la ligne */
+        .mb-versement { --mb-v-h: clamp(96px, 26vh, 200px); --mb-g: 0.62px; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .mb-goutte { grid-column: 1 / -1; order: -1; margin: 0 auto; gap: 2px; }
+        .mb-flux, .mb-goutte-bras { display: none; }
+        .mb-versement[data-vers]:not([data-verse]) .mb-goutte-corps { transform: none; }
+        .mb-dest { padding: 12px 10px; gap: 6px; }
+        .mb-dest-mesure { flex-direction: column; align-items: center; gap: 2px; white-space: normal; }
+        .mb-dest-gain { font-size: calc(18px * var(--ui)); }
+        .mb-dest-plus { white-space: normal; }
         .mb-scene.mb-compact .mb-releve { gap: 4px 14px; }
         .mb-scene.mb-compact .mb-releve .mb-gains { gap: 4px 14px; }
       }
@@ -10701,6 +10828,14 @@
       /* LE TÉLÉPHONE COUCHÉ (844 × 390) : tout se resserre — le surtitre
          s'efface, le sceau et les cartouches rapetissent */
       @media (max-height: 560px) and (min-width: 761px) {
+        /* le versement : le genre et la phrase s'effacent (l'infobulle les
+           garde), la vitrine prend ce qui reste — les deux cartes tiennent
+           sans ascenseur (elles défilaient de 34 px à 844 × 390) */
+        .mb-versement { --mb-v-h: clamp(72px, calc(100vh - 296px), 200px); --mb-v-haut: 10px; --mb-g: 0.66px; gap: 10px; }
+        .mb-dest { padding: 10px 16px; gap: 4px; }
+        .mb-dest-genre, .mb-dest-txt { display: none; }
+        .mb-dest-mesure { padding-top: 6px; }
+        .mb-dest-gain { font-size: calc(18px * var(--ui)); }
         #mb-veil.mb-fin-descente .mb-scene { gap: 6px; padding-top: 6px; padding-bottom: 8px; }
         #mb-veil.mb-fin-descente .mb-banniere.mb-poutre { min-height: 0; padding-top: 4px; padding-bottom: 4px; }
         #mb-veil.mb-fin-descente .mb-sur { display: none; }
@@ -10730,12 +10865,12 @@
         .mb-module-sceau, .mb-salle, .mb-etal-tampon, .mb-anneau.mb-anneau-casse,
         .mb-palier-eclair, .mb-choix, .mb-pli, .mb-pli .crt-draft, .mb-pli-dos,
         .mb-cartes.mb-elu .mb-pli:not(.mb-elu-c), .mb-pli.mb-elu-c, .mb-halte-heros,
-        .mb-goutte, .mb-flux, .mb-dest, .mb-anneau-franchit,
+        .mb-anneau-franchit,
         .mb-porte,
         .mb-cartes.mb-elu .mb-porte:not(.mb-elue), .mb-porte.mb-elue,
         .mb-station-carte { animation: none; }
         .mb-cuve-liquide::before, .mb-cuve-liquide::after, .mb-ligne, .mb-pli,
-        .mb-station-carte, .mb-goutte-corps, .mb-dest,
+        .mb-station-carte,
         .mb-etal .mb-vidange::before, .mb-etal .mb-vidange::after { transition: none; }
         /* l'anneau qu'un versement franchirait luit, sans battre */
         .mb-anneau-franchit { filter: drop-shadow(0 0 8px rgba(242, 201, 142, 0.85)); }
@@ -10755,9 +10890,9 @@
            « none » d'une classe seule. Chaque sélecteur animé de la
            cérémonie est neutralisé tel qu'il est écrit (ceremonie.spec.ts,
            « règle par règle »). */
-        .mb-etal-xp i, .mb-flux-g, .mb-flux-d { animation: none; }
-        .mb-etoiles i, .mb-pli .crt-draft, .mb-versement[data-verse] .mb-goutte-corps,
-        .mb-flux, .mb-porte-entrer, .mv-halo, .mv-tuile, .mv-lien, .mv-noeud { transition: none; }
+        .mb-etal-xp i { animation: none; }
+        .mb-etoiles i, .mb-pli .crt-draft,
+        .mb-porte-entrer, .mv-halo, .mv-tuile, .mv-lien, .mv-noeud { transition: none; }
       }
       /* ---- Le panneau du GÉNÉRATEUR (⚄) : les réglages qui voyagent ---- */
       #edg-voile {

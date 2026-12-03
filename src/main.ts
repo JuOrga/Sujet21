@@ -599,6 +599,7 @@ import {
   type ReleveDescente,
 } from './game/finDescente'
 import { anneauxHTML, colonneMaitrise, couleeColonne, niveauColonne, type Colonne } from './game/colonneMaitrise'
+import { DEVERSE_MS, IMPACT_MS, lisVersement, poseVersement, type CarteVersement, type Cote } from './game/versementVue'
 import {
   ICONES_CEREMONIE_URL,
   dessineIconeCeremonie,
@@ -17595,22 +17596,17 @@ let mbVersementOuvertA = -Infinity
  *  souris qui n'avait rien visé — et aurait isolé la première carte du
  *  tirage. Levé le temps de cet appel. */
 let mbFocusOuverture = false
-/** Le temps de voir le liquide monter et d'entendre l'orbe s'y déverser,
- *  avant que la maîtrise ne prenne la scène. Le liquide monte en 1,3 s sur
- *  la courbe cubic-bezier(0.2, 0.7, 0.3, 1) de .mb-cuve-liquide : à 800 ms
- *  il a fait 95 % du chemin (calculé sur la courbe, pas mesuré à l'écran).
- *  Un geste pendant ce temps enchaîne sans attendre. */
-const MB_DEVERSE_MS = 800
-
 /** LE VERSEMENT : le surplus choisit sa destination — la RÉSERVE (bonbonne,
  * reversable dans le corps en route) ou la MAÎTRISE (l'XP des
  * instruments). Bonbonne pleine : la maîtrise est le seul chemin.
- * La scène : le bilan s'en va (il restait en grand au-dessus, et le bas
- * des plaques tombait sous l'écran : 789 px de scène pour 717 visibles à
- * 1280 × 720), la poutre pose la question ; deux cuves rendues de part et
- * d'autre de l'orbe du surplus, chacune un seul chiffre — ce qu'elle
- * contiendra. Viser une cuve fait pencher l'orbe et couler son flux vers
- * elle ; la choisir l'y déverse, et son liquide monte. */
+ * C'est un écran de RÉCOMPENSE (03/12 ; il posait deux cuves nues et un
+ * cercle au trait, « pas du tout un écran de récompense de jeu vidéo ») :
+ * le bilan s'en va, la poutre pose la question ; le surplus est une goutte
+ * vivante entre deux cartes qui disent ce que chaque choix rapporte
+ * (game/versementVue.ts bâtit la scène et la joue). Viser une carte fait
+ * pencher la goutte vers elle ; la choisir l'y fait filer — sa cuve monte,
+ * son chiffre roule, le feu jaillit à l'impact, la manette tremble. Ici :
+ * ce qui se CRÉDITE, la garde du geste, le son, la suite. */
 function mbMontreVersement(): void {
   if (mbEtape !== 'bilan') return
   mbEtape = 'versement'
@@ -17621,7 +17617,7 @@ function mbMontreVersement(): void {
   const host = mbCartes()
   host.innerHTML = ''
   // le bilan est lu : le titre se replie et pose la question, une ligne
-  // rappelle la salle — rien d'autre au-dessus des cuves. La question se
+  // rappelle la salle — rien d'autre au-dessus des cartes. La question se
   // lit EN CLAIR, comme celle des salles (mbQuestion) : elle gardait le
   // titre replié, éteint, parce que grossie elle se cassait sur deux lignes
   // entre les bandes de la poutre — les bandes sont parties (21/11), et une
@@ -17632,95 +17628,15 @@ function mbMontreVersement(): void {
   mbEl('mb-choix').hidden = false
   mbEl('mb-choix-titre').textContent = `SALLE FRANCHIE · ${level.code} · ${rangDeSalle(b.pct).nom}`
   const cap = capBonbonne()
-  const espace = Math.max(0, cap - run.bonbonneLiters)
-  const verse = Math.min(b.surplus, espace)
-  const spill = b.surplus - verse
-  const pleine = espace < 0.01
-  const prochain = prochainPalier(run.xp)
-  const franchit = prochain !== null && run.xp + b.surplus >= prochain
+  const etat = { surplus: b.surplus, reserve: run.bonbonneLiters, cap, xp: run.xp }
+  // la MÊME lecture sert aux cartes et au crédit : ce que la carte annonce
+  // est ce que la run reçoit
+  const { verse, excedent: spill } = lisVersement(etat)
   const fmt = (l: number): string => l.toFixed(2).replace('.', ',')
-  const borne = (v: number): number => Math.max(0, Math.min(1, v))
-
-  const scene = document.createElement('div')
-  scene.className = 'mb-versement'
-  const goutte = document.createElement('div')
-  goutte.className = 'mb-goutte'
-  goutte.innerHTML =
-    `<span class="mb-flux mb-flux-g" aria-hidden="true"></span>` +
-    `<span class="mb-flux mb-flux-d" aria-hidden="true"></span>` +
-    `<span class="mb-goutte-corps"><b>${fmt(b.surplus)} L</b><i>SURPLUS</i></span>`
-
-  // UNE CUVE À CHOISIR : son nom, la cuve rendue (dos, liquide, verre), un
-  // chiffre. Le liquide se tient à son niveau d'avant ; un fantôme montre
-  // jusqu'où le versement le portera (--mb-avant → --mb-apres). Les
-  // phrases d'avant (à quoi sert la réserve, le palier suivant) passent
-  // dans l'infobulle.
-  const cuve = (
-    o: 'reserve' | 'maitrise',
-    html: string,
-    i: number,
-    niveau: number,
-    apres: number,
-    chiffre: string,
-    pied: string,
-    titre: string,
-  ): { btn: HTMLButtonElement; liquide: HTMLElement | null } => {
-    const btn = document.createElement('button')
-    btn.type = 'button'
-    btn.className = `mb-dest mb-coupe mb-dest-${o}`
-    btn.style.setProperty('--i', String(i))
-    btn.title = titre
-    btn.innerHTML =
-      `<b class="mb-dest-nom">${o === 'reserve' ? 'RÉSERVE' : 'MAÎTRISE'}</b>` +
-      `<span class="mb-dest-cuve"></span>` +
-      `<b class="mb-dest-val">${chiffre}</b>` +
-      pied
-    const liquide = mbPoseCuve(btn.querySelector<HTMLElement>('.mb-dest-cuve')!, html)
-    liquide?.style.setProperty('--mb-niveau', niveau.toFixed(3))
-    liquide?.style.setProperty('--mb-avant', niveau.toFixed(3))
-    liquide?.style.setProperty('--mb-apres', apres.toFixed(3))
-    return { btn, liquide }
-  }
-
-  // la RÉSERVE : la bonbonne de route, et ce que le surplus y ajoute
-  const res = cuve(
-    'reserve',
-    cuveHTML('reserve', 'mb-v-res'),
-    0,
-    borne(run.bonbonneLiters / Math.max(0.01, cap)),
-    borne((run.bonbonneLiters + verse) / Math.max(0.01, cap)),
-    pleine ? 'PLEINE' : `${fmt(run.bonbonneLiters + verse)} L`,
-    !pleine && spill > 0.01 ? `<em class="mb-dest-plus">+${fmt(spill)} L → MAÎTRISE</em>` : '',
-    pleine
-      ? `Réserve pleine (${cap} / ${cap} L) — tout le surplus ira à la maîtrise`
-      : `Réserve : ${fmt(run.bonbonneLiters)} → ${fmt(run.bonbonneLiters + verse)} L sur ${cap} L — à reverser dans le corps, en pleine salle` +
-        (spill > 0.01 ? ` ; ${fmt(spill)} L d’excédent vers la maîtrise` : ''),
-  )
-  const cb = res.btn
-  if (pleine) {
-    // le bocal plein grisé : on le voit, on ne le choisit pas
-    cb.classList.add('mb-pauvre')
-    cb.disabled = true
-  }
-
-  // la MAÎTRISE : la colonne et ses anneaux — un siège par palier à venir ;
-  // celui que le surplus franchirait luit
-  const col = colonneMaitrise(run.xp)
-  const mai = cuve(
-    'maitrise',
-    cuveHTML('maitrise', 'mb-v-mai'),
-    1,
-    niveauColonne(col, run.xp),
-    niveauColonne(col, run.xp + b.surplus),
-    `${virgule(run.xp + b.surplus, 1)} L`,
-    franchit ? `<em class="mb-dest-plus mb-dest-ouvre">UN PALIER SE FRANCHIT — TIRAGE OUVERT</em>` : '',
-    `Maîtrise : ${virgule(run.xp, 1)} → ${virgule(run.xp + b.surplus, 1)} L` +
-      (prochain !== null ? `, palier à ${prochain} L` : ', table complète') +
-      ' — chaque palier ouvre un tirage d’instrument',
-  )
-  const cx = mai.btn
-  if (franchit) cx.classList.add('mb-dest-palier')
-  cx.querySelector('.mb-cuve')?.insertAdjacentHTML('beforeend', anneauxHTML(col, run.xp, run.xp + b.surplus))
+  const vue = poseVersement(etat, mbPoseCuve)
+  const { scene } = vue
+  const cb = vue.reserve.btn
+  const cx = vue.maitrise.btn
 
   // le bandeau replié dira où le surplus est parti (il le disait « livré »,
   // sans dire qu'il était versé, ni où)
@@ -17729,30 +17645,39 @@ function mbMontreVersement(): void {
     v.textContent = texte
     v.hidden = false
   }
-  // LE DÉVERSEMENT : l'orbe part vers la cuve, son liquide monte, la voix
-  // s'écoule — puis la maîtrise prend la scène, d'elle-même ou au geste
-  // suivant. Un seul choix, une seule suite.
+  // LE DÉVERSEMENT : la goutte file dans la carte, sa cuve monte, son
+  // chiffre roule — puis la maîtrise prend la scène, d'elle-même ou au
+  // geste suivant. Un seul choix, une seule suite.
   let choixA: number | null = null
   let suite: (() => void) | null = null
   let suivi = false
   const enchaine = (): void => {
     if (suivi || !miseEnBonbonne || mbEtape !== 'versement') return // déjà fait, ou cérémonie fermée
     suivi = true
+    vue.arrete()
     suite?.()
   }
-  const deverse = (cote: 'g' | 'd', c: { btn: HTMLButtonElement; liquide: HTMLElement | null }, teintes: string[], apres: () => void): void => {
+  const deverse = (cote: Cote, c: CarteVersement, teintes: string[], apres: () => void): void => {
     choixA = performance.now()
     suite = apres
-    scene.dataset.verse = cote
-    scene.dataset.vers = cote
-    c.liquide?.style.setProperty('--mb-niveau', c.liquide.style.getPropertyValue('--mb-apres'))
+    const fixe = sansAnimation()
+    vue.deverse(cote, fixe)
     sonCeremonie('deversement')
-    mbEclate(c.btn.querySelector('.mb-dest-cuve'), { n: 36, teintes, vitesse: 320, gravite: 700 })
-    mbTimers.push(window.setTimeout(enchaine, sansAnimation() ? 250 : MB_DEVERSE_MS))
+    // L'IMPACT : la goutte touche la cuve — c'est LÀ que le feu jaillit, que
+    // la scène tremble et que le plein sonne, pas au clic (les éclats
+    // partaient d'une cuve que rien n'avait encore atteint)
+    mbTimers.push(window.setTimeout(() => {
+      if (suivi || !miseEnBonbonne || mbEtape !== 'versement') return
+      sonCeremonie('plein')
+      mbEclate(c.vitrine, { n: 44, teintes, vitesse: 360, gravite: 620 })
+      mbEclate(c.vitrine, { n: 22, teintes: [teintes[0], '#ffffff'], vitesse: 520, gravite: 200, forme: 'etincelle', duree: 0.6, taille: 4 })
+      mbSecousse(0.4)
+    }, fixe ? 0 : IMPACT_MS))
+    mbTimers.push(window.setTimeout(enchaine, fixe ? 250 : DEVERSE_MS))
   }
   // UN SEUL ÉCOUTEUR pour tout geste dans la scène : le clic, Entrée et
-  // Espace sur une cuve (le bouton en fait un clic), A à la manette (qui
-  // clique la cuve visée). Avant le choix, il choisit ; pendant le
+  // Espace sur une carte (le bouton en fait un clic), A à la manette (qui
+  // clique la carte visée). Avant le choix, il choisit ; pendant le
   // déversement, il enchaîne — sauf sous le geste qui vient d'ouvrir ou de
   // choisir (ceremonie.ts, gesteAuVersement)
   scene.addEventListener('click', (e) => {
@@ -17764,31 +17689,35 @@ function mbMontreVersement(): void {
     }
     const btn = (e.target as Element).closest('button')
     // LES DEUX CRÉDITS TOMBENT AU CLIC, seule la mise en scène attend :
-    // la maîtrise créditée à l'enchaînement (≤ 800 ms) se perdait si la
-    // cérémonie se fermait entre-temps (un essai du pupitre), la réserve non
+    // la maîtrise créditée à l'enchaînement se perdait si la cérémonie se
+    // fermait entre-temps (un essai du pupitre), la réserve non
     const avantXp = run.xp
     if (btn === cb && !cb.disabled) {
       run.bonbonneLiters = Math.min(cap, run.bonbonneLiters + verse)
       run.xp += spill
       noteVersement(spill > 0.01 ? `→ réserve, ${fmt(spill)} L à la maîtrise` : '→ versé à la réserve')
-      deverse('g', res, MB_EAU, () => mbVerseXp(avantXp))
+      deverse('g', vue.reserve, MB_EAU, () => mbVerseXp(avantXp))
     } else if (btn === cx) {
       run.xp += b.surplus
       noteVersement('→ versé à la maîtrise')
-      deverse('d', mai, MB_MENTHE, () => mbVerseXp(avantXp))
+      deverse('d', vue.maitrise, MB_MENTHE, () => mbVerseXp(avantXp))
     }
   })
 
-  // LA VISÉE fait pencher l'orbe et couler son flux vers la cuve : le
+  // LA VISÉE fait pencher la goutte et couler son filet vers la carte : le
   // survol, la manette (pad-vise) ou les flèches du clavier (Tab est mort
   // dans la cérémonie : la table des commandes en fait le dossier) — pas
-  // le focus que la scène pose elle-même à l'ouverture
-  const vise = (cote: 'g' | 'd' | ''): void => {
-    if (choixA !== null) return // l'orbe déversée ne se redresse ni ne se retourne
-    if (cote) scene.dataset.vers = cote
-    else delete scene.dataset.vers
+  // le focus que la scène pose elle-même à l'ouverture. Elle s'ENTEND : une
+  // goutte tombe quand la visée change de carte (pas à chaque événement :
+  // le survol puis le focus d'une même carte en donnaient deux).
+  let visee: Cote | '' = ''
+  const vise = (cote: Cote | ''): void => {
+    if (choixA !== null) return // la goutte versée ne se redresse ni ne se retourne
+    if (cote && cote !== visee) sonCeremonie('visee')
+    visee = cote
+    vue.vise(cote || null)
   }
-  // le contour d'eau des deux cuves — pas de la réserve pleine : on la
+  // le contour d'eau des deux cartes — pas de la réserve pleine : on la
   // voit, on ne la vise pas
   for (const btn of [cb, cx]) if (!btn.disabled) mbEauAuChoix(btn, () => scene.dataset.verse !== undefined)
   for (const [btn, cote] of [[cb, 'g'], [cx, 'd']] as const) {
@@ -17798,7 +17727,7 @@ function mbMontreVersement(): void {
     for (const ev of ['pointerleave', 'focusout', 'pad-quitte'] as const)
       btn.addEventListener(ev, () => vise(''))
   }
-  // les FLÈCHES passent d'une cuve à l'autre (la manette a sa croix) ; la
+  // les FLÈCHES passent d'une carte à l'autre (la manette a sa croix) ; la
   // réserve pleine reste hors d'atteinte
   scene.addEventListener('keydown', (e) => {
     const vers = e.key === 'ArrowLeft' ? cb : e.key === 'ArrowRight' ? cx : null
@@ -17806,10 +17735,16 @@ function mbMontreVersement(): void {
     e.preventDefault()
     vers.focus({ preventScroll: true })
   })
-  scene.append(cb, goutte, cx)
   host.appendChild(scene)
+  // les cartes se relèvent l'une après l'autre : chacune claque en se
+  // posant, comme celles du tirage (la voix d'une cartouche, discrète)
+  if (!sansAnimation())
+    for (const i of [0, 1])
+      mbTimers.push(window.setTimeout(() => {
+        if (mbEtape === 'versement' && choixA === null) sonCeremonie('cartouche', 0.4)
+      }, 520 + i * 160))
   // le levier du bilan, qui avait le focus, vient de disparaître : le focus
-  // passe à la première cuve offerte — Entrée, Espace et la manette
+  // passe à la première carte offerte — Entrée, Espace et la manette
   // trouvent une cible, sans que le geste qui a ouvert ne la presse
   mbFocusOuverture = true
   scene.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus({ preventScroll: true })
