@@ -38,6 +38,7 @@ import {
   peintVolume,
   point,
   rayon,
+  traceEntre,
   teinteDe,
   TEINTES,
   type Camera,
@@ -48,6 +49,10 @@ import {
 import { STYLE } from './style'
 import { appliqueLoupe, facteurMolette, glisseLoupe, loupeNeutre, zoomeLoupe, type Loupe } from './loupe'
 import { chargeVaisseau } from './vaisseau'
+
+/** LA CHRONOLOGIE DE LA VOIE QUI S'OUVRE, en secondes depuis l'ouverture du
+ *  plan : on laisse le plan éclore (1,2 s) avant que la lueur ne parte. */
+export const DEVOILE = { courseDe: 0.9, courseA: 1.7, fin: 3.6 } as const
 
 // ---- Ce que le jeu fournit ---------------------------------------------------
 
@@ -61,6 +66,9 @@ export interface ChoixNeo {
   verrou: boolean
   /** un nœud offert comme départ plus loin */
   depart: boolean
+  /** LA COURSIVE VIENT DE S'OUVRIR (game/orbeEveil.ts) : l'orbe qui la
+   *  fermait a été prise depuis le dernier plan — elle s'anime à l'ouverture */
+  devoile?: boolean
 }
 
 /** La fiche d'un module, dite par le jeu. */
@@ -281,6 +289,10 @@ export class CarteEnJeu {
   private voyage: Vue['voyage'] = null
   private volume = { x: 0, y: 0 }
   private secousse: { id: string; t: number } | null = null
+  /** les coursives qui s'ouvrent sous nos yeux (ChoixNeo.devoile) */
+  /** LES COURSIVES QUI VIENNENT DE S'OUVRIR : chaque module, et la coursive
+   *  par laquelle on l'atteint (index dans carte.liens, null : aucune) */
+  private devoilement: { ids: { id: string; lien: number | null }[]; t: number; eclates: boolean } | null = null
   private t0 = 0
   private avant = 0
   private moyenne = 1 / 60
@@ -384,6 +396,8 @@ export class CarteEnJeu {
     this.parcourues = parcourues(src.carte, [...src.visites, src.courant])
     this.ouvertA = performance.now()
     this.vise_(null)
+    const devoile = src.lectureSeule ? [] : src.choix.filter((c) => c.devoile && !c.verrou).map((c) => ({ id: c.id, lien: c.lien }))
+    this.devoilement = devoile.length > 0 && !this.env.sansAnimation() ? { ids: devoile, t: 0, eclates: false } : null
     const cible = this.posVolume(src.courant)
     if (!dejaLa) this.volume = cible
     // ON SORT D'UN MODULE TRAVERSÉ : sa mini-carte, le volume qui gagne le
@@ -627,6 +641,77 @@ export class CarteEnJeu {
       )
     }
     return e
+  }
+
+  /** LA VOIE QUI S'OUVRE : une lueur de givre court le long de la coursive,
+   *  du module où l'on est jusqu'à celui qu'elle fermait ; arrivée, le
+   *  cadenas vole en éclats (un anneau, une gerbe de givre), et « VOIE
+   *  OUVERTE » monte au-dessus du module avant de s'éteindre. */
+  private peintDevoilement(g: CanvasRenderingContext2D): void {
+    const d = this.devoilement!
+    const st = this.st!
+    const de = moduleParId(st.carte, this.courant)
+    const u = (a: number, b: number): number => Math.max(0, Math.min(1, (d.t - a) / (b - a)))
+    const course = u(DEVOILE.courseDe, DEVOILE.courseA)
+    const apres = u(DEVOILE.courseA, DEVOILE.fin)
+    g.save()
+    for (const { id, lien } of d.ids) {
+      const m = moduleParId(st.carte, id)
+      if (!m || !de) continue
+      // la lueur COURT DANS LA COURSIVE, sur la courbe même que peintStation
+      // trace et que le volume suit (le concepteur, 03/12 : un trait droit
+      // « ne suit pas la trajectoire exacte des coursives »). La coursive est
+      // dessinée de `l.de` vers `l.vers` ; courbe() est symétrique, on la
+      // prend du module courant vers celui qui s'ouvre. Sans coursive (un
+      // départ plus loin), l'arc du saut, comme le voyage.
+      const l = lien !== null ? st.carte.liens[lien] : undefined
+      const cb = l ? courbe(de, m) : arc(de, m)
+      if (course > 0) {
+        g.globalAlpha = 1 - apres
+        g.strokeStyle = '#bfeaff'
+        g.shadowColor = '#7fd2ff'
+        g.shadowBlur = 18
+        g.lineWidth = 6
+        g.lineCap = 'round'
+        traceEntre(g, cb, 0, ease(course))
+        g.stroke()
+        if (course < 1) {
+          const [x, y] = point(cb, ease(course))
+          g.globalAlpha = 1
+          g.fillStyle = '#ffffff'
+          g.beginPath()
+          g.arc(x, y, 9, 0, 6.283)
+          g.fill()
+        }
+        g.shadowBlur = 0
+      }
+      // le cadenas éclate
+      if (apres > 0) {
+        g.globalAlpha = 1 - apres
+        g.strokeStyle = '#d8f3ff'
+        g.lineWidth = 5 * (1 - apres) + 1
+        g.beginPath()
+        g.arc(m.x, m.y, rayon(m) + 12 + apres * 90, 0, 6.283)
+        g.stroke()
+        g.globalAlpha = Math.min(1, (1 - apres) * 2)
+        g.fillStyle = '#e8f8ff'
+        g.font = '700 22px system-ui, sans-serif'
+        g.textAlign = 'center'
+        g.shadowColor = '#5fc8ff'
+        g.shadowBlur = 12
+        g.fillText('❄ VOIE OUVERTE', m.x, m.y - rayon(m) - 28 - apres * 30)
+        g.shadowBlur = 0
+      }
+    }
+    g.restore()
+    if (!d.eclates && course >= 1) {
+      d.eclates = true
+      for (const { id } of d.ids) {
+        const m = moduleParId(st.carte, id)
+        if (m) this.eclat(m.x, m.y, '#bfeaff', 70, 240)
+      }
+      this.env.ponctue('choix')
+    }
   }
 
   private eclat(x: number, y: number, couleur: string, n = 40, vitesse = 160): void {
@@ -1221,6 +1306,7 @@ export class CarteEnJeu {
         g.restore()
       }
     }
+    if (this.devoilement && this.mode === 'station') this.peintDevoilement(g)
     if (!fige) peintParticules(g, this.particules, dt)
     peintVolume(g, this.volume.x, this.volume.y, t)
     // la lumière du décor par-dessus, en px d'écran (scene.ts) ; figée, la
@@ -1297,6 +1383,10 @@ export class CarteEnJeu {
     if (this.secousse) {
       this.secousse.t += dt
       if (this.secousse.t > 0.4) this.secousse = null
+    }
+    if (this.devoilement && this.mode === 'station') {
+      this.devoilement.t += dt
+      if (this.devoilement.t > DEVOILE.fin) this.devoilement = null
     }
     this.descente.avance(dt)
     if (!this.visible()) return

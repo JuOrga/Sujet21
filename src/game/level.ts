@@ -1013,6 +1013,14 @@ export interface LevelDef {
   // automatiquement, une récompense qu'on place à la main. Un éclat pris
   // l'est pour toute la RUN (pas de ferme au R).
   eclats?: EclatPose[]
+  // L'ORBE D'ÉVEIL : une transformation qui se DÉBLOQUE au contact — l'orbe
+  // rayonnante posée dans le tableau (game/orbeEveil.ts). Absorbée, elle
+  // tisse sa transformation pour de bon, joue sa cérémonie (le corps la
+  // goûte, puis revient), et inscrit la phrase dans le décor. Une seule par
+  // tableau ; elle ne se montre plus à qui tient déjà la transformation.
+  // Posée en code pour l'instant (la leçon de glace) : le format de fichier
+  // ne la lit pas encore.
+  orbeEveil?: { x: number; y: number; transfo: string; phrase?: { x: number; y: number } }
   // Lampes posées à l'éditeur (au plus MAX_LUMIERES allumées). Absentes :
   // la lampe par défaut de la cuve fait l'éclairage.
   lumieres?: LumiereDef[]

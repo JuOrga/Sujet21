@@ -140,6 +140,71 @@ tiré.
   la run avec moins de ressources (bible du lore, §9) : une raison de plus
   de le borner à six.
 
+## 4 bis. La glace se débloque au nœud 1 — décidé le 03/12 (11 h 45)
+
+Jusqu'ici la glace ne venait pas de la run : l'orbe de solidification
+s'achetait au marchand du hub contre de la mémoire, et le cadenas du hub
+vers 1A le lisait. Elle arrivait quand la bourse le permettait, sans moment
+à elle. Le concepteur veut la débloquer **au premier nœud** ; des trois
+façons proposées, il a retenu celle-ci (carte de décision) :
+
+- **Le nœud 1 donne l'orbe de solidification, une fois pour toutes.** Il
+  est durable, comme l'orbe d'une cache : pris une fois par poste, gardé
+  d'une run à l'autre.
+- **Le tableau du nœud 1 devient la leçon de glace** : une zone forcée la
+  fait goûter avant de la posséder, l'orbe attend à la sortie.
+- **La première run passe par le milieu.** 1A (baie des échangeurs) reste
+  sous cadenas tant que l'orbe n'est pas acquis ; le joueur prend la glace
+  au nœud, et le cryostat, en 2A, s'ouvre aussitôt. Dès la run suivante,
+  1A s'ouvre depuis le hub.
+- **Rien ne bouge ailleurs** : le haut reste la rangée de la glace
+  manuelle, la colonne 1 reste fixe, la grille des biomes est la même.
+
+Ce que le choix entraîne — **fait le 03/12** (`src/game/leconGlace.ts`,
+`src/game/orbeEveil.ts`), revu le même jour avec le concepteur (15 h 45) :
+
+- **L'orbe de solidification quitte le marchand** (`ORBES_HORS_ETAL` dans
+  `marchand.ts`), sinon le nœud n'offre plus rien à qui l'a déjà acheté.
+  Les joueurs qui le tiennent déjà le gardent ; l'écran des mémoires dit
+  « ORBE MANQUANT · AU NŒUD DES COURSIVES ».
+- **Un nœud est un seul niveau** : la scène garde l'habillage du choix à
+  trois portes (la mini-carte tissée), mais n'offre qu'une carte — la voie
+  du milieu (`carteDuNoeud`). Vaut pour les trois nœuds.
+- **Au nœud 1, tant que la glace manque, cette carte est la leçon de
+  glace.** À la première run, le nœud 1 n'est pas l'examen de 1A : la
+  leçon *présente* le rideau lamellaire — un rideau d'essai hors de la
+  route (l'eau bute), un hublot d'essai hors de la route (on gèle sans
+  risque), puis le grand rideau pleine hauteur au cœur d'un hublot fendu
+  qui impose la glace. Qui tient la glace retrouve au nœud son tableau
+  ordinaire.
+- **La glace se prend en absorbant une orbe** posée passé le rideau
+  (`LevelDef.orbeEveil`) : une sphère de givre rayonnante, plus grosse
+  qu'une pastille de condensat, animée (halo, couronne de rais, flocon,
+  paillettes). Bue, elle tisse la solidification sur-le-champ et joue sa
+  cérémonie : le corps gèle de lui-même (1,4 s), revient en liquide, le
+  bouton GLACE du cadran bat et rayonne, et la phrase « Transformation
+  manuelle en glace débloquée » s'écrit lettre à lettre sur la paroi —
+  dans le monde, pas dans un bandeau —, reste vive, puis demeure gravée,
+  pâle, jusqu'à la sortie de la salle.
+- **Au plan suivant, la voie du haut s'ouvre en image** : une lueur de
+  givre court la coursive jusqu'au module qu'elle fermait (2A), le cadenas
+  éclate, « ❄ VOIE OUVERTE » monte et s'éteint (`ChoixNeo.devoile`).
+- **Le nœud 1 se reconnaît à son identifiant** (`N1`, comme le reste de la
+  grille) et non à une donnée du module : une carte publiée depuis
+  l'éditeur remplace `carteStation.json`, l'identifiant y est déjà.
+- **Le cadenas N1 → 2A devient une formalité** : qui sort du nœud 1 tient
+  l'orbe. Il ne sert plus qu'à qui commencerait la run plus loin.
+- Pour essayer la salle seule : `?tableau=1&lecon=glace` (la cérémonie se
+  joue, rien ne s'écrit aux registres).
+
+Écartées : la glace regagnée à chaque run (1A ne serait plus jamais
+jouable, la grille validée serait à refaire) ; le marchand et le nœud à la
+fois (le moment perd son sens pour qui a acheté avant).
+
+**Le gaz reste une question ouverte.** S'il se vend toujours au hub, 1C
+s'ouvre avant 1A ; la symétrie serait de le donner au nœud 2 (proposé, sans
+réponse).
+
 ## 5. Trois colonnes, et l'antichambre regroupe tout — décidé
 
 On démarre à **trois colonnes**. L'**antichambre** reste un biome unique,

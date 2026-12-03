@@ -49,7 +49,7 @@ import {
   MAT_SURCHAUFFEUR,
   MAT_VIDE,
 } from '../game/level'
-import { ICONES_NOEUD, iconeDuNoeud, type MiniCarte, type NoeudVoie } from '../game/voiesModule'
+import { ICONES_NOEUD, iconeDuNoeud, noeudsVisibles, type MiniCarte, type NoeudVoie } from '../game/voiesModule'
 import { peintBaie, peintSas as peintTrappe } from './modules'
 import { cuite, motif as motifCuit } from './cuisson'
 import type { Rangee } from '../game/carteNeoRegles'
@@ -275,8 +275,8 @@ export const cleNoeud = (r: number, v: number): string => `${r}-${v}`
 export type EtatNoeud = 'joue' | 'porte' | 'loin' | 'ferme'
 
 export function portes(mc: MiniCarte, niveau: number, trace: readonly number[]): number[] {
-  const rang = mc.rangs[niveau]
-  if (!rang) return []
+  if (!mc.rangs[niveau]) return []
+  const rang = noeudsVisibles(mc, niveau)
   if (niveau === 0) return rang.map((n) => n.voie)
   const avant = mc.rangs[niveau - 1]?.[trace[niveau - 1]]
   return avant ? [...avant.suivants] : rang.map((n) => n.voie)
@@ -1047,13 +1047,13 @@ export function peintGrille(g: CanvasRenderingContext2D, q: PoseGrille, v: VueMo
     const nd = mc.rangs[r]?.[vv]
     return nd ? teinteNoeud(nd) : v.teinte.c
   }
-  for (const nd of mc.rangs[0] ?? []) {
+  for (const nd of noeudsVisibles(mc, 0)) {
     const e = etatNoeud(v, nd, j)
     const mode: ModeTube = e === 'joue' ? 'joue' : e === 'porte' ? 'ouvre' : e === 'ferme' ? 'ferme' : 'loin'
     peintTube(g, courbeEntre(q.entree, entreeDe(0, nd.voie)), mode, teinteNoeud(nd), t, app(q.pos(0, nd.voie)[0]), F)
   }
-  for (const rang of mc.rangs)
-    for (const nd of rang) {
+  for (let r = 0; r < mc.rangs.length; r++)
+    for (const nd of noeudsVisibles(mc, r)) {
       const e = etatNoeud(v, nd, j)
       for (const s of nd.suivants) {
         const es = mc.rangs[nd.rang + 1]?.[s]
@@ -1066,7 +1066,7 @@ export function peintGrille(g: CanvasRenderingContext2D, q: PoseGrille, v: VueMo
         peintTube(g, courbeEntre(sortieDe(nd.rang, nd.voie), entreeDe(nd.rang + 1, s)), mode, teinteVers(nd.rang + 1, s), t, app(q.pos(nd.rang + 1, s)[0]), F)
       }
     }
-  for (const nd of mc.rangs[q.n - 1] ?? []) {
+  for (const nd of noeudsVisibles(mc, q.n - 1)) {
     const e = etatNoeud(v, nd, j)
     const mode: ModeTube = e === 'joue' ? (fini ? 'ouvre' : 'joue') : e === 'ferme' ? 'ferme' : 'loin'
     peintTube(g, courbeEntre(sortieDe(nd.rang, nd.voie), q.sas), mode, '#7fffd4', t, app(q.sas[0]), F)
@@ -1087,8 +1087,8 @@ export function peintGrille(g: CanvasRenderingContext2D, q: PoseGrille, v: VueMo
   }
 
   // les caissons
-  for (const rang of mc.rangs)
-    for (const nd of rang) {
+  for (let r = 0; r < mc.rangs.length; r++)
+    for (const nd of noeudsVisibles(mc, r)) {
       if (estIci(nd.rang, nd.voie)) continue
       const e = etatNoeud(v, nd, j)
       const [x, y] = q.pos(nd.rang, nd.voie)
