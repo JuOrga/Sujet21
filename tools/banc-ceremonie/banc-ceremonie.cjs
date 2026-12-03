@@ -89,10 +89,12 @@ function prepare(quoi, M, O, E) {
     P.fige([['.mb-rang, .mb-rang *', 200], ['.mb-flash', 200], ['.mb-scene', 200]], 900)
     P.feu([{ el: $('#mb-rang'), age: 0.2, r: { n: 120, teintes: ['#ffd977', ...E], vitesse: 480, gravite: 420, forme: 'etincelle', duree: 1, taille: 4 } }])
   } else if (quoi === 'palier') {
-    P.fige([['.mb-palier-eclair, .mb-palier-eclair *', 350], ['.mb-flash', 350], ['.mb-anneau-casse', 350], ['.mb-etal-palier', 350], ['.mb-scene', 350]], 1500)
+    // la carte est déjà au centre (elle y vient au choix, bien avant) ; le
+    // titre, l'éclair, l'anneau, le tampon du pied et la secousse ont 350 ms
+    P.fige([['.mb-titre', 350], ['.mb-flash', 350], ['.mb-anneau-casse', 350], ['.mb-dest-tampon', 350], ['.mb-scene', 350]], 1500)
     P.feu([
       { el: $('.mb-anneau-casse'), age: 0.35, r: { n: 60, teintes: [...M, ...O], vitesse: 300, gravite: 600, forme: 'confetti', duree: 1.6, taille: 6 } },
-      { el: $('#mb-etal-pg'), age: 0.35, r: { n: 90, teintes: O, vitesse: 520, gravite: 380, forme: 'etincelle', duree: 1.1, taille: 4 } },
+      { el: $('.mb-dest-maitrise .mb-dest-plus'), age: 0.35, r: { n: 90, teintes: O, vitesse: 520, gravite: 380, forme: 'etincelle', duree: 1.1, taille: 4 } },
     ])
   } else if (quoi === 'retourne') {
     P.fige([['.mb-pli, .mb-pli *', 550]], 1500)
@@ -159,7 +161,10 @@ function mesure() {
   }
   return {
     ...(emprise ? { hautDuReleve: emprise } : {}),
-    scene: `${s.scrollHeight}/${s.clientHeight}${s.scrollHeight > s.clientHeight + 1 ? ' DÉBORDE (défile)' : ''}`,
+    // (la carte élue du versement, grandie, SORT de la scène : celle-ci la
+    // laisse dépasser — overflow visible — et ne défile pas pour autant ;
+    // c'est alors le bas du dernier bouton qui dit si tout tient à l'écran)
+    scene: `${s.scrollHeight}/${s.clientHeight}${s.scrollHeight > s.clientHeight + 1 ? (getComputedStyle(s).overflowY === 'visible' ? ' (dépasse sans défiler)' : ' DÉBORDE (défile)') : ''}`,
     basDuDernierBouton: bas,
     ecran: innerHeight,
     boutons: s.querySelectorAll('button:not([disabled])').length,
