@@ -1,5 +1,6 @@
 // Les polices sont importées par l'entrée, src/amorce.ts, qui charge ce
 // module une fois la page affichée.
+import { brancheDetailParams } from './game/paramsDetail'
 import { DEFAULT_PARAMS, type SimParams } from './sim/params'
 import { FluidSim, KIND_PLAYER, COEUR_PART } from './sim/solver'
 import { NoyauxWasm } from './sim/wasm'
@@ -5803,8 +5804,14 @@ document.getElementById('perf-envoyer')?.addEventListener('click', () => {
   })
 })
 
+// la colonne de droite : l'explication du réglage visé (game/paramsDetail.ts)
+const detailParams = brancheDetailParams(
+  paramsEl.querySelector<HTMLElement>('.params-corps')!,
+  document.getElementById('params-detail')!,
+)
 document.getElementById('home-params')?.addEventListener('click', () => {
   paramsEl.hidden = false
+  detailParams.reinit()
   majPerfVifForce() // l'aperçu s'affiche tout de suite, pas 30 images plus tard
   majMoteurUI() // la section moteur reflète l'état réel (module chargé ou non)
 })
