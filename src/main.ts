@@ -508,6 +508,21 @@ import { FondCompose } from './render/fondCompose'
 import { compteursFins, coteFinal, etapeMonde, lisEtapeApercu, type ApercuEtape } from './game/etapeMonde'
 import { TERRE_NEUTRE, cadreNebuleuse, cielDeLEtape, terreDeLEtape, type CielEtape } from './render/cielEtapes'
 import { decalageStandardMin, lieuDuJoueur } from './render/lieu'
+import {
+  COULEUR_TON,
+  peintEtiquette,
+  placeEtiquette,
+  placeZone,
+  degageAuSol,
+  pasGivre,
+  styleDeSalle,
+  styleEtiquettesDepuis,
+  volumeDans,
+  type EtatGivre,
+  type EtiquettePeinte,
+  type StyleEtiquette,
+  type RectMonde,
+} from './render/etiquettesDecor'
 import { PerfCollector } from './game/perf'
 import {
   fetchLibrary,
@@ -2514,12 +2529,96 @@ function annoncePalierAuHub(): void {
   toastFile.push({ nom: dit, icone: '◐', sur: 'COMPRÉHENSION' })
 }
 
+// LES ÉTIQUETTES DANS LE DÉCOR (render/etiquettesDecor.ts). Au HUB, le
+// givre (piste B, choisie par JuC137 le 03/12) : le nom s'écrit sur ce que
+// le volume touche, puis s'efface. Ailleurs, les étiquettes HTML, en
+// attendant sa décision ; ?etiquettes=givre|peint|plaque|html force un
+// style partout. Peintes, elles sont dans le monde, sur la paroi qu'elles
+// nomment ou au sol, et l'eau passe devant ; le HTML ne garde que la vitre
+// et les pictogrammes.
+const STYLE_DEMANDE = styleEtiquettesDepuis(location.search)
+/** le style de la salle posée (fixé à chaque pose, voir buildWorldLabels) */
+let styleEtiquettes: StyleEtiquette = 'html'
+/** les étiquettes de givre de la salle et leur état, image après image */
+let givres: { e: EtiquettePeinte; etat: EtatGivre }[] = []
+// le rendu naît plus bas dans le module : la première salle se pose avant
+// lui, ses étiquettes attendent ici qu'il les prenne
+let etiquettesEnAttente: EtiquettePeinte[] = []
+let donneEtiquettes: ((l: EtiquettePeinte[]) => void) | null = null
+let generationEtiquettes = 0
+function peintEtiquettesSalle(lv: LevelDef): void {
+  const style = styleEtiquettes
+  const gen = ++generationEtiquettes
+  const livre = (l: EtiquettePeinte[]): void => {
+    if (gen !== generationEtiquettes) return
+    etiquettesEnAttente = l
+    givres = style === 'givre' ? l.map((e) => ({ e, etat: { ecrit: 0, alpha: 0, depuis: Infinity } })) : []
+    donneEtiquettes?.(l)
+  }
+  livre([])
+  if (style === 'html') return
+  // la police d'affiche doit être LÀ avant de peindre : une toile ne se
+  // repeint pas toute seule quand elle arrive
+  const polices = document.fonts
+    ? Promise.all([document.fonts.load('100px Michroma'), document.fonts.load("42px 'IBM Plex Mono'")])
+    : Promise.resolve()
+  void polices
+    .catch(() => undefined)
+    .then(() => {
+      const p = palierCourant()
+      const out: EtiquettePeinte[] = []
+      lv.labels.forEach((l, i) => {
+        if (l.picto || l.scene) return
+        const e = peintEtiquette(textePalier(l.text, p), COULEUR_TON[l.tone], placeEtiquette(l, lv.boxes), style, i * 17 + 3)
+        if (e) out.push(e)
+      })
+      for (const z of lv.zones ?? []) {
+        if (z.force === 'libre') continue
+        const e = peintEtiquette(
+          `${zoneName(z)} · ${z.force.toUpperCase()}`,
+          ZONE_LABEL_COLORS[z.force] ?? COULEUR_TON.zone,
+          placeZone(z),
+          style === 'givre' ? 'givre' : 'peint',
+          z.minX + z.minY,
+        )
+        if (e) out.push(e)
+      }
+      // au sol, rien sous une pièce ni sous une éponge
+      const obstacles: RectMonde[] = [
+        ...lv.boxes.map((b) => {
+          const r = Math.hypot(b.maxX - b.minX, b.maxY - b.minY) / 2
+          const cx = (b.minX + b.maxX) / 2
+          const cy = (b.minY + b.maxY) / 2
+          return b.angle ? { minX: cx - r, minY: cy - r, maxX: cx + r, maxY: cy + r } : b
+        }),
+        ...lv.sponges.map((sp) => ({
+          minX: sp.minX,
+          minY: sp.minY,
+          maxX: sp.minX + sp.cols * sp.cellSize,
+          maxY: sp.minY + sp.rows * sp.cellSize,
+        })),
+      ]
+      for (const e of out) {
+        const { cx, cy } = degageAuSol(e, obstacles)
+        // la zone de contact d'un marquage au sol le suit où il glisse
+        const dx = cx - e.cx
+        const dy = cy - e.cy
+        Object.assign(e, { cx, cy })
+        if (e.support === 'sol') e.contact = { minX: e.contact.minX + dx, minY: e.contact.minY + dy, maxX: e.contact.maxX + dx, maxY: e.contact.maxY + dy }
+      }
+      livre(out)
+    })
+}
+
 function buildWorldLabels(): void {
   // différée : la première pose de salle a lieu avant que la file des
   // toasts soit déclarée plus bas dans le module
   setTimeout(annoncePalierAuHub, 0)
   worldLabelsHost.innerHTML = ''
-  labelEls = level.labels.map((l) => {
+  styleEtiquettes = styleDeSalle(STYLE_DEMANDE, salleHub())
+  peintEtiquettesSalle(level)
+  const peintes = styleEtiquettes !== 'html'
+  labelEls = level.labels.filter((l) => !peintes || l.picto || l.scene).map((l) => {
     const span = document.createElement('span')
     span.className = `world-label wl-${l.tone}`
     // PICTOGRAMME D'ÉTAT (bible v3.1) : un rectangle à la couleur du
@@ -2601,7 +2700,7 @@ function buildWorldLabels(): void {
   })
   // Chaque zone d'état porte son nom en haut de son emprise : la règle du
   // lieu s'annonce, elle ne se découvre pas en la subissant.
-  for (const z of level.zones ?? []) {
+  for (const z of peintes ? [] : (level.zones ?? [])) {
     if (z.force === 'libre') continue
     const span = document.createElement('span')
     span.className = 'world-label wl-zone'
@@ -2672,8 +2771,25 @@ function majZonesAth(t: number): void {
 // proche du regard au plus lointain ; ce qui ne rentre plus s'efface en
 // fondu. Résultat : jamais deux textes l'un sur l'autre, à aucun zoom, et
 // le plan large se lit comme une carte — les lieux, sans le bavardage.
+/** LE GIVRE, image par image : chaque étiquette que le volume touche
+ *  s'écrit ; les autres tiennent, puis fondent. Le rendu lit `ecrit` et
+ *  `alpha` sur l'étiquette même. */
+let givreAvant = 0
+function majGivre(t: number): void {
+  const dt = givreAvant ? Math.min(0.1, (t - givreAvant) / 1000) : 0
+  givreAvant = t
+  if (givres.length === 0) return
+  for (const g of givres) {
+    const touche = volumeDans(g.e.contact, sim.posX, sim.posY, sim.count, (i) => sim.kind[i] === KIND_PLAYER)
+    g.etat = pasGivre(g.etat, touche, dt)
+    g.e.ecrit = g.etat.ecrit
+    g.e.alpha = g.etat.alpha
+  }
+}
+
 function updateWorldLabels(vw: number, vh: number): void {
   majZonesAth(performance.now())
+  majGivre(performance.now())
   // Au plan large, les pancartes RÉTRÉCISSENT avec la carte (plancher 0,45)
   // au lieu de garder leur taille de lecture : deux plaques géantes
   // masquaient la carte entière et effaçaient toutes les autres — la
@@ -10001,6 +10117,9 @@ fetch('/noyaux.wasm')
   })
 
 const renderer = new Renderer(canvas, CAPACITY)
+// les étiquettes peintes de la salle déjà posée, et celles des suivantes
+renderer.setEtiquettes(etiquettesEnAttente)
+donneEtiquettes = (l) => renderer.setEtiquettes(l)
 const rendererNe = performance.now() // pour dater l'attente de compilation
 const loop = new FixedLoop()
 const input = new Input()
