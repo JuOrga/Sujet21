@@ -205,9 +205,10 @@
     scene.appendChild(n)
   }
 
-  // ---- LE VERSEMENT (main.ts:15132 mbMontreVersement) ----
-  // le bilan s'en va, la poutre pose la question ; deux cuves rendues de
-  // part et d'autre de l'orbe, un chiffre chacune, les anneaux sur la colonne
+  // ---- LE VERSEMENT (main.ts, mbMontreVersement) ----
+  // le bilan s'en va, la poutre pose la question ; la scène elle-même vient
+  // de game/versementVue.ts, la MÊME que celle du jeu (elle était recopiée
+  // ici à la main : le banc montrait l'écran d'avant dès qu'on y touchait)
   function versement() {
     bilan('final')
     $('mb-passer').hidden = true // mbFigeBilan
@@ -218,56 +219,10 @@
     question('OÙ VERSER LE SURPLUS ?') // en clair, comme main.ts (mbMontreVersement)
     $('mb-choix').hidden = false
     $('mb-choix-titre').textContent = `SALLE FRANCHIE · ${RUN.code} · ${F.rangDeSalle(RUN.pct).nom}`
-    const b = RUN, cap = RUN.cap
-    const espace = Math.max(0, cap - b.bonbonne), verse = Math.min(b.surplus, espace), spill = b.surplus - verse
-    const pleine = espace < 0.01
-    const prochain = segment(b.xp).cible
-    const franchit = prochain !== null && b.xp + b.surplus >= prochain
-    const fmt = (l) => l.toFixed(2).replace('.', ',')
-    const borne = (v) => Math.max(0, Math.min(1, v))
-    const sc = document.createElement('div'); sc.className = 'mb-versement'
-    const goutte = document.createElement('div'); goutte.className = 'mb-goutte'
-    goutte.innerHTML = `<span class="mb-flux mb-flux-g" aria-hidden="true"></span>` +
-      `<span class="mb-flux mb-flux-d" aria-hidden="true"></span>` +
-      `<span class="mb-goutte-corps"><b>${fmt(b.surplus)} L</b><i>SURPLUS</i></span>`
-    const cuve = (o, html, i, niveau, apres, chiffre, pied, titre) => {
-      const btn = document.createElement('button')
-      btn.type = 'button'
-      btn.className = `mb-dest mb-coupe mb-dest-${o}`
-      btn.style.setProperty('--i', String(i))
-      btn.title = titre
-      btn.innerHTML = `<b class="mb-dest-nom">${o === 'reserve' ? 'RÉSERVE' : 'MAÎTRISE'}</b>` +
-        `<span class="mb-dest-cuve"></span>` +
-        `<b class="mb-dest-val">${chiffre}</b>` + pied
-      const liquide = poseCuve(btn.querySelector('.mb-dest-cuve'), html)
-      liquide.style.setProperty('--mb-niveau', niveau.toFixed(3))
-      liquide.style.setProperty('--mb-avant', niveau.toFixed(3))
-      liquide.style.setProperty('--mb-apres', apres.toFixed(3))
-      return { btn, liquide }
-    }
-    const res = cuve('reserve', F.cuveHTML('reserve', 'mb-v-res'), 0,
-      borne(b.bonbonne / Math.max(0.01, cap)), borne((b.bonbonne + verse) / Math.max(0.01, cap)),
-      pleine ? 'PLEINE' : `${fmt(b.bonbonne + verse)} L`,
-      !pleine && spill > 0.01 ? `<em class="mb-dest-plus">+${fmt(spill)} L → MAÎTRISE</em>` : '',
-      pleine
-        ? `Réserve pleine (${cap} / ${cap} L) — tout le surplus ira à la maîtrise`
-        : `Réserve : ${fmt(b.bonbonne)} → ${fmt(b.bonbonne + verse)} L sur ${cap} L — à reverser dans le corps, en pleine salle` +
-          (spill > 0.01 ? ` ; ${fmt(spill)} L d’excédent vers la maîtrise` : ''))
-    if (pleine) { res.btn.classList.add('mb-pauvre'); res.btn.disabled = true }
-    const col = F.colonneMaitrise(b.xp)
-    const mai = cuve('maitrise', F.cuveHTML('maitrise', 'mb-v-mai'), 1,
-      F.niveauColonne(col, b.xp), F.niveauColonne(col, b.xp + b.surplus),
-      `${virgule(b.xp + b.surplus, 1)} L`,
-      franchit ? `<em class="mb-dest-plus mb-dest-ouvre">UN PALIER SE FRANCHIT — TIRAGE OUVERT</em>` : '',
-      `Maîtrise : ${virgule(b.xp, 1)} → ${virgule(b.xp + b.surplus, 1)} L` +
-        (prochain !== null ? `, palier à ${prochain} L` : ', table complète') +
-        ' — chaque palier ouvre un tirage d’instrument')
-    if (franchit) mai.btn.classList.add('mb-dest-palier')
-    mai.btn.querySelector('.mb-cuve').insertAdjacentHTML('beforeend', F.anneauxHTML(col, b.xp, b.xp + b.surplus))
-    sc.append(res.btn, goutte, mai.btn)
-    host.appendChild(sc)
-    // le contour d'eau des cuves (main.ts, mbEauAuChoix), la réserve pleine exceptée
-    for (const btn of [res.btn, mai.btn]) if (!btn.disabled) eauAuChoix(btn)
+    const vue = F.poseVersement({ surplus: RUN.surplus, reserve: RUN.bonbonne, cap: RUN.cap, xp: RUN.xp }, poseCuve)
+    host.appendChild(vue.scene)
+    // le contour d'eau des cartes (main.ts, mbEauAuChoix), la réserve pleine exceptée
+    for (const btn of [vue.reserve.btn, vue.maitrise.btn]) if (!btn.disabled) eauAuChoix(btn)
   }
 
   /** main.ts, mbEauAuChoix : la toile dans le bouton, le contour à 5 px du

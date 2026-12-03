@@ -19,6 +19,7 @@ import { rangDeSalle, motDeNote, titreDuTirage } from '../../src/game/ceremonie'
 import { iconeMetaHTML } from '../../src/game/metaAssets'
 import { iconeCeremonieHTML, iconeInstrumentHTML } from '../../src/game/iconesStation'
 import { cuveHTML, sceauHTML, SCENES_FIN } from '../../src/game/ceremonieObjets'
+import { poseVersement } from '../../src/game/versementVue'
 import { finDescenteHTML, levierFin, releveDescente, titresFin } from '../../src/game/finDescente'
 import { fmtL } from '../../src/game/formats'
 import { rapportFuiteHTML } from '../../src/game/rapportFuite'
@@ -124,6 +125,8 @@ const FAB = {
   graine, Feu, memoireDuSas, resoutChoix, ditEffet, titreDuTirage, tirageInstruments,
   iconeCeremonieHTML, sceauHTML, cuveHTML, colonneMaitrise, couleeColonne, niveauColonne, anneauxHTML,
   SCENES_FIN, finDescenteHTML, levierFin, releveDescente, titresFin, fmtL, rapportFuiteHTML,
+  /** la scène du versement, celle du jeu (main.ts, mbMontreVersement) */
+  poseVersement,
   iconeDuGlyphe, offreHTML, plaqueHTML, puceHTML, iconeInstrumentHTML,
   /** l'eau d'une carte du tirage (main.ts, mbMontreDraft) */
   ondeCarte,
