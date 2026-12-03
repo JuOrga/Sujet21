@@ -1,7 +1,15 @@
 // ---- LA COLONNE DE MAÎTRISE ------------------------------------------------
 // Le tube rendu dans Blender (ceremonieObjets.ts, OBJETS.maitrise) a trois
 // SIÈGES d'anneau. Chacun porte un palier de la table : la colonne montre
-// les trois paliers à venir, depuis le dernier atteint (le fond du tube).
+// la table TROIS PALIERS À LA FOIS, et ne passe aux trois suivants qu'une
+// fois ses trois anneaux brisés — ce qu'on a gagné y reste visible d'un
+// tableau à l'autre.
+// (Elle montrait « les trois paliers À VENIR depuis le dernier atteint » :
+// la fenêtre glissait d'un cran à chaque palier franchi, donc le liquide au
+// repos se tenait TOUJOURS sous le premier siège, trois anneaux intacts
+// au-dessus. À 4,5 L par tableau et des paliers à 3, 6, 10, on en passait un
+// par tableau : la colonne « repartait à zéro après chaque tableau », 9 L de
+// maîtrise se lisaient comme 0 — retour de jeu du 03/12.)
 // Le liquide qui passe un siège, c'est un palier franchi — son niveau doit
 // donc tomber EXACTEMENT sur le siège quand l'XP vaut le palier : on le
 // lit par morceaux, d'un siège à l'autre, et non sur une échelle unique
@@ -28,14 +36,17 @@ export interface Colonne {
   paliers: readonly number[]
 }
 
-/** La colonne vue depuis `xp` : les trois paliers à venir. Au bout de la
- *  table, les trois DERNIERS paliers, franchis ou non — les sièges restent
- *  occupés (des anneaux brisés disent la table finie). */
+/** La colonne vue depuis `xp` : la PAGE de trois paliers où l'on en est —
+ *  [3, 6, 10] tant que le troisième n'est pas atteint, puis [15, 21, 28]… Les
+ *  paliers déjà atteints de la page restent sur leurs sièges, anneau brisé,
+ *  le liquide au-dessus d'eux. Au bout de la table (qui n'est pas un multiple
+ *  de trois), les trois DERNIERS paliers, franchis ou non — les sièges
+ *  restent occupés (des anneaux brisés disent la table finie). */
 export function colonneMaitrise(xp: number, table: readonly number[] = PALIERS_XP): Colonne {
   const n = NIVEAUX_SIEGES.length
-  let suivant = table.findIndex((p) => xp < p)
-  if (suivant < 0) suivant = table.length
-  const debut = Math.max(0, Math.min(suivant, table.length - n))
+  let atteints = table.findIndex((p) => xp < p)
+  if (atteints < 0) atteints = table.length
+  const debut = Math.max(0, Math.min(Math.floor(atteints / n) * n, table.length - n))
   return { base: debut > 0 ? table[debut - 1] : 0, paliers: table.slice(debut, debut + n) }
 }
 
@@ -98,8 +109,10 @@ export interface TronconColonne {
  *  premier palier franchi, et l'anneau qu'on brisait quittait son siège sous
  *  le liquide. Quand le dernier siège est brisé et qu'il reste à couler vers
  *  des paliers que la fenêtre ne montre pas, la colonne SE RÉARME : la
- *  fenêtre avance (colonneMaitrise du point atteint), le liquide repart de
- *  son fond — sans quoi il plafonnait au troisième siège et taisait les
+ *  fenêtre avance (colonneMaitrise du point atteint : la page suivante), le
+ *  liquide repart de son fond — ou, sur la dernière page, qui chevauche la
+ *  précédente quand la table n'est pas un multiple de trois, du siège déjà
+ *  brisé — sans quoi il plafonnait au troisième siège et taisait les
  *  paliers suivants. Au bout de la table, plus rien à montrer : le liquide
  *  monte au-delà du dernier siège, jusqu'au plein. Un palier est franchi
  *  quand l'XP l'ATTEINT, comme paliersAtteints. */

@@ -18087,9 +18087,10 @@ function mbAnimeEtalonnage(
     }
     requestAnimationFrame(anime)
   }
-  // LA COLONNE SE RÉARME (plus de trois paliers d'une coulée) : la
-  // fenêtre avance, les anneaux se reposent, le liquide se vide d'un trait
-  // jusqu'à son nouveau niveau — puis il remonte
+  // LA COLONNE SE RÉARME (son troisième anneau brisé, il reste à couler) :
+  // la fenêtre passe aux trois paliers suivants, les anneaux se reposent,
+  // le liquide se vide d'un trait jusqu'à son nouveau niveau — puis il
+  // remonte. C'est le SEUL moment où la colonne redescend (colonneMaitrise)
   const coule = (i: number): void => {
     if (fini) return
     const t = troncons[i]
