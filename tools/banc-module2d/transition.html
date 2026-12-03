@@ -5,7 +5,8 @@
 <canvas id="c"></canvas>
 <script type="module">
   import * as M from '/src/render/module2d.ts'
-  import { chargePiecesModule2d, peintModule2d, peintCelluleSeule } from '/src/render/module2dCanvas.ts'
+  import { casesSerre, chargePiecesModule2d, peintModule2d, peintCelluleSeule } from '/src/render/module2dCanvas.ts'
+  import { chargePlanches, etatScene, quadDe, sceneA } from '/src/render/serreScenes.ts'
   import { q, num, vueDEssai } from './commun.js'
   import { creeScene } from './scene.js'
   import { COQUE_EPAISSEUR, COQUE_FRANGE } from '/src/render/coque.ts'
@@ -25,12 +26,35 @@
   const sc = creeScene(c)
   const serre = mp.forme === 'cylindre'
   const ici = peintCelluleSeule(pieces, mp.forme, 'ambre', mp.ici)
-  const temps = num('temps', 0)
+  // l'horloge du shader ; video.cjs la fait avancer image par image
+  let temps = num('temps', 0)
+  window.__horloge = (t) => { temps = t }
   const s = {
     toile: sc.tex(peintModule2d(mp, pieces)), proche: sc.tex(peintModule2d(mp, pieces, fp)),
     cellule: sc.tex(ici), celluleDepart: sc.tex(peintCelluleSeule(pieces, mp.forme, 'joue', vue.noeud(rang - 1, joues[rang - 1]))),
     monde: mp.monde, procheMonde: fp.monde, salle: b, coque, ratio: serre ? ici.height / ici.width : 0,
-    extra: (mode, cv) => ({ uOmbre: cv ? cv.ombre : 1, uTemps: temps }),
+    extra: (mode, cv) => ({ uOmbre: cv ? cv.ombre : 1, uTemps: temps, uAnim: num('anim', 0) }),
+  }
+  // LES SCÈNES DE LA SERRE (?anim=1), comme main.ts (poseSceneSerre) ; leur
+  // horloge est celle du shader, l'entrée dans le module à 0
+  if (num('anim', 0) > 0 && serre) {
+    const ph = pieces.get('serre-haut'), pb = pieces.get('serre-bande-feuillus'), pbas = pieces.get('serre-bas')
+    const ux = (mp.monde.maxX - mp.monde.minX) / mp.largeur, uy = (mp.monde.maxY - mp.monde.minY) / mp.hauteur
+    const cases = casesSerre(mp, ph.height, pb.height, pbas.height, pb.width).map((k) => ({
+      minX: mp.monde.minX + k.x0 * ux, maxX: mp.monde.minX + k.x1 * ux, maxY: mp.monde.maxY - k.y0 * uy, minY: mp.monde.maxY - k.y1 * uy,
+      piece: k.piece, poste: k.poste, salle: mp.densite * ux,
+    }))
+    const pl = await chargePlanches()
+    const texs = new Map([...pl.images].map(([n, im]) => [n, sc.tex(im)]))
+    s.scene = () => {
+      const scene = sceneA(cases, coque, 0, temps, num('graine', 0))
+      const e = scene && etatScene(scene, temps)
+      if (!e) return null
+      const f = pl.fiches.get(e.sequence), im = pl.images.get(e.sequence)
+      const q = quadDe(e, f, scene.case.salle / f.pxParSalle, im.naturalWidth, im.naturalHeight)
+      return { tex: texs.get(e.sequence), monde: q.monde, uv: q.uv, alpha: e.alpha }
+    }
+    window.__scene = () => { const sc_ = sceneA(cases, coque, 0, temps, num('graine', 0)); return sc_ && { genre: sc_.genre, debut: sc_.debut, piece: sc_.case.piece, x: (sc_.case.minX + sc_.case.maxX) / 2, y: (sc_.case.minY + sc_.case.maxY) / 2 } }
   }
   const zoomSalle = Math.min(W / R, H / (R * hr)) * 0.92
   // la transition d'essai : ?saut=2 passe par la case du rang d'avant (une rencontre)

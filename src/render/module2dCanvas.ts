@@ -491,6 +491,69 @@ export interface Fenetre {
  *  la toile de base) et le grossissement de la fenêtre peinte. */
 export type PeintreGrille = (c: CanvasRenderingContext2D, K: number) => void
 
+/** UNE CASE DU CYLINDRE DE LA SERRE : une bande d'une capsule, en pixels de
+ *  toile, et la pièce qui y est peinte (une culture, un poste, le haut, le
+ *  bas). `decalage` : d'où part le motif, en largeurs de pièce. */
+export interface CaseSerre {
+  x0: number
+  y0: number
+  x1: number
+  y1: number
+  piece: string
+  poste: boolean
+  /** la rangée, comptée du haut (0 : la pièce du haut) */
+  rangee: number
+  decalage: number
+}
+
+/** OÙ VA QUELLE PIÈCE dans le cylindre de la serre — le tirage du peintre
+ *  (peintModule2d), sorti en fonction pure : les scènes de la serre
+ *  (render/serreScenes.ts) cherchent une passerelle, une culture, et doivent
+ *  tomber exactement sur ce que la toile montre. Les hauteurs sont celles des
+ *  images des pièces (haut, bande, bas), en pixels de leurs fichiers.
+ *
+ *  LE CORPS : des bandes entières, empilées. La serre peinte n'avait que
+ *  deux bandes d'étagère, découpées en neuf morceaux et retournées pour
+ *  faire illusion — le motif se voyait (avis du 12/11). Chaque capsule
+ *  (deux tiers de la hauteur du cylindre) tire désormais ses bandes parmi
+ *  six cultures, à un décalage tiré lui aussi ; une bande sur trois,
+ *  comptée du bas, porte une passerelle et un poste de travail : on monte
+ *  par l'échelle de la cloison, on travaille à hauteur d'étagère. */
+export function casesSerre(mp: MiseEnPage, hHaut: number, hBande: number, hBas: number, lPiece = 3072): CaseSerre[] {
+  const k = mp.corps
+  const H = k.maxY - k.minY
+  const W = k.maxX - k.minX
+  // à l'échelle d'origine des pièces (PX_SERRE par salle), le nombre de
+  // bandes ajusté à la hauteur du module. Étirée d'un bloc à ~3 salles, une
+  // tranche n'avait que ~400 px par salle : floue dès qu'on zoomait (Steam
+  // Deck, 06/10)
+  const cible = mp.densite / PX_SERRE
+  const nb = Math.max(0, Math.round((H / cible - hHaut - hBas) / hBande))
+  const e = H / (hHaut + nb * hBande + hBas)
+  const n = Math.max(1, Math.round(W / ((2 / 3) * H)))
+  const sw = W / n
+  const choix = <T,>(l: readonly T[], t: number): T => l[Math.min(l.length - 1, Math.floor(t * l.length))]
+  const out: CaseSerre[] = []
+  let y = k.minY
+  for (let r = 0; r < nb + 2; r++) {
+    const h = (r === 0 ? hHaut : r === nb + 1 ? hBas : hBande) * e
+    for (let i = 0; i < n; i++) {
+      const x0 = k.minX + i * sw
+      // la poutre de coque file d'un bout à l'autre ; une bande part d'où
+      // le tirage la pose — la cloison couvre la jonction de deux capsules
+      const bord = r === 0 || r === nb + 1
+      const poste = !bord && (nb - r) % 3 === 1
+      const piece = r === 0 ? 'haut' : r === nb + 1 ? 'bas' : poste ? choix(SERRE_POSTES, tire(i * 31 + r, 5)) : choix(SERRE_CULTURES, tire(i * 31 + r, 5))
+      // (toutes les pièces du cylindre ont la même largeur, lPiece)
+      const lw = lPiece * e
+      const decalage = bord ? ((x0 - k.minX) % lw) / lw : tire(i * 17 + r, 3)
+      out.push({ x0, y0: y, x1: x0 + sw, y1: y + h, piece, poste, rangee: r, decalage })
+    }
+    y += h
+  }
+  return out
+}
+
 /** PEINDRE le module sur une toile neuve — entière, ou une fenêtre plus fine.
  *  `grille` : qui peint le réseau À LA PLACE des tubes et des cellules du
  *  moteur — la carte peinte y pose ses coursives et ses caissons
@@ -591,41 +654,25 @@ export function peintModule2d(mp: MiseEnPage, p: Pieces, fen?: Fenetre, grille?:
       for (let j = 0; j < nb; j++, yy += bande.height * e) c.drawImage(bande, x, yy, l, bande.height * e + 0.5)
       c.drawImage(bas, x, yy, l, bas.height * e)
     }
-    // LE CORPS : des bandes entières, empilées. La serre peinte n'avait que
-    // deux bandes d'étagère, découpées en neuf morceaux et retournées pour
-    // faire illusion — le motif se voyait (avis du 12/11). Chaque capsule
-    // (deux tiers de la hauteur du cylindre) tire désormais ses bandes parmi
-    // six cultures, à un décalage tiré lui aussi ; une bande sur trois,
-    // comptée du bas, porte une passerelle et un poste de travail : on monte
-    // par l'échelle de la cloison, on travaille à hauteur d'étagère
+    // LE CORPS : des bandes entières, empilées (où va quelle pièce :
+    // casesSerre, que les scènes de la serre lisent aussi)
     const haut = img('serre-haut')
     const bas = img('serre-bas')
     const cultures = SERRE_CULTURES.map((n) => img(`serre-bande-${n}`))
     const postes = SERRE_POSTES.map((n) => img(`serre-poste-${n}`))
-    const { nb, e } = empile(H, haut, cultures[0], bas)
+    const { e } = empile(H, haut, cultures[0], bas)
     const n = Math.max(1, Math.round(W / ((2 / 3) * H)))
     const sw = W / n
-    const choix = <T,>(l: readonly T[], t: number): T => l[Math.min(l.length - 1, Math.floor(t * l.length))]
-    let y = k.minY
-    for (let r = 0; r < nb + 2; r++) {
-      const h = (r === 0 ? haut : r === nb + 1 ? bas : cultures[0]).height * e
-      for (let i = 0; i < n; i++) {
-        const x0 = k.minX + i * sw
-        if (hors(x0, y, x0 + sw, y + h)) continue
-        // la poutre de coque file d'un bout à l'autre ; une bande part d'où
-        // le tirage la pose — la cloison couvre la jonction de deux capsules
-        const bord = r === 0 || r === nb + 1
-        const im = r === 0 ? haut : r === nb + 1 ? bas : (nb - r) % 3 === 1 ? choix(postes, tire(i * 31 + r, 5)) : choix(cultures, tire(i * 31 + r, 5))
-        const lw = im.width * e
-        c.save()
-        c.beginPath()
-        c.rect(x0, y, sw + 0.5, h + 0.5)
-        c.clip()
-        const dec = bord ? (x0 - k.minX) % lw : tire(i * 17 + r, 3) * lw
-        for (let x = x0 - dec; x < x0 + sw; x += lw) c.drawImage(im, x, y, lw + 0.5, h + 0.5)
-        c.restore()
-      }
-      y += h
+    for (const cs of casesSerre(mp, haut.height, cultures[0].height, bas.height, cultures[0].width)) {
+      if (hors(cs.x0, cs.y0, cs.x1, cs.y1)) continue
+      const im = cs.piece === 'haut' ? haut : cs.piece === 'bas' ? bas : cs.poste ? postes[SERRE_POSTES.indexOf(cs.piece as (typeof SERRE_POSTES)[number])] : cultures[SERRE_CULTURES.indexOf(cs.piece as (typeof SERRE_CULTURES)[number])]
+      const lw = im.width * e
+      c.save()
+      c.beginPath()
+      c.rect(cs.x0, cs.y0, cs.x1 - cs.x0 + 0.5, cs.y1 - cs.y0 + 0.5)
+      c.clip()
+      for (let x = cs.x0 - cs.decalage * lw; x < cs.x1; x += lw) c.drawImage(im, x, cs.y0, lw + 0.5, cs.y1 - cs.y0 + 0.5)
+      c.restore()
     }
     // la cloison entre deux capsules, sur toute la hauteur : sa porte en bas,
     // son échelle répétée jusqu'en haut

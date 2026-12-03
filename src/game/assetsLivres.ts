@@ -160,6 +160,10 @@ export function rubriqueDe(url: string): string {
   // les nébuleuses des quatre ciels (render/cielEtapes.ts) : leur dossier
   // fait foi, comme pour les autres sous-dossiers
   if (url.includes('/ciel/')) return 'Coque & fonds'
+  // les planches des scènes de la serre (le drone, le bras : serreScenes.ts)
+  // se nomment par la scène, pas « serre-… » : sans cette règle, elles
+  // tombaient dans « Autres » le jour de leur livraison
+  if (url.includes('/serre-scenes/')) return 'Serre & cultures'
   if (/^(wall|paroi|phile|phobe|conduite|chaudiere|filtres|sponge|legende-surfaces)/.test(f))
     return 'Surfaces & matériaux'
   if (f.startsWith('zone-')) return 'Zones d’état'
