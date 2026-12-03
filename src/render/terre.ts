@@ -30,6 +30,8 @@
 // ne dépend pas du pixel est cuit ici — et ce fichier est la SEULE
 // implémentation de ces règles, celle que les tests couvrent.
 
+import { SOLEIL_VUE, TERRE_FOND } from './fondCommun'
+
 export const RAYON_TERRE_KM = 6371
 const MU_KM3_S2 = 398600.4418
 const J2 = 1.08263e-3
@@ -69,6 +71,11 @@ export interface ReglagesTerre {
    *  y vers le HAUT) */
   centreX: number
   centreY: number
+  /** LE SOLEIL FIXE, dans le repère de la vue (x droite, y haut, z vers
+   *  nous) — le fond commun (render/fondCommun.ts). null : le vrai Soleil
+   *  de l'instant (l'heure du joueur, ses saisons). Ne vaut que de loin : à
+   *  l'ISS, le Soleil de l'instant. */
+  soleilVue: readonly [number, number, number] | null
   /** l'altitude de l'orbite (km) */
   altitudeKm: number
   /** l'inclinaison de l'orbite sur l'équateur (degrés) */
@@ -100,9 +107,12 @@ export const TERRE_DEFAUTS: ReglagesTerre = {
   // Paris, en attendant le fuseau du joueur (main.ts, lieuDuJoueur)
   lieuLat: 48.86,
   lieuLon: 2.35,
-  disque: 0.36,
-  centreX: 0.62,
-  centreY: 0.55,
+  // LE FOND COMMUN (render/fondCommun.ts) : la Terre entière à droite,
+  // sous un Soleil fixe — le même cadre que la carte de la station
+  disque: TERRE_FOND.disque,
+  centreX: TERRE_FOND.centreX,
+  centreY: TERRE_FOND.centreY,
+  soleilVue: SOLEIL_VUE,
   altitudeKm: 420,
   inclinaisonDeg: 51.64,
   noeudDeg: 120,
@@ -320,7 +330,17 @@ export function cadreTerre(
     const f = rayonPx / Math.tan(Math.asin(1 / norme(pos)))
     const ox = largeurCss * r.centreX + glisse(camX)
     const oy = hauteurCss * r.centreY + glisse(camY)
-    return remplit(out, F, R, U, f, ox, oy, pos, sol, r.force)
+    // le Soleil fixe du fond commun, ramené dans le repère de la Terre (z
+    // vers nous : −F)
+    const sv = r.soleilVue
+    const s: Vec3 = sv
+      ? unite([
+          R[0] * sv[0] + U[0] * sv[1] - F[0] * sv[2],
+          R[1] * sv[0] + U[1] * sv[1] - F[1] * sv[2],
+          R[2] * sv[0] + U[2] * sv[1] - F[2] * sv[2],
+        ])
+      : sol
+    return remplit(out, F, R, U, f, ox, oy, pos, s, r.force)
   }
   const { pos, vol } = station(t, r)
   const haut = unite(pos) // le zénith local

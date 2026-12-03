@@ -164,7 +164,10 @@ describe('terre — la Lune, qui place L1 Terre–Lune', () => {
 describe('terre — vue d’un point de Lagrange : un disque entier, nord en haut', () => {
   const W = 1280
   const H = 800
-  const r: ReglagesTerre = { ...TERRE_DEFAUTS, vue: 'l1-lune' }
+  // le Soleil VRAI de l'instant (soleilVue: null) : le jeu peint désormais
+  // la Terre sous le Soleil fixe du fond commun (fondCommun.spec.ts), mais
+  // ce calcul-là reste celui de la vue depuis l'ISS
+  const r: ReglagesTerre = { ...TERRE_DEFAUTS, vue: 'l1-lune', soleilVue: null }
 
   it('L1 Terre–Lune est à ~323 000 km ; L1 Soleil–Terre à 1,5 million', () => {
     const t = Date.UTC(2026, 8, 29, 12)
@@ -235,14 +238,15 @@ describe('terre — les étoiles sont derrière la Terre, pas collées au jeu', 
     expect(branche).not.toMatch(/\bspecks\s*\(/)
   })
 
-  it('ses étoiles sont les étoiles nettes, mesurées en pixels de l’écran', () => {
-    expect(branche).toMatch(/etoilesCouche\s*\(/)
+  it('ses étoiles sont celles du fond commun, lues en pixels de l’écran', () => {
+    // la même toile que la carte de la station (render/fondCompose.ts)
+    expect(branche).toMatch(/texture\(uTexStars, css \/ uViewport\)/)
   })
 
   it('la Terre cache les étoiles par sa FORME (l’alpha de terre()), pas par sa luminosité', () => {
     // la face de nuit est presque noire : un masque de luminosité seul y
     // laissait passer les étoiles, à travers la planète
-    expect(branche).toMatch(/noir\s*=\s*\(1\.0\s*-\s*planete\.a\)/)
+    expect(branche).toMatch(/\* \(1\.0 - planete\.a\)/)
   })
 })
 
@@ -253,7 +257,8 @@ describe('terre — la lumière de la scène sur la station', () => {
     const c = cadreTerre(ms, 0, 0, W, H, new Float32Array(16), r)
     return lumiereStation(c, W, H, new Float32Array(8), r)
   }
-  const L1 = { ...TERRE_DEFAUTS, vue: 'l1-lune' as const }
+  // le Soleil vrai de l'instant (voir plus haut)
+  const L1 = { ...TERRE_DEFAUTS, vue: 'l1-lune' as const, soleilVue: null }
 
   it('L1 Terre–Lune, nouvelle Lune : Soleil de face, Terre pleine et lumineuse', () => {
     const l = lumiere(Date.UTC(2024, 0, 11, 12), L1)
@@ -321,7 +326,10 @@ describe('terre — la lumière de scène ne change rien hors du ciel TERRE', ()
 describe('terre — au-dessus de chez vous : la Terre à l’heure du joueur', () => {
   const W = 1280
   const H = 800
-  const paris: ReglagesTerre = { ...TERRE_DEFAUTS, vue: 'chez-vous', lieuLat: 48.86, lieuLon: 2.35 }
+  // le Soleil vrai de l'instant : l'éclairage à l'heure locale (demande du
+  // 30/09) est abandonné pour le Soleil fixe du fond commun (02/12), mais le
+  // calcul reste juste quand on le demande
+  const paris: ReglagesTerre = { ...TERRE_DEFAUTS, vue: 'chez-vous', lieuLat: 48.86, lieuLon: 2.35, soleilVue: null }
   const auCentre = (ms: number, r: ReglagesTerre) => {
     const c = cadreTerre(ms, 0, 0, W, H, new Float32Array(16), r)
     const p = rayonPixel(c, W * r.centreX, H * r.centreY)!

@@ -17,3 +17,29 @@ export function vueDEssai() {
   }
   return { biome, forme, vue: { rangs, voies, rang, voie, joues, suivants, noeud } }
 }
+
+/** La même vue d'essai, en mini-carte de run : ce que la grille de la carte
+ *  peinte attend (neo=1). L'icône d'essai dit la nature du nœud. */
+export function miniCarteDEssai(vue) {
+  const HALTES = { rencontre: 'evenement', economat: 'economat', repos: 'repos', don: 'don', minijeu: 'minijeu', coffre: 'coffre' }
+  const rangs = []
+  for (let r = 0; r < vue.rangs; r++) {
+    const rang = []
+    for (let v = 0; v < vue.voies; v++) {
+      const { icone, prime } = vue.noeud(r, v)
+      rang.push({
+        rang: r,
+        voie: v,
+        mecanique: { glace: 1, vapeur: 2, toutes: 3 }[icone] ?? 0,
+        figure: icone === 'figure',
+        ecrite: icone === 'pool',
+        nature: HALTES[icone] ?? 'salle',
+        prime: prime && !HALTES[icone] ? ['memoire', 'condensat', 'tirage'][(r + v) % 3] : null,
+        suivants: r + 1 < vue.rangs ? vue.suivants(r, v) : [],
+        depot: q.get('depot') === `${r}-${v}`,
+      })
+    }
+    rangs.push(rang)
+  }
+  return { voies: vue.voies, rangs }
+}

@@ -268,17 +268,17 @@ describe('biomesDeCarte — la liste que la planche et l’éditeur proposent', 
 })
 
 describe('un module est un biome — niveaux et trajet', () => {
-  it('la carte livrée compte ses niveaux : 33 salles, 30 par la voie courte', () => {
+  it('la carte livrée compte ses niveaux : 33 salles, par toutes les routes', () => {
     // HUB(0) T(6) N1(1) C(6) N2(1) P(6) N3(1) ANTI(6) OBS(6) = 33 — chaque
-    // nœud est un tableau (bible §9) ; les SOUTES (P2) n'ont que trois
-    // salles : les routes qui y passent font 30 — la voie courte se paie en
-    // récompenses et en rampe, pas en salles (le concepteur, 16/09)
-    expect(longueursTrajet(CARTE_LIVREE)).toEqual({ min: 30, max: 33 })
+    // nœud est un tableau (bible §9). La voie courte des soutes (trois
+    // salles) a disparu le 01/12 : deux mécaniques par biome demandent six
+    // salles, et le milieu reste la voie sûre (docs/mecaniques-biomes.md §3)
+    expect(longueursTrajet(CARTE_LIVREE)).toEqual({ min: 33, max: 33 })
     // trois choix par colonne, que les nœuds rassemblent : 3 × 3 × 3 routes
     expect(routesVersObjectif(CARTE_LIVREE)).toHaveLength(27)
     const c = cloneCarte(CARTE_LIVREE)
     c.modules.find((m) => m.id === 'C2')!.niveaux = 7
-    expect(longueursTrajet(c)).toEqual({ min: 30, max: 34 }) // les routes du bord par les soutes gardent 30
+    expect(longueursTrajet(c)).toEqual({ min: 33, max: 34 }) // les routes du bord gardent 33
   })
 
   it('un module d’où l’objectif est hors de portée se signale — le joueur reviendra sur ses pas', () => {
@@ -396,12 +396,12 @@ describe('les routes', () => {
   it('les trois actes sont à distance équivalente de l’objectif, et chaque module ouvre sur deux ou trois du suivant', () => {
     // le contrat du §9.3 : sortir hors protocole ne raccourcit pas le
     // parcours, il le déplace — trois voies par acte ; la seule exception
-    // est la VOIE COURTE des soutes (trois salles), qui se paie ailleurs.
-    // plusCourtVers ne compte pas les salles du module où l'on EST, et
-    // passe par les soutes quand il le peut
-    expect(plusCourtVers(CARTE_LIVREE, 'HUB', 'OBS')).toBe(30)
-    for (const t of ['T1', 'T2', 'T3']) expect(plusCourtVers(CARTE_LIVREE, t, 'OBS')).toBe(24)
-    for (const s of ['C1', 'C2', 'C3']) expect(plusCourtVers(CARTE_LIVREE, s, 'OBS')).toBe(17)
+    // était la voie courte des soutes, disparue le 01/12 (six salles au
+    // laboratoire). plusCourtVers ne compte pas les salles du module où
+    // l'on EST
+    expect(plusCourtVers(CARTE_LIVREE, 'HUB', 'OBS')).toBe(33)
+    for (const t of ['T1', 'T2', 'T3']) expect(plusCourtVers(CARTE_LIVREE, t, 'OBS')).toBe(27)
+    for (const s of ['C1', 'C2', 'C3']) expect(plusCourtVers(CARTE_LIVREE, s, 'OBS')).toBe(20)
     for (const s of ['P1', 'P2', 'P3']) expect(plusCourtVers(CARTE_LIVREE, s, 'OBS')).toBe(13) // N3 + ANTI + OBS
     // CHAQUE COLONNE CONVERGE VERS SON NŒUD, qui rouvre la suivante (le
     // concepteur, 29/11 : les coursives croisées d'un module à l'autre
@@ -412,13 +412,14 @@ describe('les routes', () => {
     expect(liensDepuis(CARTE_LIVREE, 'N2').map((l) => l.vers)).toEqual(['P1', 'P2', 'P3'])
     // LA SYMÉTRIE EST CASSÉE (le concepteur, 16/09) : la voie froide paie
     // TÔT (le cryostat, cran 1 et sa cache, puis rien), la voie chaude paie
-    // TARD et GROS (rien à la chaufferie, le réacteur à cran 2 avec sa
-    // cache), la voie du milieu paie en SALLES (les soutes, trois salles) ;
+    // TARD et GROS (rien à la salle des turbines, le tokamak à cran 2 avec
+    // sa cache), la voie du milieu est la voie sûre — six salles comme les
+    // autres depuis le 01/12 ;
     // et le terminal est sous confinement pour tout le monde — jamais deux
     // crans d'affilée, l'antichambre respire
     expect(CARTE_LIVREE.modules.filter((m) => m.cran > 0).map((m) => `${m.id}:${m.cran}`)).toEqual(['C1:1', 'P3:2', 'OBS:1'])
     expect(CARTE_LIVREE.modules.filter((m) => m.orbe).map((m) => `${m.id}:${m.orbe}`)).toEqual(['C1:sublimation', 'P3:condensation'])
-    expect(CARTE_LIVREE.modules.find((m) => m.id === 'P2')!.niveaux).toBe(3)
+    expect(CARTE_LIVREE.modules.find((m) => m.id === 'P2')!.niveaux).toBe(6)
   })
 })
 
@@ -453,9 +454,9 @@ describe('verifieRoutes — les règles de route, à la Slay the Spire', () => {
 
   it('des routes à distance inéquivalente se signalent (§9.3) — jusqu’à trois salles d’écart, non', () => {
     const c = cloneCarte(CARTE_LIVREE)
-    c.modules.find((m) => m.id === 'C2')!.niveaux = 1 // CONDUITS perd cinq salles : 25 par les soutes
-    expect(verifieRoutes(c).some((x) => /distance équivalente.*de 25 à 33/.test(x.message))).toBe(true)
-    // la carte livrée va de 30 (la voie courte) à 33 : dans la tolérance
+    c.modules.find((m) => m.id === 'C2')!.niveaux = 1 // la station de pompage perd cinq salles : 28
+    expect(verifieRoutes(c).some((x) => /distance équivalente.*de 28 à 33/.test(x.message))).toBe(true)
+    // la carte livrée fait 33 par toutes ses routes
     expect(verifieRoutes(CARTE_LIVREE).some((x) => /distance équivalente/.test(x.message))).toBe(false)
     expect(ECART_ROUTES_MAX).toBe(3)
   })

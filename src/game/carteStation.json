@@ -87,7 +87,7 @@
     },
     {
       "id": "T1",
-      "nom": "TRANSFO GLACE",
+      "nom": "BAIE DES ÉCHANGEURS",
       "type": "enigme",
       "zone": 1,
       "x": 500,
@@ -98,11 +98,11 @@
       "forme": "octogone",
       "niveaux": 6,
       "biome": "cryo",
-      "desc": "Ne s’ouvre qu’avec l’orbe de solidification. Les faisceaux gardent les passages ; le froid vient de la coque."
+      "desc": "Ne s’ouvre qu’avec l’orbe de solidification. Les échangeurs ont cessé de rendre la chaleur : tout y gèle au contact des plaques. La première leçon de la glace."
     },
     {
       "id": "T2",
-      "nom": "AUCUNE TRANSFO",
+      "nom": "SERRE",
       "type": "combat",
       "zone": 1,
       "x": 500,
@@ -113,29 +113,29 @@
       "forme": "octogone",
       "niveaux": 6,
       "biome": "tempere",
-      "desc": "Voie libre. Les dangers y sont fréquents, sans énigme à lire."
+      "desc": "La rangée du liquide : tout s’y résout sans changer d’état. La culture pousse encore dans son cylindre — l’eau s’y accroche ou y perle."
     },
     {
       "id": "T3",
-      "nom": "TRANSFO GAZ",
+      "nom": "CHAUFFERIE",
       "type": "combat",
       "zone": 1,
       "x": 500,
       "y": 594,
       "w": 128,
       "h": 128,
-      "temp": 72,
+      "temp": 58,
       "forme": "octogone",
       "niveaux": 6,
       "biome": "chaud",
-      "desc": "Ne s’ouvre qu’avec l’orbe de vaporisation. Chaudières à chaque bord."
+      "desc": "Ne s’ouvre qu’avec l’orbe de vaporisation. Les chaudières de la station : la première leçon du gaz, entre évents et surchauffeurs."
     },
     {
       "id": "C1",
       "nom": "CRYOSTAT",
       "type": "combat",
       "zone": 2,
-      "x": 760,
+      "x": 800,
       "y": 210,
       "w": 112,
       "h": 112,
@@ -145,14 +145,14 @@
       "biome": "cryo",
       "orbe": "sublimation",
       "cran": 1,
-      "desc": "Confinement supérieur : plus dur d’un cran, la mémoire y vaut double. Le froid mord depuis la coque, et une cache y dort — la voie froide paie tôt."
+      "desc": "Confinement supérieur : plus dur d’un cran, la mémoire y vaut double. Il faut geler pour y entrer, et une cache y dort — la voie froide paie tôt."
     },
     {
       "id": "C2",
-      "nom": "CONDUITS",
+      "nom": "STATION DE POMPAGE",
       "type": "enigme",
       "zone": 2,
-      "x": 760,
+      "x": 800,
       "y": 402,
       "w": 112,
       "h": 112,
@@ -160,29 +160,29 @@
       "forme": "octogone",
       "niveaux": 6,
       "biome": "tempere",
-      "desc": "La voie sûre : ni prime, ni piège. Les faisceaux gardent les passages."
+      "desc": "La voie sûre : ni prime, ni piège. Tout s’y résout en liquide, à travers les pompes et leurs bassins."
     },
     {
       "id": "C3",
-      "nom": "CHAUFFERIE",
+      "nom": "SALLE DES TURBINES",
       "type": "combat",
       "zone": 2,
-      "x": 760,
+      "x": 800,
       "y": 594,
       "w": 112,
       "h": 112,
-      "temp": 58,
+      "temp": 72,
       "forme": "octogone",
       "niveaux": 6,
       "biome": "chaud",
-      "desc": "Les chaudières tournent encore. La voie chaude ne se paie pas ici — elle se paie au réacteur, et cher."
+      "desc": "Il faut savoir s’évaporer pour y entrer. La vapeur des chaudières y fait tourner les turbines ; la voie chaude ne se paie pas ici — elle se paie au tokamak, et cher."
     },
     {
       "id": "P1",
       "nom": "PUITS FROID",
       "type": "combat",
       "zone": 3,
-      "x": 1020,
+      "x": 1100,
       "y": 210,
       "w": 112,
       "h": 112,
@@ -190,29 +190,29 @@
       "forme": "octogone",
       "niveaux": 6,
       "biome": "cryo",
-      "desc": "Le plus froid de la station : la coque n’y est plus chauffée depuis onze ans."
+      "desc": "Le plus froid de la station : la coque n’y est plus chauffée depuis onze ans. Il faut geler pour y descendre."
     },
     {
       "id": "P2",
-      "nom": "SOUTES",
+      "nom": "LABORATOIRE",
       "type": "combat",
       "zone": 3,
-      "x": 1020,
+      "x": 1100,
       "y": 402,
       "w": 112,
       "h": 112,
       "temp": 12,
       "forme": "octogone",
-      "niveaux": 3,
+      "niveaux": 6,
       "biome": "tempere",
-      "desc": "LA VOIE COURTE : trois salles au lieu de six. Moins de sas, donc moins de récompenses, et une rampe plus raide — on arrive plus tôt, plus pauvre."
+      "desc": "La dernière rangée du liquide avant l’antichambre : six salles, la voie sûre jusqu’au bout."
     },
     {
       "id": "P3",
-      "nom": "RÉACTEUR",
+      "nom": "TOKAMAK",
       "type": "enigme",
       "zone": 3,
-      "x": 1020,
+      "x": 1100,
       "y": 594,
       "w": 112,
       "h": 112,
@@ -222,14 +222,14 @@
       "biome": "chaud",
       "orbe": "condensation",
       "cran": 2,
-      "desc": "Confinement supérieur ×2 : deux crans de plus, la mémoire y vaut triple. La chaleur de la station vient d’ici, et une cache dort derrière — la voie chaude paie tard, et gros."
+      "desc": "Confinement supérieur ×2 : deux crans de plus, la mémoire y vaut triple. Le réacteur à fusion de la station, qui impose ses états ; une cache dort derrière — la voie chaude paie tard, et gros."
     },
     {
       "id": "ANTI",
       "nom": "ANTICHAMBRE",
       "type": "enigme",
       "zone": 4,
-      "x": 1280,
+      "x": 1400,
       "y": 402,
       "w": 120,
       "h": 120,
@@ -237,14 +237,14 @@
       "forme": "octogone",
       "niveaux": 6,
       "biome": "antichambre",
-      "desc": "L’approche de l’observatoire : les portes y sont toutes logiques, le froid de l’espace passe le plancher. Une respiration avant le terminal."
+      "desc": "L’approche de l’observatoire, traversée par tous : elle regroupe toutes les mécaniques que la station a montrées. L’examen général — sans confinement, pour compenser."
     },
     {
       "id": "OBS",
       "nom": "OBSERVATOIRE",
       "type": "boss",
       "zone": 4,
-      "x": 1520,
+      "x": 1660,
       "y": 402,
       "w": 166,
       "h": 166,
@@ -260,7 +260,7 @@
       "nom": "NŒUD DES COURSIVES",
       "type": "jonction",
       "zone": 2,
-      "x": 632,
+      "x": 650,
       "y": 402,
       "w": 56,
       "h": 56,
@@ -279,7 +279,7 @@
       "nom": "NŒUD DES PROFONDEURS",
       "type": "jonction",
       "zone": 3,
-      "x": 888,
+      "x": 950,
       "y": 402,
       "w": 56,
       "h": 56,
@@ -298,7 +298,7 @@
       "nom": "NŒUD DE L’ANTICHAMBRE",
       "type": "jonction",
       "zone": 4,
-      "x": 1150,
+      "x": 1250,
       "y": 402,
       "w": 56,
       "h": 56,
@@ -347,7 +347,7 @@
     {
       "de": "N1",
       "vers": "C1",
-      "type": "alt"
+      "type": "glace"
     },
     {
       "de": "N1",
@@ -357,7 +357,7 @@
     {
       "de": "N1",
       "vers": "C3",
-      "type": "alt"
+      "type": "vapeur"
     },
     {
       "de": "C1",
@@ -377,7 +377,7 @@
     {
       "de": "N2",
       "vers": "P1",
-      "type": "alt"
+      "type": "glace"
     },
     {
       "de": "N2",
@@ -387,7 +387,7 @@
     {
       "de": "N2",
       "vers": "P3",
-      "type": "alt"
+      "type": "vapeur"
     },
     {
       "de": "P1",

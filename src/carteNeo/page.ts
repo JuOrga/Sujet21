@@ -47,6 +47,7 @@ import { compteursFins, lisEtapeApercu, type CoteFinal, type EtapeMonde } from '
 import { chargeVaisseau } from './vaisseau'
 import { Descente } from './descente'
 import { chargeModules, prechauffeModules } from './modules'
+import { avanceBiomes, chargeBiomes } from './biomes'
 
 const carte = CARTE_LIVREE
 const params = new URLSearchParams(location.search)
@@ -165,6 +166,7 @@ function majCiel(): void {
 }
 chargeVaisseau()
 chargeModules()
+chargeBiomes()
 
 let W = 0, H = 0, dpr = 1
 /** le plafond de densité, abaissé d'office si la machine peine (voir la boucle) */
@@ -669,6 +671,10 @@ function image(): void {
   }
 
   prechauffeModules()
+  // les biomes : une bande de coque par image, tant qu'il en reste à cuire —
+  // ceux des modules qu'on peut choisir d'abord (voir biomes.ts)
+  if (!voyage && !descente.actif()) for (const c of choix()) if (!c.orbe) descente.prepareBiome(moduleParId(carte, c.id)!)
+  avanceBiomes()
   // la secousse d'un module verrouillé qu'on a voulu forcer
   if (secousse) {
     secousse.t += dt

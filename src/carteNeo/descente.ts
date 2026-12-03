@@ -21,6 +21,7 @@ import type { LevelDef } from '../game/level'
 import { aleaDeGraine, mecaniquesPermises } from '../game/voie'
 import { TISSAGE_DEFAUT, ditNoeud, tisseMiniCarte, type MiniCarte, type NoeudVoie } from '../game/voiesModule'
 import { iconeOutil } from '../editor/iconesAtelier'
+import { CAISSON_STATION, baieCaisson } from './modules'
 import {
   CAISSON,
   R_SALLE,
@@ -42,11 +43,16 @@ import {
   courbeEntre,
   teinteNoeud,
   PRIMES,
+  type EtatNoeud,
   type Foyer,
   type PlanModule,
   type VueModule,
   type VueSalle,
 } from './module'
+import { demandeFond, fondEnCours } from './biomes'
+import { Cliche, type Peintre, type Pose } from './cliche'
+import { appliqueLoupe, cleLoupe, estNeutre, facteurMolette, glisseLoupe, loupeNeutre, zoomeLoupe, type Loupe } from './loupe'
+import { visuelDuModule } from './visuels'
 import { TEINTES, ease, peintParticules, peintVolume, point, rayon, teinteDe, type Camera, type Particule } from './scene'
 
 
@@ -70,7 +76,33 @@ export interface HoteDescente {
   sortie: (id: string) => void
   majInterface: () => void
   fiche: HTMLElement
+  /** EN JEU (enJeu.ts) : la mini-carte n'invente plus rien — le tissage, la
+   *  trace et les portes viennent de la run, et ouvrir une porte rend la
+   *  main au jeu. Absent : la page d'essai, qui simule tout. */
+  jeu?: PontDescente
 }
+
+export interface PontDescente {
+  /** le relief du moteur (RELIEF_K, 0 : éteint), pour le tableau qui passe l'écran au jeu */
+  relief: () => number
+  /** les voies que le jeu propose à ce rang (les portes qu'il a fabriquées) */
+  portes: () => readonly number[]
+  /** le tableau derrière la porte de cette voie, pour l'aperçu du zoom */
+  niveau: (voie: number) => LevelDef | null
+  /** la fiche d'un nœud, dite par le jeu (null : celle de la mini-carte) */
+  fiche: (nd: NoeudVoie, etat: EtatNoeud) => string | null
+  /** le volume est à la porte et le zoom est fait : le jeu ouvre */
+  ouvre: (voie: number) => void
+}
+
+/** Comment on arrive sur la mini-carte d'un module, en jeu. */
+export type Arrivee =
+  /** du plan de la station : on plonge par la baie du module */
+  | 'plongee'
+  /** d'une salle qu'on vient de jouer : on dézoome de son tableau, le chemin s'allume */
+  | 'retour'
+  /** sans transition (une halte dans la cérémonie, une reprise) */
+  | 'direct'
 
 interface ModRun {
   m: ModuleCarte
@@ -93,22 +125,30 @@ export class Descente {
   private moletteA = -1e9
   /** Les images de préparation qui restent avant la plongée (voir `peint`). */
   private prepa = 0
+  /** Les images passées à attendre le biome du module (voir `prepare`). */
+  private attenteFond = 0
+  /** Ce qui attend que l'image en cours soit peinte (voir `ouvre`). */
+  private apresImage: (() => void) | null = null
+  /** Le retour d'une salle qui attend de dézoomer (voir `prepareRetour`) :
+   *  `images` compte celles que le tableau a déjà tenues. */
+  private retour: { images: number; fin: () => void } | null = null
   /** La station figée pendant la plongée (voir `stationFigee`). */
-  private cliche: {
-    cle: string
-    a: HTMLCanvasElement
-    b: HTMLCanvasElement
-    r: Foyer
-    kb: number
-    /** la prochaine tuile des abords à peindre ; TUILES² = prêt */
-    tuile: number
-  } | null = null
-  private tuileToile = document.createElement('canvas')
+  private cliche = new Cliche()
+  /** Le module figé pendant le zoom dans un tableau (voir `moduleFige`). */
+  private clicheModule = new Cliche()
   private couche = document.createElement('canvas')
   private cc = this.couche.getContext('2d')!
   private vise: string | null = null
   private viseAuDoigt: string | null = null
   private dernierPalier: Palier = 'station'
+  /** LA LOUPE DE LA MINI-CARTE (loupe.ts) : on s'approche des caissons pour
+   *  choisir, au palier du module. Remise à plat à chaque module posé. */
+  loupe: Loupe = loupeNeutre()
+  /** l'heure où la loupe a bougé pour la dernière fois (voir `molette`) */
+  private loupeA = -1e9
+  /** où se pose la fiche du nœud visé, dans le monde du module : elle suit
+   *  la vue quand la loupe glisse */
+  private ancreFiche: [number, number] | null = null
 
   constructor(private h: HoteDescente) {
     chargePiecesModule()
@@ -119,13 +159,14 @@ export class Descente {
   }
 
   palier(): Palier {
-    if (this.anim || this.z % 1 !== 0) return 'entre'
+    if (this.anim || this.retour || this.z % 1 !== 0) return 'entre'
     return this.z === 0 ? 'station' : this.z === 1 ? 'module' : 'salle'
   }
 
   /** Le palier qu'on lit — celui dont on est le plus près, pour la tête de page. */
   palierLu(): 'station' | 'module' | 'salle' {
-    const r = Math.round(this.anim ? this.anim.vers : this.z)
+    // le retour d'une salle va au module : la tête de page le dit d'emblée
+    const r = Math.round(this.anim ? this.anim.vers : this.retour ? 1 : this.z)
     return r <= 0 ? 'station' : r === 1 ? 'module' : 'salle'
   }
 
@@ -160,8 +201,15 @@ export class Descente {
     // le même plan se retisse à l'identique, le dépôt se pose par-dessus
     const depot = this.h.depot() !== null && mc.rangs.length > 0
     if (depot) mc = injecteDepot(mc)
+    this.pose(m, mc, depot)
+    this.plonge()
+  }
+
+  /** Le module posé, tel que la vue le lit (aucune transition lancée). */
+  private pose(m: ModuleCarte, mc: MiniCarte, depot: boolean): NonNullable<Descente['mod']> {
     const p = placeDe(m.id)
-    const plan = planModule(mc)
+    const plan = planModule(mc, m.biome, visuelDuModule(m.id))
+    this.loupe = loupeNeutre()
     this.mod = {
       m,
       plan,
@@ -181,7 +229,23 @@ export class Descente {
       versSas: false,
       depot,
     }
+    this.anim = null
+    this.retour = null
+    this.vise = null
+    this.viseAuDoigt = null
+    // un autre module, ou le même retissé : sa photo ne vaut plus rien
+    this.clicheModule.jette()
+    // le biome derrière la mini-carte : d'ordinaire déjà cuit pendant qu'on
+    // lisait le plan (prepareBiome) ; sinon il passe en tête, et la plongée
+    // l'attend (prepare)
+    if (plan.fond) demandeFond(plan.fond, this.echelleModule(plan), true)
+    return this.mod
+  }
+
+  /** La plongée depuis le plan de la station. */
+  private plonge(): void {
     this.z = 0
+    this.attenteFond = 0
     // la plongée part dans cinq images : le temps de photographier la
     // station, de chauffer le module, puis la première tuile des abords,
     // chacun sur son image (voir prepare)
@@ -189,13 +253,103 @@ export class Descente {
     this.h.majInterface()
   }
 
+  /** EN JEU : montrer la mini-carte d'un module tel que la run le tient —
+   *  son tissage, le chemin joué, et la façon d'y arriver. */
+  montre(
+    m: ModuleCarte,
+    mc: MiniCarte,
+    o: { trace: readonly number[]; niveau: number; arrivee: Arrivee; depot: boolean; joue?: LevelDef | null },
+  ): void {
+    const mod = this.pose(m, mc, o.depot)
+    const n = Math.max(0, Math.min(o.niveau, mc.rangs.length))
+    const trace = o.trace.slice(0, n)
+    mod.vue.trace = trace
+    mod.vue.niveau = n
+    this.prepa = 0
+    if (o.arrivee === 'plongee') {
+      this.plonge()
+      return
+    }
+    mod.vue.eclosion = 1
+    const dernier = n > 0 ? mc.rangs[n - 1]?.[trace[n - 1]] : undefined
+    if (o.arrivee === 'retour' && dernier) {
+      // LE RETOUR D'UNE SALLE : on repart de son tableau, réussi, et l'on
+      // dézoome — la salle se range dans le chemin, qui s'allume
+      mod.vue.trace = trace.slice(0, n - 1)
+      mod.vue.niveau = n - 1
+      mod.salle = { nd: dernier, niveau: o.joue ?? null, reussite: 1, teinte: mod.vue.teinte, rang: n - 1, voie: dernier.voie, cadre: 'moteur', relief: this.h.jeu?.relief() ?? 0 }
+      this.z = 2
+      // le dézoom part dans quelques images : le temps de photographier le
+      // module hors écran (prepareRetour), sinon sa première peinture tombait
+      // sur la première image du dézoom — un à-coup au moment où l'œil suit
+      this.retour = {
+        images: 0,
+        fin: () => {
+          mod.vue.trace = trace
+          mod.vue.niveau = n
+          const [x, y] = posNoeud(mod.plan, dernier.rang, dernier.voie)
+          eclat(mod.particules, x, y, teinteNoeud(dernier), 50, 180)
+          mod.salle = null
+          this.h.majInterface()
+        },
+      }
+    } else this.z = 1
+    this.h.majInterface()
+  }
+
+  /** EN JEU : le module est traversé — le volume gagne le sas, puis on
+   *  remonte au plan (l'hôte l'apprend par `sortie`). */
+  sortParLeSas(): void {
+    this.versLeSas()
+  }
+
+  /** Fermer la vue du module sans transition (l'hôte reprend le plan). */
+  quitte(): void {
+    this.mod = null
+    this.anim = null
+    this.retour = null
+    this.apresImage = null
+    this.z = 0
+    this.prepa = 0
+    this.cliche.jette()
+    this.clicheModule.jette()
+  }
+
+  /** Les pixels d'écran par unité du monde d'un module, au palier du module. */
+  private echelleModule(plan: PlanModule): number {
+    const { W, H, dpr } = this.h.ecran()
+    const haut = W < 700 ? 130 : H < 520 ? 60 : 118
+    const bas = H < 520 ? 44 : 84
+    return Math.min((W - 24) / plan.monde.w, (H - haut - bas) / plan.monde.h) * dpr
+  }
+
+  /** CUIRE D'AVANCE le biome d'un module qu'on pourrait choisir : la page
+   *  l'appelle pour chaque module joignable pendant qu'on lit le plan. */
+  prepareBiome(m: ModuleCarte): void {
+    if (m.niveaux <= 0 || !m.biome) return
+    const plan = planModule({ voies: 3, rangs: Array.from({ length: m.niveaux }, () => []) } as unknown as MiniCarte, m.biome, visuelDuModule(m.id))
+    if (plan.fond) demandeFond(plan.fond, this.echelleModule(plan))
+  }
+
   private choisit(r: number, v: number): void {
     const mod = this.mod
     if (!mod || this.palier() !== 'module' || mod.vue.trajet) return
-    if (r !== mod.vue.niveau || !portes(mod.vue.mc, r, mod.vue.trace).includes(v)) return
+    if (r !== mod.vue.niveau || !this.portesOuvertes().includes(v)) return
     mod.vue.trajet = { de: posVolumeModule(mod.plan, mod.vue), vers: posNoeud(mod.plan, r, v), t: 0 }
     this.h.fiche.hidden = true
     this.vise = null
+  }
+
+  /** Les portes du rang : celles de la mini-carte, et en jeu celles que le
+   *  jeu a su fabriquer (un nœud sans salle jouable n'a pas de porte). */
+  portesOuvertes(): number[] {
+    const mod = this.mod
+    if (!mod) return []
+    const p = portes(mod.vue.mc, mod.vue.niveau, mod.vue.trace)
+    const jeu = this.h.jeu
+    if (!jeu) return p
+    const offertes = jeu.portes()
+    return p.filter((v) => offertes.includes(v))
   }
 
   private versLeSas(): void {
@@ -210,6 +364,21 @@ export class Descente {
     const mod = this.mod!
     const nd = mod.vue.mc.rangs[r][v]
     let niveau: LevelDef | null = null
+    const jeu = this.h.jeu
+    if (jeu) {
+      // EN JEU : on entre par la baie du caisson, salle ou halte — le zoom
+      // montre SON tableau (ou son alcôve), puis le jeu prend l'écran. Le
+      // tableau se cadre comme le plan d'ouverture du moteur (cadre :
+      // 'moteur') : la salle rendue paraît sous la salle peinte, au pixel.
+      // Une halte coupait net à la porte : la mini-carte disparaissait d'un
+      // bloc sous l'écran de l'alcôve (aperçu du 01/12).
+      const lv = nd.nature === 'salle' ? jeu.niveau(v) : null
+      mod.salle = { nd, niveau: lv, reussite: null, teinte: mod.vue.teinte, rang: r, voie: v, cadre: 'moteur', relief: jeu.relief() }
+      // le jeu n'ouvre qu'APRÈS la dernière image du zoom (peint) : c'est
+      // elle, le tableau à sa place exacte, que la carte laisse à l'écran
+      this.anime(2, lv ? 0.85 : 0.7, () => (this.apresImage = () => jeu.ouvre(v)))
+      return
+    }
     if (nd.nature === 'salle') {
       const n = this.h.sallesAvant() + r
       try {
@@ -258,7 +427,46 @@ export class Descente {
     const haut = W < 700 ? 130 : H < 520 ? 60 : 118
     const bas = H < 520 ? 44 : 84
     const s = Math.min((W - 24) / mo.w, (H - haut - bas) / mo.h)
-    return { s, ox: (W - mo.w * s) / 2 - mo.x * s, oy: haut + (H - haut - bas - mo.h * s) / 2 - mo.y * s }
+    return appliqueLoupe({ s, ox: (W - mo.w * s) / 2 - mo.x * s, oy: haut + (H - haut - bas - mo.h * s) / 2 - mo.y * s }, this.loupe)
+  }
+
+  /** La loupe ne joue qu'au palier du module, quand on y choisit : ni
+   *  pendant un trajet (la porte est prise), ni avec un tableau ouvert dans
+   *  sa cuve (la molette y ramène au tableau). */
+  private loupeLibre(): boolean {
+    const mod = this.mod
+    return !!mod && this.palier() === 'module' && !mod.salle && !mod.vue.trajet
+  }
+
+  /** Grossir la mini-carte de `f` autour de (px, py). Rend faux si la
+   *  loupe n'a pas la main (le geste revient alors au zoom des paliers). */
+  zoomeVue(f: number, px: number, py: number): boolean {
+    if (!this.loupeLibre()) return false
+    const { W, H } = this.h.ecran()
+    this.metLoupe(zoomeLoupe(this.loupe, f, px, py, W, H))
+    return true
+  }
+
+  /** Faire glisser la mini-carte de (mx, my) px. */
+  glisseVue(mx: number, my: number): boolean {
+    if (!this.loupeLibre()) return false
+    const { W, H } = this.h.ecran()
+    this.metLoupe(glisseLoupe(this.loupe, mx, my, W, H))
+    return true
+  }
+
+  private metLoupe(l: Loupe): void {
+    const a = this.loupe
+    if (l.k === a.k && l.dx === a.dx && l.dy === a.dy) return
+    this.loupe = l
+    this.loupeA = performance.now()
+    this.placeFiche()
+    // le module entier d'un biome (une image) se recharge plus fin quand on
+    // s'en approche : l'ancienne reste posée jusque-là, rien ne saute. Les
+    // coques cuites au moteur, elles, gardent leur finesse (les recuire en
+    // plein geste coûterait un à-coup)
+    const plan = this.mod?.plan
+    if (plan?.fond?.visuel) demandeFond(plan.fond, this.echelleModule(plan) * l.k)
   }
 
   private sous(x: number, y: number): string | null {
@@ -312,6 +520,36 @@ export class Descente {
     return true
   }
 
+  /** Viser un nœud (« rang-voie », « sas ») ou rien, du dehors. */
+  viseCle(id: string | null): void {
+    if (this.palier() !== 'module') return
+    this.viseNoeud(id)
+  }
+  /** Engager un nœud du dehors : entrer par une porte, passer le sas. */
+  engageCle(id: string): void {
+    if (this.palier() !== 'module') return
+    this.engage(id)
+  }
+  /** Où sont les nœuds À L'ÉCRAN, au palier du module (pixels CSS). */
+  ciblesEcran(): { cle: string; x: number; y: number; w: number; h: number; etat: EtatNoeud | 'sas'; nd: NoeudVoie | null }[] {
+    const mod = this.mod
+    if (!mod) return []
+    const c = this.camModule()
+    const j = joignables(mod.vue.mc, mod.vue.niveau, mod.vue.trace)
+    const ouvertes = new Set(this.portesOuvertes())
+    const l: ReturnType<Descente['ciblesEcran']> = []
+    for (const rang of mod.vue.mc.rangs)
+      for (const nd of rang) {
+        const [nx, ny] = posNoeud(mod.plan, nd.rang, nd.voie)
+        let e = etatNoeud(mod.vue, nd, j)
+        if (e === 'porte' && !ouvertes.has(nd.voie)) e = 'ferme'
+        l.push({ cle: cleNoeud(nd.rang, nd.voie), x: (nx - CAISSON.w / 2) * c.s + c.ox, y: (ny - CAISSON.h / 2) * c.s + c.oy, w: CAISSON.w * c.s, h: CAISSON.h * c.s, etat: e, nd })
+      }
+    const [sx, sy] = mod.plan.sas
+    l.push({ cle: 'sas', x: (sx - 40) * c.s + c.ox, y: (sy - 40) * c.s + c.oy, w: 80 * c.s, h: 80 * c.s, etat: 'sas', nd: null })
+    return l
+  }
+
   private engage(id: string): void {
     if (id === 'sas') return this.versLeSas()
     const [r, v] = id.split('-').map(Number)
@@ -321,7 +559,21 @@ export class Descente {
   molette(e: WheelEvent): boolean {
     if (!this.mod) return false
     e.preventDefault()
-    if (this.anim) return true
+    if (this.anim || this.retour) return true
+    // AU PALIER DU MODULE, LA MOLETTE EST D'ABORD UNE LOUPE : elle approche
+    // la mini-carte autour du pointeur, et ne remonte vers la station
+    // qu'une fois revenue au cadrage entier. Revenue à l'instant, elle
+    // attend un peu : la lancée d'un pavé tactile, qui finissait de
+    // dézoomer la loupe, emportait sinon jusqu'à la station.
+    if (this.loupeLibre()) {
+      const f = facteurMolette(e.deltaY, e.deltaMode)
+      if (f > 1 || !estNeutre(this.loupe)) {
+        const b = (e.currentTarget as Element | null)?.getBoundingClientRect?.()
+        this.zoomeVue(f, e.clientX - (b?.left ?? 0), e.clientY - (b?.top ?? 0))
+        return true
+      }
+      if (performance.now() - this.loupeA < 350) return true
+    }
     // une molette de souris pas à pas, un pavé en continu : la même pente
     const dz = -Math.sign(e.deltaY) * Math.min(0.18, Math.abs(e.deltaY) * 0.0016)
     this.z = Math.max(0, Math.min(this.zMax(), this.z + dz))
@@ -333,12 +585,12 @@ export class Descente {
 
   /** Dézoomer d'un cran (le bouton, la touche) — ou rezoomer. */
   dezoome(): void {
-    if (!this.mod || this.anim) return
+    if (!this.mod || this.anim || this.retour) return
     const r = Math.round(this.z)
     if (r > 0) this.anime(r - 1, 0.9)
   }
   rezoome(): void {
-    if (!this.mod || this.anim) return
+    if (!this.mod || this.anim || this.retour) return
     const r = Math.round(this.z)
     if (r < this.zMax()) this.anime(r + 1, 0.9)
   }
@@ -347,6 +599,13 @@ export class Descente {
     const mod = this.mod
     if (!mod) return false
     const p = this.palier()
+    // + et − sont d'abord la loupe, comme la molette (le centre de l'écran)
+    if ((e.key === '+' || e.key === '=' || (e.key === '-' && !estNeutre(this.loupe))) && this.loupeLibre()) {
+      e.preventDefault()
+      const { W, H } = this.h.ecran()
+      this.zoomeVue(e.key === '-' ? 1 / 1.3 : 1.3, W / 2, H / 2)
+      return true
+    }
     if (e.key === 'Tab' || e.key === '-' || e.key === 'PageDown') {
       e.preventDefault()
       // Tab bascule entre le tableau et son chemin : le geste qu'on répète
@@ -398,7 +657,6 @@ export class Descente {
       f.hidden = true
       return
     }
-    const c = this.camModule()
     let x: number, y: number, html: string
     if (id === 'sas') {
       ;[x, y] = mod.plan.sas
@@ -412,10 +670,21 @@ export class Descente {
       const [r, v] = id.split('-').map(Number)
       const nd = mod.vue.mc.rangs[r][v]
       ;[x, y] = posNoeud(mod.plan, r, v)
-      html = this.ficheNoeud(nd)
+      html = this.h.jeu?.fiche(nd, etatNoeud(mod.vue, nd, joignables(mod.vue.mc, mod.vue.niveau, mod.vue.trace))) ?? this.ficheNoeud(nd)
     }
     f.innerHTML = html
     f.hidden = false
+    this.ancreFiche = [x, y]
+    this.placeFiche()
+  }
+
+  /** Poser la fiche à côté de son nœud, là où la vue le montre. */
+  private placeFiche(): void {
+    const f = this.h.fiche
+    const a = this.ancreFiche
+    if (!a || f.hidden || !this.mod || !this.vise) return
+    const [x, y] = a
+    const c = this.camModule()
     const { W, H } = this.h.ecran()
     if (W < 700) {
       f.style.left = ''
@@ -550,11 +819,12 @@ export class Descente {
     mod.vue.eclosion = Math.min(1, mod.vue.eclosion + (this.z > 0.4 ? dt / 1.4 : 0))
     if (mod.vue.trajet) {
       const tr = mod.vue.trajet
-      tr.t = Math.min(1, tr.t + dt / 0.75)
+      tr.t = Math.min(1, tr.t + dt / TRAJET_S)
       const [x, y] = point(courbeEntre(tr.de, tr.vers), ease(tr.t))
       for (let i = 0; i < 2; i++)
         mod.particules.push({ x: x + (Math.random() - 0.5) * 8, y: y + (Math.random() - 0.5) * 8, vx: (Math.random() - 0.5) * 30, vy: (Math.random() - 0.5) * 30, vie: 0.45, max: 0.45, r: 1.6 + Math.random() * 2, c: mod.vue.teinte.c })
       if (tr.t >= 1) {
+        const v = this.voieDuTrajet(mod)
         mod.vue.trajet = null
         if (mod.versSas) {
           mod.versSas = false
@@ -565,13 +835,7 @@ export class Descente {
             this.h.sortie(id)
           })
         } else {
-          const r = mod.vue.niveau
-          const v = (() => {
-            const [, ny] = tr.vers
-            for (let vv = 0; vv < 3; vv++) if (Math.abs(mod.plan.y(vv) - ny) < 1) return vv
-            return 1
-          })()
-          this.ouvre(r, v)
+          this.ouvre(mod.vue.niveau, v)
         }
       }
     }
@@ -644,78 +908,102 @@ export class Descente {
    *  (01/12). Rien ne bouge sur la station pendant 0,8 s de plongée qui
    *  vaille ce prix : on la photographie au premier pas — l'écran entier
    *  à sa résolution, plus les abords de la baie en fin — et le zoom ne
-   *  fait plus que poser ces deux images. */
+   *  fait plus que poser ces deux images (cliche.ts). */
   private stationFigee(ctx: CanvasRenderingContext2D, base: DOMMatrix, foyer: Foyer, W: number, H: number, dpr: number, t: number): void {
-    const cle = this.cleCliche(foyer, W, H, dpr)
-    if (this.cliche?.cle !== cle) this.prepareCliche(cle, foyer, W, H, dpr, t)
-    this.peintTuiles(t)
-    const { a, b, r, tuile } = this.cliche!
+    const peintre = this.peintreStation(t)
+    this.cliche.cadre(this.cleCliche(foyer, W, H, dpr), foyer, W, H, dpr, t)
+    this.cliche.ecran(peintre)
+    // une seule tuile par image : ~5 à 9 ms, jamais un à-coup
+    this.cliche.tuiles(peintre)
     ctx.save()
     // base mène déjà des points de l’écran (en px CSS) aux pixels de la
     // couche : la photo, faite en px CSS, se pose dessous telle quelle
     ctx.setTransform(base)
-    ctx.drawImage(a, 0, 0, W, H)
-    // les abords par-dessus, une fois finis : on vide d'abord leur place,
-    // sinon les parties translucides de la station s'y verraient deux fois
-    if (tuile >= TUILES * TUILES) {
-      ctx.clearRect(r.x, r.y, r.w, r.h)
-      ctx.drawImage(b, r.x, r.y, r.w, r.h)
-    }
+    this.cliche.pose(ctx, W, H)
     ctx.restore()
+  }
+
+  private peintreStation(t: number): Peintre {
+    return (ctx, pose) => this.h.peintStation(ctx, matrice(pose), t, 0, true)
   }
 
   private cleCliche(foyer: Foyer, W: number, H: number, dpr: number): string {
     return `${this.mod?.m.id}|${W}|${H}|${dpr}|${foyer.x.toFixed(1)}|${foyer.y.toFixed(1)}|${foyer.w.toFixed(1)}`
   }
 
-  private prepareCliche(cle: string, foyer: Foyer, W: number, H: number, dpr: number, t: number): void {
-    {
-      const S1 = echelleFinale(foyer, W, H)
-      // les abords : ce qu'on voit encore de la station au moment où elle
-      // commence à s'effacer, assez fin pour ne pas baver
-      const Sb = Math.pow(S1, 0.4)
-      const rw = Math.min(W, W / Sb), rh = Math.min(H, H / Sb)
-      const r = { x: Math.max(0, Math.min(W - rw, foyer.x - rw / 2)), y: Math.max(0, Math.min(H - rh, foyer.y - rh / 2)), w: rw, h: rh }
-      const kb = Math.min(dpr * Math.pow(S1, 0.75), 1280 / r.w, 1280 / r.h)
-      const a = this.cliche?.a ?? document.createElement('canvas')
-      a.width = Math.round(W * dpr)
-      a.height = Math.round(H * dpr)
-      const ga = a.getContext('2d')!
-      ga.clearRect(0, 0, a.width, a.height)
-      this.h.peintStation(ga, new DOMMatrix().scale(dpr), t, 0, true)
-      const b = this.cliche?.b ?? document.createElement('canvas')
-      b.width = Math.max(1, Math.round(r.w * kb))
-      b.height = Math.max(1, Math.round(r.h * kb))
-      b.getContext('2d')!.clearRect(0, 0, b.width, b.height)
-      this.cliche = { cle, a, b, r, kb, tuile: 0 }
+  /** LE MODULE FIGÉ PENDANT LE ZOOM DANS UN TABLEAU, ET À SON RETOUR. La
+   *  même maladie que la station, restée dans le second zoom : la mini-carte
+   *  se repeignait en direct pendant qu'on entrait par la baie d'un caisson,
+   *  et ses caissons, posés jusqu'à vingt fois plus grands, recuisaient leur
+   *  coque à chaque palier. Mesuré dans le vrai jeu sans tête (02/12,
+   *  1280 × 720) : de 55 à 235 ms par image dans la Serre, jusqu'à 296 dans
+   *  le Cryostat, pour ~30 à l'arrêt — c'est l'à-coup que le concepteur a vu
+   *  « quand on fait le choix du tableau suivant sur la mini-carte ».
+   *
+   *  Ce qui se fige : la coque, la grille, les caissons, les étiquettes —
+   *  sans visée ni trajet, à une heure arrêtée (les chevrons ne battent
+   *  plus pendant 0,85 s de zoom). Ce qui reste vivant, peint par-dessus :
+   *  les particules et le volume. */
+  private moduleFige(ctx: CanvasRenderingContext2D, base: DOMMatrix, mod: NonNullable<Descente['mod']>, rang: number, voie: number, W: number, H: number, dpr: number, t: number, dt: number): void {
+    const cl = this.clicheModule
+    const peintre = this.cadreModule(mod, rang, voie, W, H, dpr, t)
+    cl.ecran(peintre)
+    cl.tuiles(peintre)
+    ctx.save()
+    ctx.setTransform(base)
+    cl.pose(ctx, W, H)
+    ctx.restore()
+    const c = this.camModule()
+    ctx.setTransform(base.multiply(new DOMMatrix([c.s, 0, 0, c.s, c.ox, c.oy])))
+    peintParticules(ctx, mod.particules, dt)
+    const [vx, vy] = this.volumeModule()
+    peintVolume(ctx, vx, vy, t)
+  }
+
+  /** Cadre la photo du module autour de la baie d'une salle (sans rien
+   *  peindre) et rend son peintre. `t` : l'heure à laquelle le figer, si la
+   *  photo est neuve. */
+  private cadreModule(mod: NonNullable<Descente['mod']>, rang: number, voie: number, W: number, H: number, dpr: number, t: number): Peintre {
+    const v = mod.vue
+    const fond = mod.plan.fond && fondEnCours(mod.plan.fond) ? 'cuit' : 'pret'
+    // tout ce qui change l'image du module : s'il manque une clé ici, le
+    // zoom montre un module qui n'est plus celui qu'on quitte
+    const cle = `${mod.m.id}|${W}|${H}|${dpr}|${rang}-${voie}|${v.niveau}|${v.trace.join('')}|${v.eclosion >= 1 ? 1 : 0}|${fond}|${cleLoupe(this.loupe)}`
+    const cl = this.clicheModule
+    cl.cadre(cle, this.foyerSalle(mod, rang, voie), W, H, dpr, t)
+    return (ctx, pose) => {
+      const c = this.camModule()
+      ctx.setTransform(matrice(pose).multiply(new DOMMatrix([c.s, 0, 0, c.s, c.ox, c.oy])))
+      peintModuleNeo(ctx, mod.plan, { ...v, vise: null, trajet: null }, cl.t)
     }
   }
 
-  /** LES ABORDS, PEINTS PAR TUILES. D'un bloc, la photo fine des abords de
-   *  la baie coûtait ~150 à 200 ms : un à-coup au premier pas de chaque
-   *  plongée (mesuré sans tête, 01/12), que JuC137 juge rédhibitoire. On
-   *  la peint en TUILES² morceaux, une par image : elle est prête en
-   *  16 images, bien avant d'être utile — au début de la plongée l'écran
-   *  n'est agrandi que de quelques pour cent, la photo de l'écran entier
-   *  suffit. Une tuile se peint dans une petite toile à part, pour que la
-   *  station n'y remplisse que ses pixels. */
-  private peintTuiles(t: number): void {
-    const c = this.cliche
-    if (!c) return
-    const { b, r, kb } = c
-    const tw = Math.ceil(b.width / TUILES), th = Math.ceil(b.height / TUILES)
-    const tt = this.tuileToile
-    if (tt.width !== tw || tt.height !== th) (tt.width = tw), (tt.height = th)
-    const gt = tt.getContext('2d')!
-    const gb = b.getContext('2d')!
-    for (let k = 0; k < 1 && c.tuile < TUILES * TUILES; k++, c.tuile++) {
-      const i = c.tuile % TUILES, j = Math.floor(c.tuile / TUILES)
-      gt.setTransform(1, 0, 0, 1, 0, 0)
-      gt.clearRect(0, 0, tw, th)
-      this.h.peintStation(gt, new DOMMatrix().translate(-i * tw, -j * th).scale(kb).translate(-r.x, -r.y), t, 0, true)
-      gb.drawImage(tt, i * tw, j * th)
-      // une seule tuile par image : ~5 à 9 ms, jamais un à-coup
-    }
+  /** La baie d'une salle du module, à l'écran (px CSS) : le foyer du zoom. */
+  private foyerSalle(mod: NonNullable<Descente['mod']>, rang: number, voie: number): Foyer {
+    const c = this.camModule()
+    const [nx, ny] = posNoeud(mod.plan, rang, voie)
+    const b = baieDe(nx, ny)
+    return { x: b.x * c.s + c.ox, y: b.y * c.s + c.oy, w: b.w * c.s, h: b.h * c.s }
+  }
+
+  /** La voie que vise le trajet en cours (une salle, pas le sas). */
+  private voieDuTrajet(mod: NonNullable<Descente['mod']>): number {
+    const ny = mod.vue.trajet?.vers[1] ?? 0
+    for (let v = 0; v < 3; v++) if (Math.abs(mod.plan.y(v) - ny) < 1) return v
+    return 1
+  }
+
+  /** LES ABORDS SE PEIGNENT PENDANT QUE LE VOLUME GAGNE LA PORTE. Le choix
+   *  fait, il lui faut 0,75 s pour arriver au caisson : on sait déjà par
+   *  quelle baie on va entrer. Une tuile par image, la photo des abords est
+   *  entière avant que le zoom parte — sinon c'est lui qui les payait, une
+   *  par image, sur ses seize premières. L'heure figée est celle où le zoom
+   *  partira : les chevrons ne sautent pas au moment où il prend la photo. */
+  private prepareTableau(mod: NonNullable<Descente['mod']>, W: number, H: number, dpr: number, t: number): void {
+    const tr = mod.vue.trajet
+    if (!tr || mod.versSas) return
+    const peintre = this.cadreModule(mod, mod.vue.niveau, this.voieDuTrajet(mod), W, H, dpr, t + (1 - tr.t) * TRAJET_S)
+    this.clicheModule.tuiles(peintre)
   }
 
   /** LA PRÉPARATION DE LA PLONGÉE. Tout faire sur la première image de la
@@ -730,9 +1018,13 @@ export class Descente {
    *  au caisson. */
   private prepare(mod: NonNullable<Descente['mod']>, W: number, H: number, dpr: number, t: number, dt: number): void {
     const foyer = baieStation(mod.m, this.h.camStation())
+    // LE BIOME D'ABORD : s'il cuit encore (une bande par image), on l'attend
+    // — une demi-seconde au plus, après quoi le caisson générique fait
+    // l'affaire et le biome le remplacera dès qu'il sera là
+    if (this.prepa === 5 && mod.plan.fond && fondEnCours(mod.plan.fond) && this.attenteFond++ < 30) return
     if (this.prepa === 4) {
-      const cle = this.cleCliche(foyer, W, H, dpr)
-      if (this.cliche?.cle !== cle) this.prepareCliche(cle, foyer, W, H, dpr, t)
+      this.cliche.cadre(this.cleCliche(foyer, W, H, dpr), foyer, W, H, dpr, t)
+      this.cliche.ecran(this.peintreStation(t))
     } else if (this.prepa === 3) {
       const S1 = echelleFinale(foyer, W, H)
       const cc = this.cc
@@ -743,19 +1035,53 @@ export class Descente {
       this.peintModule(cc, new DOMMatrix().scale(dpr), t, dt)
       cc.setTransform(1, 0, 0, 1, 0, 0)
       cc.clearRect(0, 0, this.couche.width, this.couche.height)
-    } else if (this.prepa === 2) this.peintTuiles(t)
+    } else if (this.prepa === 2) this.cliche.tuiles(this.peintreStation(t))
     else if (this.prepa === 1) this.anime(1, 1.5)
     this.prepa--
   }
 
+  /** LE RETOUR D'UNE SALLE SE PRÉPARE comme la plongée : le tableau tient
+   *  l'écran quelques images, pendant lesquelles le module se PHOTOGRAPHIE
+   *  hors écran — l'écran entier d'abord (c'est aussi lui qui cuit les
+   *  caissons à leur taille d'arrivée), puis les abords de la baie, deux
+   *  tuiles par image. Le dézoom ne part que la photo entière : dix images
+   *  d'un tableau immobile, là où le module se repeignait en direct à
+   *  chacune des images du dézoom. */
+  private prepareRetour(mod: NonNullable<Descente['mod']>, W: number, H: number, dpr: number, t: number): void {
+    const r = this.retour!
+    const s = mod.salle
+    const cl = this.clicheModule
+    // la première image est celle où le tableau paraît : rien de plus
+    if (s && r.images > 0) {
+      const peintre = this.cadreModule(mod, s.rang, s.voie, W, H, dpr, t)
+      if (r.images === 1) cl.ecran(peintre)
+      else cl.tuiles(peintre, 2)
+    }
+    r.images++
+    // le filet : une photo qui ne se finirait pas ne retient pas le retour
+    if (!s || (r.images > 1 && cl.reste === 0) || r.images > RETOUR_IMAGES_MAX) {
+      this.retour = null
+      this.anime(1, 1.1, r.fin)
+    }
+  }
+
   peint(t: number, dt: number): void {
+    this.peintImage(t, dt)
+    const suite = this.apresImage
+    if (suite) {
+      this.apresImage = null
+      suite()
+    }
+  }
+
+  private peintImage(t: number, dt: number): void {
     const g = this.h.g
     const { W, H, dpr } = this.h.ecran()
     const mod = this.mod
     const base = new DOMMatrix().scale(dpr)
     // la photo de la station sert aussi à la remontée : on ne la jette
     // qu'une fois revenu à la station, qui se repeint alors en direct
-    if (this.z <= 0 && !this.prepa) this.cliche = null
+    if (this.z <= 0 && !this.prepa) this.cliche.jette()
     if (!mod || this.z <= 0) {
       this.h.peintCiel(t)
       this.h.peintStation(g, base, t, dt)
@@ -775,23 +1101,25 @@ export class Descente {
       )
       return
     }
-    if (!mod.salle) {
+    const s = mod.salle
+    if (!s) {
       this.h.peintCiel(t)
       this.peintModule(g, base, t, dt)
+      this.prepareTableau(mod, W, H, dpr, t)
       return
     }
+    if (this.retour) this.prepareRetour(mod, W, H, dpr, t)
     // un tableau ouvert : même à z = 1, il se voit dans sa cuve
     if (this.z < 2) {
       this.h.peintCiel(t)
-      const c = this.camModule()
-      const [nx, ny] = posNoeud(mod.plan, mod.salle.rang, mod.salle.voie)
-      const b = baieDe(nx, ny)
-      const foyer = { x: b.x * c.s + c.ox, y: b.y * c.s + c.oy, w: b.w * c.s, h: b.h * c.s }
+      // À L'ARRÊT (z = 1, le tableau ouvert dans sa cuve) le module vit : on
+      // peut y viser une salle. Dès que le zoom bouge, c'est sa photo.
+      const fige = this.z > 1
       compose(
-        g, dpr, W, H, this.z - 1, foyer,
-        (b, a) => this.parent((ctx, bb) => this.peintModule(ctx, bb, t, dt), b, a),
+        g, dpr, W, H, this.z - 1, this.foyerSalle(mod, s.rang, s.voie),
+        (b, a) => this.parent((ctx, bb) => (fige ? this.moduleFige(ctx, bb, mod, s.rang, s.voie, W, H, dpr, t, dt) : this.peintModule(ctx, bb, t, dt)), b, a),
         (b) => this.peintTableau(g, b, t),
-        teinteNoeud(mod.salle.nd),
+        teinteNoeud(s.nd),
         null,
         true,
       )
@@ -801,20 +1129,28 @@ export class Descente {
   }
 }
 
-/** LA BAIE D'UN MODULE SUR LE PLAN, à l'écran : c'est par elle qu'on plonge.
- *  Les proportions sont celles des caissons du plan (scene.ts, peintModule ;
- *  modules.ts, peintCaisson : baie à 62 % × 60 %, remontée de 6 %). */
-/** Les abords de la baie se peignent en TUILES × TUILES morceaux. */
-const TUILES = 4
+/** Le trajet du volume vers une porte ou vers le sas, en secondes. */
+const TRAJET_S = 0.75
+/** Le retour d'une salle ne tient jamais le tableau plus longtemps que cela
+ *  (en images) : la photo du module en demande dix. */
+const RETOUR_IMAGES_MAX = 16
 
+/** La pose d'une photo (cliche.ts), en matrice de toile. */
+function matrice(p: Pose): DOMMatrix {
+  return new DOMMatrix([p.k, 0, 0, p.k, p.dx, p.dy])
+}
+
+/** LA BAIE D'UN MODULE SUR LE PLAN, à l'écran : c'est par elle qu'on plonge.
+ *  Même taille de caisson et même vitre que celles qu'on a peintes
+ *  (modules.ts, CAISSON_STATION et baieCaisson). */
 function baieStation(m: ModuleCarte, c: Camera): Foyer {
   const p = placeDe(m.id)
   const r = rayon(m)
   let w: number, h: number
-  if (p.genre === 'biome') (w = (150 * r) / 52), (h = (110 * r) / 52)
-  else if (p.genre === 'antichambre') (w = (168 * r) / 58), (h = (132 * r) / 58)
+  if (p.genre === 'biome') (w = CAISSON_STATION.biome.w * r), (h = CAISSON_STATION.biome.h * r)
+  else if (p.genre === 'antichambre') (w = CAISSON_STATION.antichambre.w * r), (h = CAISSON_STATION.antichambre.h * r)
   else (w = r * 2), (h = r * 2)
-  const b = p.genre === 'biome' || p.genre === 'antichambre' ? { x: m.x, y: m.y - h * 0.06, w: w * 0.62, h: h * 0.6 } : { x: m.x, y: m.y, w: w * 0.7, h: h * 0.7 }
+  const b = p.genre === 'biome' || p.genre === 'antichambre' ? baieCaisson(m.x, m.y, w, h, true) : { x: m.x, y: m.y, w: w * 0.7, h: h * 0.7 }
   return { x: b.x * c.s + c.ox, y: b.y * c.s + c.oy, w: b.w * c.s, h: b.h * c.s }
 }
 
