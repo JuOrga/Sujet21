@@ -24884,7 +24884,7 @@ function corpsImage(now: number): boolean {
   hudCond.textContent = `${condensat} cL`
   // le solde gravé, pas la récolte de la run : c'est ce qu'on a en poche
   // pour l'Aîné, et il bouge dès qu'un gain se grave (gagneMemoireRun)
-  const mem = String(records.memoire())
+  const mem = `${records.memoire()} mém.`
   if (hudMem.textContent !== mem) hudMem.textContent = mem
   hudVies.textContent = `×${run.vies}`
   // La coque refroidit : +21° au départ, −60° à froid complet — la pression

@@ -209,7 +209,7 @@ describe('sous la jauge, plus rien ne s’écrit en se déplaçant', () => {
 
   it('la mémoire s’écrit dans majHud depuis le solde gravé', () => {
     expect(MAIN).toMatch(/hudMem\.textContent = mem/)
-    expect(MAIN).toContain('String(records.memoire())')
+    expect(MAIN).toContain('`${records.memoire()} mém.`')
   })
 })
 
