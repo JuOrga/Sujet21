@@ -9,6 +9,13 @@
 // la mesure avant → après, et le gain en pied. Viser une carte fait pencher
 // la goutte vers elle ; la choisir l'y fait couler, et sa cuve monte.
 //
+// LA MAÎTRISE MONTE ICI, plus sur un écran à part (03/12, le lendemain du
+// reste) : l'écran suivant reposait la même colonne en grand, la vidait et
+// la remplissait une seconde fois — on regardait deux fois le même
+// versement, et la poutre du palier passait devant l'anneau qui se brisait.
+// La carte choisie passe au centre et grandit ; sa colonne coule UNE fois,
+// palier par palier (main.ts mène la coulée, CouleeMaitrise la peint).
+//
 // Ce module décide CE QUI SE LIT (lisVersement, textesVersement : testés) et
 // bâtit la scène ; main.ts garde ce qui se JOUE — les crédits, la garde du
 // geste, le son, le feu, la suite de la cérémonie.
@@ -85,14 +92,25 @@ export interface TextesCarte {
   titre: string
 }
 
+/** La ligne de pied de la maîtrise : ce que `franchis` paliers ouvrent,
+ *  `rang` étant le numéro du premier. Vide quand aucun ne tombe. */
+export function motsDesPaliers(franchis: number, rang: number): string {
+  return franchis > 1
+    ? `${franchis} PALIERS FRANCHIS — ${franchis} TIRAGES OUVERTS`
+    : franchis === 1
+      ? `PALIER ${rang} FRANCHI — TIRAGE OUVERT`
+      : ''
+}
+
+/** Ce que la colonne vise depuis `xp` : « Palier 2 à 6 L », ou la table finie. */
+export function mesureMaitrise(xp: number, table: readonly number[] = PALIERS_XP): string {
+  const k = table.findIndex((p) => xp < p)
+  return k < 0 ? 'Table complète' : `Palier ${k + 1} à ${table[k]} L`
+}
+
 export function textesVersement(e: EtatVersement, l: LectureVersement): { reserve: TextesCarte; maitrise: TextesCarte } {
   const litres = (v: number): string => `${virgule(v)} L`
-  const paliers =
-    l.franchis > 1
-      ? `${l.franchis} PALIERS FRANCHIS — ${l.franchis} TIRAGES OUVERTS`
-      : l.franchis === 1
-        ? `PALIER ${l.rangPalier} FRANCHI — TIRAGE OUVERT`
-        : ''
+  const paliers = motsDesPaliers(l.franchis, l.rangPalier)
   return {
     reserve: {
       genre: 'PROVISION',
@@ -114,7 +132,7 @@ export function textesVersement(e: EtatVersement, l: LectureVersement): { reserv
       genre: 'PROGRESSION',
       nom: 'MAÎTRISE',
       phrase: 'Chaque palier franchi ouvre un tirage d’instrument.',
-      mesure: l.prochain !== null ? `Palier ${l.rangPalier} à ${l.prochain} L` : 'Table complète',
+      mesure: mesureMaitrise(e.xp),
       sur: ' L',
       gain: `+${litres(e.surplus)}`,
       plus: paliers,
@@ -129,14 +147,26 @@ export function textesVersement(e: EtatVersement, l: LectureVersement): { reserv
 
 export type Cote = 'g' | 'd'
 
-/** LA DURÉE DU DÉVERSEMENT, en millisecondes : la goutte file vers la carte
- *  (480), la cuve monte et le chiffre roule (jusqu'à 900), puis un souffle
- *  pour LIRE le résultat avant que la maîtrise ne prenne la scène. Un geste
- *  pendant ce temps enchaîne sans attendre (ceremonie.ts, gesteAuVersement). */
+/** LA DURÉE DU DÉVERSEMENT dans la réserve, en millisecondes : la goutte
+ *  file vers la carte (480), la bonbonne monte et son chiffre roule (jusqu'à
+ *  1100), puis un souffle pour LIRE le résultat avant la suite. Un geste
+ *  pendant ce temps enchaîne sans attendre. */
 export const DEVERSE_MS = 1250
 /** L'instant où la goutte touche la cuve : le feu et le clac tombent là. */
 export const IMPACT_MS = 480
 const ROULE_MS = 620
+/** L'élue, seule en scène, grandit au plus d'autant ; et garde cette marge
+ *  (px) sous elle. */
+const GRANDIT_MAX = 1.12
+const MARGE_BAS = 14
+/** L'élan de la carte élue (crt-elue, index.html) : elle finit grossie de
+ *  4 % et levée de 6 px. Le grandissement se compose avec lui — le mesurer
+ *  sans le compter, c'est viser plus bas que l'écran. */
+const ELAN_ELUE = 1.04
+const LEVEE_ELUE = 6
+/** La réserve déborde : sa bonbonne se remplit D'ABORD (le chiffre finit de
+ *  rouler à 620), puis l'excédent coule dans la maîtrise. */
+export const DEBORDE_MS = 700
 
 export interface CarteVersement {
   btn: HTMLButtonElement
@@ -145,17 +175,44 @@ export interface CarteVersement {
   vitrine: HTMLElement
 }
 
+/** LA COULÉE DE LA MAÎTRISE, peinte dans sa carte. main.ts la mène (les
+ *  tronçons de couleeColonne, le son, le feu, le saut au geste) ; ceci écrit
+ *  dans la carte ce qu'elle doit montrer à chaque instant. */
+export interface CouleeMaitrise {
+  /** La colonne va couler de `depart` à `arrivee` : la carte annonce CE gain
+   *  — l'excédent seul, quand c'est la réserve qui déborde vers elle. */
+  ouvre(depart: number, arrivee: number): void
+  /** La fenêtre de paliers `col` se pose : ses anneaux (brisés jusqu'à `xp`,
+   *  luisants jusqu'à `arrivee`) et le fantôme de ce qui reste à monter. */
+  fenetre(col: Colonne, xp: number, arrivee: number): void
+  /** Le liquide et le chiffre de la carte, pour `xp` dans la fenêtre `col`. */
+  peint(xp: number, col: Colonne): void
+  /** L'anneau du siège `k` (du bas vers le haut). */
+  anneau(k: number): HTMLElement | null
+  /** Un palier tombe : la ligne de pied le tamponne. Rend la ligne. */
+  palier(no: number): HTMLElement | null
+  /** Réarmement : la colonne se vide d'un trait avant de remonter. */
+  vidange(oui: boolean): void
+  /** La coulée est finie : la ligne de pied redit tout ce qu'elle a ouvert. */
+  conclut(depart: number, arrivee: number): void
+}
+
 export interface VueVersement {
   scene: HTMLDivElement
   reserve: CarteVersement
   maitrise: CarteVersement
+  coulee: CouleeMaitrise
   /** La visée : la goutte penche vers la carte, son filet y coule. Sans
    *  effet une fois le choix fait — la goutte versée ne se redresse pas. */
   vise(cote: Cote | null): void
-  /** Le choix : la goutte file dans la carte, sa cuve monte, son chiffre
-   *  roule ; l'autre carte tombe. `fixe` : sans animation, tout est d'emblée
-   *  à l'état final. */
+  /** Le choix : l'autre carte tombe, l'élue vient au centre et grandit, la
+   *  goutte y file — sauf quand la réserve déborde : la maîtrise reste en
+   *  scène, l'excédent lui revient, et chacune garde sa place. `fixe` : sans
+   *  animation, la goutte est d'emblée partie. */
   deverse(cote: Cote, fixe: boolean): void
+  /** L'IMPACT : la goutte a touché la carte. La réserve se remplit et son
+   *  chiffre roule ; la maîtrise, elle, attend sa coulée. Une fois. */
+  impact(fixe: boolean): void
   /** Arrête ce qui roule encore (la cérémonie se ferme, ou enchaîne). */
   arrete(): void
 }
@@ -291,6 +348,8 @@ export function poseVersement(e: EtatVersement, poseCuve: PoseCuve, doc: Documen
   scene.append(reserve.btn, goutte, maitrise.btn)
 
   let verse = false
+  let choisi: Cote | null = null
+  let touche = false
   // ce qui roule encore s'arrête quand la scène s'en va : un compteur qui
   // écrirait dans une carte retirée ne ferait rien, mais tournerait
   let arrete = false
@@ -308,10 +367,73 @@ export function poseVersement(e: EtatVersement, poseCuve: PoseCuve, doc: Documen
     pas()
   }
 
+  // LA COULÉE, dans la carte de la maîtrise. Les chiffres « avant → après »
+  // cèdent la place au seul chiffre qui monte (.mb-dest-coule) ; le liquide
+  // suit la coulée image par image, sans la transition des cuves.
+  const mai = maitrise.btn
+  const pied = mai.querySelector<HTMLElement>('.mb-dest-plus')
+  const atteints = (xp: number): number => PALIERS_XP.filter((p) => xp >= p).length
+  const coulee: CouleeMaitrise = {
+    ouvre(depart, arrivee) {
+      const franchis = atteints(arrivee) - atteints(depart)
+      mai.classList.add('mb-dest-coule')
+      mai.classList.toggle('mb-dest-palier', franchis > 0)
+      const gain = mai.querySelector('.mb-dest-gain')
+      if (gain) gain.textContent = `+${virgule(arrivee - depart)} L`
+      if (pied) {
+        pied.textContent = motsDesPaliers(franchis, Math.min(PALIERS_XP.length, atteints(depart) + 1))
+        pied.classList.toggle('mb-dest-ouvre', franchis > 0)
+        pied.classList.remove('mb-dest-tampon')
+      }
+    },
+    fenetre(col, xp, arrivee) {
+      const cuve = mai.querySelector('.mb-cuve')
+      cuve?.querySelectorAll('.mb-anneau').forEach((a) => a.remove())
+      cuve?.insertAdjacentHTML('beforeend', anneauxHTML(col, xp, arrivee))
+      maitrise.liquide?.style.setProperty('--mb-avant', niveauColonne(col, xp).toFixed(3))
+      maitrise.liquide?.style.setProperty('--mb-apres', niveauColonne(col, arrivee).toFixed(3))
+    },
+    peint(xp, col) {
+      maitrise.liquide?.style.setProperty('--mb-niveau', niveauColonne(col, xp).toFixed(4))
+      const a = mai.querySelector('.mb-dest-a')
+      if (a) a.textContent = virgule(xp, 1)
+      const m = mai.querySelector('.mb-dest-mesure i')
+      if (m) m.textContent = mesureMaitrise(xp)
+    },
+    anneau(k) {
+      return mai.querySelectorAll<HTMLElement>('.mb-anneau')[k] ?? null
+    },
+    palier(no) {
+      if (!pied) return null
+      pied.textContent = `PALIER ${no} — TIRAGE OUVERT`
+      pied.classList.add('mb-dest-ouvre')
+      // un second palier dans la même coulée relance le tampon
+      pied.classList.remove('mb-dest-tampon')
+      void pied.offsetWidth
+      pied.classList.add('mb-dest-tampon')
+      return pied
+    },
+    vidange(oui) {
+      maitrise.liquide?.classList.toggle('mb-vidange', oui)
+    },
+    conclut(depart, arrivee) {
+      const franchis = atteints(arrivee) - atteints(depart)
+      // un seul palier : son tampon dit déjà tout (« PALIER 2 — TIRAGE OUVERT »)
+      if (pied && franchis !== 1) {
+        pied.textContent = motsDesPaliers(franchis, 0)
+        pied.classList.toggle('mb-dest-ouvre', franchis > 0)
+      } else if (pied) {
+        pied.textContent = `PALIER ${atteints(arrivee)} — TIRAGE OUVERT`
+        pied.classList.add('mb-dest-ouvre')
+      }
+    },
+  }
+
   return {
     scene,
     reserve,
     maitrise,
+    coulee,
     vise(cote) {
       if (verse) return
       if (cote) scene.dataset.vers = cote
@@ -320,43 +442,85 @@ export function poseVersement(e: EtatVersement, poseCuve: PoseCuve, doc: Documen
     deverse(cote, fixe) {
       if (verse) return
       verse = true
+      choisi = cote
       const c = cote === 'g' ? reserve : maitrise
+      // la réserve déborde : la maîtrise reste en scène, l'excédent y coulera
+      if (cote === 'g' && l.excedent > 0.01) {
+        scene.dataset.deborde = ''
+        // et sa carte cesse de promettre le surplus ENTIER : le temps que
+        // la bonbonne se remplisse, elle affichait encore « +4,50 L, palier
+        // franchi » pour un choix qu'on venait de ne pas faire
+        const franchis = atteints(e.xp + l.excedent) - atteints(e.xp)
+        const gain = mai.querySelector('.mb-dest-gain')
+        if (gain) gain.textContent = `+${virgule(l.excedent)} L`
+        const a = mai.querySelector('.mb-dest-a')
+        if (a) a.textContent = virgule(e.xp + l.excedent, 1)
+        if (pied) {
+          pied.textContent = motsDesPaliers(franchis, Math.min(PALIERS_XP.length, atteints(e.xp) + 1))
+          pied.classList.toggle('mb-dest-ouvre', franchis > 0)
+        }
+        mai.classList.toggle('mb-dest-palier', franchis > 0)
+        coulee.fenetre(colonneMaitrise(e.xp), e.xp, e.xp + l.excedent)
+      }
+      // SEULE EN SCÈNE, la carte vient au CENTRE — au-devant de la goutte,
+      // qui n'a plus qu'à y tomber. L'écart se mesure au geste (deux
+      // colonnes sur un téléphone, trois sur un écran large). Elle y venait
+      // APRÈS l'impact : le feu jaillissait de là où elle n'était plus.
+      let centre = 0
+      if (!('deborde' in scene.dataset)) {
+        const sc = scene.getBoundingClientRect()
+        const b = c.btn.getBoundingClientRect()
+        centre = Math.round(sc.left + sc.width / 2 - (b.left + b.width / 2))
+        c.btn.style.setProperty('--mb-centre-x', `${centre}px`)
+        scene.dataset.centre = ''
+        // ELLE GRANDIT de ce que l'écran laisse SOUS elle, pas plus : sur
+        // un téléphone, où la scène remplit déjà la hauteur, elle garde sa
+        // taille (grandie d'office, son pied passait sous le bord)
+        // (l'élan de l'élue s'y ajoute : compté sans lui, le pied de la
+        // carte s'arrêtait à 2 px du bord d'un téléphone debout)
+        const elan = fixe ? 1 : ELAN_ELUE
+        const leve = fixe ? 0 : LEVEE_ELUE
+        const libre = (vue?.innerHeight ?? 0) - MARGE_BAS - b.top
+        const k = Math.max(1, Math.min(GRANDIT_MAX, libre / Math.max(1, b.height * elan - leve)))
+        if (k > 1.02) {
+          scene.style.setProperty('--mb-centre-k', k.toFixed(3))
+          scene.dataset.grandit = ''
+        }
+      }
       // LA TRAJECTOIRE se mesure au geste : la goutte doit tomber dans la
-      // vitrine de la carte, où qu'elle soit (une colonne sur un téléphone,
-      // trois sur un écran large) — un décalage écrit en dur la manquait
+      // vitrine de la carte, là où elle sera (un décalage écrit en dur la
+      // manquait dès que la mise en page changeait)
       const corps = goutte.querySelector<HTMLElement>('.mb-goutte-corps')
       if (corps) {
         const g = corps.getBoundingClientRect()
         const v = c.vitrine.getBoundingClientRect()
-        scene.style.setProperty('--mb-vol-x', `${Math.round(v.left + v.width / 2 - (g.left + g.width / 2))}px`)
+        scene.style.setProperty('--mb-vol-x', `${Math.round(v.left + v.width / 2 + centre - (g.left + g.width / 2))}px`)
         scene.style.setProperty('--mb-vol-y', `${Math.round(v.top + v.height * 0.55 - (g.top + g.height / 2))}px`)
       }
       scene.dataset.vers = cote
       scene.dataset.verse = cote
       c.btn.classList.add('mb-dest-elue')
-      const apres = (): void => {
-        c.liquide?.style.setProperty('--mb-niveau', c.liquide.style.getPropertyValue('--mb-apres'))
-        c.btn.classList.add('mb-dest-versee')
-      }
-      const val = goutte.querySelector('.mb-goutte-val')
-      const a = c.btn.querySelector('.mb-dest-a')
-      // la réserve ne reçoit que ce qu'elle peut tenir : son chiffre s'arrête
-      // là, l'excédent se lit sur sa ligne de pied
-      const [de, vers, dec] = cote === 'g' ? [e.reserve, e.reserve + l.verse, 2] : [e.xp, e.xp + e.surplus, 1]
-      if (fixe || !vue) {
-        apres()
-        if (val) val.textContent = `${virgule(0)} L`
-        if (a) a.textContent = virgule(vers, dec)
-        return
-      }
       // le compte de la goutte se vide pendant qu'elle file ; celui de la
-      // carte ne roule qu'à l'impact — on ne remplit pas avant d'avoir versé
-      roule(val, e.surplus, 0, 2, ' L')
-      vue.setTimeout(() => {
-        if (arrete) return
-        apres()
-        roule(a, de, vers, dec)
-      }, IMPACT_MS)
+      // carte attend l'impact — on ne remplit pas avant d'avoir versé
+      const val = goutte.querySelector('.mb-goutte-val')
+      if (fixe || !vue) {
+        if (val) val.textContent = `${virgule(0)} L`
+      } else roule(val, e.surplus, 0, 2, ' L')
+    },
+    impact(fixe) {
+      if (!choisi || touche) return
+      touche = true
+      const c = choisi === 'g' ? reserve : maitrise
+      c.btn.classList.add('mb-dest-versee')
+      if (choisi === 'g') {
+        // la réserve ne reçoit que ce qu'elle peut tenir : son chiffre
+        // s'arrête là, l'excédent se lit sur sa ligne de pied
+        c.liquide?.style.setProperty('--mb-niveau', c.liquide.style.getPropertyValue('--mb-apres'))
+        const a = c.btn.querySelector('.mb-dest-a')
+        if (fixe || !vue) {
+          if (a) a.textContent = virgule(e.reserve + l.verse)
+        } else roule(a, e.reserve, e.reserve + l.verse, 2)
+      }
     },
     arrete() {
       arrete = true

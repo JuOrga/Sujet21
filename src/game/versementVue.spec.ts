@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { PALIERS_XP, paliersAtteints, prochainPalier } from './instruments'
-import { DEVERSE_MS, IMPACT_MS, lisVersement, textesVersement, type EtatVersement } from './versementVue'
+import {
+  DEBORDE_MS,
+  DEVERSE_MS,
+  IMPACT_MS,
+  lisVersement,
+  mesureMaitrise,
+  motsDesPaliers,
+  textesVersement,
+  type EtatVersement,
+} from './versementVue'
 
 // LE VERSEMENT, CE QUI SE LIT. Les cartes de l'écran « OÙ VERSER LE
 // SURPLUS ? » annoncent un gain ; main.ts crédite d'après la MÊME lecture
@@ -109,5 +118,33 @@ describe('le versement — les temps du déversement', () => {
     expect(IMPACT_MS).toBeGreaterThan(300) // la goutte a le temps de filer
     expect(DEVERSE_MS - IMPACT_MS).toBeGreaterThanOrEqual(700) // la cuve monte, le chiffre roule, on lit
     expect(DEVERSE_MS).toBeLessThanOrEqual(1500) // et l'écran ne traîne pas : un geste l'enchaîne de toute façon
+  })
+  it('l’excédent ne coule vers la maîtrise qu’une fois la bonbonne remplie', () => {
+    expect(DEBORDE_MS).toBeGreaterThanOrEqual(600) // le chiffre de la réserve a fini de rouler
+    expect(IMPACT_MS + DEBORDE_MS).toBeLessThanOrEqual(DEVERSE_MS) // sans allonger l'écran
+  })
+})
+
+// LA COULÉE DANS LA CARTE. La montée de la maîtrise se joue dans la carte
+// du versement : sa ligne de mesure suit le liquide (le palier visé change
+// quand un anneau se brise), sa ligne de pied dit ce qui s'est ouvert.
+describe('le versement — la coulée dans la carte de la maîtrise', () => {
+  it('la mesure nomme le palier que le liquide vise, à mesure qu’il monte', () => {
+    expect(mesureMaitrise(0)).toBe(`Palier 1 à ${PALIERS_XP[0]} L`)
+    expect(mesureMaitrise(PALIERS_XP[0] - 0.01)).toBe(`Palier 1 à ${PALIERS_XP[0]} L`)
+    // le palier atteint, c'est le suivant qu'on vise — à la borne exacte
+    expect(mesureMaitrise(PALIERS_XP[0])).toBe(`Palier 2 à ${PALIERS_XP[1]} L`)
+    expect(mesureMaitrise(PALIERS_XP[PALIERS_XP.length - 1])).toBe('Table complète')
+  })
+  it('la mesure suit la même table que la run', () => {
+    for (const xp of [0, 2.9, 3, 5.99, 6, 14.2, 35.9]) {
+      const p = prochainPalier(xp)
+      expect(mesureMaitrise(xp), String(xp)).toBe(`Palier ${paliersAtteints(xp) + 1} à ${p} L`)
+    }
+  })
+  it('le pied compte les tirages, nomme le palier seul, et se tait quand rien ne tombe', () => {
+    expect(motsDesPaliers(0, 3)).toBe('')
+    expect(motsDesPaliers(1, 3)).toBe('PALIER 3 FRANCHI — TIRAGE OUVERT')
+    expect(motsDesPaliers(2, 3)).toBe('2 PALIERS FRANCHIS — 2 TIRAGES OUVERTS')
   })
 })

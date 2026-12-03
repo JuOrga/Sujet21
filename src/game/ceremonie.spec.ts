@@ -300,10 +300,13 @@ describe('la cérémonie — le versement', () => {
     expect(regle('.mb-versement[data-verse] .mb-goutte-corps')).toMatch(/translate\(var\(--mb-vol-x, 0\), var\(--mb-vol-y, 0\)\)/)
     // l'impact : ni éclats ni plein avant que la goutte n'ait touché la cuve
     const impact = v.slice(v.indexOf('// L\'IMPACT'), v.indexOf('mbTimers.push(window.setTimeout(enchaine'))
+    expect(impact).toContain('vue.impact(fixe)')
     expect(impact).toContain("sonCeremonie('plein')")
     expect(impact).toContain('mbEclate(c.vitrine')
     expect(impact).toContain('mbSecousse(')
-    expect(impact).toMatch(/fixe \? 0 : IMPACT_MS/)
+    expect(v).toMatch(/window\.setTimeout\(enchaine, fixe \? 0 : IMPACT_MS\)/)
+    // et la suite part de là, dans la même scène (la coulée de la maîtrise)
+    expect(impact).toContain('mbVerseXp(avantXp, vue, cote)')
     // un geste pendant le déversement enchaîne (gesteAuVersement), une
     // seule fois ; la suite n'arrive que si la cérémonie en est encore là
     expect(v).toMatch(/=== 'enchaine'\) \{?\s*enchaine\(\)/)
@@ -370,7 +373,8 @@ describe('la cérémonie — le versement', () => {
     const repli = moins.slice(0, moins.indexOf('/* ---- Le panneau du GÉNÉRATEUR'))
     for (const s of ['.mb-goutte', '.mb-flux', '.mb-dest']) expect(repli, s).not.toMatch(new RegExp(`\\${s}\\b`))
     // et la vue pose l'état final d'un coup quand on le lui demande
-    expect(VUE).toMatch(/if \(fixe \|\| !vue\) \{\s*\n\s*apres\(\)/)
+    expect(VUE).toMatch(/if \(fixe \|\| !vue\) \{\s*\n\s*if \(val\) val\.textContent/)
+    expect(VUE).toMatch(/if \(fixe \|\| !vue\) \{\s*\n\s*if \(a\) a\.textContent/)
   })
   // un téléphone couché (844 × 390) défilait : le genre et la phrase
   // s'effacent, la vitrine prend ce qui reste
@@ -920,8 +924,14 @@ describe('la cérémonie — les fins de partie', () => {
 // rectangle arrondi, deux cercles de bornes, un paragraphe qui expliquait
 // la maîtrise à chaque salle ; la bande du palier, un ruban flou ; et
 // l'étape ne se passait d'aucun geste (inventaire, étape 3). Le héros
-// devient la colonne de maîtrise du versement, en grand : le liquide monte,
-// l'anneau du palier franchi se brise, une poutre traverse l'écran.
+// devient la colonne de maîtrise du versement : le liquide monte, l'anneau
+// du palier franchi se brise.
+// PUIS L'ÉCRAN À PART DISPARAÎT (03/12) : la colonne y était posée seule
+// sur un écran vide, le liquide y montait une SECONDE fois (la carte du
+// versement venait de le montrer), une poutre passait devant elle à
+// l'instant où son anneau se brisait, et le levier PASSER était l'élément
+// le plus lumineux de l'écran. La montée se joue désormais DANS la carte
+// choisie du versement, venue au centre ; le palier prend le titre.
 describe('la cérémonie — le palier', () => {
   it('n’explique plus la maîtrise en paragraphe : la phrase passe dans l’infobulle', () => {
     const phrase = 'les litres qu’on y verse'
@@ -933,17 +943,52 @@ describe('la cérémonie — le palier', () => {
     }
     expect(n).toBeGreaterThan(0)
   })
-  it('fait de la colonne de maîtrise le héros : la même cuve que le versement, en grand', () => {
+  it('joue la montée DANS la carte choisie du versement, plus sur un écran à part', () => {
     const f = corps('mbAnimeEtalonnage')
-    expect(f).toContain("cuveHTML('maitrise', 'mb-etal-fluide')")
-    expect(f).toContain('mbPoseCuve(') // jamais une image cassée
+    expect(f).toContain('vue.coulee') // la colonne de la carte, pas une seconde cuve
     expect(f).toContain('couleeColonne(') // la fenêtre figée, le réarmement
-    expect(f).toContain('anneauxHTML(')
-    expect(HTML).toContain('id="mb-etal-colonne"')
-    // la jauge horizontale et ses bornes rondes sont parties
-    expect(HTML).not.toContain('id="mb-etal-tube"')
-    expect(HTML).not.toContain('.mb-etal-tube')
-    expect(regle('.mb-etal-palier')).not.toMatch(/border-radius:\s*50%/)
+    expect(f).not.toContain('cuveHTML(')
+    expect(f).not.toContain('mbPoseCuve(')
+    expect(VUE).toContain('anneauxHTML(')
+    expect(VUE).toContain("classList.add('mb-dest-coule')")
+    // la colonne à part, sa cuve, son tampon et son gain sont partis
+    for (const c of ['mb-etal-colonne', 'mb-etal-fluide', 'mb-etal-tampon', 'mb-etal-gain', 'mb-etal-tube']) {
+      expect(HTML, c).not.toContain(c)
+      expect(MAIN, c).not.toContain(c)
+    }
+    // la scène du versement RESTE pendant la coulée : l'hôte des cartes ne
+    // se vide qu'à la suite
+    const x = corps('mbVerseXp')
+    expect(x.indexOf('mbAnimeEtalonnage(')).toBeGreaterThan(-1)
+    expect(x.indexOf("mbCartes().innerHTML = ''")).toBeGreaterThan(x.indexOf('mbAnimeEtalonnage('))
+  })
+  // seule en scène, l'élue vient au centre et grandit ; translate et scale,
+  // pas transform : l'élan de l'élue (crt-elue) anime transform, et l'aurait
+  // écrasé. Le grandissement se mesure à ce que l'écran laisse SOUS elle
+  // (grandie d'office, son pied passait sous le bord d'un téléphone)
+  it('amène la carte élue au centre, et ne la grandit que s’il y a la place', () => {
+    const r = regle('.mb-versement[data-centre] .mb-dest-elue')
+    expect(r).toMatch(/translate:\s*var\(--mb-centre-x/)
+    expect(r).toMatch(/scale:\s*var\(--mb-centre-k\)/)
+    expect(r).not.toMatch(/\btransform:/)
+    expect(VUE).toMatch(/getBoundingClientRect\(\)[\s\S]*--mb-centre-x/)
+    expect(VUE).toMatch(/innerHeight[\s\S]*MARGE_BAS[\s\S]*--mb-centre-k/)
+    expect(VUE).toMatch(/ELAN_ELUE/) // l'élan de l'élue compte dans la mesure
+    // la scène rognait ce qui dépasse de sa boîte : elle laisse sortir la
+    // carte grandie, et seulement elle
+    expect(regle('.mb-scene:has(.mb-versement[data-grandit])')).toMatch(/overflow:\s*visible/)
+  })
+  // la réserve presque pleine déborde : la maîtrise reste en scène, sa
+  // carte annonce l'excédent (plus le surplus entier), et la coulée attend
+  // que la bonbonne soit pleine
+  it('garde la maîtrise en scène quand la réserve déborde, et y coule l’excédent', () => {
+    expect(VUE).toMatch(/l\.excedent > 0\.01\) \{\s*\n\s*scene\.dataset\.deborde = ''/)
+    // (le temps que la bonbonne se remplisse, sa carte promettait encore le
+    // surplus entier, palier compris, pour un choix qu'on n'avait pas fait)
+    expect(VUE).toContain('gain.textContent = `+${virgule(l.excedent)} L`')
+    expect(VUE).toContain('coulee.fenetre(colonneMaitrise(e.xp), e.xp, e.xp + l.excedent)')
+    expect(HTML).toContain(".mb-versement[data-verse='g']:not([data-deborde]) .mb-dest-maitrise,")
+    expect(corps('mbAnimeEtalonnage')).toMatch(/cote === 'g' && !sansAnimation\(\)\) mbTimers\.push\(window\.setTimeout\(lance, DEBORDE_MS\)\)/)
   })
   it('brise l’anneau du palier franchi, à sa voix', () => {
     const f = corps('mbAnimeEtalonnage')
@@ -953,9 +998,21 @@ describe('la cérémonie — le palier', () => {
     expect(f).toContain("bande.ponctuation('sting-record'") // le sting reste au palier
     expect(regle('.mb-anneau.mb-anneau-casse')).toMatch(/animation:/)
   })
-  it('fait traverser l’écran à une poutre, plus à un ruban', () => {
-    expect(HTML).toMatch(/<div class="mb-palier-eclair mb-poutre" id="mb-palier-eclair"/)
-    expect(regle('.mb-palier-eclair')).toMatch(/translate\(/)
+  // la poutre traversait l'écran à mi-hauteur : devant la colonne, à
+  // l'instant où son anneau se brisait
+  it('fête le palier dans le titre et sur la carte, sans rien faire passer devant la colonne', () => {
+    expect(HTML).not.toContain('mb-palier-eclair')
+    expect(MAIN).not.toContain('mb-palier-eclair')
+    const t = corps('mbTitrePalier')
+    expect(t).toContain('`PALIER ${no} — TIRAGE OUVERT`')
+    expect(t).toContain("classList.add('mb-titre-palier')")
+    expect(HTML).toMatch(/\.mb-titre-palier \.mb-titre \{ color: var\(--mb-or\); \}/) // l'ambre de ce qui se gagne
+    const f = corps('mbAnimeEtalonnage')
+    expect(f).toContain('mbTitrePalier(no)')
+    expect(f).toContain('c.palier(no)') // la ligne de pied de la carte se tamponne
+    expect(VUE).toContain("classList.add('mb-dest-tampon')")
+    // le titre ambré ne déteint pas sur l'étape suivante
+    expect(corps('mbCartes')).toContain("'mb-titre-palier'")
   })
   it('se passe d’un geste, une étape et une seule', () => {
     const s = corps('mbSauteEtalonnage')
@@ -964,36 +1021,42 @@ describe('la cérémonie — le palier', () => {
     expect(s).toContain('gesteTropTot(performance.now(), mbEtalOuvertA)')
     expect(s).toContain("sonCeremonie('levier'")
     const f = corps('mbAnimeEtalonnage')
-    expect(f).toMatch(/mbEl\('mb-passer'\)/)
-    expect(f).toMatch(/\.focus\(\{ preventScroll: true \}\)/)
+    // plus de levier PASSER : sa venue décalait la carte en pleine coulée.
+    // Le geste tombe sur la carte, qui garde le focus du choix (Entrée,
+    // Espace et A y cliquent), ou sur le voile
+    expect(f).not.toContain('mb-passer')
+    expect(MAIN).not.toMatch(/mbEl\('mb-passer'\)\.addEventListener\('click', mbSauteEtalonnage\)/)
+    const v = corps('mbMontreVersement')
+    expect(v).toMatch(/if \(mbEtape === 'etalonnage'\) \{\s*mbSauteEtalonnage\(\)/)
+    expect(v).toMatch(/c\.btn\.focus\(\{ preventScroll: true \}\)/)
     // sauté, l'état final se tient le temps d'une garde avant le tirage :
     // le second geste d'une rafale ne tombe pas sur une carte
     expect(f).toMatch(/GARDE_GESTE_MS/)
-    expect(MAIN).toMatch(/mbEl\('mb-passer'\)\.addEventListener\('click', mbSauteEtalonnage\)/)
     const toucher = MAIN.slice(MAIN.indexOf("mbVeil?.addEventListener('pointerdown'"))
     expect(toucher.slice(0, 400)).toContain('mbSauteEtalonnage()')
   })
   // en grand, la colonne restait au-dessus du tirage : 730 px de scène
   // pour 717 visibles à 1280 × 720 (banc, 13/11)
-  it('se retire, colonne et levier, quand la suite part', () => {
+  it('retire la scène du versement quand la suite part', () => {
     const f = corps('mbAnimeEtalonnage')
     const part = f.slice(f.indexOf('const part = '), f.indexOf('onDone()', f.indexOf('const part = ')))
-    expect(part).toContain('levier.hidden = true')
-    expect(part).toContain('etal.hidden = true')
+    expect(part).toContain('vue.arrete()')
+    // partie une fois, et seulement si la cérémonie en est encore là
+    expect(part).toMatch(/if \(parti \|\| !miseEnBonbonne \|\| mbEtape !== 'etalonnage'\) return/)
   })
-  // la poutre restait 1,65 s : un palier franchi en fin de coulée la
-  // faisait courir au-dessus des cartes du tirage ; et le compte réaffiché
-  // en fin de salle rejouait son saut doré (relecture de F4)
-  it('ne laisse pas la poutre du palier courir au-dessus des cartes', () => {
-    const f = corps('mbAnimeEtalonnage')
-    const part = f.slice(f.indexOf('const part = '), f.indexOf('onDone()', f.indexOf('const part = ')))
-    expect(part).toContain("mbEl('mb-palier-eclair').hidden = true")
-  })
-  it('replie la maîtrise sans rejouer le saut doré du compte des paliers', () => {
-    expect(corps('mbJaugeMince')).toContain("mbEl('mb-etal-pg').classList.remove('saute')")
+  // à la fin de la salle, la maîtrise tient en UNE ligne : la colonne
+  // « repliée », tampon compris, poussait les portes sous le bas d'un écran
+  // de 800 px, et son compte rejouait un saut doré
+  it('garde la maîtrise en une ligne à la fin de la salle, sans colonne ni saut doré', () => {
+    const j = corps('mbJaugeMince')
+    expect(j).toContain("mbEl('mb-etal').hidden = false")
+    expect(j).toContain('mbPeintEtal(run.xp)')
+    expect(HTML).not.toContain('.mb-etal-palier.saute')
+    expect(MAIN).not.toContain("classList.add('saute')")
+    expect(HTML).toContain('<div class="mb-etal-barre" aria-hidden="true"><i id="mb-etal-barre"></i></div>')
   })
   it('n’écrit plus d’étiquette sous 10 px', () => {
-    for (const s of ['.mb-etal-nom', '.mb-etal-palier small']) {
+    for (const s of ['.mb-etal-nom', '.mb-etal-palier.d b']) {
       const t = /font-size:\s*calc\((\d+(?:\.\d+)?)px/.exec(regle(s))
       expect(t, s).not.toBeNull()
       expect(Number(t![1]), s).toBeGreaterThanOrEqual(10)
