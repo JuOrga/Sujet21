@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { RAYON_PASTILLE } from './condensat'
-import { CEREMONIE_EVEIL as C, RAYON_ORBE_EVEIL, etatGoute, phraseEveil, posePhrase, tempsEveil } from './orbeEveil'
+import { CEREMONIE_EVEIL as C, RAYON_ORBE_EVEIL, etatGoute, jalonsEveil, phraseEveil, posePhrase, tempsEveil } from './orbeEveil'
 
 // LA CÉRÉMONIE DE L'ORBE D'ÉVEIL (le concepteur, 03/12) : gel, retour en
-// liquide, bouton mis en valeur, phrase au mur — dans cet ordre.
+// liquide, phrase au mur, PUIS le bouton mis en valeur — dans cet ordre.
 
 describe('l’orbe d’éveil', () => {
   it('est plus grosse qu’une pastille de condensat', () => {
@@ -25,14 +25,21 @@ describe('l’orbe d’éveil', () => {
 describe('la chronologie', () => {
   const n = phraseEveil('solidification').length
 
-  it('le corps gèle d’abord, puis revient — et le bouton s’allume pendant le retour', () => {
+  it('le corps gèle d’abord, puis revient', () => {
     expect(tempsEveil(0, n).gel).toBe(false)
     expect(tempsEveil(0.5, n).gel).toBe(true)
     expect(tempsEveil(C.gelA + 0.01, n).gel).toBe(false)
-    expect(tempsEveil(0.5, n).bouton).toBe(false)
-    expect(C.boutonDe).toBeGreaterThan(C.gelA)
-    expect(tempsEveil(C.boutonDe + 0.1, n).bouton).toBe(true)
-    expect(tempsEveil(C.boutonA + 0.1, n).bouton).toBe(false)
+  })
+
+  it('le bouton s’allume une fois la phrase ÉCRITE, pas avant', () => {
+    const j = jalonsEveil(n)
+    expect(j.boutonDe).toBeGreaterThan(j.finEcriture)
+    expect(j.boutonDe).toBeGreaterThan(C.gelA)
+    expect(tempsEveil(j.finEcriture - 0.05, n).bouton).toBe(false)
+    expect(tempsEveil(j.finEcriture - 0.05, n).lettres).toBeLessThan(n)
+    expect(tempsEveil(j.boutonDe + 0.1, n).bouton).toBe(true)
+    expect(tempsEveil(j.boutonDe + 0.1, n).lettres).toBe(n)
+    expect(tempsEveil(j.boutonA + 0.1, n).bouton).toBe(false)
   })
 
   it('la phrase s’écrit lettre à lettre, reste vive, puis se grave pâle — elle ne s’efface pas', () => {
@@ -46,7 +53,10 @@ describe('la chronologie', () => {
     const ecrite = C.phraseDe + n / C.lettresParSeconde
     expect(tempsEveil(ecrite + 0.01, n).lettres).toBe(n)
     expect(tempsEveil(ecrite + 1, n).phrase).toBe(1)
-    expect(tempsEveil(ecrite + C.phraseVive + C.phraseFondu / 2, n).phrase).toBeLessThan(1)
+    // vive tant que le bouton brille, puis elle se grave
+    const { boutonA } = jalonsEveil(n)
+    expect(tempsEveil(boutonA - 0.01, n).phrase).toBe(1)
+    expect(tempsEveil(boutonA + C.phraseFondu / 2, n).phrase).toBeLessThan(1)
     expect(tempsEveil(600, n).phrase).toBe(C.phraseGravee)
   })
 })

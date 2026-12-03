@@ -34,6 +34,14 @@ describe('un nœud est un seul niveau', () => {
     const f = corps('carteDuNoeud')
     expect(f).toContain('c.voie === 1')
   })
+
+  it('la mini-carte d’un nœud n’a qu’une salle — pas trois caissons dont un seul s’ouvre', () => {
+    expect(corps('tisseModule')).toContain("return placeDe(m.id).genre === 'noeud' ? aUneVoie(mc) : mc")
+  })
+
+  it('sans tissage non plus, un nœud ne propose qu’une carte', () => {
+    expect(corps('propositionsVoie')).toContain("if (cartes.length >= 1 && module && placeDe(module.id).genre === 'noeud') return [carteDuNoeud(cartes)]")
+  })
 })
 
 describe('l’orbe d’éveil', () => {
@@ -58,7 +66,8 @@ describe('l’orbe d’éveil', () => {
     expect(f).toContain('posePhrase(o)')
   })
 
-  it('la cérémonie gèle le corps, puis désigne le bouton', () => {
+  it('la cérémonie gèle le corps, puis désigne le bouton — au rythme de SA phrase', () => {
+    expect(SRC).toContain('tempsEveil(performance.now() / 1000 - ceremonieEveil.t0, phraseEveil(ceremonieEveil.transfo).length)')
     expect(SRC).toContain("if (ceremonie?.gel && ceremonieEveil && etatGoute(ceremonieEveil.transfo) === 'glace') sim.freezeIntent = true")
     expect(corps('majBoutonEveil')).toContain("stateGlace.classList.toggle('st-eveil', etat === 'glace')")
   })

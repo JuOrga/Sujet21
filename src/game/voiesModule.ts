@@ -135,6 +135,30 @@ export interface MiniCarte {
   voies: number
   /** rangs[r][v] : le nœud de la voie v au rang r */
   rangs: NoeudVoie[][]
+  /** UN NŒUD DE LA STATION EST UN SEUL NIVEAU (le concepteur, 03/12) : la
+   *  mini-carte ne montre, n'ouvre et ne relie que cette voie. Les deux
+   *  autres restent dans `rangs` — l'index par voie et la graine du tissage
+   *  ne bougent pas —, mais personne ne les voit. */
+  voieSeule?: number
+}
+
+/** La voie qu'un nœud de la station garde : celle du milieu, au centre de
+ *  la coque. */
+export const VOIE_DU_NOEUD = 1
+
+/** Réduit la mini-carte d'un NŒUD à sa voie unique (`voieSeule`). */
+export function aUneVoie(mc: MiniCarte, voie: number = VOIE_DU_NOEUD): MiniCarte {
+  return {
+    ...mc,
+    voieSeule: voie,
+    rangs: mc.rangs.map((rang) => rang.map((nd) => (nd.voie === voie ? { ...nd, suivants: nd.suivants.filter((s) => s === voie) } : nd))),
+  }
+}
+
+/** Les nœuds d'un rang qu'on VOIT : tous, ou la voie unique d'un nœud. */
+export function noeudsVisibles(mc: MiniCarte, rang: number): NoeudVoie[] {
+  const noeuds = mc.rangs[rang] ?? []
+  return mc.voieSeule === undefined ? noeuds : noeuds.filter((n) => n.voie === mc.voieSeule)
 }
 
 /** TISSER la mini-carte d'un module de `niveaux` salles.
@@ -378,8 +402,8 @@ export function typesDuModule(mc: MiniCarte): string[] {
  *  annonce. Une voie d'origine inconnue (sauvegarde d'avant les voies)
  *  rouvre les trois : jamais une run sans porte. */
 export function portesDuRang(mc: MiniCarte, rang: number, voieDOuLOnVient: number | null): NoeudVoie[] {
-  const noeuds = mc.rangs[rang]
-  if (!noeuds) return []
+  if (!mc.rangs[rang]) return []
+  const noeuds = noeudsVisibles(mc, rang)
   if (rang === 0 || voieDOuLOnVient === null) return [...noeuds]
   const avant = mc.rangs[rang - 1]?.[voieDOuLOnVient]
   if (!avant) return [...noeuds]

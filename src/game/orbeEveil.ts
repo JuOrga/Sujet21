@@ -6,10 +6,10 @@
 // quatre temps :
 //   1. le corps GÈLE de lui-même (il goûte l'état qu'il vient de gagner) ;
 //   2. il REVIENT en liquide ;
-//   3. le bouton de la glace, au cadran, se met en valeur ;
-//   4. la phrase « Transformation manuelle en glace débloquée » s'inscrit
+//   3. la phrase « Transformation manuelle en glace débloquée » s'inscrit
 //      DANS LE DÉCOR, lettre à lettre — à la manière des titres que certains
-//      films et jeux posent sur les murs de la scène, pas dans un bandeau.
+//      films et jeux posent sur les murs de la scène, pas dans un bandeau ;
+//   4. une fois écrite, le bouton de la glace, au cadran, se met en valeur.
 // Puis, au choix de la station suivante, la voie du haut s'ouvre en image
 // (carteNeo/enJeu.ts, `devoile`).
 //
@@ -40,22 +40,33 @@ export function etatGoute(transfo: string): 'glace' | 'vapeur' | null {
 
 // LA CHRONOLOGIE, en secondes depuis l'absorption. Le gel tient 1,4 s : le
 // temps que le bloc se fige en entier (la glace prend en ~0,5 s) et qu'on le
-// voie figé ; le dégel vient seul ensuite. Le bouton s'allume pendant que le
-// corps redevient eau — c'est à ce moment qu'on comprend que le geste est à
-// soi. La phrase commence pendant le gel, et s'écrit à 22 lettres par seconde
-// (42 lettres : ~1,9 s), puis reste vive 3,5 s avant de se graver, pâle.
+// voie figé ; le dégel vient seul ensuite. La phrase commence pendant le gel
+// et s'écrit à 22 lettres par seconde (42 lettres : ~1,9 s). LE BOUTON
+// VIENT APRÈS LA PHRASE (le concepteur, 03/12 : « laisser le temps de lire
+// la phrase, puis une fois écrite l'animation du bouton ») : il s'allume
+// quand la dernière lettre est posée, et brille 3,5 s. La phrase reste vive
+// jusqu'à la fin du bouton, puis se grave, pâle.
 export const CEREMONIE_EVEIL = {
   gelDe: 0.1,
   gelA: 1.5,
-  boutonDe: 1.7,
-  boutonA: 5.2,
   phraseDe: 0.9,
   lettresParSeconde: 22,
-  phraseVive: 3.5,
+  /** le bouton s'allume ce temps après la dernière lettre */
+  boutonApresPhrase: 0.25,
+  boutonDuree: 3.5,
   phraseFondu: 1.2,
   /** l'opacité de la phrase gravée, une fois la cérémonie passée */
   phraseGravee: 0.3,
 } as const
+
+/** Quand la phrase finit de s'écrire, et quand le bouton s'allume et
+ *  s'éteint — tout dépend de la longueur de la phrase. */
+export function jalonsEveil(longueurPhrase: number): { finEcriture: number; boutonDe: number; boutonA: number } {
+  const c = CEREMONIE_EVEIL
+  const finEcriture = c.phraseDe + longueurPhrase / c.lettresParSeconde
+  const boutonDe = Math.max(c.gelA, finEcriture + c.boutonApresPhrase)
+  return { finEcriture, boutonDe, boutonA: boutonDe + c.boutonDuree }
+}
 
 export interface TempsEveil {
   /** le corps est tenu dans l'état goûté */
@@ -73,10 +84,11 @@ export interface TempsEveil {
 /** Où en est la cérémonie, `t` secondes après l'absorption. */
 export function tempsEveil(t: number, longueurPhrase: number): TempsEveil {
   const c = CEREMONIE_EVEIL
+  const j = jalonsEveil(longueurPhrase)
   const ecrite = t - c.phraseDe
   const lettres = ecrite <= 0 ? 0 : Math.min(longueurPhrase, Math.floor(ecrite * c.lettresParSeconde) + 1)
-  const finEcriture = c.phraseDe + longueurPhrase / c.lettresParSeconde
-  const finVive = finEcriture + c.phraseVive
+  // vive tant que le bouton brille : on la lit, puis on regarde le bouton
+  const finVive = j.boutonA
   const phrase =
     ecrite <= 0
       ? 0
@@ -88,7 +100,7 @@ export function tempsEveil(t: number, longueurPhrase: number): TempsEveil {
   return {
     gel: t >= c.gelDe && t < c.gelA,
     onde: Math.max(0, Math.min(1, t / 0.9)),
-    bouton: t >= c.boutonDe && t < c.boutonA,
+    bouton: t >= j.boutonDe && t < j.boutonA,
     lettres,
     phrase,
   }

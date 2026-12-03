@@ -19,7 +19,7 @@ import { injecteDepot } from '../game/depotCondensat'
 import { genereNiveauAtelier } from '../game/generateur'
 import type { LevelDef } from '../game/level'
 import { aleaDeGraine, mecaniquesPermises } from '../game/voie'
-import { TISSAGE_DEFAUT, ditNoeud, tisseMiniCarte, type MiniCarte, type NoeudVoie } from '../game/voiesModule'
+import { TISSAGE_DEFAUT, aUneVoie, ditNoeud, noeudsVisibles, tisseMiniCarte, type MiniCarte, type NoeudVoie } from '../game/voiesModule'
 import { iconeOutil } from '../editor/iconesAtelier'
 import { CAISSON_STATION, baieCaisson } from './modules'
 import {
@@ -197,6 +197,8 @@ export class Descente {
       ...TISSAGE_DEFAUT,
       coffre: !!m.orbe,
     })
+    // un nœud de la station est UN niveau : une seule voie se montre
+    if (placeDe(m.id).genre === 'noeud') mc = aUneVoie(mc)
     // LE DÉPÔT : la salle de la dernière mort, injectée APRÈS le tissage —
     // le même plan se retisse à l'identique, le dépôt se pose par-dessus
     const depot = this.h.depot() !== null && mc.rangs.length > 0
@@ -475,8 +477,8 @@ export class Descente {
     const c = this.camModule()
     const mx = (x - c.ox) / c.s, my = (y - c.oy) / c.s
     let mieux: string | null = null
-    for (const rang of mod.vue.mc.rangs)
-      for (const nd of rang) {
+    for (let r = 0; r < mod.vue.mc.rangs.length; r++)
+      for (const nd of noeudsVisibles(mod.vue.mc, r)) {
         const [nx, ny] = posNoeud(mod.plan, nd.rang, nd.voie)
         if (Math.abs(mx - nx) < CAISSON.w / 2 + 10 && Math.abs(my - ny) < CAISSON.h / 2 + 10) mieux = cleNoeud(nd.rang, nd.voie)
       }
@@ -538,8 +540,8 @@ export class Descente {
     const j = joignables(mod.vue.mc, mod.vue.niveau, mod.vue.trace)
     const ouvertes = new Set(this.portesOuvertes())
     const l: ReturnType<Descente['ciblesEcran']> = []
-    for (const rang of mod.vue.mc.rangs)
-      for (const nd of rang) {
+    for (let r = 0; r < mod.vue.mc.rangs.length; r++)
+      for (const nd of noeudsVisibles(mod.vue.mc, r)) {
         const [nx, ny] = posNoeud(mod.plan, nd.rang, nd.voie)
         let e = etatNoeud(mod.vue, nd, j)
         if (e === 'porte' && !ouvertes.has(nd.voie)) e = 'ferme'

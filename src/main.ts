@@ -131,6 +131,7 @@ import {
   dessinMiniCarteSVG,
   portesDuRang,
   tisseMiniCarte,
+  aUneVoie,
   iconeDuNoeud,
   typesDuModule,
   type MiniCarte,
@@ -1915,7 +1916,7 @@ function tisseModule(m: ModuleCarte, graine: string, rangEntree: number): MiniCa
     transfoTenue('solidification', acquis, verrous),
     transfoTenue('vaporisation', acquis, verrous),
   )
-  return tisseMiniCarte(
+  const mc = tisseMiniCarte(
     m.niveaux,
     aleaDeGraine(graine),
     permises,
@@ -1924,6 +1925,10 @@ function tisseModule(m: ModuleCarte, graine: string, rangEntree: number): MiniCa
     voiePlan.ecrites,
     reglagesTissage(m),
   )
+  // UN NŒUD EST UN SEUL NIVEAU (le concepteur, 03/12) : la mini-carte n'en
+  // montre qu'une salle. Réduire les portes seules laissait trois caissons
+  // à l'écran (« quand on entre sur le nœud il y a toujours 3 salles »)
+  return placeDe(m.id).genre === 'noeud' ? aUneVoie(mc) : mc
 }
 /** LA MINI-CARTE À VOIES du module en cours, retissée depuis sa graine —
  *  null sans graine (un outil, une carte d'avant) ou sans salle. */
@@ -19717,6 +19722,8 @@ function propositionsVoie(seq: LevelDef[]): CarteVoie[] | null {
   }
   // il faut au moins une porte pour continuer la descente ; une seule carte
   // reste un choix jouable (la séquence épuisée sur une graine ingrate)
+  // un nœud reste UN niveau, même sans tissage (sauvegarde d'avant les voies)
+  if (cartes.length >= 1 && module && placeDe(module.id).genre === 'noeud') return [carteDuNoeud(cartes)]
   return cartes.length >= 1 ? cartes : null
 }
 
@@ -23339,7 +23346,7 @@ function corpsImage(now: number): boolean {
   if (level.minijeu?.type === 'palet' && paletEtat.enCours) sim.freezeIntent = true
   // LA CÉRÉMONIE D'ÉVEIL : le corps goûte l'état qu'il vient de gagner — il
   // gèle de lui-même, puis l'intention redevient la sienne et il dégèle
-  const ceremonie = ceremonieEveil ? tempsEveil(performance.now() / 1000 - ceremonieEveil.t0, 0) : null
+  const ceremonie = ceremonieEveil ? tempsEveil(performance.now() / 1000 - ceremonieEveil.t0, phraseEveil(ceremonieEveil.transfo).length) : null
   if (ceremonie?.gel && ceremonieEveil && etatGoute(ceremonieEveil.transfo) === 'glace') sim.freezeIntent = true
   majBoutonEveil(ceremonie?.bouton ? etatGoute(ceremonieEveil!.transfo) : null)
   // La BASCULE en vapeur — G, chaudière à 95 %, zone forcée : toute cause —

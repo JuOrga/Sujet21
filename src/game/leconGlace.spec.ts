@@ -108,6 +108,16 @@ describe('la leçon de glace — ce que la salle tient', () => {
     expect(o.phrase!.y).toBeGreaterThan(200)
     expect(o.phrase!.y).toBeLessThan(T.bounds.maxY)
   })
+
+  it('une longue galerie entre l’orbe et le sas : la phrase se lit, le bouton s’anime, AVANT le sas', () => {
+    const o = T.orbeEveil!
+    // le premier jet laissait 500 u : on entrait au sas avant la dernière
+    // lettre (retour du concepteur, 03/12)
+    expect(T.exit.minX - o.x).toBeGreaterThanOrEqual(2000)
+    // la phrase est DEVANT le corps, entre l'orbe et le sas
+    expect(o.phrase!.x).toBeGreaterThan(o.x)
+    expect(o.phrase!.x).toBeLessThan(T.exit.minX)
+  })
 })
 
 describe('la leçon de glace — ce que la carte livrée en fait', () => {

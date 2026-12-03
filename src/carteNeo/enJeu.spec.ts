@@ -58,3 +58,14 @@ describe('les transitions de la carte dans le jeu (main.ts)', () => {
     expect(MAIN).toMatch(/--carteNeoImagesAvantFondu === 0\) carteNeoJeu\?\.leveEcran\(\)/)
   })
 })
+
+describe('la coursive qui s’ouvre (devoile)', () => {
+  it('la lueur suit la courbe de la coursive, celle que la station trace et que le volume suit', async () => {
+    const { readFileSync } = await import('node:fs')
+    const src = readFileSync(new URL('./enJeu.ts', import.meta.url), 'utf-8')
+    const f = src.slice(src.indexOf('private peintDevoilement'), src.indexOf('private peintDevoilement') + 2500)
+    expect(f).toContain('const cb = l ? courbe(de, m) : arc(de, m)')
+    expect(f).toContain('traceEntre(g, cb, 0, ease(course))')
+    expect(f).not.toContain('g.lineTo(x, y)')
+  })
+})

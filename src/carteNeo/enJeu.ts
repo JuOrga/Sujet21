@@ -38,6 +38,7 @@ import {
   peintVolume,
   point,
   rayon,
+  traceEntre,
   teinteDe,
   TEINTES,
   type Camera,
@@ -289,7 +290,9 @@ export class CarteEnJeu {
   private volume = { x: 0, y: 0 }
   private secousse: { id: string; t: number } | null = null
   /** les coursives qui s'ouvrent sous nos yeux (ChoixNeo.devoile) */
-  private devoilement: { ids: string[]; t: number; eclates: boolean } | null = null
+  /** LES COURSIVES QUI VIENNENT DE S'OUVRIR : chaque module, et la coursive
+   *  par laquelle on l'atteint (index dans carte.liens, null : aucune) */
+  private devoilement: { ids: { id: string; lien: number | null }[]; t: number; eclates: boolean } | null = null
   private t0 = 0
   private avant = 0
   private moyenne = 1 / 60
@@ -393,7 +396,7 @@ export class CarteEnJeu {
     this.parcourues = parcourues(src.carte, [...src.visites, src.courant])
     this.ouvertA = performance.now()
     this.vise_(null)
-    const devoile = src.lectureSeule ? [] : src.choix.filter((c) => c.devoile && !c.verrou).map((c) => c.id)
+    const devoile = src.lectureSeule ? [] : src.choix.filter((c) => c.devoile && !c.verrou).map((c) => ({ id: c.id, lien: c.lien }))
     this.devoilement = devoile.length > 0 && !this.env.sansAnimation() ? { ids: devoile, t: 0, eclates: false } : null
     const cible = this.posVolume(src.courant)
     if (!dejaLa) this.volume = cible
@@ -652,24 +655,28 @@ export class CarteEnJeu {
     const course = u(DEVOILE.courseDe, DEVOILE.courseA)
     const apres = u(DEVOILE.courseA, DEVOILE.fin)
     g.save()
-    for (const id of d.ids) {
+    for (const { id, lien } of d.ids) {
       const m = moduleParId(st.carte, id)
       if (!m || !de) continue
-      // la lueur qui court, puis la coursive qui reste allumée en s'éteignant
+      // la lueur COURT DANS LA COURSIVE, sur la courbe même que peintStation
+      // trace et que le volume suit (le concepteur, 03/12 : un trait droit
+      // « ne suit pas la trajectoire exacte des coursives »). La coursive est
+      // dessinée de `l.de` vers `l.vers` ; courbe() est symétrique, on la
+      // prend du module courant vers celui qui s'ouvre. Sans coursive (un
+      // départ plus loin), l'arc du saut, comme le voyage.
+      const l = lien !== null ? st.carte.liens[lien] : undefined
+      const cb = l ? courbe(de, m) : arc(de, m)
       if (course > 0) {
-        const x = de.x + (m.x - de.x) * course
-        const y = de.y + (m.y - de.y) * course
         g.globalAlpha = 1 - apres
         g.strokeStyle = '#bfeaff'
         g.shadowColor = '#7fd2ff'
         g.shadowBlur = 18
         g.lineWidth = 6
         g.lineCap = 'round'
-        g.beginPath()
-        g.moveTo(de.x, de.y)
-        g.lineTo(x, y)
+        traceEntre(g, cb, 0, ease(course))
         g.stroke()
         if (course < 1) {
+          const [x, y] = point(cb, ease(course))
           g.globalAlpha = 1
           g.fillStyle = '#ffffff'
           g.beginPath()
@@ -699,7 +706,7 @@ export class CarteEnJeu {
     g.restore()
     if (!d.eclates && course >= 1) {
       d.eclates = true
-      for (const id of d.ids) {
+      for (const { id } of d.ids) {
         const m = moduleParId(st.carte, id)
         if (m) this.eclat(m.x, m.y, '#bfeaff', 70, 240)
       }

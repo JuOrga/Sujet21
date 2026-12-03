@@ -484,3 +484,15 @@ describe('les icônes des nœuds — un seul vocabulaire pour la cérémonie et 
     for (const traits of Object.values(ICONES_NOEUD)) for (const t of traits) expect(Boolean(t.ep) || Boolean(t.plein)).toBe(true)
   })
 })
+
+describe('un nœud de la station : une seule voie', () => {
+  it('aUneVoie ne montre, n’ouvre et ne relie que la voie du milieu', async () => {
+    const { aUneVoie, noeudsVisibles, VOIE_DU_NOEUD } = await import('./voiesModule')
+    const mc = aUneVoie(tisseMiniCarte(1, aleaDeGraine('n1'), [0, 1, 2], () => 1, { debut: 1, suite: 1 }, true, TISSAGE_DEFAUT))
+    expect(mc.voieSeule).toBe(VOIE_DU_NOEUD)
+    // la graine et l'index par voie ne bougent pas : trois nœuds restent
+    expect(mc.rangs[0]).toHaveLength(3)
+    expect(noeudsVisibles(mc, 0).map((n) => n.voie)).toEqual([VOIE_DU_NOEUD])
+    expect(portesDuRang(mc, 0, null).map((n) => n.voie)).toEqual([VOIE_DU_NOEUD])
+  })
+})

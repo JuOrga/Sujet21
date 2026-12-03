@@ -70,8 +70,14 @@ function box(minX: number, minY: number, maxX: number, maxY: number, material: n
 //      passe dans l'état qu'on ne possède pas encore ;
 //   3. L'ORBE, passé le rideau, sur la route : sorti du hublot, le corps
 //      redevient eau, et c'est en eau qu'il la boit — ce qui était imposé
-//      devient un geste à soi. La phrase s'inscrit en haut, sur la paroi
-//      au-dessus de la route, entre le rideau et l'entonnoir du sas.
+//      devient un geste à soi ;
+//   4. LA GALERIE : une longue coursive libre entre l'orbe et le sas, que
+//      le corps remonte pendant la cérémonie. La phrase s'inscrit sur sa
+//      paroi haute, devant lui ; une fois écrite, le bouton s'anime — le
+//      tout AVANT le sas (le concepteur, 03/12 : « agrandir la salle sur la
+//      droite pour laisser le temps au joueur de lire la phrase »). La salle
+//      tenait 2 400 u de large, l'orbe à 500 u du sas : on y entrait avant
+//      la dernière lettre. Elle en tient 4 200, l'orbe à 2 300 u du sas.
 // Une zone n'impose son état qu'à 95 % du corps dedans (main.ts, les zones
 // d'état), et le corps de 900 gouttes fait ~220 de large : le hublot de la
 // route commence 340 avant le rideau, pour que le corps y gèle EN ENTIER
@@ -82,19 +88,21 @@ function box(minX: number, minY: number, maxX: number, maxY: number, material: n
 export const RIDEAU_ROUTE = box(40, -750, 80, 750, MAT_RIDEAU)
 export const HUBLOT_ROUTE = { minX: -300, minY: -750, maxX: 280, maxY: 750, force: 'glace' as const }
 
-/** L'orbe de la leçon : sur la route, entre la sortie du hublot (280) et
- *  l'entonnoir du sas (760). */
+/** L'orbe de la leçon : sur la route, passé la sortie du hublot (280). */
 export const ORBE_LECON = { x: 540, y: 0 }
+
+/** La phrase : sur la paroi haute de la galerie, devant le corps. */
+export const PHRASE_LECON = { x: 1500, y: 560 }
 
 export const TABLEAU_LECON_GLACE: LevelDef = {
   name: 'La leçon de glace',
   code: CODE_LECON_GLACE,
   journal:
     'Nœud des coursives, [hublot fendu]. Le froid du dehors fige tout ce qui passe ; dans le hublot, le rideau lamellaire s’écarte devant l’échantillon gelé. Relevé au sas : le lot [se fige sans hublot], de lui-même. Aucune instruction ne prévoit ce comportement. Reclasser le lot : [solidification observée]. — Quart d’observation',
-  bounds: { minX: -1200, minY: -750, maxX: 1200, maxY: 750 },
+  bounds: { minX: -1200, minY: -750, maxX: 3000, maxY: 750 },
   spawn: { x: -950, y: 0, n: 900 },
-  exit: { minX: 1040, minY: -120, maxX: 1180, maxY: 120 },
-  par: 6,
+  exit: { minX: 2840, minY: -120, maxX: 2980, maxY: 120 },
+  par: 9,
   boxes: [
     // 1. le rideau d'essai, en haut, hors de la route : l'eau y bute
     box(-640, 300, -600, 750, MAT_RIDEAU),
@@ -104,8 +112,8 @@ export const TABLEAU_LECON_GLACE: LevelDef = {
     // 2. le grand rideau, sur la route, au cœur du hublot fendu
     RIDEAU_ROUTE,
     // 3. l'entonnoir du sas : deux joues qui ramènent le corps vers le sas
-    box(760, 260, 820, 750, MAT_WALL),
-    box(760, -750, 820, -260, MAT_WALL),
+    box(2560, 260, 2620, 750, MAT_WALL),
+    box(2560, -750, 2620, -260, MAT_WALL),
   ],
   sponges: [],
   zones: [
@@ -125,7 +133,7 @@ export const TABLEAU_LECON_GLACE: LevelDef = {
     },
     { x: -560, y: -260, text: 'HUBLOT FENDU — IMPOSE LA GLACE', tone: 'froid' },
     { x: 60, y: -420, text: 'DANS LA GLACE, LE RIDEAU S’ÉCARTE', tone: 'froid', rang: 'secteur' },
-    { x: 1110, y: 180, text: 'SAS', tone: 'sas' },
+    { x: 2910, y: 180, text: 'SAS', tone: 'sas' },
   ],
   decals: [{ x: -1080, y: 520, w: 190, h: 285, kind: 'vanne', fade: 0.4 }],
   // La lumière suit la gamme : ambiante nulle, des bandes basses le long
@@ -156,8 +164,23 @@ export const TABLEAU_LECON_GLACE: LevelDef = {
       couleur: '#8fb4d8',
       taille: 1,
     },
+    // la galerie : la lumière froide de l'orbe se prolonge le long de la
+    // paroi HAUTE, où la phrase s'inscrit (posée sur la route, la bande se
+    // lisait comme un rail en travers du chemin)
     {
-      x: 1110,
+      x: 1500,
+      y: 660,
+      forme: 'bandeau',
+      longueur: 1600,
+      angle: 0,
+      h: 170,
+      portee: 820,
+      intensite: 0.9,
+      couleur: '#9fd0f0',
+      taille: 1,
+    },
+    {
+      x: 2910,
       y: 0,
       h: 300,
       portee: 500,
@@ -167,5 +190,5 @@ export const TABLEAU_LECON_GLACE: LevelDef = {
     },
   ],
   ambiante: 0,
-  orbeEveil: { x: ORBE_LECON.x, y: ORBE_LECON.y, transfo: ORBE_DU_NOEUD_1, phrase: { x: 200, y: 560 } },
+  orbeEveil: { x: ORBE_LECON.x, y: ORBE_LECON.y, transfo: ORBE_DU_NOEUD_1, phrase: PHRASE_LECON },
 }
