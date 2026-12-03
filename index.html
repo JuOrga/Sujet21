@@ -7087,6 +7087,10 @@
       .cr-records li { display: grid; grid-template-columns: 24px 1fr auto; gap: 10px; font-size: 14px; }
       .cr-records li.moi { color: var(--glow); }
       .cr-note, .cr-vide { font-size: 13px; opacity: .8; }
+      .cr-erreur { margin: 0; font-size: 13px; color: var(--alert); }
+      .cr-retrait { display: flex; gap: 8px; }
+      .cr-retrait button { flex: 1; }
+      #cr-retirer-oui { border-color: var(--alert); color: var(--alert); }
       @media (max-width: 900px) {
         .cr-corps { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; }
         .cr-detail { border-left: 0; border-top: 1px solid var(--line); max-height: 55vh; }
