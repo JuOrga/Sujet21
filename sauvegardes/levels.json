@@ -8627,7 +8627,7 @@
     {
       "id": "l-ecole-des-climats",
       "auteur": "BOIZ",
-      "majAt": "2026-12-01T17:11:03.986Z",
+      "majAt": "2026-12-02T16:06:33.411Z",
       "codeAuteur": "EXPÉDITION L",
       "codeAt": "2026-08-14T22:36:26.923Z",
       "level": {
@@ -8636,7 +8636,7 @@
         "journal": "Deuxième banc, les [climats]. Le FROID fige, le CHAUD disperse, l’ÉVENT n’arrête que les formes denses, l’ÉPONGE boit ce qu’on lui laisse. Le fluide est passé en vapeur sous l’évent et s’est [recomposé] sur le dépôt froid. Étiquettes du banc à refaire : [illisibles] depuis la panne d’éclairage. — Contrôle de production",
         "bounds": {
           "minX": -800,
-          "minY": -1200,
+          "minY": -1380,
           "maxX": 860,
           "maxY": 1200
         },
@@ -8646,19 +8646,12 @@
           "n": 900
         },
         "exit": {
-          "minX": -140,
-          "minY": -1180,
-          "maxX": 0,
-          "maxY": -1040
+          "minX": 525,
+          "minY": -560,
+          "maxX": 665,
+          "maxY": -420
         },
         "boxes": [
-          {
-            "minX": 860,
-            "minY": -1280,
-            "maxX": 1360,
-            "maxY": -580,
-            "material": 0
-          },
           {
             "minX": -800,
             "minY": 440,
@@ -8668,14 +8661,14 @@
           },
           {
             "minX": 800,
-            "minY": -1200,
+            "minY": -1380,
             "maxX": 860,
-            "maxY": -110,
+            "maxY": -35,
             "material": 0
           },
           {
             "minX": 800,
-            "minY": 290,
+            "minY": 365,
             "maxX": 860,
             "maxY": 1200,
             "material": 0
@@ -8696,16 +8689,16 @@
           },
           {
             "minX": 800,
-            "minY": -110,
+            "minY": -35,
             "maxX": 860,
-            "maxY": 290,
+            "maxY": 365,
             "material": 2
           },
           {
-            "minX": 650,
+            "minX": 575,
             "minY": -260,
             "maxX": 800,
-            "maxY": -110,
+            "maxY": -35,
             "forme": 3,
             "p0": 1,
             "material": 2
@@ -8753,6 +8746,70 @@
             "maxX": -590,
             "maxY": 860,
             "material": 2
+          },
+          {
+            "minX": -200,
+            "minY": -1020,
+            "maxX": 330,
+            "maxY": -420,
+            "forme": 3,
+            "p0": 1,
+            "material": 2
+          },
+          {
+            "minX": -800,
+            "minY": -920,
+            "maxX": -270,
+            "maxY": -320,
+            "forme": 3,
+            "p0": 3,
+            "material": 2
+          },
+          {
+            "minX": -800,
+            "minY": -1080,
+            "maxX": -200,
+            "maxY": -1020,
+            "material": 5
+          },
+          {
+            "minX": -200,
+            "minY": -1080,
+            "maxX": 390,
+            "maxY": -1020,
+            "material": 0
+          },
+          {
+            "minX": 330,
+            "minY": -1380,
+            "maxX": 390,
+            "maxY": -1080,
+            "material": 7
+          },
+          {
+            "minX": 330,
+            "minY": -1020,
+            "maxX": 390,
+            "maxY": -320,
+            "material": 0
+          },
+          {
+            "minX": 390,
+            "minY": -470,
+            "maxX": 540,
+            "maxY": -320,
+            "forme": 3,
+            "p0": 3,
+            "material": 2
+          },
+          {
+            "minX": 650,
+            "minY": -470,
+            "maxX": 800,
+            "maxY": -320,
+            "forme": 3,
+            "p0": 2,
+            "material": 2
           }
         ],
         "sponges": [],
@@ -8774,10 +8831,45 @@
           },
           {
             "minX": -800,
-            "minY": -1040,
-            "maxX": 800,
+            "minY": -1020,
+            "maxX": 330,
             "maxY": -320,
             "force": "vapeur"
+          },
+          {
+            "minX": -200,
+            "minY": -1380,
+            "maxX": 800,
+            "maxY": -1080,
+            "force": "eau"
+          }
+        ],
+        "par": 3,
+        "condensats": [
+          {
+            "x": -770,
+            "y": 630,
+            "cl": 6
+          },
+          {
+            "x": -620,
+            "y": 230,
+            "cl": 6
+          },
+          {
+            "x": 20,
+            "y": 1160,
+            "cl": 6
+          },
+          {
+            "x": 642,
+            "y": -95,
+            "cl": 6
+          },
+          {
+            "x": -770,
+            "y": -1190,
+            "cl": 6
           }
         ]
       }
@@ -11573,7 +11665,7 @@
     {
       "id": "nouveau-tableau-4",
       "auteur": "BOIZ",
-      "majAt": "2026-08-30T15:07:10.315Z",
+      "majAt": "2026-12-02T16:41:22.632Z",
       "codeAuteur": "BOIZ",
       "codeAt": "2026-08-30T15:02:16.601Z",
       "level": {
@@ -11599,10 +11691,10 @@
         },
         "boxes": [
           {
-            "minX": -842.5,
-            "minY": -881,
-            "maxX": -42.5,
-            "maxY": 119,
+            "minX": -867.1412005032475,
+            "minY": -856.3587994967525,
+            "maxX": -17.858799496752454,
+            "maxY": 143.64120050324755,
             "angle": -90,
             "forme": 4,
             "p0": 0.2,
@@ -11610,10 +11702,10 @@
             "material": 0
           },
           {
-            "minX": -1196,
-            "minY": -40,
-            "maxX": -831,
-            "maxY": 20,
+            "minX": -1200,
+            "minY": 0,
+            "maxX": -837,
+            "maxY": 67,
             "material": 0
           },
           {
@@ -11625,10 +11717,10 @@
             "material": 0
           },
           {
-            "minX": -371,
-            "minY": -132,
-            "maxX": 429,
-            "maxY": 970,
+            "minX": -392.20456212573185,
+            "minY": -153.20456212573185,
+            "maxX": 450.20456212573185,
+            "maxY": 948.7954378742681,
             "angle": 90,
             "forme": 4,
             "p0": 0.2,
@@ -11644,10 +11736,10 @@
             "material": 0
           },
           {
-            "minX": 114.5,
-            "minY": -876,
-            "maxX": 914.5,
-            "maxY": 124,
+            "minX": 93.74806503096397,
+            "minY": -855.248065030964,
+            "maxX": 935.251934969036,
+            "maxY": 144.75193496903603,
             "angle": -90,
             "forme": 4,
             "p0": 0.2,
@@ -11661,13 +11753,6 @@
             "maxY": 20,
             "forme": 1,
             "material": 0
-          },
-          {
-            "minX": 908,
-            "minY": -39,
-            "maxX": 1009,
-            "maxY": 361,
-            "material": 8
           },
           {
             "minX": 908,
@@ -11689,28 +11774,28 @@
         "par": 3,
         "condensats": [
           {
-            "x": -378,
-            "y": 42,
+            "x": -369,
+            "y": 44,
             "cl": 8
           },
           {
-            "x": 139,
-            "y": 2,
+            "x": 153,
+            "y": 9,
             "cl": 8
           },
           {
-            "x": 843,
-            "y": 554,
+            "x": 979,
+            "y": 676,
             "cl": 8
           },
           {
-            "x": 371,
-            "y": 719,
+            "x": 434,
+            "y": 703,
             "cl": 8
           },
           {
-            "x": -414,
-            "y": 698,
+            "x": -391,
+            "y": 700,
             "cl": 8
           }
         ]
@@ -12081,7 +12166,7 @@
     {
       "id": "travailencours-3",
       "auteur": "BOIZ",
-      "majAt": "2026-11-29T13:24:12.139Z",
+      "majAt": "2026-12-02T16:42:01.750Z",
       "codeAuteur": "BOIZ",
       "codeAt": "2026-08-30T01:36:48.330Z",
       "level": {
@@ -12172,10 +12257,10 @@
             "material": 0
           },
           {
-            "minX": -656,
-            "minY": 28,
-            "maxX": 344,
-            "maxY": 1628,
+            "minX": -681.3514707455666,
+            "minY": 1.3403638668581834,
+            "maxX": 360.2781020435235,
+            "maxY": 1601.3403638668583,
             "angle": 83,
             "forme": 4,
             "p0": 0.15,
@@ -12246,8 +12331,10 @@
     },
     {
       "id": "la-galerie-noyee",
-      "auteur": "EXPÉDITION L",
-      "majAt": "2026-08-14T22:36:33.497Z",
+      "auteur": "BOIZ",
+      "majAt": "2026-12-02T16:55:25.706Z",
+      "codeAuteur": "EXPÉDITION L",
+      "codeAt": "2026-08-14T22:36:33.497Z",
       "level": {
         "name": "La galerie noyée",
         "code": "21-A bis",
@@ -12255,9 +12342,9 @@
         "figure": "/assets/card-galerie.webp",
         "bounds": {
           "minX": -1200,
-          "minY": -750,
+          "minY": -550,
           "maxX": 1200,
-          "maxY": 750
+          "maxY": 550
         },
         "spawn": {
           "x": -950,
@@ -12265,179 +12352,151 @@
           "n": 900
         },
         "exit": {
-          "minX": 1040,
-          "minY": -300,
-          "maxX": 1180,
-          "maxY": -60
+          "minX": 980,
+          "minY": -70,
+          "maxX": 1120,
+          "maxY": 70
         },
         "boxes": [
           {
-            "minX": -700,
+            "minX": -1200,
             "minY": 200,
-            "maxX": -560,
-            "maxY": 750,
+            "maxX": -460,
+            "maxY": 550,
+            "forme": 3,
+            "p0": 2,
             "material": 0
           },
           {
-            "minX": -700,
-            "minY": -750,
-            "maxX": -560,
-            "maxY": -260,
+            "minX": -1200,
+            "minY": -550,
+            "maxX": -460,
+            "maxY": -200,
+            "forme": 3,
+            "p0": 1,
             "material": 0
           },
           {
-            "minX": -350,
-            "minY": 660,
-            "maxX": -150,
-            "maxY": 750,
+            "minX": -460,
+            "minY": -50,
+            "maxX": -120,
+            "maxY": 50,
             "material": 0
           },
           {
-            "minX": 80,
-            "minY": -750,
-            "maxX": 280,
-            "maxY": -660,
+            "minX": -210,
+            "minY": -300,
+            "maxX": 150,
+            "maxY": -200,
             "material": 0
           },
           {
-            "minX": 500,
-            "minY": 600,
-            "maxX": 700,
-            "maxY": 750,
-            "material": 0
-          },
-          {
-            "minX": 820,
-            "minY": -750,
-            "maxX": 980,
-            "maxY": -640,
-            "material": 0
-          },
-          {
-            "minX": -380,
-            "minY": -80,
-            "maxX": -40,
-            "maxY": 20,
-            "material": 0
-          },
-          {
-            "minX": -200,
-            "minY": -380,
-            "maxX": 160,
-            "maxY": -300,
-            "material": 0
-          },
-          {
-            "minX": -40,
-            "minY": 220,
-            "maxX": 300,
+            "minX": -210,
+            "minY": 200,
+            "maxX": 150,
             "maxY": 300,
             "material": 0
           },
           {
-            "minX": 340,
-            "minY": -140,
-            "maxX": 620,
-            "maxY": -40,
+            "minX": 400,
+            "minY": -300,
+            "maxX": 680,
+            "maxY": -200,
+            "material": 1
+          },
+          {
+            "minX": 400,
+            "minY": 200,
+            "maxX": 680,
+            "maxY": 300,
             "material": 1
           },
           {
             "minX": 680,
-            "minY": 120,
-            "maxX": 1020,
-            "maxY": 220,
-            "material": 2
+            "minY": -550,
+            "maxX": 1180,
+            "maxY": -200,
+            "forme": 3,
+            "material": 0
           },
           {
             "minX": 680,
-            "minY": -750,
-            "maxX": 760,
-            "maxY": -420,
+            "minY": 200,
+            "maxX": 1200,
+            "maxY": 550,
+            "forme": 3,
+            "p0": 3,
+            "material": 0
+          },
+          {
+            "minX": 230,
+            "minY": -50,
+            "maxX": 570,
+            "maxY": 50,
             "material": 0
           }
         ],
         "sponges": [],
         "labels": [
           {
-            "x": -630,
-            "y": -60,
-            "text": "LA PORTE",
-            "tone": "mur"
-          },
-          {
-            "x": -110,
-            "y": -30,
-            "text": "LA CASCADE",
-            "tone": "mur"
-          },
-          {
-            "x": 480,
-            "y": -90,
-            "text": "HYDROPHILE",
-            "tone": "phile"
-          },
-          {
-            "x": 850,
-            "y": 170,
-            "text": "HYDROPHOBE",
-            "tone": "phobe"
-          },
-          {
-            "x": 1110,
-            "y": -180,
+            "x": 1050,
+            "y": 0,
             "text": "SAS",
             "tone": "sas"
           }
         ],
         "decals": [
           {
-            "x": -1105,
-            "y": 230,
-            "w": 160,
-            "h": 160,
-            "kind": "tuyaux"
-          },
-          {
-            "x": -1105,
-            "y": -180,
-            "w": 150,
-            "h": 150,
-            "kind": "tuyaux",
-            "flip": true,
-            "fade": 0.45
-          },
-          {
-            "x": -520,
-            "y": 590,
+            "x": -365,
+            "y": 407.5,
             "w": 190,
             "h": 285,
             "kind": "vanne",
             "fade": 0.5
           },
           {
-            "x": 300,
-            "y": -640,
+            "x": 595,
+            "y": -427.5,
             "w": 150,
             "h": 225,
             "kind": "vanne",
             "fade": 0.42
           },
           {
-            "x": 1120,
-            "y": 520,
-            "w": 165,
-            "h": 165,
-            "kind": "tuyaux",
-            "fade": 0.5
-          },
-          {
-            "x": 60,
-            "y": 700,
+            "x": 605,
+            "y": 425,
             "w": 150,
-            "h": 150,
+            "h": 250,
             "kind": "tuyaux",
             "flip": true,
             "fade": 0.4
+          }
+        ],
+        "condensats": [
+          {
+            "x": 600,
+            "y": 500,
+            "cl": 6
+          },
+          {
+            "x": 610,
+            "y": -520,
+            "cl": 6
+          },
+          {
+            "x": 50,
+            "y": 0,
+            "cl": 6
+          },
+          {
+            "x": 1150,
+            "y": -470,
+            "cl": 6
+          },
+          {
+            "x": -1160,
+            "y": 450,
+            "cl": 6
           }
         ]
       }
