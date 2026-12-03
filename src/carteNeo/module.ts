@@ -63,6 +63,7 @@ import {
   pastille,
   peintBague,
   point,
+  tailleLue,
   traceEntre,
   type Courbe,
 } from './scene'
@@ -165,6 +166,11 @@ export interface PlanModule {
   sas: [number, number]
   coque: { x0: number; x1: number; y0: number; y1: number }
   monde: { x: number; y: number; w: number; h: number }
+  /** LE CADRE SERRÉ d'un petit écran (03/12, Steam Deck) : la coque et ses
+   *  abords, sans les bouts du module entier. descente.ts le prend quand le
+   *  module entier tomberait sous SEUIL_SERRE px par unité. Absent : le
+   *  module se cadre toujours entier. */
+  serre?: { x: number; y: number; w: number; h: number }
   /** LE BIOME DERRIÈRE LA MINI-CARTE (biomes.ts) : la vraie coque du jeu,
    *  posée sous les caissons. Absent : le caisson générique d'avant. */
   fond?: GeoBiome
@@ -240,6 +246,7 @@ export function planModule(mc: MiniCarte, biome?: string | null, visuel?: string
       sas: [x(n - 1) + COL_MODULE, y(1)],
       coque,
       monde: { x: gauche, y: haut, w: droite - gauche, h: bas - haut },
+      serre: serreDe(coque, { x: gauche, y: haut, w: droite - gauche, h: bas - haut }),
       fond: geo,
     }
   }
@@ -257,6 +264,22 @@ export function planModule(mc: MiniCarte, biome?: string | null, visuel?: string
     // la coque, ses bouts, et l'équipement qui dépasse dessus et dessous
     monde: { x: x0 - 130, y: coque.y0 - 90, w: x1 - x0 + 260, h: coque.y1 - coque.y0 + 180 },
   }
+}
+
+/** L'échelle de base du module à l'écran (sans la loupe), posée par
+ *  descente.ts (cadreDuModule) : les étiquettes s'y règlent, comme celles
+ *  du plan sur `lecture` (scene.ts). */
+export const lectureModule = { s: 1 }
+
+/** LE CADRE SERRÉ : la coque, plus ABORDS de chaque côté — de quoi voir
+ *  l'entrée, le sas et le départ des dômes, qui disent encore « un module ».
+ *  Sur Steam Deck (1280 × 800), le module entier mettait une case de salle à
+ *  40 px et son « SALLE 1 » à 5 px (capture du 03/12). */
+const ABORDS = 120
+function serreDe(coque: PlanModule['coque'], m: { x: number; y: number; w: number; h: number }): { x: number; y: number; w: number; h: number } | undefined {
+  const x0 = Math.max(m.x, coque.x0 - ABORDS), x1 = Math.min(m.x + m.w, coque.x1 + ABORDS)
+  if (x1 - x0 >= m.w * 0.95) return undefined
+  return { x: x0, y: m.y, w: x1 - x0, h: m.h }
 }
 
 /** ce qu'un module entier peut glisser sous le titre et sous la bande du
@@ -1104,7 +1127,9 @@ export function peintModuleNeo(g: CanvasRenderingContext2D, p: PlanModule, v: Vu
   const fini = v.niveau >= p.n
   for (let r = 0; r < p.n; r++) {
     const ici = r === v.niveau && !fini
-    etiquette(g, `SALLE ${r + 1}`, p.x(r), p.coque.y1 - 18, 9, ici ? '#ffffff' : 'rgba(170,190,210,0.55)', 2)
+    // 10 px au moins à l'écran : 5 px sur Steam Deck avant le 03/12
+    const tl = tailleLue(9, 10, lectureModule.s)
+    etiquette(g, `SALLE ${r + 1}`, p.x(r), p.coque.y1 - 18 - (tl - 9) / 2, tl, ici ? '#ffffff' : 'rgba(190,206,222,0.75)', 2 * Math.min(1, 9 / tl))
     if (ici) {
       g.fillStyle = hexA(v.teinte.c, 0.8)
       g.fillRect(p.x(r) - 22, p.coque.y1 - 8, 44, 2)

@@ -731,9 +731,78 @@
         display: none;
       }
       /* ---- Le voile PARAMÈTRES : les réglages du joueur, hors banc ---- */
+      /* LA LISTE À GAUCHE, LE DÉTAIL À DROITE : la boîte s'élargit et prend
+         une hauteur fixe — sans elle, la colonne de détail changeait la
+         taille de la boîte à chaque réglage visé. */
+      #params .salles-boite {
+        max-width: 1040px;
+        height: 86vh;
+        max-height: 86vh;
+      }
+      .params-cadre {
+        flex: 1;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(240px, 38%);
+      }
       .params-corps {
-        padding: 14px;
+        padding: 8px;
         overflow-y: auto;
+        min-height: 0;
+      }
+      /* un réglage = une ligne : le nom, puis ses choix ; l'explication ne
+         s'affiche plus ici mais dans la colonne de droite */
+      .params-reglage {
+        padding: 10px 10px 12px 12px;
+        border-bottom: 1px solid rgba(99, 183, 230, 0.1);
+      }
+      .params-reglage > .params-nom {
+        margin-bottom: 8px;
+      }
+      .params-reglage > .params-desc:not([id]) {
+        display: none;
+      }
+      .params-reglage.vise {
+        background: rgba(99, 183, 230, 0.06);
+        box-shadow: inset 2px 0 0 var(--glow);
+      }
+      .params-reglage.vise > .params-nom {
+        color: var(--specimen);
+      }
+      .params-detail {
+        border-left: 1px solid var(--line);
+        background: rgba(10, 20, 32, 0.6);
+        padding: 16px 18px;
+        overflow-y: auto;
+        min-height: 0;
+      }
+      .params-detail-nom {
+        font-family: var(--font-display);
+        font-size: calc(12px * var(--ui));
+        letter-spacing: 0.14em;
+        color: var(--specimen);
+        padding-bottom: 10px;
+        margin-bottom: 12px;
+        border-bottom: 1px solid var(--line);
+      }
+      .params-detail-texte {
+        font-size: calc(13px * var(--ui));
+        line-height: 1.6;
+        color: var(--ink);
+      }
+      /* écran étroit (téléphone en paysage) : le détail passe sous la liste,
+         en bandeau, plutôt que d'écraser les boutons */
+      @media (max-width: 720px) {
+        .params-cadre {
+          grid-template-columns: minmax(0, 1fr);
+          grid-template-rows: minmax(0, 1fr) auto;
+        }
+        .params-detail {
+          border-left: 0;
+          border-top: 1px solid var(--line);
+          max-height: 34vh;
+          padding: 10px 14px;
+        }
       }
       .params-nom {
         font-family: var(--font-display);
@@ -5040,13 +5109,10 @@
         width: 2px;
         background: var(--alert);
       }
-      /* les lignes qui ne parlent pas ne prennent pas de place */
-      #hud-perte {
-        font-size: calc(10.5px * var(--ui));
-        color: #f2a98f;
-        letter-spacing: 0.05em;
-        white-space: nowrap;
-      }
+      /* les lignes qui ne parlent pas ne prennent pas de place. Le débit
+         de perte (« −0.12 L/s · surfaces ») a quitté la jauge le 03/12 :
+         il s'allumait à chaque déplacement et brouillait le coin vital
+         sans rien demander au joueur — la jauge dit déjà ce qui fond. */
       .hud-sous {
         display: flex;
         gap: 14px;
@@ -5091,6 +5157,11 @@
       }
       .hud-chip .picto {
         color: var(--dim);
+      }
+      /* la mémoire garde le vert de sa monnaie (le marchand, la plaque
+         MÉMOIRE) : on la reconnaît d'un coup d'œil à côté du condensat */
+      .hud-chip.hud-mem .v {
+        color: #8fffcf;
       }
       .hud-chip.ath-salle {
         grid-area: salle;
@@ -6600,9 +6671,6 @@
         #hud-rosee {
           display: none;
         }
-        #hud-perte {
-          font-size: calc(9.5px * var(--ui));
-        }
         #hud-danger {
           top: calc(var(--coins-bas, 44px) + 8px);
           font-size: calc(10px * var(--ui));
@@ -7087,6 +7155,10 @@
       .cr-records li { display: grid; grid-template-columns: 24px 1fr auto; gap: 10px; font-size: 14px; }
       .cr-records li.moi { color: var(--glow); }
       .cr-note, .cr-vide { font-size: 13px; opacity: .8; }
+      .cr-erreur { margin: 0; font-size: 13px; color: var(--alert); }
+      .cr-retrait { display: flex; gap: 8px; }
+      .cr-retrait button { flex: 1; }
+      #cr-retirer-oui { border-color: var(--alert); color: var(--alert); }
       @media (max-width: 900px) {
         .cr-corps { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; }
         .cr-detail { border-left: 0; border-top: 1px solid var(--line); max-height: 55vh; }
@@ -8548,21 +8620,31 @@
            au décor et coûtait une goutte au lieu de verser (signalé). */
         pointer-events: auto;
         display: flex; align-items: center; gap: 5px; flex: none;
-        margin: 0; padding: 3px 7px 3px 4px; line-height: 1;
-        background: transparent; border: 1px solid transparent; border-radius: 5px;
-        color: #9fd6f2; font: inherit; font-size: calc(11px * var(--ui)); letter-spacing: 0.04em;
+        /* UNE PLAQUE, PAS UN ORNEMENT : fond, filet et nom — transparente,
+           la barre se perdait dans le décor à côté du litrage (« encore trop
+           discrète », 03/12). */
+        margin: 0; padding: 4px 8px 4px 6px; line-height: 1;
+        background: rgba(8, 26, 42, 0.78); border: 1px solid rgba(138, 216, 255, 0.5); border-radius: 5px;
+        box-shadow: 0 0 10px rgba(62, 166, 221, 0.18);
+        color: #bfe8ff; font: inherit; font-size: calc(12px * var(--ui)); letter-spacing: 0.04em;
         cursor: pointer; transition: border-color 0.18s ease, box-shadow 0.18s ease;
       }
       .bonbonne[hidden] { display: none; }
+      .bb-nom {
+        display: inline-flex; align-items: center; gap: 3px; flex: none;
+        font-family: var(--font-display); font-size: calc(9.5px * var(--ui));
+        letter-spacing: 0.16em; color: #8ad8ff;
+      }
+      .bb-nom .ico-ceremonie { width: 1.7em; height: 1.7em; }
       /* LA BARRE : horizontale, compartimentée, lisible de loin. La fiole
          de verre (12 px) tenait dans la ligne mais ne se lisait pas ; la
          barre prend la LARGEUR qu'il faut (un bloc par litre) et reste dans
          la hauteur du litrage, pour que le coin n'épaississe pas. */
-      .bb-barre { display: flex; gap: 2px; flex: none; height: calc(14px * var(--ui)); }
+      .bb-barre { display: flex; gap: 2px; flex: none; height: calc(17px * var(--ui)); }
       .bb-barre i {
-        display: block; position: relative; width: calc(15px * var(--ui)); height: 100%;
-        background: rgba(120, 190, 230, 0.1);
-        border: 1px solid rgba(111, 159, 192, 0.55); border-radius: 2px;
+        display: block; position: relative; width: calc(17px * var(--ui)); height: 100%;
+        background: rgba(120, 190, 230, 0.16);
+        border: 1px solid rgba(138, 200, 235, 0.7); border-radius: 2px;
         overflow: hidden;
       }
       /* le plein de chaque bloc : de gauche à droite, à plat — pas d'onde */
@@ -8625,6 +8707,7 @@
       .bonbonne.invite .bb-barre i { border-color: rgba(109, 255, 184, 0.6); }
       .bonbonne.invite .bb-barre i b { background: linear-gradient(180deg, #b9ffe0, #4fdc9a); }
       .bonbonne.invite .v { display: none; }
+      .bonbonne.invite .bb-nom { color: #b9ffe0; }
       .bonbonne.invite:hover { background: rgba(22, 66, 52, 0.9); }
       .bonbonne.invite.rappel { box-shadow: 0 0 0 1px rgba(109, 255, 184, 0.35), 0 0 12px rgba(109, 255, 184, 0.35); }
       /* PETIT ÉCRAN : le coin vital partage sa ligne avec la capsule d'état.
@@ -8634,6 +8717,8 @@
         .bb-invite > span { display: none; }
         .bb-barre i { width: calc(9px * var(--ui)); }
         .bonbonne .v { display: none; }
+        .bb-nom { font-size: 0; gap: 0; }
+        .bb-nom .ico-ceremonie { width: calc(16px * var(--ui)); height: calc(16px * var(--ui)); }
       }
       /* LA JAUGE EN DEUX SEGMENTS : à la suite du corps, en hachures vertes,
          ce que la bonbonne lui rendrait. Hachuré parce que ce volume n'est
@@ -11077,6 +11162,11 @@
           <button type="button" id="bonbonne" class="bonbonne" data-nom="bonbonne de secours — toucher, touche V, ou croix ↑ à la manette : la réserve se verse dans le corps (en liquide). Avec la SOUPAPE DE SECOURS du marchand, elle se verse toute seule à la dernière impulsion." hidden>
             <!-- LA BARRE : un bloc par litre, remplis de gauche à droite par
                  majHud (game/bonbonne.ts) — des cases, pas de l'eau -->
+            <!-- LE NOM : la barre seule passait pour un ornement — « la
+                 réserve est encore trop discrète » (signalé le 03/12). Elle
+                 porte désormais l'icône et le mot que la mise en bonbonne
+                 lui donne déjà (plaque RÉSERVE). -->
+            <span class="bb-nom" aria-hidden="true"><i class="ico-ceremonie" style="--ic-x:5;--ic-y:0"></i>RÉSERVE</span>
             <span class="bb-barre" id="bb-barre" aria-hidden="true"></span>
             <span class="v" id="hud-bonbonne">0.00 L</span>
             <!-- L'INVITE : quand le geste sert, la fiole se déplie en bouton
@@ -11093,7 +11183,6 @@
             <div id="gauge-reserve"></div>
             <div id="gauge-threshold"></div>
           </div>
-          <span id="hud-perte"></span>
         </div>
         <div class="hud-sous"><span id="hud-rosee"></span><span id="hud-fantome"></span></div>
       </div>
@@ -11110,6 +11199,10 @@
         <div class="hud-chips">
           <button type="button" class="hud-chip" data-nom="échantillons de secours — le dernier perdu, la run s'arrête" id="hud-vies-chip"><i class="ico-ceremonie" style="--ic-x:3;--ic-y:1" aria-hidden="true"></i><span class="v" id="hud-vies">×1</span></button>
           <button type="button" class="hud-chip" data-nom="condensat de la run — la matière ramassée, purgée en fin de run" id="hud-cond-chip"><i class="ico-ceremonie" style="--ic-x:0;--ic-y:0" aria-hidden="true"></i><span class="v" id="hud-cond">0 cL</span></button>
+          <!-- LA MÉMOIRE : le solde gravé (records.memoire). Il ne se lisait
+               qu'au hub, au marchand — en expédition on ne savait pas
+               combien on en avait (signalé le 03/12). -->
+          <button type="button" class="hud-chip hud-mem" data-nom="mémoire — gravée dès qu'on la gagne, elle se dépense auprès de l'Aîné" id="hud-mem-chip"><i class="ico-ceremonie" style="--ic-x:1;--ic-y:0" aria-hidden="true"></i><span class="v" id="hud-mem">0</span></button>
           <button type="button" class="hud-chip" data-nom="coque du vaisseau — elle refroidit : la pression du temps" id="hud-coque-chip"><i class="voyant"></i><svg class="picto" data-picto="coque" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4a2 2 0 0 1 2 2v7.5a3.5 3.5 0 1 1-4 0V6a2 2 0 0 1 2-2z"/></svg><span class="v" id="hud-coque">+21°</span></button>
           <button type="button" class="hud-chip" data-nom="instruments embarqués — toucher pour le détail" id="hud-instr-chip" hidden><svg class="picto" data-picto="instruments" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20a8 8 0 1 1 0-16 8 8 0 0 1 0 16zM12 12l4-3"/></svg><span class="v" id="hud-instr">—</span></button>
           <!-- LA CAPTURE POUR LE CODEX (mode concepteur) : quatre secondes de
@@ -12121,63 +12214,84 @@
       <div class="salles-boite">
         <div class="salles-tete"><span>PARAMÈTRES</span>
           <button type="button" id="params-fermer" aria-label="Fermer">✕</button></div>
+        <!-- LA LISTE À GAUCHE, LE DÉTAIL À DROITE (03/12) : chaque réglage
+             portait son explication en entier, vingt-sept pavés d'affilée —
+             « beaucoup trop de texte, on n'y comprend pas grand-chose ».
+             La liste ne garde que le nom et les choix ; l'explication du
+             réglage visé (souris, clavier ou manette) s'affiche dans la
+             colonne de droite, comme dans les éditeurs. game/paramsDetail.ts -->
+        <div class="params-cadre">
         <div class="params-corps">
-          <div class="params-nom">LA MUSIQUE DE L’ACCUEIL</div>
-          <!-- LE LECTEUR, pour tout le monde : la musique de l'accueil elle-même
-               — une piste tirée au sort à l'ouverture parmi les musiques du
-               projet, telle que le jeu la joue — pour se faire une oreille et la
-               noter sans la chercher. Les avis des joueurs comptent comme ceux
-               du concepteur, sous le nom de leur borne. -->
-          <div id="home-ecoute" class="home-ecoute" role="group" aria-label="La musique de l’accueil">
-            <span class="home-ecoute-etiq">ÉCOUTE</span>
-            <button id="ecoute-prec" type="button" title="Piste précédente" aria-label="Piste précédente">⏮&#xFE0E;</button>
-            <button id="ecoute-lecture" type="button" title="Lecture de la piste chargée" aria-label="Lecture">▶&#xFE0E;</button>
-            <button id="ecoute-stop" type="button" title="Arrêt : l'accueil se tait, la piste reste chargée" aria-label="Arrêt">■</button>
-            <button id="ecoute-suiv" type="button" title="Piste suivante" aria-label="Piste suivante">⏭&#xFE0E;</button>
-            <span id="ecoute-titre" class="home-ecoute-titre" aria-live="polite">la musique de l’accueil</span>
-            <!-- L'AVIS, partagé : un avis par personne (le nom de la borne) et
-                 par piste, le total dans le titre, publié au magasin des
-                 réglages pour tous les postes. -->
-            <span class="home-ecoute-avis" role="group" aria-label="Mon avis sur la piste en cours">
-              <button id="ecoute-moins" type="button" title="On n'en veut pas (mon −1)" aria-label="Écarter la piste" aria-pressed="false" disabled>−1</button>
-              <button id="ecoute-neutre" type="button" title="Sans avis (retire le mien)" aria-label="Sans avis" aria-pressed="false" disabled>○</button>
-              <button id="ecoute-plus" type="button" title="Elle est bien (mon +1)" aria-label="Retenir la piste" aria-pressed="false" disabled>+1</button>
-            </span>
+          <div class="params-reglage">
+            <div class="params-nom">LA MUSIQUE DE L’ACCUEIL</div>
+            <div class="params-desc">
+              La musique qui joue sur l'écran d'accueil. ⏮ ⏭ changent de piste,
+              ▶ et ■ la lancent et l'arrêtent. Donnez votre avis : +1 pour la
+              garder, −1 pour l'écarter, ○ pour retirer le vôtre.
+            </div>
+            <!-- LE LECTEUR, pour tout le monde : la musique de l'accueil elle-même
+                 — une piste tirée au sort à l'ouverture parmi les musiques du
+                 projet, telle que le jeu la joue — pour se faire une oreille et la
+                 noter sans la chercher. Les avis des joueurs comptent comme ceux
+                 du concepteur, sous le nom de leur borne. -->
+            <div id="home-ecoute" class="home-ecoute" role="group" aria-label="La musique de l’accueil">
+              <span class="home-ecoute-etiq">ÉCOUTE</span>
+              <button id="ecoute-prec" type="button" title="Piste précédente" aria-label="Piste précédente">⏮&#xFE0E;</button>
+              <button id="ecoute-lecture" type="button" title="Lecture de la piste chargée" aria-label="Lecture">▶&#xFE0E;</button>
+              <button id="ecoute-stop" type="button" title="Arrêt : l'accueil se tait, la piste reste chargée" aria-label="Arrêt">■</button>
+              <button id="ecoute-suiv" type="button" title="Piste suivante" aria-label="Piste suivante">⏭&#xFE0E;</button>
+              <span id="ecoute-titre" class="home-ecoute-titre" aria-live="polite">la musique de l’accueil</span>
+              <!-- L'AVIS, partagé : un avis par personne (le nom de la borne) et
+                   par piste, le total dans le titre, publié au magasin des
+                   réglages pour tous les postes. -->
+              <span class="home-ecoute-avis" role="group" aria-label="Mon avis sur la piste en cours">
+                <button id="ecoute-moins" type="button" title="On n'en veut pas (mon −1)" aria-label="Écarter la piste" aria-pressed="false" disabled>−1</button>
+                <button id="ecoute-neutre" type="button" title="Sans avis (retire le mien)" aria-label="Sans avis" aria-pressed="false" disabled>○</button>
+                <button id="ecoute-plus" type="button" title="Elle est bien (mon +1)" aria-label="Retenir la piste" aria-pressed="false" disabled>+1</button>
+              </span>
+            </div>
           </div>
-          <div class="params-nom" style="margin-top: 16px">COMMANDES — CLAVIER, SOURIS, MANETTE</div>
-          <div class="params-desc">
-            Chaque manœuvre du jeu peut changer de touche et de bouton :
-            les états, le temps, la bonbonne, les écrans. Le réglage est
-            celui de l'appareil — il vous suit d'une séance à l'autre.
+          <div class="params-reglage">
+            <div class="params-nom">COMMANDES</div>
+            <div class="params-desc">
+              Chaque manœuvre du jeu peut changer de touche et de bouton :
+              les états, le temps, la bonbonne, les écrans. Le réglage est
+              celui de l'appareil — il vous suit d'une séance à l'autre.
+            </div>
+            <div class="params-choix">
+              <button type="button" id="params-touches">✎ REDÉFINIR LES COMMANDES</button>
+            </div>
           </div>
-          <div class="params-choix">
-            <button type="button" id="params-touches">✎ REDÉFINIR LES COMMANDES</button>
+          <div class="params-reglage">
+            <div class="params-nom">TAILLE DES TEXTES</div>
+            <div class="params-desc">
+              Toute l'interface grossit d'un coup — menus, éditeur, cérémonie de
+              fin de salle, table de montage. Un Steam Deck tenu à bout de bras
+              et un grand écran posé à soixante centimètres ne demandent pas la
+              même chose : GRANDE convient à la plupart des consoles portables,
+              TRÈS GRANDE à sept pouces au fond d'un canapé. Les boîtes ne
+              bougent pas, seul le texte enfle — au dernier cran, les panneaux
+              les plus chargés défilent un peu plus.
+            </div>
+            <div id="params-taille" class="params-choix" role="group" aria-label="Taille des textes"></div>
           </div>
-          <div class="params-nom" style="margin-top: 16px">TAILLE DES TEXTES</div>
-          <div class="params-desc">
-            Toute l'interface grossit d'un coup — menus, éditeur, cérémonie de
-            fin de salle, table de montage. Un Steam Deck tenu à bout de bras
-            et un grand écran posé à soixante centimètres ne demandent pas la
-            même chose : GRANDE convient à la plupart des consoles portables,
-            TRÈS GRANDE à sept pouces au fond d'un canapé. Les boîtes ne
-            bougent pas, seul le texte enfle — au dernier cran, les panneaux
-            les plus chargés défilent un peu plus.
+          <div class="params-reglage">
+            <div class="params-nom">FRÉQUENCE D'IMAGES</div>
+            <div class="params-desc">
+              Verrouiller la cadence pour éviter le yo-yo.
+              La cuve se cale sur cette cadence et n'essaie jamais d'aller plus vite :
+              une fréquence stable vaut mieux qu'une fréquence qui oscille. La qualité
+              de rendu s'ajuste d'elle-même pour la tenir — la physique, elle, n'est
+              jamais dégradée.
+            </div>
+            <div id="params-fps" class="params-choix" role="group" aria-label="Fréquence d'images"></div>
           </div>
-          <div id="params-taille" class="params-choix" role="group" aria-label="Taille des textes"></div>
-          <div class="params-nom" style="margin-top: 16px">FRÉQUENCE D'IMAGES — VERROUILLER POUR ÉVITER LE YO-YO</div>
-          <div class="params-desc">
-            La cuve se cale sur cette cadence et n'essaie jamais d'aller plus vite :
-            une fréquence stable vaut mieux qu'une fréquence qui oscille. La qualité
-            de rendu s'ajuste d'elle-même pour la tenir — la physique, elle, n'est
-            jamais dégradée.
-          </div>
-          <div id="params-fps" class="params-choix" role="group" aria-label="Fréquence d'images"></div>
           <!-- LA MÉMOIRE DE CAPTURE (concepteur, PC et Steam Deck seulement) :
                les huit dernières secondes encodées en continu, que le bouton
                ⏺ du HUD fige — on n'a jamais le doigt dessus au moment où
                l'effet se produit. game/tamponCapture.ts -->
-          <div id="params-tampon-bloc" data-dev hidden>
-            <div class="params-nom" style="margin-top: 16px">MÉMOIRE DE CAPTURE — LES 8 DERNIÈRES SECONDES (CONCEPTEUR)</div>
+          <div id="params-tampon-bloc" class="params-reglage" data-dev hidden>
+            <div class="params-nom">MÉMOIRE DE CAPTURE (CONCEPTEUR)</div>
             <div class="params-desc">
               Armée, la scène s'encode en continu et le bouton ⏺ du HUD sauve les
               huit dernières secondes au lieu de filmer quatre secondes à partir du
@@ -12188,221 +12302,270 @@
             </div>
             <div id="params-tampon" class="params-choix" role="group" aria-label="Mémoire de capture"></div>
           </div>
-          <div class="params-nom" style="margin-top: 16px">RÉSOLUTION DE RENDU</div>
-          <div class="params-desc">
-            Élevée (défaut) : la cuve se dessine en résolution native. Moyenne et
-            faible : la cuve se dessine plus petite puis s'étire — la carte
-            graphique calcule 56 % ou 25 % des pixels, un allègement massif et
-            CONSTANT, sans yo-yo (un téléphone pousse jusqu'à 4 fois plus de
-            pixels qu'un Steam Deck : c'est LE réglage qui égalise). Très faible,
-            sur les écrans denses seulement (tablette, téléphone) : 9 % des
-            pixels, un peu plus net qu'un Steam Deck en faible. Dynamique :
-            la résolution s'ajuste seule à la cadence, jusqu'à très faible. L'interface et les textes
-            restent nets dans tous les cas ; la physique n'est jamais dégradée.
+          <div class="params-reglage">
+            <div class="params-nom">RÉSOLUTION DE RENDU</div>
+            <div class="params-desc">
+              Élevée (défaut) : la cuve se dessine en résolution native. Moyenne et
+              faible : la cuve se dessine plus petite puis s'étire — la carte
+              graphique calcule 56 % ou 25 % des pixels, un allègement massif et
+              CONSTANT, sans yo-yo (un téléphone pousse jusqu'à 4 fois plus de
+              pixels qu'un Steam Deck : c'est LE réglage qui égalise). Très faible,
+              sur les écrans denses seulement (tablette, téléphone) : 9 % des
+              pixels, un peu plus net qu'un Steam Deck en faible. Dynamique :
+              la résolution s'ajuste seule à la cadence, jusqu'à très faible. L'interface et les textes
+              restent nets dans tous les cas ; la physique n'est jamais dégradée.
+            </div>
+            <div id="params-resdyn" class="params-choix" role="group" aria-label="Résolution de rendu"></div>
           </div>
-          <div id="params-resdyn" class="params-choix" role="group" aria-label="Résolution de rendu"></div>
-          <div class="params-nom" style="margin-top: 16px">NETTETÉ DU DÉCOR</div>
-          <div class="params-desc">
-            Suit la résolution (défaut) : le décor s'allège avec elle. Toujours net : la résolution
-            ne touche plus que le VOLUME — l'eau, le givre, la vapeur — et les
-            textures restent à la netteté de l'écran ; mais c'est le décor qui
-            coûte le plus, la cadence redevient alors proche de la résolution
-            élevée. Sans effet en résolution élevée.
+          <div class="params-reglage">
+            <div class="params-nom">NETTETÉ DU DÉCOR</div>
+            <div class="params-desc">
+              Suit la résolution (défaut) : le décor s'allège avec elle. Toujours net : la résolution
+              ne touche plus que le VOLUME — l'eau, le givre, la vapeur — et les
+              textures restent à la netteté de l'écran ; mais c'est le décor qui
+              coûte le plus, la cadence redevient alors proche de la résolution
+              élevée. Sans effet en résolution élevée.
+            </div>
+            <div id="params-decornet" class="params-choix" role="group" aria-label="Netteté du décor"></div>
           </div>
-          <div id="params-decornet" class="params-choix" role="group" aria-label="Netteté du décor"></div>
-          <div class="params-nom" style="margin-top: 16px">GRAPHISMES DU DÉCOR</div>
-          <div class="params-desc">
-            Riches (défaut) : le décor vit — veilleuses, caustiques, brumes
-            texturées, volutes. Sobres : ces détails s'éteignent et chaque pixel
-            coûte moins cher à la carte graphique ; les formes, les auras et les
-            zones restent identiques et lisibles. Si le jeu rame, essayez SOBRES —
-            et envoyez un rapport dans chaque mode pour comparer.
+          <div class="params-reglage">
+            <div class="params-nom">GRAPHISMES DU DÉCOR</div>
+            <div class="params-desc">
+              Riches (défaut) : le décor vit — veilleuses, caustiques, brumes
+              texturées, volutes. Sobres : ces détails s'éteignent et chaque pixel
+              coûte moins cher à la carte graphique ; les formes, les auras et les
+              zones restent identiques et lisibles. Si le jeu rame, essayez SOBRES —
+              et envoyez un rapport dans chaque mode pour comparer.
+            </div>
+            <div id="params-decor" class="params-choix" role="group" aria-label="Graphismes du décor"></div>
           </div>
-          <div id="params-decor" class="params-choix" role="group" aria-label="Graphismes du décor"></div>
-          <div class="params-nom" style="margin-top: 16px">LE DEHORS DU MODULE</div>
-          <div class="params-desc">
-            Autour de la cuve : les modules voisins derrière les ports, la
-            station au loin (sa poutre maîtresse, ses grandes ailes), et le
-            matériel posé sur la coque. Pur décor, en cours de mise au point —
-            MASQUÉ par défaut.
+          <div class="params-reglage">
+            <div class="params-nom">LE DEHORS DU MODULE</div>
+            <div class="params-desc">
+              Autour de la cuve : les modules voisins derrière les ports, la
+              station au loin (sa poutre maîtresse, ses grandes ailes), et le
+              matériel posé sur la coque. Pur décor, en cours de mise au point —
+              MASQUÉ par défaut.
+            </div>
+            <div id="params-exterieur" class="params-choix" role="group" aria-label="Le dehors du module"></div>
           </div>
-          <div id="params-exterieur" class="params-choix" role="group" aria-label="Le dehors du module"></div>
-          <div class="params-nom" style="margin-top: 16px">LE VOILE DES CACHETTES</div>
-          <div class="params-desc">
-            Ce qui couvre un pan de la carte tant que le corps n'y est pas
-            entré. BROUILLARD (défaut) : une zone non cartographiée, sans bord,
-            hachurée, qui se dissipe depuis le point d'entrée. SOBRE : le voile
-            d'avant — le rectangle plein dans la forme, un liseré d'un pixel,
-            une levée en fondu. Le brouillard se rend une fois par cachette et
-            coûte moins que l'ancien ; le choix est d'abord une affaire de goût.
+          <div class="params-reglage">
+            <div class="params-nom">LE VOILE DES CACHETTES</div>
+            <div class="params-desc">
+              Ce qui couvre un pan de la carte tant que le corps n'y est pas
+              entré. BROUILLARD (défaut) : une zone non cartographiée, sans bord,
+              hachurée, qui se dissipe depuis le point d'entrée. SOBRE : le voile
+              d'avant — le rectangle plein dans la forme, un liseré d'un pixel,
+              une levée en fondu. Le brouillard se rend une fois par cachette et
+              coûte moins que l'ancien ; le choix est d'abord une affaire de goût.
+            </div>
+            <div id="params-voile" class="params-choix" role="group" aria-label="Le voile des cachettes"></div>
           </div>
-          <div id="params-voile" class="params-choix" role="group" aria-label="Le voile des cachettes"></div>
-          <div class="params-nom" style="margin-top: 16px">LE CIEL DU DEHORS</div>
-          <div class="params-desc">
-            Le fond du vide, derrière la station — le même dans le hub, les
-            tableaux et le plan de la station. TERRE (défaut) : la Terre
-            entière, de jour, sous un Soleil fixe, sur de vraies étoiles, et la
-            nébuleuse de la supernova qui approche au fil des fins. Elle ne se
-            télécharge qu'à son premier affichage. PROCÉDURAL ne charge rien
-            du tout — le vide est alors entièrement calculé, pour les appareils
-            qui peinent.
-            <br />Photographie : ESO/S. Brunier, « The Milky Way Panorama »
-            (GigaGalaxy Zoom), licence CC BY 4.0. Terre : NASA Earth
-            Observatory, Blue Marble et Black Marble (domaine public).
+          <div class="params-reglage">
+            <div class="params-nom">LE CIEL DU DEHORS</div>
+            <div class="params-desc">
+              Le fond du vide, derrière la station — le même dans le hub, les
+              tableaux et le plan de la station. TERRE (défaut) : la Terre
+              entière, de jour, sous un Soleil fixe, sur de vraies étoiles, et la
+              nébuleuse de la supernova qui approche au fil des fins. Elle ne se
+              télécharge qu'à son premier affichage. PROCÉDURAL ne charge rien
+              du tout — le vide est alors entièrement calculé, pour les appareils
+              qui peinent.
+              <br />Photographie : ESO/S. Brunier, « The Milky Way Panorama »
+              (GigaGalaxy Zoom), licence CC BY 4.0. Terre : NASA Earth
+              Observatory, Blue Marble et Black Marble (domaine public).
+            </div>
+            <div id="params-ciel" class="params-choix" role="group" aria-label="Le ciel du dehors"></div>
           </div>
-          <div id="params-ciel" class="params-choix" role="group" aria-label="Le ciel du dehors"></div>
-          <div class="params-nom" style="margin-top: 16px">LE CIEL, ÉTAPE (APERÇU)</div>
-          <div class="params-desc">
-            Le ciel TERRE change avec les fins : la nébuleuse de la supernova
-            approche (étapes 1 à 3), puis disparaît une fois le front passé
-            (4). SUIVRE (défaut) montre l'étape où vous en êtes. Les autres
-            boutons montrent une étape pour la voir, le temps de la session,
-            sans toucher à la sauvegarde. Le même ciel partout : le hub, les
-            tableaux et le plan de la station.
+          <div class="params-reglage">
+            <div class="params-nom">LE CIEL, ÉTAPE (APERÇU)</div>
+            <div class="params-desc">
+              Le ciel TERRE change avec les fins : la nébuleuse de la supernova
+              approche (étapes 1 à 3), puis disparaît une fois le front passé
+              (4). SUIVRE (défaut) montre l'étape où vous en êtes. Les autres
+              boutons montrent une étape pour la voir, le temps de la session,
+              sans toucher à la sauvegarde. Le même ciel partout : le hub, les
+              tableaux et le plan de la station.
+            </div>
+            <div id="params-ciel-etape" class="params-choix" role="group" aria-label="Le ciel, étape"></div>
           </div>
-          <div id="params-ciel-etape" class="params-choix" role="group" aria-label="Le ciel, étape"></div>
-          <div class="params-nom" style="margin-top: 16px">RELIEF DES PAROIS</div>
-          <div class="params-desc">
-            Fort (défaut) : les parois ont une hauteur — leur sommet fuit le
-            centre de la caméra et leur flanc se révèle du côté qu'on aborde ;
-            la pièce prend de la profondeur en se déplaçant. Léger atténue
-            l'effet, Off le retire.
+          <div class="params-reglage">
+            <div class="params-nom">RELIEF DES PAROIS</div>
+            <div class="params-desc">
+              Fort (défaut) : les parois ont une hauteur — leur sommet fuit le
+              centre de la caméra et leur flanc se révèle du côté qu'on aborde ;
+              la pièce prend de la profondeur en se déplaçant. Léger atténue
+              l'effet, Off le retire.
+            </div>
+            <div id="params-relief" class="params-choix" role="group" aria-label="Relief des parois"></div>
           </div>
-          <div id="params-relief" class="params-choix" role="group" aria-label="Relief des parois"></div>
-          <div class="params-nom" style="margin-top: 16px">GRAPHISMES DU LIQUIDE</div>
-          <div class="params-desc">
-            Riche (défaut) : l'échantillon a du relief — reflets, miroir vivant,
-            scintillement. Sobre : le fluide devient plat ; sa forme, ses couleurs
-            de vitesse et ses états (givre, vapeur) restent exactement les mêmes,
-            mais chaque pixel de fluide coûte bien moins cher. Si le jeu rame quand
-            l'échantillon est gros ou éclaté, c'est CE réglage qui le dira —
-            envoyez un rapport dans chaque mode.
+          <div class="params-reglage">
+            <div class="params-nom">GRAPHISMES DU LIQUIDE</div>
+            <div class="params-desc">
+              Riche (défaut) : l'échantillon a du relief — reflets, miroir vivant,
+              scintillement. Sobre : le fluide devient plat ; sa forme, ses couleurs
+              de vitesse et ses états (givre, vapeur) restent exactement les mêmes,
+              mais chaque pixel de fluide coûte bien moins cher. Si le jeu rame quand
+              l'échantillon est gros ou éclaté, c'est CE réglage qui le dira —
+              envoyez un rapport dans chaque mode.
+            </div>
+            <div id="params-eau" class="params-choix" role="group" aria-label="Graphismes du liquide"></div>
           </div>
-          <div id="params-eau" class="params-choix" role="group" aria-label="Graphismes du liquide"></div>
-          <div class="params-nom" style="margin-top: 16px">SURFACE DU FLUIDE</div>
-          <div class="params-desc">
-            Miroitante (défaut) : la surface du fluide REFLÈTE les alentours —
-            flaques des lampes, rails des bandes, ombres et décor glissent sur
-            la houle, le cœur garde son bleu profond. Classique : l'ancien
-            rendu, au pixel près — le retour est à un clic, mémorisé.
+          <div class="params-reglage">
+            <div class="params-nom">SURFACE DU FLUIDE</div>
+            <div class="params-desc">
+              Miroitante (défaut) : la surface du fluide REFLÈTE les alentours —
+              flaques des lampes, rails des bandes, ombres et décor glissent sur
+              la houle, le cœur garde son bleu profond. Classique : l'ancien
+              rendu, au pixel près — le retour est à un clic, mémorisé.
+            </div>
+            <div id="params-miroir" class="params-choix" role="group" aria-label="Surface du fluide"></div>
           </div>
-          <div id="params-miroir" class="params-choix" role="group" aria-label="Surface du fluide"></div>
-          <div class="params-nom" style="margin-top: 16px">LE FAISCEAU LASER</div>
-          <div class="params-desc">
-            Foudroyant (défaut) : l'aura respire et des mini-arcs
-            électriques crépitent le long du rayon — le sursaut de
-            victoire frappe plus fort (foudre sur la trajectoire gelée,
-            double onde, douze étincelles). Somptueux : flux et lueurs,
-            sursaut sobre. Classique : l'ancien trait, au pixel près.
-            Mémorisé.
+          <div class="params-reglage">
+            <div class="params-nom">LE FAISCEAU LASER</div>
+            <div class="params-desc">
+              Foudroyant (défaut) : l'aura respire et des mini-arcs
+              électriques crépitent le long du rayon — le sursaut de
+              victoire frappe plus fort (foudre sur la trajectoire gelée,
+              double onde, douze étincelles). Somptueux : flux et lueurs,
+              sursaut sobre. Classique : l'ancien trait, au pixel près.
+              Mémorisé.
+            </div>
+            <div id="params-faisceau" class="params-choix" role="group" aria-label="Le faisceau laser"></div>
           </div>
-          <div id="params-faisceau" class="params-choix" role="group" aria-label="Le faisceau laser"></div>
-          <div class="params-nom" style="margin-top: 16px">FLÈCHE DE CAP (MANETTE)</div>
-          <div class="params-desc">
-            Masquée (défaut) : au stick, plus de flèche posée sur le corps — le
-            regard du Sujet suffit à lire le cap. Visible : l'ancienne flèche
-            lissée revient, mémorisé.
+          <div class="params-reglage">
+            <div class="params-nom">FLÈCHE DE CAP (MANETTE)</div>
+            <div class="params-desc">
+              Masquée (défaut) : au stick, plus de flèche posée sur le corps — le
+              regard du Sujet suffit à lire le cap. Visible : l'ancienne flèche
+              lissée revient, mémorisé.
+            </div>
+            <div id="params-fleche" class="params-choix" role="group" aria-label="Flèche de cap manette"></div>
           </div>
-          <div id="params-fleche" class="params-choix" role="group" aria-label="Flèche de cap manette"></div>
-          <div class="params-nom" style="margin-top: 16px">L'INTERFACE EN JEU</div>
-          <div class="params-desc">
-            Discrète (défaut) : les commandes et la capsule d'état s'estompent
-            après quelques secondes sans geste vers elles, et reviennent dès
-            qu'on s'en approche. Le litrage et la jauge, eux, ne s'estompent
-            jamais. Complète : tout reste affiché, mémorisé.
+          <div class="params-reglage">
+            <div class="params-nom">L'INTERFACE EN JEU</div>
+            <div class="params-desc">
+              Discrète (défaut) : les commandes et la capsule d'état s'estompent
+              après quelques secondes sans geste vers elles, et reviennent dès
+              qu'on s'en approche. Le litrage et la jauge, eux, ne s'estompent
+              jamais. Complète : tout reste affiché, mémorisé.
+            </div>
+            <div id="params-ath" class="params-choix" role="group" aria-label="Interface en jeu"></div>
           </div>
-          <div id="params-ath" class="params-choix" role="group" aria-label="Interface en jeu"></div>
-          <div class="params-nom" style="margin-top: 16px">LES FANTÔMES</div>
-          <div class="params-desc">
-            Vos records rejoués en silhouette : à l'entrée d'une salle, la
-            course qui tient le VOLUME et celle qui tient le CHRONO dérivent
-            avec vous, au temps du tableau. TOUS ajoute les fantômes du
-            PALMARÈS partagé — la course du détenteur de chaque record, quand
-            ce n'est pas vous. Battre un record remplace son fantôme. Le
-            réglage est celui de l'appareil.
+          <div class="params-reglage">
+            <div class="params-nom">LES FANTÔMES</div>
+            <div class="params-desc">
+              Vos records rejoués en silhouette : à l'entrée d'une salle, la
+              course qui tient le VOLUME et celle qui tient le CHRONO dérivent
+              avec vous, au temps du tableau. TOUS ajoute les fantômes du
+              PALMARÈS partagé — la course du détenteur de chaque record, quand
+              ce n'est pas vous. Battre un record remplace son fantôme. Le
+              réglage est celui de l'appareil.
+            </div>
+            <div id="params-fantomes" class="params-choix" role="group" aria-label="Les fantômes"></div>
           </div>
-          <div id="params-fantomes" class="params-choix" role="group" aria-label="Les fantômes"></div>
-          <div class="params-nom" style="margin-top: 16px">ÉCLAIRAGE DE LA PIÈCE</div>
-          <div class="params-desc">
-            Actif (défaut) : une lampe éclaire la cuve, les obstacles portent des
-            ombres douces et leurs arêtes prennent du relief. Les ombres sont
-            précalculées une fois par tableau : le coût par image est minime.
-            Coupé : l'éclairage des lampes disparaît, mais le volume des
-            obstacles reste éclairé par le haut — le réglage de secours des
-            machines les plus modestes.
+          <div class="params-reglage">
+            <div class="params-nom">ÉCLAIRAGE DE LA PIÈCE</div>
+            <div class="params-desc">
+              Actif (défaut) : une lampe éclaire la cuve, les obstacles portent des
+              ombres douces et leurs arêtes prennent du relief. Les ombres sont
+              précalculées une fois par tableau : le coût par image est minime.
+              Coupé : l'éclairage des lampes disparaît, mais le volume des
+              obstacles reste éclairé par le haut — le réglage de secours des
+              machines les plus modestes.
+            </div>
+            <div id="params-lumiere" class="params-choix" role="group" aria-label="Éclairage de la pièce"></div>
           </div>
-          <div id="params-lumiere" class="params-choix" role="group" aria-label="Éclairage de la pièce"></div>
-          <div class="params-nom" style="margin-top: 16px">ÉCLAIRAGE DU VOLUME</div>
-          <div class="params-desc">
-            Actif (défaut) : le corps d'eau baigne dans la lumière de la pièce —
-            les ombres portées le traversent, le reflet suit la lampe, les
-            teintes des lampes le colorent. Coupé : le liquide garde son
-            éclairage fixe, quelle que soit la scène. Sans éclairage de pièce,
-            ce réglage n'a pas d'effet.
+          <div class="params-reglage">
+            <div class="params-nom">ÉCLAIRAGE DU VOLUME</div>
+            <div class="params-desc">
+              Actif (défaut) : le corps d'eau baigne dans la lumière de la pièce —
+              les ombres portées le traversent, le reflet suit la lampe, les
+              teintes des lampes le colorent. Coupé : le liquide garde son
+              éclairage fixe, quelle que soit la scène. Sans éclairage de pièce,
+              ce réglage n'a pas d'effet.
+            </div>
+            <div id="params-lumeau" class="params-choix" role="group" aria-label="Éclairage du volume"></div>
           </div>
-          <div id="params-lumeau" class="params-choix" role="group" aria-label="Éclairage du volume"></div>
-          <div class="params-nom" style="margin-top: 16px">COMPTEUR D'IMAGES PAR SECONDE</div>
-          <div class="params-desc">
-            Affiché : la cadence mesurée reste en permanence dans le coin de
-            l'écran, discrète — pour surveiller sans ouvrir de rapport.
+          <div class="params-reglage">
+            <div class="params-nom">COMPTEUR D'IMAGES PAR SECONDE</div>
+            <div class="params-desc">
+              Affiché : la cadence mesurée reste en permanence dans le coin de
+              l'écran, discrète — pour surveiller sans ouvrir de rapport.
+            </div>
+            <div id="params-fpsaff" class="params-choix" role="group" aria-label="Compteur de FPS"></div>
           </div>
-          <div id="params-fpsaff" class="params-choix" role="group" aria-label="Compteur de FPS"></div>
-          <div class="params-nom" style="margin-top: 16px">CADENCE DE SIMULATION — EXPÉRIMENTAL</div>
-          <div class="params-desc">
-            120 Hz (défaut) : la physique de référence, deux pas par image.
-            60 Hz : un pas par image — moitié moins de calcul, donc moitié
-            moins de chauffe : sur téléphone, c'est LE levier contre le
-            ralentissement des longues sessions. Le comportement du fluide
-            diffère légèrement (pas plus grands) — à juger en jouant.
+          <div class="params-reglage">
+            <div class="params-nom">CADENCE DE SIMULATION (ESSAI)</div>
+            <div class="params-desc">
+              120 Hz (défaut) : la physique de référence, deux pas par image.
+              60 Hz : un pas par image — moitié moins de calcul, donc moitié
+              moins de chauffe : sur téléphone, c'est LE levier contre le
+              ralentissement des longues sessions. Le comportement du fluide
+              diffère légèrement (pas plus grands) — à juger en jouant.
+            </div>
+            <div id="params-simhz" class="params-choix" role="group" aria-label="Cadence de simulation"></div>
           </div>
-          <div id="params-simhz" class="params-choix" role="group" aria-label="Cadence de simulation"></div>
-          <div class="params-nom" style="margin-top: 16px">RATTRAPAGE APRÈS UN ACCROC</div>
-          <div class="params-desc">
-            Quand le système vole une image (c'est lui, pas le jeu), deux écoles :
-            TEMPS RÉEL — la simulation rattrape le temps perdu, quitte à allonger
-            l'image suivante (défaut). FLUIDITÉ — l'accroc ne se paie qu'une fois,
-            la simulation abandonne quelques millisecondes de temps simulé,
-            invisible mais la cadence ne cascade jamais. Sur téléphone, FLUIDITÉ
-            supprime l'essentiel des images lentes mesurées — jugez au ressenti.
+          <div class="params-reglage">
+            <div class="params-nom">RATTRAPAGE APRÈS UN ACCROC</div>
+            <div class="params-desc">
+              Quand le système vole une image (c'est lui, pas le jeu), deux écoles :
+              TEMPS RÉEL — la simulation rattrape le temps perdu, quitte à allonger
+              l'image suivante (défaut). FLUIDITÉ — l'accroc ne se paie qu'une fois,
+              la simulation abandonne quelques millisecondes de temps simulé,
+              invisible mais la cadence ne cascade jamais. Sur téléphone, FLUIDITÉ
+              supprime l'essentiel des images lentes mesurées — jugez au ressenti.
+            </div>
+            <div id="params-rattrapage" class="params-choix" role="group" aria-label="Rattrapage"></div>
           </div>
-          <div id="params-rattrapage" class="params-choix" role="group" aria-label="Rattrapage"></div>
-          <div class="params-nom" style="margin-top: 16px">MOTEUR PHYSIQUE</div>
-          <div class="params-desc">
-            JAVASCRIPT (défaut) : le moteur historique — sur téléphone, les
-            mesures le donnent plus rapide. WASM : les mêmes calculs en noyaux
-            compilés (trajectoires identiques, vérifiées au test près) — un
-            instrument de comparaison, à tout moment, même en pleine partie.
-            Le rapport de performance consigne le moteur actif.
+          <div class="params-reglage">
+            <div class="params-nom">MOTEUR PHYSIQUE</div>
+            <div class="params-desc">
+              JAVASCRIPT (défaut) : le moteur historique — sur téléphone, les
+              mesures le donnent plus rapide. WASM : les mêmes calculs en noyaux
+              compilés (trajectoires identiques, vérifiées au test près) — un
+              instrument de comparaison, à tout moment, même en pleine partie.
+              Le rapport de performance consigne le moteur actif.
+            </div>
+            <div id="params-moteur" class="params-choix" role="group" aria-label="Moteur physique"></div>
+            <div id="params-moteur-etat" class="params-desc" style="margin: 8px 0 0"></div>
           </div>
-          <div id="params-moteur" class="params-choix" role="group" aria-label="Moteur physique"></div>
-          <div id="params-moteur-etat" class="params-desc" style="margin: 8px 0 0"></div>
-          <div class="params-nom" style="margin-top: 16px">PROTOCOLE — PRISE EN MAIN &amp; OPÉRATEUR</div>
-          <div class="params-desc">
-            REFAIRE LA PRISE EN MAIN rejoue l'éveil de l'échantillon (cryostase,
-            dégel, premières impulsions) sur le tableau en cours — rien d'autre
-            ne bouge. RÉINITIALISER L'OPÉRATEUR efface le nom ET les registres
-            locaux (records, historique d'expédition), puis redemande une
-            signature — les trophées et les réglages restent. Deux clics pour
-            confirmer : l'effacement est définitif.
+          <div class="params-reglage">
+            <div class="params-nom">PROTOCOLE</div>
+            <div class="params-desc">
+              REFAIRE LA PRISE EN MAIN rejoue l'éveil de l'échantillon (cryostase,
+              dégel, premières impulsions) sur le tableau en cours — rien d'autre
+              ne bouge. RÉINITIALISER L'OPÉRATEUR efface le nom ET les registres
+              locaux (records, historique d'expédition), puis redemande une
+              signature — les trophées et les réglages restent. Deux clics pour
+              confirmer : l'effacement est définitif.
+            </div>
+            <div class="params-choix">
+              <button id="proto-rejouer" type="button">REFAIRE LA PRISE EN MAIN</button>
+              <button id="proto-reset-nom" type="button">RÉINITIALISER L'OPÉRATEUR</button>
+            </div>
           </div>
-          <div class="params-choix">
-            <button id="proto-rejouer" type="button">REFAIRE LA PRISE EN MAIN</button>
-            <button id="proto-reset-nom" type="button">RÉINITIALISER L'OPÉRATEUR</button>
+          <div class="params-reglage">
+            <div class="params-nom">RAPPORT DE PERFORMANCE</div>
+            <div class="params-desc">
+              Le jeu mesure ses deux dernières minutes d'images : cadence (médiane,
+              percentiles), temps de physique et de rendu, pires à-coups avec leur
+              contexte, et la fiche de l'appareil. COPIER met le rapport dans le
+              presse-papier ; ENVOYER AU LABO le transmet pour analyse à distance.
+              Des chiffres de machine, rien de personnel.
+            </div>
+            <div id="perf-vif" class="params-desc" style="margin: 0 0 8px"></div>
+            <div class="params-choix">
+              <button id="perf-copier" type="button">COPIER</button>
+              <button id="perf-envoyer" type="button">ENVOYER AU LABO</button>
+            </div>
+            <div id="perf-etat" class="params-desc" style="margin: 8px 0 0"></div>
           </div>
-          <div class="params-nom" style="margin-top: 16px">RAPPORT DE PERFORMANCE</div>
-          <div class="params-desc">
-            Le jeu mesure ses deux dernières minutes d'images : cadence (médiane,
-            percentiles), temps de physique et de rendu, pires à-coups avec leur
-            contexte, et la fiche de l'appareil. COPIER met le rapport dans le
-            presse-papier ; ENVOYER AU LABO le transmet pour analyse à distance.
-            Des chiffres de machine, rien de personnel.
-          </div>
-          <div id="perf-vif" class="params-desc" style="margin: 0 0 8px"></div>
-          <div class="params-choix">
-            <button id="perf-copier" type="button">COPIER</button>
-            <button id="perf-envoyer" type="button">ENVOYER AU LABO</button>
-          </div>
-          <div id="perf-etat" class="params-desc" style="margin: 8px 0 0"></div>
+        </div>
+        <aside id="params-detail" class="params-detail" aria-live="polite">
+          <div class="params-detail-nom"></div>
+          <div class="params-detail-texte"></div>
+        </aside>
         </div>
       </div>
     </div>

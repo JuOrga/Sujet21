@@ -1,5 +1,6 @@
 // Les polices sont importées par l'entrée, src/amorce.ts, qui charge ce
 // module une fois la page affichée.
+import { brancheDetailParams } from './game/paramsDetail'
 import { DEFAULT_PARAMS, type SimParams } from './sim/params'
 import { FluidSim, KIND_PLAYER, COEUR_PART } from './sim/solver'
 import { NoyauxWasm } from './sim/wasm'
@@ -2776,12 +2777,12 @@ let bbPresenteA = -1 // instant de la dernière présentation (début de tableau
 const hudBonbonne = el('hud-bonbonne')
 const hudCondChip = el('hud-cond-chip') as HTMLButtonElement
 const hudCond = el('hud-cond')
+const hudMem = el('hud-mem')
 const hudCoque = el('hud-coque')
 const hudCoqueChip = el('hud-coque-chip')
 const hudVolume = el('hud-volume')
 const gaugeFill = el('gauge-fill')
 const gaugeThreshold = el('gauge-threshold')
-const hudPerte = el('hud-perte')
 const hudRosee = el('hud-rosee')
 const hudDanger = el('hud-danger')
 /** L'alarme en HTML (une icône peinte y entre), réécrite seulement quand elle
@@ -5803,8 +5804,14 @@ document.getElementById('perf-envoyer')?.addEventListener('click', () => {
   })
 })
 
+// la colonne de droite : l'explication du réglage visé (game/paramsDetail.ts)
+const detailParams = brancheDetailParams(
+  paramsEl.querySelector<HTMLElement>('.params-corps')!,
+  document.getElementById('params-detail')!,
+)
 document.getElementById('home-params')?.addEventListener('click', () => {
   paramsEl.hidden = false
+  detailParams.reinit()
   majPerfVifForce() // l'aperçu s'affiche tout de suite, pas 30 images plus tard
   majMoteurUI() // la section moteur reflète l'état réel (module chargé ou non)
 })
@@ -21423,8 +21430,6 @@ function restart(): void {
   endgame.spent = false
   endgame.wasAiming = false
   vortex.timer = 0
-  lossPrevLiters = -1
-  lossRate = 0
   input.freezeIntent = false
   input.gasIntent = false
   // un éveil en cours reprend du début : la cryostase ressaisit l'échantillon
@@ -22909,11 +22914,6 @@ function showOverlay(
 let lastTime = performance.now()
 let elapsed = 0
 let fpsSmoothed = 60
-// Débit de perte lissé (litres par seconde simulée) : ce que l'action en
-// cours coûte au corps — éjection, coût d'état vapeur, éponge, radiateur.
-let lossPrevLiters = -1
-let lossPrevT = 0
-let lossRate = 0
 
 // Qualité adaptative : si la machine ne suit pas, on baisse LA RÉSOLUTION DE
 // RENDU, et elle seule. Le champ de métaballes ne se grossit plus jamais tout
@@ -24889,6 +24889,10 @@ function corpsImage(now: number): boolean {
   bonbonneEl.hidden = !!testLevel || auHub
   hudCondChip.hidden = !!testLevel || auHub
   hudCond.textContent = `${condensat} cL`
+  // le solde gravé, pas la récolte de la run : c'est ce qu'on a en poche
+  // pour l'Aîné, et il bouge dès qu'un gain se grave (gagneMemoireRun)
+  const mem = `${records.memoire()} mém.`
+  if (hudMem.textContent !== mem) hudMem.textContent = mem
   hudVies.textContent = `×${run.vies}`
   // La coque refroidit : +21° au départ, −60° à froid complet — la pression
   // temporelle se lit ici (chiffre ET barre), jamais sur un chronomètre
@@ -24985,28 +24989,9 @@ function corpsImage(now: number): boolean {
     baseLiters > 0 ? (params.criticalVolumeLiters / baseLiters) * 100 : 0
   gaugeThreshold.style.left = `${Math.min(100, seuilPct).toFixed(1)}%`
 
-  // Débit de perte lissé : combien coûte l'action en cours, et à quoi
-  const nowLiters = sim.liters()
-  const simT = run.tableauTime
-  if (lossPrevLiters >= 0 && simT > lossPrevT) {
-    const inst = (lossPrevLiters - nowLiters) / (simT - lossPrevT)
-    lossRate +=
-      (Math.max(0, inst) - lossRate) * Math.min(1, (simT - lossPrevT) * 4)
-  } else if (simT < lossPrevT) {
-    lossRate = 0
-  }
-  lossPrevLiters = nowLiters
-  lossPrevT = simT
-  if (lossRate > 0.02 && !sim.dispersed && !tableauDone) {
-    const cause = input.gasIntent
-      ? 'coût vapeur'
-      : input.aimActive
-        ? 'éjection'
-        : 'surfaces'
-    hudPerte.textContent = `−${lossRate.toFixed(2)} L/s · ${cause}`
-  } else {
-    hudPerte.textContent = ''
-  }
+  // LE DÉBIT DE PERTE (« −0.12 L/s · surfaces ») s'écrivait ici sous la
+  // jauge : il s'allumait à chaque déplacement, sans rien demander au joueur,
+  // et brouillait le coin vital — retiré le 03/12 à sa demande.
   // La rosée : ce que la vapeur a perdu et que les plaques froides rendront
   const roseeL = sim.vaporBank * params.litersPerParticle
   hudRosee.textContent =

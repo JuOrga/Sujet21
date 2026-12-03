@@ -782,3 +782,28 @@ Sur la carte, cela remplace ce qui précède :
   densité 1, médiane sur 90 images) aux quatre étapes, 34 à 43 ms par image
   avant, 33 ms après : la Terre posée en image et le fond composé une fois
   font plus que compenser la toile ajoutée pour la station.
+
+## Lire la station sur Steam Deck (03/12/2026)
+
+Retour du concepteur sur Steam Deck (1280 × 800) : « la station est petite
+et difficile à lire. Mini-map aussi. » Mesuré : le plan entier y tombait à
+0,68 px par unité (un nom de module à 7 px, sa température à 6 px) parce que
+la largeur commande — le plan est 3 fois plus large que haut. La Serre, dans
+la mini-carte, mettait une case de salle à 40 px et son « SALLE 1 » à 5 px.
+
+- **Le cadre serré** (`scene.ts`, `MONDE_SERRE`, `SEUIL_SERRE` = 0,8 px par
+  unité). Sous ce seuil, le plan se cadre du bord du croissant au télescope,
+  rentré au-dessus de l'observatoire : +12 % sur un Deck. Les panneaux du hub
+  débordent à gauche. Au-dessus du seuil (un PC de 1920 de large), rien ne
+  change.
+- **Des tailles de texte en pixels** (`tailleLue`) : 12,5 px pour un nom,
+  10,5 px pour la température, 10 px pour « SALLE n » dans la mini-carte, au
+  cadrage de base (jamais d'après la loupe ni la plongée, sinon le texte
+  changerait de taille dans le monde). Une plaque sombre sous le nom dans le
+  cadre serré (les nuages de la Terre l'effaçaient), un texte qui s'éteint
+  moins que le corps du module.
+- **La mini-carte** (`descente.ts`, `cadreDuModule`) : sur un petit écran,
+  le module se cadre sur sa coque et 120 unités d'abords (`PlanModule.serre`)
+  quand son image est bien plus large ; une seule règle pour la caméra et la
+  finesse des cuissons. La Serre gagne ~30 %. Un module qui remplit déjà
+  l'écran (la Baie des échangeurs) ne gagne que ses étiquettes.

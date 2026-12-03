@@ -58,6 +58,14 @@ export class EcranCreations {
   private choisie: string | null = null
   private detail: { creation: CreationComplete; records: RecordsCreation; level: LevelDef | null } | null = null
   private chargeDetail = false
+  /** LE RETRAIT, dit dans le panneau de la salle — plus de fenêtre du
+   *  navigateur (confirm/alert) : elle sortait du jeu, ne se lisait pas à
+   *  la manette, et sa raison brute (« trop d'écritures simultanées »)
+   *  restait seule à l'écran. */
+  private retrait: 'confirmer' | 'en-cours' | { erreur: string } | null = null
+  /** Les salles retirées depuis ce poste : la liste relue juste après peut
+   *  encore venir d'un cache (jusqu'à une minute) et les montrer. */
+  private readonly retirees = new Set<string>()
 
   constructor(
     private readonly host: HTMLElement,
@@ -85,7 +93,7 @@ export class EcranCreations {
 
   private async relit(): Promise<void> {
     const l = await fetchCreations()
-    this.liste = l ?? []
+    this.liste = (l ?? []).filter((c) => !this.retirees.has(c.id))
     this.erreurListe = l === null ? raisonCreation() || 'Les créations sont injoignables pour l’instant.' : ''
     const visibles = listeAffichee(this.liste, this.onglet, mesCreations())
     if (!this.choisie || !visibles.some((c) => c.id === this.choisie)) this.choisie = visibles[0]?.id ?? null
@@ -120,6 +128,7 @@ export class EcranCreations {
     if (b.dataset.creation) {
       this.choisie = b.dataset.creation
       this.detail = null
+      this.retrait = null
       void this.charge(b.dataset.creation)
       return
     }
@@ -133,13 +142,28 @@ export class EcranCreations {
       return
     }
     if (b.id === 'cr-retirer' && this.detail) {
-      const c = this.detail.creation
-      if (!confirm(`Retirer « ${c.nom} » des créations ? Elle ne sera plus jouable en ligne (elle reste dans votre atelier).`)) return
-      void retireCreation(c.id).then((ok) => {
+      this.retrait = 'confirmer'
+      this.render()
+      return
+    }
+    if (b.id === 'cr-retirer-non') {
+      this.retrait = null
+      this.render()
+      return
+    }
+    if (b.id === 'cr-retirer-oui' && this.detail && this.retrait === 'confirmer') {
+      const id = this.detail.creation.id
+      this.retrait = 'en-cours'
+      this.render()
+      void retireCreation(id).then((ok) => {
+        if (this.detail?.creation.id !== id) return // une autre salle choisie entre-temps
         if (!ok) {
-          alert(`Le retrait a échoué : ${raisonCreation() || 'serveur injoignable'}.`)
+          this.retrait = { erreur: raisonCreation() || 'serveur injoignable' }
+          this.render()
           return
         }
+        this.retirees.add(id)
+        this.retrait = null
         this.detail = null
         this.choisie = null
         void this.relit()
@@ -210,8 +234,24 @@ export class EcranCreations {
       `<p class="cr-note">Jouée hors expédition : ni mémoire, ni orbe, ni trophée. Seul le record compte.</p>` +
       (miennes.includes(c.id)
         ? (level ? `<button type="button" id="cr-modifier">Modifier dans l’éditeur</button>` : '') +
-          `<button type="button" id="cr-retirer">Retirer ma salle</button>`
+          this.peintRetrait(c.nom)
         : '')
+    )
+  }
+
+  private peintRetrait(nom: string): string {
+    const r = this.retrait
+    if (r === 'confirmer') {
+      return (
+        `<p class="cr-note">Retirer « ${esc(nom)} » des créations ? Elle ne sera plus jouable en ligne (elle reste dans votre atelier).</p>` +
+        `<div class="cr-retrait"><button type="button" id="cr-retirer-oui">Oui, la retirer</button>` +
+        `<button type="button" id="cr-retirer-non">Annuler</button></div>`
+      )
+    }
+    if (r === 'en-cours') return `<button type="button" id="cr-retirer" disabled>Retrait…</button>`
+    return (
+      (r ? `<p class="cr-erreur" role="alert">Le retrait a échoué : ${esc(r.erreur)}. Réessayez.</p>` : '') +
+      `<button type="button" id="cr-retirer">Retirer ma salle</button>`
     )
   }
 }

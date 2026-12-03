@@ -32,7 +32,7 @@ describe('l’ATH garde les noms que le jeu cherche', () => {
     'hud', 'hud-volume', 'bonbonne', 'gauge-fill', 'gauge-threshold',
     'hud-tableau', 'hud-vies', 'hud-vies-chip', 'hud-cond', 'hud-cond-chip',
     'hud-instr', 'hud-instr-chip', 'hud-coque', 'hud-coque-chip', 'hud-capture',
-    'hud-perte', 'hud-rosee', 'hud-fantome',
+    'hud-mem', 'hud-mem-chip', 'hud-rosee', 'hud-fantome',
     'voie-hud', 'vh-rang', 'vh-rail', 'vh-stade',
     'statebar', 'state-eau', 'state-glace', 'state-vapeur', 'state-zone',
     'touchbar', 'tiroir', 'hud-danger',
@@ -50,9 +50,9 @@ describe('le haut de l’écran : deux coins, plus de bandeau', () => {
     const hud = HTML.slice(HTML.indexOf('<div id="hud">'), HTML.indexOf('id="rejeu-barre"'))
     const vital = hud.slice(hud.indexOf('ath-vital'), hud.indexOf('ath-etat'))
     const etat = hud.slice(hud.indexOf('ath-etat'))
-    for (const id of ['hud-volume', 'bonbonne', 'gauge-fill', 'hud-perte', 'hud-rosee', 'hud-fantome'])
+    for (const id of ['hud-volume', 'bonbonne', 'gauge-fill', 'hud-rosee', 'hud-fantome'])
       expect(vital, id).toContain(`id="${id}"`)
-    for (const id of ['voie-hud', 'hud-tableau', 'hud-vies', 'hud-cond', 'hud-coque', 'hud-capture'])
+    for (const id of ['voie-hud', 'hud-tableau', 'hud-vies', 'hud-cond', 'hud-mem', 'hud-coque', 'hud-capture'])
       expect(etat, id).toContain(`id="${id}"`)
   })
 
@@ -198,6 +198,21 @@ describe('les panneaux de lecture', () => {
   })
 })
 
+describe('sous la jauge, plus rien ne s’écrit en se déplaçant', () => {
+  // « Supprime les écritures qui apparaissent sous la barre de vie quand on
+  // se déplace » (03/12) : le débit de perte, « −0.12 L/s · surfaces »
+  it('le débit de perte a quitté l’ATH et main.ts', () => {
+    expect(HTML).not.toContain('hud-perte')
+    expect(MAIN).not.toContain('hud-perte')
+    expect(MAIN).not.toMatch(/L\/s · \$\{cause\}/)
+  })
+
+  it('la mémoire s’écrit dans majHud depuis le solde gravé', () => {
+    expect(MAIN).toMatch(/hudMem\.textContent = mem/)
+    expect(MAIN).toContain('`${records.memoire()} mém.`')
+  })
+})
+
 describe('le code mort est parti', () => {
   it.each(['id="tutor"', 'id="tableau-card"', 'hud-restes', 'id="coque-bar"'])(
     '%s n’est plus dans la coque',
@@ -259,6 +274,13 @@ describe('l’ATH dessine ses marques avec les planches de la station', () => {
     expect(bouton('hud-vies-chip')).toContain(iconeCeremonieHTML('secours'))
     expect(bouton('hud-cond-chip')).toContain(iconeCeremonieHTML('condensat'))
     expect(bouton('hud-vies-chip') + bouton('hud-cond-chip')).not.toContain('ico-meta')
+  })
+
+  it('la pastille de mémoire porte l’icône « memoire », la réserve l’icône « reserve » et son nom', () => {
+    expect(bouton('hud-mem-chip')).toContain(iconeCeremonieHTML('memoire'))
+    const bonbonne = HTML.slice(HTML.indexOf('id="bonbonne"'), HTML.indexOf('id="bb-barre"'))
+    expect(bonbonne).toContain(iconeCeremonieHTML('reserve').replace(' aria-hidden="true"', ''))
+    expect(bonbonne).toContain('RÉSERVE</span>')
   })
 
   it('les instruments embarqués s’affichent par iconeInstrumentHTML, à la pastille comme au panneau', () => {

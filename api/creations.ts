@@ -14,25 +14,35 @@
 // d'auteur protège leurs salles les unes des autres.
 
 import type { VercelRequest, VercelResponse } from '@vercel/node'
-import { BlobError, BlobPreconditionFailedError, del, get, put } from '@vercel/blob'
+import { BlobError, BlobNotFoundError, BlobPreconditionFailedError, del, head, put } from '@vercel/blob'
 import { traiteCreations, type Depot } from './_creations.js'
+import { litFrais } from './_lectureFraiche.js'
 
-/** Le dépôt Blob. LIRE : `useCache: false`, la version d'origine et son
- *  ETag — une lecture servie par le cache CDN (jusqu'à 60 s) donnerait un
- *  contenu ancien avec un ETag récent, et l'écriture conditionnelle
- *  écraserait ce qu'elle croit protéger. ÉCRIRE : à chemin fixe, avec
- *  l'ETag lu (`ifMatch`), ou en création seule (`allowOverwrite: false`). */
+/** Le dépôt Blob. LIRE : l'ETag demandé à l'API, le contenu téléchargé à
+ *  une adresse propre à cette version (_lectureFraiche.ts) — PAS `get(…,
+ *  { useCache: false })`, que le SDK ignore sur un blob public : l'ancienne
+ *  lecture rendait le cache CDN et son vieil ETag, et chaque écriture
+ *  conditionnelle qui suivait une écriture récente était refusée (le
+ *  retrait « trop d'écritures simultanées » du 03/12). ÉCRIRE : à chemin
+ *  fixe, avec l'ETag lu (`ifMatch`), ou en création seule
+ *  (`allowOverwrite: false`). */
 const depotBlob: Depot = {
-  async lit(chemin) {
-    const r = await get(chemin, { access: 'public', useCache: false }).catch((e: unknown) => {
-      // absent : pas une panne
-      if (e instanceof BlobError && /not found|does not exist/i.test(e.message)) return null
-      throw e
-    })
-    if (!r || r.statusCode !== 200) return null
-    const texte = await new Response(r.stream).text()
-    return { corps: JSON.parse(texte) as unknown, etag: r.blob.etag }
-  },
+  lit: (chemin) =>
+    litFrais(chemin, {
+      async tete(c) {
+        try {
+          const h = await head(c)
+          return { url: h.url, etag: h.etag }
+        } catch (e) {
+          if (e instanceof BlobNotFoundError) return null // absent : pas une panne
+          throw e
+        }
+      },
+      async telecharge(url) {
+        const r = await fetch(url, { cache: 'no-store' })
+        return { statut: r.status, etag: r.headers.get('etag'), texte: r.status === 200 ? await r.text() : '' }
+      },
+    }),
   async ecrit(chemin, corps, etag) {
     try {
       await put(chemin, JSON.stringify(corps), {

@@ -48,12 +48,13 @@ import {
   type PlanModule,
   type VueModule,
   type VueSalle,
+  lectureModule,
 } from './module'
 import { demandeFond, fondEnCours } from './biomes'
 import { Cliche, type Peintre, type Pose } from './cliche'
 import { appliqueLoupe, cleLoupe, estNeutre, facteurMolette, glisseLoupe, loupeNeutre, zoomeLoupe, type Loupe } from './loupe'
 import { visuelDuModule } from './visuels'
-import { TEINTES, ease, peintParticules, peintVolume, point, rayon, teinteDe, type Camera, type Particule } from './scene'
+import { SEUIL_SERRE, TEINTES, ease, peintParticules, peintVolume, point, rayon, teinteDe, type Camera, type Particule } from './scene'
 
 
 export interface HoteDescente {
@@ -320,9 +321,7 @@ export class Descente {
   /** Les pixels d'écran par unité du monde d'un module, au palier du module. */
   private echelleModule(plan: PlanModule): number {
     const { W, H, dpr } = this.h.ecran()
-    const haut = W < 700 ? 130 : H < 520 ? 60 : 118
-    const bas = H < 520 ? 44 : 84
-    return Math.min((W - 24) / plan.monde.w, (H - haut - bas) / plan.monde.h) * dpr
+    return cadreDuModule(plan, W, H).s * dpr
   }
 
   /** CUIRE D'AVANCE le biome d'un module qu'on pourrait choisir : la page
@@ -425,11 +424,7 @@ export class Descente {
 
   private camModule(): Camera {
     const { W, H } = this.h.ecran()
-    const mo = this.mod!.plan.monde
-    const haut = W < 700 ? 130 : H < 520 ? 60 : 118
-    const bas = H < 520 ? 44 : 84
-    const s = Math.min((W - 24) / mo.w, (H - haut - bas) / mo.h)
-    return appliqueLoupe({ s, ox: (W - mo.w * s) / 2 - mo.x * s, oy: haut + (H - haut - bas - mo.h * s) / 2 - mo.y * s }, this.loupe)
+    return appliqueLoupe(cadreDuModule(this.mod!.plan, W, H), this.loupe)
   }
 
   /** La loupe ne joue qu'au palier du module, quand on y choisit : ni
@@ -1162,4 +1157,22 @@ function eclat(ps: Particule[], x: number, y: number, couleur: string, n: number
     const v = vitesse * (0.3 + Math.random())
     ps.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vie: 0.6 + Math.random() * 0.6, max: 1.2, r: 1.5 + Math.random() * 2.5, c: couleur })
   }
+}
+
+/** LE CADRE D'UN MODULE dans l'écran, sans la loupe. Entier si l'écran le
+ *  permet ; sur un petit écran (le module entier sous SEUIL_SERRE px par
+ *  unité, Steam Deck compris), le cadre serré de la coque, qui grossit les
+ *  cases d'un tiers environ. UNE SEULE RÈGLE pour la caméra et pour la
+ *  finesse des cuissons : si elles divergeaient, le fond cuit serait flou. */
+export function cadreDuModule(plan: PlanModule, W: number, H: number): Camera {
+  const haut = W < 700 ? 130 : H < 520 ? 60 : 118
+  const bas = H < 520 ? 44 : 84
+  const echelle = (m: PlanModule['monde']): number => Math.min((W - 24) / m.w, (H - haut - bas) / m.h)
+  let mo = plan.monde
+  const petit = echelle(mo) < SEUIL_SERRE
+  if (plan.serre && petit) mo = plan.serre
+  const s = echelle(mo)
+  // les étiquettes ne grossissent que sur un petit écran : un PC garde les siennes
+  lectureModule.s = petit ? s : Infinity
+  return { s, ox: (W - mo.w * s) / 2 - mo.x * s, oy: haut + (H - haut - bas - mo.h * s) / 2 - mo.y * s }
 }
