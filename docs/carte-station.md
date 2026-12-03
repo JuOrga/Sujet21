@@ -12,6 +12,11 @@
 > se règle, les natures de salle et les pistes propres au jeu — est dans
 > [`routes.md`](routes.md). Ici : la carte, ses données, son dessin, son éditeur.
 
+> La PROGRESSION voulue depuis le 01/12/2026 — la rangée fait l'état, deux
+> mécaniques par biome, le nœud reprend sa colonne — est dans
+> [`mecaniques-biomes.md`](mecaniques-biomes.md). Elle n'est pas encore
+> dans le code ni dans la carte livrée.
+
 ## Où sont les choses
 
 | Fichier | Rôle |
