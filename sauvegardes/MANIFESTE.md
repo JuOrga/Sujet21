@@ -1,6 +1,6 @@
 # Sauvegarde des documents partagés
 
-Prise le **2026-12-03T02:28:27.141Z** depuis `https://sujet21.vercel.app/api`.
+Prise le **2026-12-04T04:25:27.682Z** depuis `https://sujet21.vercel.app/api`.
 
 | Famille | Fichier | Entrées | Détail |
 | --- | --- | ---: | --- |
@@ -10,7 +10,7 @@ Prise le **2026-12-03T02:28:27.141Z** depuis `https://sujet21.vercel.app/api`.
 | fiches réécrites | `fiches.json` | 0 | 0 fiche(s) réécrite(s) |
 | cinématiques | `cinematiques.json` | 1 | SONDE-CI |
 | catalogue d’images | `images.json` | 0 | 0 entrée(s) — URL seulement, pas les pixels |
-| registres | `records.json` | 132 | 67 tableau(x), 65 top(s), expédition : oui |
+| registres | `records.json` | 134 | 68 tableau(x), 66 top(s), expédition : oui |
 
 ## Ce que cette sauvegarde contient — et ce qu’elle ne contient pas
 
