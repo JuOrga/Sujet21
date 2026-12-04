@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { FILTRES_ATLAS, RIDEAU, RIDEAU_DESSUS, RIDEAU_PAS, dispositionRideau } from './formes'
+import { FILTRES_ATLAS, RIDEAU, RIDEAU_DESSUS, RIDEAU_DESSUS_VU, RIDEAU_PAS, dispositionRideau } from './formes'
 
 // LE RIDEAU LAMELLAIRE : un montant à chaque bout, un nombre ENTIER de
 // lanières entre eux. Le shader ne tourne pas sous vitest : on vérifie la
@@ -89,6 +89,20 @@ describe('rideau lamellaire — le dessus, vu d’en haut', () => {
     expect(RIDEAU_DESSUS.fente[0]).toBeLessThan(RIDEAU_DESSUS.fente[1])
     expect(RIDEAU_DESSUS.fente[1]).toBeLessThanOrEqual(RIDEAU_DESSUS.rail[0])
     expect(RIDEAU_DESSUS.rail[0] + RIDEAU_DESSUS.rail[1]).toBeCloseTo(1, 9)
+  })
+
+  it('peint en jeu, son rail est ÉLARGI : il se voyait trop fin (03/12)', () => {
+    const V = RIDEAU_DESSUS_VU
+    const D = RIDEAU_DESSUS
+    // le rail tient au moins deux fois sa part de l'image, toujours centré
+    expect(V.rail[1] - V.rail[0]).toBeGreaterThanOrEqual(2 * (D.rail[1] - D.rail[0]) - 1e-9)
+    expect(V.rail[0] + V.rail[1]).toBeCloseTo(1, 9)
+    // longeron, puis fente, puis rail : l'ordre de l'image est gardé
+    expect(V.longeron).toBeGreaterThan(0)
+    expect(V.longeron).toBeLessThan(V.rail[0])
+    expect(renderer).toMatch(/const vec4 RD_DESSUS_VU = vec4\(\$\{f\(V\.longeron\)\}, \$\{f\(V\.rail\[0\]\)\}, \$\{f\(D\.longeron\)\}, \$\{f\(D\.rail\[0\]\)\}\);/)
+    const dessus = renderer.slice(renderer.indexOf('vec4 rideauDessus('), renderer.indexOf('// ——— LA CHAUDIÈRE'))
+    expect(dessus).toMatch(/t = t < 0\.5 \? ha : 1\.0 - ha;/)
   })
 
   it('son cadre est à l’échelle : huit lanières au pas du tronçon, toute l’épaisseur', () => {

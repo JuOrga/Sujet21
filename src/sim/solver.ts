@@ -312,6 +312,7 @@ export class FluidSim {
   private iceLabelTtl = 0 // pas restants avant rafraîchissement de sécurité
   private iceDirty = true // un gel/dégel/retrait vient d'avoir lieu
   private readonly compScratch: Int32Array // compteur par composante (relabel)
+  private readonly compLiquide: Int32Array // liquide du corps par composante (relabel)
   private readonly relabelScratch: Int32Array // candidats voisins (relabel/icePass), collectés sans rappel
   private readonly reorderPerm: Int32Array // permutation du re-tri spatial
   private readonly reorderScratch: Float32Array // tampon de permutation (sert à tous les types)
@@ -530,6 +531,7 @@ export class FluidSim {
     this.icePushMax = new Float32Array(capacity)
     this.iceLabels = new Int32Array(capacity)
     this.compScratch = new Int32Array(capacity)
+    this.compLiquide = new Int32Array(capacity)
     this.relabelScratch = new Int32Array(2048)
     this.reorderPerm = new Int32Array(capacity)
     this.reorderScratch = new Float32Array(capacity)
@@ -4508,6 +4510,7 @@ export class FluidSim {
         playerLabel = c
       }
     }
+    playerLabel = this.preferePilotable(playerLabel, componentCount)
     // Dans l'emprise du sas, la perte de cohésion n'est pas une dispersion :
     // c'est le trou qui boit le corps — le jeu conclut en victoire, pas en
     // défaite, même si le volume restant passe sous le seuil critique.
@@ -4591,6 +4594,36 @@ export class FluidSim {
       (count + prets) * p.litersPerParticle <
       p.criticalVolumeLiters * this.criticalFactor
     if (count < 2) this.dispersed = true
+  }
+
+  // LE CORPS SE COUPE AU GEL : on garde la part qu'on peut PILOTER. Le
+  // concepteur, 03/12 : une aura froide avait gelé une partie du corps contre
+  // une machine ; la glace, plus nombreuse, restait « le corps » alors que le
+  // gros volume liquide, détaché, partait comme perdu. Soudée à la plaque, la
+  // glace ne fondait jamais : plus rien ne pilotait, rien ne concluait. Hors
+  // gel volontaire, l'amas qui porte le plus de liquide du corps l'emporte
+  // donc, s'il est viable (au-dessus du seuil critique) — une gouttelette ne
+  // vole pas le corps. Sous l'intention F, la glace EST le corps voulu : la
+  // règle d'origine tient.
+  private preferePilotable(playerLabel: number, componentCount: number): number {
+    if (playerLabel < 0 || this.freezeIntent) return playerLabel
+    const n = this.count
+    const labels = this.labels
+    const liquide = this.compLiquide
+    liquide.fill(0, 0, componentCount)
+    for (let i = 0; i < n; i++) {
+      if (this.kind[i] === KIND_PLAYER && this.frozen[i] === 0) liquide[labels[i]]++
+    }
+    let meilleur = playerLabel
+    for (let c = 0; c < componentCount; c++) {
+      if (liquide[c] > liquide[meilleur]) meilleur = c
+    }
+    if (meilleur === playerLabel) return playerLabel
+    const p = this.params
+    const viable =
+      liquide[meilleur] * p.litersPerParticle >=
+      p.criticalVolumeLiters * this.criticalFactor
+    return viable ? meilleur : playerLabel
   }
 
   updatePlayerStats(): void {
