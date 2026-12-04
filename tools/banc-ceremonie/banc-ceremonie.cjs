@@ -10,7 +10,10 @@
 //                         Steam Deck a 80 px de plus, et une étape qui tient
 //                         à l'une peut déborder à l'autre ;
 //   BANC_MOINS=1          « moins d'animations » (reducedMotion: 'reduce') :
-//                         chaque mise en scène doit retomber sur son état final.
+//                         chaque mise en scène doit retomber sur son état final ;
+//   BANC_PRISES=tirage    ne refaire que les prises dont le nom contient ce
+//                         motif (une expression régulière) : régler une étape
+//                         ne demande pas de repasser les trente autres.
 // Les captures et mesures.json vont dans captures/<taille>[-moins]/ : trois
 // passes (720, 800, moins) ne s'écrasent pas l'une l'autre.
 // Avant : ./node_modules/.bin/vite build, servir dist/ (vite preview), et
@@ -58,6 +61,13 @@ const PRISES = [
   ['06-tirage', 'draft', null, 'vise', 2600, '.mb-pli:first-child .crt-draft'],
   ['06b-tirage-elue-t250ms', 'draft', 'elue', 'elue', 0],
   ['06c-tirage-bannir', 'draft', 'bannir', null, 2600, '.mb-pli:nth-child(2) .crt-draft'],
+  // LES CARTES LES PLUS CHARGÉES, que le tirage au sort ne sort presque
+  // jamais ensemble : deux effets et une contrepartie (Œillères, un calibre
+  // majeur), la phrase la plus longue (Éclateur), et la table à quatre du
+  // Carnet du Semblable — c'est sur elles que la carte pousse les outils
+  // hors de l'écran, pas sur la table ordinaire de la prise 06
+  ['06d-tirage-cartes-chargees', 'draft', 'oeilleres,eclateur,lentille-de-visee', null, 2600],
+  ['06e-tirage-quatre-cartes', 'draft', 'sur-regime,eclateur,oeilleres,ration-de-survie', null, 2600],
   ['07-salles', 'salles', null, null, 2000, '.mb-porte'],
   ['07b-salles-noeud', 'salles', 'noeud', null, 2000],
   ['07c-salles-porte-ouverte-t260ms', 'salles', null, 'porte', 1500],
@@ -174,7 +184,9 @@ function mesure() {
 ;(async () => {
   const browser = await chromium.launch({ headless: true })
   const rapport = []
+  const motif = process.env.BANC_PRISES ? new RegExp(process.env.BANC_PRISES) : null
   for (const [nom, pose, arg, prep, attente, survol] of PRISES) {
+    if (motif && !motif.test(nom)) continue
     const page = await browser.newPage({ viewport: VUE, reducedMotion: MOINS ? 'reduce' : 'no-preference' })
     page.on('pageerror', (e) => console.log(nom, 'PAGEERR', String(e).slice(0, 200)))
     await page.route('**/*.js', (r) => r.abort())
@@ -213,7 +225,8 @@ function mesure() {
     await page.screenshot({ path: path.join(OUT, `${nom}.png`) })
     await page.close()
   }
-  fs.writeFileSync(path.join(OUT, 'mesures.json'), JSON.stringify(rapport, null, 1))
+  // (une passe partielle garde son rapport à part : elle n'efface pas celui des trente et quelques prises)
+  fs.writeFileSync(path.join(OUT, motif ? 'mesures-partielles.json' : 'mesures.json'), JSON.stringify(rapport, null, 1))
   console.log(`→ ${path.relative(process.cwd(), OUT)}/`)
   await browser.close()
   process.exit(0)
