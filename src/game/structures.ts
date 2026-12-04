@@ -452,6 +452,9 @@ export function gommeStructure(
   s: StructureDef,
   autres: readonly StructureDef[],
   zone: RectStruct,
+  /** une zone INCLINÉE (la gomme oblique) : ses quatre coins et son test
+   *  d'appartenance — `zone` n'en est alors que la boîte englobante */
+  inclinee?: { coins: [number, number][]; dedans: (x: number, y: number) => boolean },
 ): VerdictGomme {
   const e = empriseDessinee(s, autres)
   const r = {
@@ -466,7 +469,7 @@ export function gommeStructure(
   // tracée dans le creux, la zone ne touche aucun mur : on gomme dedans.
   // (le creux se juge au large — chanfrein ignoré, bouts de couloir
   // compris : mieux vaut se taire d'un cheveu que crier pour rien)
-  const coins: [number, number][] = [
+  const coins: [number, number][] = inclinee?.coins ?? [
     [r.minX, r.minY],
     [r.maxX, r.minY],
     [r.maxX, r.maxY],
@@ -475,7 +478,9 @@ export function gommeStructure(
   if (coins.every(([x, y]) => dansLeVide(s, x, y))) return 'intacte'
   const cx = (e.minX + e.maxX) / 2
   const cy = (e.minY + e.maxY) / 2
-  const coeur = cx >= r.minX && cx <= r.maxX && cy >= r.minY && cy <= r.maxY
+  const coeur = inclinee
+    ? inclinee.dedans(cx, cy)
+    : cx >= r.minX && cx <= r.maxX && cy >= r.minY && cy <= r.maxY
   return coeur ? 'effacee' : 'epargnee'
 }
 

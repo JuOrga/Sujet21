@@ -132,6 +132,18 @@ import {
 } from '../game/structures'
 import { ETAL_ECONOMAT, TABLEAU_ECONOMAT } from '../game/economat'
 import {
+  angleGomme,
+  boiteZone,
+  coinsZone,
+  dansZone,
+  gommerBoite,
+  gommerEponge,
+  zoneDroite,
+  zoneDuTrace,
+  zoneEstDroite,
+  type ZoneGomme,
+} from './gomme'
+import {
   cleFiche,
   ficheElement,
   ficheStatique,
@@ -785,6 +797,12 @@ export class LevelEditor {
   // RELIER : la porte (ou la chasse) qui attend sa commande — le prochain
   // clic sur la carte la désigne
   private relierVers: Sel = null
+  /** L'INCLINAISON de la gomme, en degrés (0 : la gomme droite d'avant).
+   *  Retenue d'un gommage à l'autre, réglée dans la colonne de droite. */
+  private gommeAngle = 0
+  /** « Prendre l'angle d'une pièce » : le prochain clic, gomme en main,
+   *  copie l'inclinaison de la pièce visée au lieu de gommer. */
+  private gommePrendAngle = false
   // LA BARRE DE L'ATELIER : la famille dont les outils sont montrés
   private familleDock = FAMILLES_JOUEUR[0].id
   // l'outil que la barre a vu au dernier tracé : la famille ne le suit
@@ -2947,6 +2965,24 @@ export class LevelEditor {
         return
       }
 
+      // LA GOMME PREND L'ANGLE de la pièce visée (pour raccourcir une paroi
+      // penchée d'une coupe qui la suit) — ce clic-là ne gomme pas
+      if (this.gommePrendAngle && this.tool.kind === 'gomme' && e.button === 0) {
+        this.gommePrendAngle = false
+        const vise = this.pick(w.x, w.y)
+        if (vise?.kind === 'box') {
+          this.gommeAngle = angleGomme(this.level.boxes[vise.index]?.angle ?? 0)
+          this.status(
+            this.gommeAngle
+              ? `Gomme inclinée à ${this.gommeAngle}°, comme la pièce : glissez pour tracer la zone.`
+              : 'La pièce est droite : la gomme aussi.',
+          )
+        } else this.status('Gomme : aucune pièce sous le clic — l’inclinaison ne change pas.')
+        this.syncProps()
+        this.draw()
+        return
+      }
+
       if (this.tool.kind === 'select') {
         // TACTILE : l'appui long vaut Maj + clic — la multi-sélection au
         // doigt (annulé au moindre déplacement, au relâcher, au 2ᵉ doigt)
@@ -3997,6 +4033,18 @@ export class LevelEditor {
         return
       }
       if (d.mode === 'create') {
+        // la GOMME INCLINÉE : le glisser trace deux coins opposés d'un
+        // rectangle tourné — pas de bornage à la cuve (hors cuve, il n'y a
+        // rien à gommer)
+        if (this.tool.kind === 'gomme' && angleGomme(this.gommeAngle) !== 0) {
+          const z = zoneDuTrace(d.x0, d.y0, d.x1, d.y1, angleGomme(this.gommeAngle))
+          if (z.hx * 2 < this.grid || z.hy * 2 < this.grid) {
+            this.commit('Trop petit : glissez pour tracer la zone à gommer.')
+            return
+          }
+          this.gomme(z)
+          return
+        }
         const minX = Math.min(d.x0, d.x1)
         const maxX = Math.max(d.x0, d.x1)
         const minY = Math.min(d.y0, d.y1)
@@ -4123,58 +4171,32 @@ export class LevelEditor {
     }
   }
 
-  // ——— La GOMME : effacer la matière dans le rectangle tracé —————————
+  // ——— La GOMME : effacer la matière dans la zone tracée —————————————
   // Le geste est celui d'un gommage : on trace une zone, tout ce qui s'y
-  // trouve disparaît. Une paroi droite entièrement dedans s'efface ; à
-  // cheval, elle est ROGNÉE (le reste survit en morceaux) ; une pièce
-  // oblique ou une forme (disque, arc…) ne se découpe pas au couteau
-  // axial — elle s'efface entière si son centre est dans la zone, sinon
-  // elle est épargnée et on le dit.
-  private gomme(r: Rect): void {
-    if (r.maxX - r.minX < 2 || r.maxY - r.minY < 2) {
+  // trouve disparaît. La zone est un rectangle, droit ou INCLINÉ (réglage
+  // « Inclinaison » de la gomme). Une paroi ou un coin à cheval est ROGNÉ
+  // (le reste survit en morceaux : rectangles, et coins là où la coupe est
+  // oblique) ; un ARC circulaire est coupé le long de sa courbe ; les formes
+  // qui ne se découpent pas (disque, capsule…) partent entières quand la
+  // zone couvre la moitié de leur matière, sinon elles sont épargnées et on
+  // le dit. La géométrie vit dans gomme.ts.
+  private gomme(z: ZoneGomme): void {
+    if (z.hx * 2 < 2 || z.hy * 2 < 2) {
       this.status(
         "Gomme : tracez une zone (glissez) — tout ce qu'elle couvre est effacé.",
       )
       return
     }
-    const dansZone = (x: number, y: number): boolean =>
-      x >= r.minX && x <= r.maxX && y >= r.minY && y <= r.maxY
     const restantes: ObstacleBox[] = []
     let effacees = 0
     let rognees = 0
+    let formesEpargnees = 0
     for (const b of this.level.boxes) {
-      const chevauche = !(
-        r.minX >= b.maxX ||
-        r.maxX <= b.minX ||
-        r.minY >= b.maxY ||
-        r.maxY <= b.minY
-      )
-      if (!chevauche) {
-        restantes.push(b)
-        continue
-      }
-      const entiere =
-        r.minX <= b.minX &&
-        r.maxX >= b.maxX &&
-        r.minY <= b.minY &&
-        r.maxY >= b.maxY
-      if (entiere) {
-        effacees++
-        continue
-      }
-      if (b.forme || b.angle) {
-        // pas de découpe exacte : c'est tout ou rien, selon le centre
-        if (dansZone((b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2)) effacees++
-        else restantes.push(b)
-        continue
-      }
-      const morceaux = subtractBox(b, r)
-      if (morceaux.length === 1 && morceaux[0] === b) restantes.push(b)
-      else {
-        rognees++
-        // les morceaux gardent tout l'habillage de la paroi d'origine
-        for (const m of morceaux) restantes.push({ ...b, ...m })
-      }
+      const res = gommerBoite(b, z)
+      if (res.verdict === 'effacee') effacees++
+      else if (res.verdict === 'rognee') rognees++
+      else if (res.verdict === 'epargnee') formesEpargnees++
+      restantes.push(...res.morceaux)
     }
     // les ÉPONGES sont de la matière comme le reste : la gomme leur retire
     // les cellules couvertes (la grille se redit en morceaux calés sur la
@@ -4185,7 +4207,7 @@ export class LevelEditor {
     let epRognees = 0
     const spRestantes: SpongeDef[] = []
     for (const sp of this.level.sponges) {
-      const morceaux = subtractSponge(sp, r)
+      const morceaux = gommerEponge(sp, z)
       if (morceaux.length === 1 && morceaux[0] === sp) {
         spRestantes.push(sp)
         continue
@@ -4207,7 +4229,12 @@ export class LevelEditor {
     let stCouloirs = 0
     let stEpargnees = 0
     for (const st of structures) {
-      const verdict = gommeStructure(st, structures, r)
+      const verdict = gommeStructure(
+        st,
+        structures,
+        boiteZone(z),
+        zoneEstDroite(z) ? undefined : { coins: coinsZone(z), dedans: (x, y) => dansZone(z, x, y) },
+      )
       if (verdict === 'effacee') {
         if (st.type === STRUCT_COULOIR) stCouloirs++
         else stChambres++
@@ -4227,7 +4254,9 @@ export class LevelEditor {
       this.status(
         stEpargnees > 0
           ? `Gomme : ${stEpargnees} coque${stEpargnees > 1 ? 's' : ''} mordue${stEpargnees > 1 ? 's' : ''} sur un bord — une coque part d'un bloc ou pas du tout. Poussez la zone jusqu'à son cœur, ou sélectionnez-la et Suppr.`
-          : 'Gomme : rien à effacer dans cette zone.',
+          : formesEpargnees > 0
+            ? `Gomme : ${formesEpargnees} forme${formesEpargnees > 1 ? 's' : ''} (disque, capsule…) à peine mordue${formesEpargnees > 1 ? 's' : ''} — elle${formesEpargnees > 1 ? 's' : ''} ne se découpe${formesEpargnees > 1 ? 'nt' : ''} pas : couvrez-en au moins la moitié pour l'effacer.`
+            : 'Gomme : rien à effacer dans cette zone.',
       )
       return
     }
@@ -4259,6 +4288,10 @@ export class LevelEditor {
       bouts.push(
         `${stCouloirs} couloir${stCouloirs > 1 ? 's' : ''} effacé${stCouloirs > 1 ? 's' : ''}`,
       )
+    if (formesEpargnees > 0)
+      bouts.push(
+        `${formesEpargnees} forme${formesEpargnees > 1 ? 's' : ''} épargnée${formesEpargnees > 1 ? 's' : ''} (couvrez-en la moitié pour l'effacer)`,
+      )
     if (stEpargnees > 0)
       bouts.push(
         `${stEpargnees} coque${stEpargnees > 1 ? 's' : ''} épargnée${stEpargnees > 1 ? 's' : ''} (mordue sur un bord : une coque part d'un bloc)`,
@@ -4270,7 +4303,7 @@ export class LevelEditor {
     const r = this.clampToBounds(raw)
     const t = this.tool
     if (t.kind === 'gomme') {
-      this.gomme(r)
+      this.gomme(zoneDroite(r))
       return
     }
     if (t.kind === 'box') {
@@ -4947,7 +4980,11 @@ export class LevelEditor {
       )
     }
     this.canvas.style.cursor = t.kind === 'select' ? 'default' : 'crosshair'
+    if (t.kind !== 'gomme') this.gommePrendAngle = false
     if (this.joueur) this.peintDock()
+    // rien de sélectionné : la colonne de droite montre l'outil en main
+    // (la gomme y règle son inclinaison)
+    if (!this.sel && this.multi.length <= 1 && this.el('ed-props')) this.syncProps()
   }
 
   /** LA BARRE DE L'ATELIER, sous la salle : les outils transverses
@@ -6563,10 +6600,75 @@ export class LevelEditor {
   /** LE PANNEAU DE L'ATELIER : ce qu'est l'élément choisi (son nom, sa
    *  phrase), ses paliers en boutons, ses liens, et la corbeille. Chaque
    *  geste passe par commit : historique, brouillon, vérification. */
+  /** LA GOMME EN MAIN, dans la colonne de droite : son inclinaison. Une
+   *  zone oblique se gomme en inclinant la gomme, puis en glissant comme
+   *  d'habitude — le tracé se peint tel qu'il effacera. Le concepteur a en
+   *  plus un champ au degré près ; l'atelier du joueur, des paliers. */
+  private blocGomme(degre: boolean): string {
+    const a = angleGomme(this.gommeAngle)
+    const presets = [-60, -45, -30, -15, 0, 15, 30, 45, 60]
+    return (
+      `<div class="ed-pal-tete"><small>Outil</small><b>Gomme</b>` +
+      `<p>Glissez sur la salle : tout ce que la zone couvre est effacé. Pour gommer en OBLIQUE, inclinez la gomme ci-dessous, ou prenez l'angle d'une pièce penchée pour la raccourcir proprement.</p></div>` +
+      `<fieldset class="ed-pal"><legend>Inclinaison : ${a}°</legend>` +
+      `<div class="ed-pal-choix" style="flex-wrap:wrap">` +
+      presets
+        .map(
+          (v) =>
+            `<button type="button" class="ed-pal-btn${v === a ? ' on' : ''}" style="flex:1 0 28%" aria-pressed="${v === a}" data-gomme-angle="${v}">${v > 0 ? '+' : ''}${v}°</button>`,
+        )
+        .join('') +
+      `</div>` +
+      `<div class="ed-pal-choix" style="margin-top:6px">` +
+      `<button type="button" class="ed-pal-btn" data-gomme-pas="-5">−5°</button>` +
+      `<button type="button" class="ed-pal-btn" data-gomme-pas="5">+5°</button>` +
+      `</div></fieldset>` +
+      (degre
+        ? `<label class="ed-f"><span>Angle (°)</span><input type="number" step="1" min="-90" max="90" id="p-gomme-angle" value="${a}" /></label>`
+        : '') +
+      `<button type="button" class="ed-btn" id="p-gomme-prend">${this.gommePrendAngle ? 'Cliquez une pièce…' : 'Prendre l’angle d’une pièce'}</button>`
+    )
+  }
+
+  private bindGomme(host: HTMLElement): void {
+    const regle = (v: number): void => {
+      this.gommeAngle = angleGomme(v)
+      this.gommePrendAngle = false
+      this.status(
+        this.gommeAngle
+          ? `Gomme inclinée à ${this.gommeAngle}° : glissez pour tracer la zone.`
+          : 'Gomme droite : glissez pour tracer la zone.',
+      )
+      this.syncProps()
+    }
+    for (const b of Array.from(host.querySelectorAll<HTMLElement>('[data-gomme-angle]')))
+      b.addEventListener('click', () => regle(Number(b.dataset.gommeAngle)))
+    for (const b of Array.from(host.querySelectorAll<HTMLElement>('[data-gomme-pas]')))
+      b.addEventListener('click', () => regle(angleGomme(this.gommeAngle) + Number(b.dataset.gommePas)))
+    host.querySelector<HTMLInputElement>('#p-gomme-angle')?.addEventListener('change', (e) => {
+      const v = Number((e.target as HTMLInputElement).value)
+      if (Number.isFinite(v)) regle(v)
+    })
+    host.querySelector('#p-gomme-prend')?.addEventListener('click', () => {
+      this.gommePrendAngle = !this.gommePrendAngle
+      this.status(
+        this.gommePrendAngle
+          ? 'Cliquez la pièce dont la gomme doit prendre l’angle.'
+          : '',
+      )
+      this.syncProps()
+    })
+  }
+
   private peintPaliers(host: HTMLElement, s: Sel): void {
     const esc = (t: string): string =>
       t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
     if (!s) {
+      if (this.tool.kind === 'gomme') {
+        host.innerHTML = this.blocGomme(false)
+        this.bindGomme(host)
+        return
+      }
       host.innerHTML =
         '<p class="ed-empty">Rien de choisi. Prenez un élément dans la barre, sous la salle, puis cliquez ou glissez dans la salle. Cliquez un élément posé pour le régler ; glissez-le pour le déplacer.</p>'
       return
@@ -6722,6 +6824,11 @@ export class LevelEditor {
     // l'élément)
     if (this.joueur) {
       this.peintPaliers(host, s)
+      return
+    }
+    if (!s && this.tool.kind === 'gomme') {
+      host.innerHTML = this.blocGomme(true)
+      this.bindGomme(host)
       return
     }
     if (!s) {
@@ -10029,15 +10136,34 @@ export class LevelEditor {
         Math.min(this.drag.y0, this.drag.y1),
       )
       const efface = this.tool.kind === 'gomme'
-      if (efface) {
+      if (efface && angleGomme(this.gommeAngle) !== 0) {
+        // la gomme INCLINÉE se peint telle qu'elle effacera
+        const z = zoneDuTrace(this.drag.x0, this.drag.y0, this.drag.x1, this.drag.y1, angleGomme(this.gommeAngle))
+        g.beginPath()
+        coinsZone(z).forEach(([x, y], i) => {
+          const e = this.toScreen(x, y)
+          if (i === 0) g.moveTo(e.sx, e.sy)
+          else g.lineTo(e.sx, e.sy)
+        })
+        g.closePath()
         g.fillStyle = 'rgba(255,210,74,0.12)'
-        g.fillRect(p.sx, p.sy, q.sx - p.sx, q.sy - p.sy)
+        g.fill()
+        g.setLineDash([5, 4])
+        g.strokeStyle = '#ffd24a'
+        g.lineWidth = 1.5
+        g.stroke()
+        g.setLineDash([])
+      } else {
+        if (efface) {
+          g.fillStyle = 'rgba(255,210,74,0.12)'
+          g.fillRect(p.sx, p.sy, q.sx - p.sx, q.sy - p.sy)
+        }
+        g.setLineDash([5, 4])
+        g.strokeStyle = efface ? '#ffd24a' : '#ffffff'
+        g.lineWidth = efface ? 1.5 : 1
+        g.strokeRect(p.sx, p.sy, q.sx - p.sx, q.sy - p.sy)
+        g.setLineDash([])
       }
-      g.setLineDash([5, 4])
-      g.strokeStyle = efface ? '#ffd24a' : '#ffffff'
-      g.lineWidth = efface ? 1.5 : 1
-      g.strokeRect(p.sx, p.sy, q.sx - p.sx, q.sy - p.sy)
-      g.setLineDash([])
     }
 
     // le CADRE DE SÉLECTION en cours : un voile clair, liseré pointillé
