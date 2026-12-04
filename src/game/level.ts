@@ -459,6 +459,16 @@ export const PLAFONDS_CONNUS: string[] = [
 export const LAMPE_HAUTEUR_DEFAUT = 420
 export const LAMPE_HAUTEUR_MIN = 80
 export const LAMPE_HAUTEUR_MAX = 2000
+// La portée posée à la main. Le plancher était 200 u (écrit en dur à
+// l'éditeur et à la lecture) : impossible de faire une lumière plus petite
+// qu'une salle de bain, la saisie « revenait tout le temps à 200 » (le
+// concepteur, 04/12). 40 u : la tache d'une veilleuse.
+export const LAMPE_PORTEE_MIN = 40
+export const LAMPE_PORTEE_MAX = 8000
+/** La portée posée, bornée — partagée par l'éditeur et la lecture des fichiers. */
+export function bornePorteeLampe(portee: number): number {
+  return Math.max(LAMPE_PORTEE_MIN, Math.min(LAMPE_PORTEE_MAX, portee))
+}
 export const LAMPE_COULEUR_DEFAUT = '#ffffff'
 
 /** '#rrggbb' → [r, g, b] dans 0..1 — null si la chaîne n'est pas une couleur. */

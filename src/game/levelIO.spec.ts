@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { COUPELLE_R_DEFAUT, COUPELLE_SEUIL_DEFAUT, COUPELLE_SEUIL_MAX, MIRE_POINTS_DEFAUT, MIRE_R_DEFAUT } from './level'
+import {
+  COUPELLE_R_DEFAUT,
+  COUPELLE_SEUIL_DEFAUT,
+  COUPELLE_SEUIL_MAX,
+  LAMPE_PORTEE_MAX,
+  LAMPE_PORTEE_MIN,
+  MIRE_POINTS_DEFAUT,
+  MIRE_R_DEFAUT,
+  bornePorteeLampe,
+} from './level'
 import { tableauCibles, tableauOrbites } from './minijeux'
 import {
   checkLevel,
@@ -216,6 +225,31 @@ describe('levelIO — aller-retour JSON', () => {
     expect(lm[2].intensite).toBe(2)
     expect(lm[2].couleur).toBeUndefined()
     expect(lm[3]).toEqual({ x: 0, y: -100 })
+    const again = parseLevel(JSON.parse(serializeLevel(level!)))
+    expect(again.level!.lumieres).toEqual(lm)
+  })
+
+  it('une lampe peut être PETITE : portée dès 40 u', () => {
+    // (04/12) « je ne peux pas mettre la portée à moins de 200, cela revient
+    // tout le temps à 200 » : le plancher était écrit en dur, ici et à
+    // l'éditeur
+    expect(LAMPE_PORTEE_MIN).toBe(40)
+    expect(bornePorteeLampe(120)).toBe(120)
+    expect(bornePorteeLampe(5)).toBe(LAMPE_PORTEE_MIN)
+    expect(bornePorteeLampe(1e6)).toBe(LAMPE_PORTEE_MAX)
+    const { level, rejets } = parseLevel({
+      name: 'Veilleuses',
+      bounds: { minX: -1000, minY: -600, maxX: 1000, maxY: 600 },
+      boxes: [],
+      lumieres: [
+        { x: 0, y: 0, portee: 120 },
+        { x: 100, y: 0, portee: 5 }, // sous le plancher : remontée à 40
+      ],
+    })
+    expect(rejets).toEqual([])
+    const lm = level!.lumieres!
+    expect(lm[0]).toEqual({ x: 0, y: 0, portee: 120 })
+    expect(lm[1]).toEqual({ x: 100, y: 0, portee: 40 })
     const again = parseLevel(JSON.parse(serializeLevel(level!)))
     expect(again.level!.lumieres).toEqual(lm)
   })

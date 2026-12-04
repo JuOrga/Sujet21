@@ -22,6 +22,7 @@ import {
   LAMPE_HAUTEUR_DEFAUT,
   LAMPE_HAUTEUR_MAX,
   LAMPE_HAUTEUR_MIN,
+  bornePorteeLampe,
   lampeCouleurRVB,
   type LevelDef,
   type LumiereDef,
@@ -1104,7 +1105,7 @@ export function parseLevel(input: unknown): {
       ...(h !== LAMPE_HAUTEUR_DEFAUT
         ? { h: Math.max(LAMPE_HAUTEUR_MIN, Math.min(LAMPE_HAUTEUR_MAX, h)) }
         : {}),
-      ...(portee > 0 ? { portee: Math.max(200, Math.min(8000, portee)) } : {}),
+      ...(portee > 0 ? { portee: bornePorteeLampe(portee) } : {}),
       ...(intensite !== 1
         ? { intensite: Math.max(0.2, Math.min(2, intensite)) }
         : {}),

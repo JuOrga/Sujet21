@@ -11,6 +11,8 @@ import {
   LAMPE_HAUTEUR_DEFAUT,
   LAMPE_HAUTEUR_MAX,
   LAMPE_HAUTEUR_MIN,
+  LAMPE_PORTEE_MIN,
+  bornePorteeLampe,
   MATERIAL_NAMES,
   MAT_CHAUD,
   MAT_FROID,
@@ -7058,7 +7060,7 @@ export class LevelEditor {
         ),
       )
       rows.push(
-        rangeField('Portée (0 = auto)', 'p-lmp', l.portee ?? 0, 0, 4000, 50),
+        rangeField('Portée (0 = auto)', 'p-lmp', l.portee ?? 0, 0, 4000, 10),
       )
       rows.push(
         rangeField(
@@ -7090,7 +7092,7 @@ export class LevelEditor {
         `<p class="ed-empty">La lampe n'a PAS de corps visible : on ne voit que sa lumière (la flaque au sol et les ombres). Un capot dessiné, ou un trait lumineux à sa place, se prenait pour un obstacle. Le BANDEAU éclaire depuis toute sa longueur.</p>`,
       )
       rows.push(
-        `<p class="ed-empty">La HAUTEUR sculpte l'ombre : haute (≥ ${LAMPE_HAUTEUR_DEFAUT}), la lampe enjambe les blocs — ombres courtes et douces ; basse (~${LAMPE_HAUTEUR_MIN}-200), elle rase le sol — ombres longues et dramatiques. Portée 0 : proportionnelle à la cuve. Au plus ${MAX_LUMIERES} lampes par tableau ; sans lampe posée, la cuve garde sa lampe par défaut. Aperçu réel : ESSAYER.</p>`,
+        `<p class="ed-empty">La HAUTEUR sculpte l'ombre : haute (≥ ${LAMPE_HAUTEUR_DEFAUT}), la lampe enjambe les blocs — ombres courtes et douces ; basse (~${LAMPE_HAUTEUR_MIN}-200), elle rase le sol — ombres longues et dramatiques. Portée 0 : proportionnelle à la cuve (${LAMPE_PORTEE_MIN} u au moins sinon). Au plus ${MAX_LUMIERES} lampes par tableau ; sans lampe posée, la cuve garde sa lampe par défaut. Aperçu réel : ESSAYER.</p>`,
       )
     } else if (s.kind === 'puits') {
       const pu = (this.level.puits ?? [])[s.index]
@@ -8081,7 +8083,7 @@ export class LevelEditor {
       if (h !== LAMPE_HAUTEUR_DEFAUT) l.h = h
       else delete l.h
       const portee = val('p-lmp')
-      if (portee > 0) l.portee = Math.max(200, Math.min(8000, portee))
+      if (portee > 0) l.portee = bornePorteeLampe(portee)
       else delete l.portee
       const brutInt =
         (this.host.querySelector('#p-lmi') as HTMLInputElement | null)?.value ??
