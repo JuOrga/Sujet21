@@ -603,6 +603,19 @@ export const RIDEAU_DESSUS = {
   rail: [0.4, 0.6],
 } as const
 
+/** LE DESSUS TEL QU'IL EST PEINT EN JEU (03/12) : les mêmes pièces, en
+ *  fractions de T depuis chaque face, mais le rail ÉLARGI. Aux proportions
+ *  de l'image, le rail clair ne tient qu'un cinquième de l'épaisseur, entre
+ *  deux longerons sombres qui se fondent dans le sol : « le dessus c'est pas
+ *  terrible, c'est trop fin, on voit pas bien » (le concepteur). Le shader
+ *  étire donc le rail (0,4–0,6 de l'image → 0,3–0,7 à l'écran), resserre les
+ *  longerons (0,17 → 0,12) et garde la fente entre les deux : l'image ne
+ *  change pas, seule sa répartition en travers. */
+export const RIDEAU_DESSUS_VU = {
+  longeron: 0.12,
+  rail: [0.3, 0.7],
+} as const
+
 /** L'ATLAS DES FILTRES (filtres-atlas.webp, 1024 × 2048) : la grille de
  *  l'évent en haut — une tuile de 960 bordée de 32 px de sa propre
  *  répétition —, le rideau en bas : de face (corps, montant) et d'en haut

@@ -38,6 +38,7 @@ import {
   SURCHAUFFEUR_ATLAS,
   RIDEAU,
   RIDEAU_DESSUS,
+  RIDEAU_DESSUS_VU,
   RIDEAU_PAS,
   FILTRES_ATLAS,
   CONDUITE,
@@ -638,6 +639,7 @@ float surchSdf(vec2 p, vec4 box, float z) {
 const RIDEAU_GLSL = (() => {
   const R = RIDEAU
   const D = RIDEAU_DESSUS
+  const V = RIDEAU_DESSUS_VU
   const A = FILTRES_ATLAS
   const B = RIDEAU_RESSORT
   const f = (x: number) => (Number.isInteger(x) ? `${x}.0` : `${x}`)
@@ -661,6 +663,8 @@ const vec2 RD_FUT = vec2(${f(R.fut[0])}, ${f(R.fut[1])});
 const vec4 FI_DESSUS = ${v4(A.dessus)};
 const vec4 FI_CHAPEAU = ${v4(A.chapeau)};
 const vec2 RD_FENTE = vec2(${f(D.fente[0])}, ${f(D.fente[1])});
+// le dessus PEINT : (longeron, début du rail) à l'écran, puis dans l'image
+const vec4 RD_DESSUS_VU = vec4(${f(V.longeron)}, ${f(V.rail[0])}, ${f(D.longeron)}, ${f(D.rail[0])});
 const float RD_TRAVEE_SENS = ${f(TRAVEE_SENS)};
 
 // JUMEAU de depaquetTravee (rideauSuivi.ts) : où la glace traverse — son
@@ -1980,11 +1984,29 @@ vec4 rideauDessus(vec2 loc, vec2 bsize, float px, float zR, float wR) {
     float fx = s < m ? 1.0 - s / m : (s - (L - m)) / m;
     return atlasFiltreG(FI_CHAPEAU, vec2(fx, 1.0 - t), vec2(g));
   }
+  // LE RAIL ÉLARGI (RIDEAU_DESSUS_VU) : le travers de l'écran se replie sur
+  // celui de l'image, par morceaux, depuis la face la plus proche — le
+  // longeron resserré, la fente gardée, le rail étiré. La pente suit, pour
+  // que le filtrage reste juste là où l'image s'étire.
+  float hv = min(t, 1.0 - t);
+  float ha;
+  float pente;
+  if (hv < RD_DESSUS_VU.x) {
+    pente = RD_DESSUS_VU.z / RD_DESSUS_VU.x;
+    ha = hv * pente;
+  } else if (hv < RD_DESSUS_VU.y) {
+    pente = (RD_DESSUS_VU.w - RD_DESSUS_VU.z) / (RD_DESSUS_VU.y - RD_DESSUS_VU.x);
+    ha = RD_DESSUS_VU.z + (hv - RD_DESSUS_VU.x) * pente;
+  } else {
+    pente = (0.5 - RD_DESSUS_VU.w) / (0.5 - RD_DESSUS_VU.y);
+    ha = RD_DESSUS_VU.w + (hv - RD_DESSUS_VU.y) * pente;
+  }
+  t = t < 0.5 ? ha : 1.0 - ha;
   float sx = s - m;
   vec2 pa = FI_DESSUS.xy + vec2(fract(sx / (p * RD_LANIERES)) * FI_DESSUS.z,
                                 clamp((1.0 - t) * FI_DESSUS.w, 0.5, FI_DESSUS.w - 0.5));
   vec4 c = textureGrad(uTexGrille, vec2(pa.x / FI_ATLAS, (FI_ATLAS_H - pa.y) / FI_ATLAS_H),
-                       vec2(g / FI_ATLAS, 0.0), vec2(0.0, g / FI_ATLAS_H));
+                       vec2(g / FI_ATLAS, 0.0), vec2(0.0, g * pente / FI_ATLAS_H));
   c.rgb *= c.a;
   // le dessous, dans les fentes
   vec3 sous = vec3(0.010, 0.016, 0.024);

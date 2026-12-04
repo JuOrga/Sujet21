@@ -5749,6 +5749,12 @@
       #tiroir button:hover {
         border-color: var(--specimen);
       }
+      /* RECOMMENCER fermé au dernier échantillon : grisé, et rien ne s'allume */
+      #tiroir button:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+        pointer-events: none;
+      }
       #touchbar button.active,
       #tiroir button.active {
         border-color: var(--specimen);
@@ -12847,7 +12853,7 @@
         <div class="ob-anim ob-etats"><b>‹</b><b>⏱</b><b>›</b></div>
         <h3>LE TEMPS VOUS OBÉIT</h3>
         <p class="ob-t">Viser en vapeur RALENTIT déjà le monde — prenez le temps de
-        lire la salle. ⏸ met en pause, RECOMMENCER (dans le tiroir ≡) repart sans pénalité.</p>
+        lire la salle. ⏸ met en pause, RECOMMENCER (dans le tiroir ≡) coûte un échantillon de secours.</p>
         <p class="ob-p"><b>,</b> ralentit · <b>.</b> accélère · <b>Espace</b> pause —
         et viser en vapeur ralentit déjà le monde.
         À la manette : <b>LB / RB</b>.</p>

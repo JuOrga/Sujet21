@@ -490,6 +490,7 @@ import {
 import { avanceCurseur, nouveauCurseurVolume, prendCurseur } from './game/curseurVolume'
 import { picto, type NomPicto } from './game/athPictos'
 import { entreesTiroir } from './game/athTiroir'
+import { coutRecommencer } from './game/recommencerCout'
 import {
   gesteEtat,
   gestesFermerDossier,
@@ -22035,7 +22036,22 @@ function resetAction(): void {
     afficheDispersion()
     return
   }
+  // RECOMMENCER SE PAIE (recommencerCout.ts) : un échantillon de secours,
+  // et plus rien au dernier — ce n'est plus une échappatoire à la perte
+  const cout = coutRecommencer({ enRun: recommencerEnRun(), vies: run.vies })
+  if (cout === 'ferme') {
+    bbMot('Dernier échantillon : on ne recommence plus', false, 3200)
+    return
+  }
+  if (cout === 'paye') run.vies -= 1
   restart()
+  if (cout === 'paye') bbMot('−1 échantillon de secours', false, 2600)
+}
+/** Une salle de run qu'on joue — ce que Recommencer fait payer. */
+function recommencerEnRun(): boolean {
+  return (
+    !testLevel && !auHub && !run.ended && document.body.classList.contains('playing')
+  )
 }
 
 document.getElementById('overlay-btn')!.addEventListener('click', resetAction)
@@ -22236,7 +22252,19 @@ function ouvreTiroir(v: boolean): void {
   tiroir.hidden = !v
   btnTiroir.classList.toggle('active', v)
   btnTiroir.setAttribute('aria-expanded', String(v))
-  if (v) majTouchesTiroir()
+  if (v) {
+    majTouchesTiroir()
+    // RECOMMENCER dit son prix, et se grise au dernier échantillon
+    const b = boutonsTiroir.recommencer
+    const cout = coutRecommencer({ enRun: recommencerEnRun(), vies: run.vies })
+    b.disabled = cout === 'ferme'
+    b.title =
+      cout === 'ferme'
+        ? 'RECOMMENCER : fermé au dernier échantillon'
+        : cout === 'paye'
+          ? 'RECOMMENCER : coûte un échantillon de secours'
+          : 'RECOMMENCER'
+  }
 }
 // un toucher ailleurs le referme — sans RETENIR le toucher : viser la cuve
 // avec le tiroir ouvert vise, et le referme au passage
