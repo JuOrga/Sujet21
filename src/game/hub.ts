@@ -979,6 +979,14 @@ export const HUBS_LIVRES: Readonly<Record<string, LevelDef>> = {
   rotonde: TABLEAU_HUB_ROTONDE,
 }
 
+/** CE NIVEAU EST-IL UN HUB ? Par son code, pas par l'endroit d'où on le
+ *  joue : l'essai d'éditeur fait passer le hub pour une « salle essayée »
+ *  (testLevel), et l'étiquette en givre — retenue pour le hub le 03/12 —
+ *  y retombait en étiquettes HTML (panne vue par JuC137 le 04/12). */
+export function estUnHub(code: string): boolean {
+  return Object.values(HUBS_LIVRES).some((h) => h.code === code)
+}
+
 /** LE HUB JOUÉ : l'entrée de la bibliothèque qui porte le code du
  *  laboratoire (levelIO.CODE_HUB — passé en paramètre : levelIO importe ce
  *  module), à défaut LA ROTONDE du code. Le grand module et le compact ne

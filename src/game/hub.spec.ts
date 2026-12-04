@@ -10,6 +10,7 @@ import {
   ancreAbsente,
   HUBS_LIVRES,
   hubDeBibliotheque,
+  estUnHub,
   hubParAdresse,
 } from './hub'
 import { TABLEAU_HUB_ROTONDE } from './hubRotonde'
@@ -500,5 +501,15 @@ describe('le hub joué — la rotonde, sauf copie publiée sous son code', () =>
   it('une copie publiée sous HUB3 prime : le concepteur remodèle la rotonde', () => {
     const remodelee = copie('HUB3', 'rotonde retouchée')
     expect(hubDeBibliotheque([copie('HUB', 'ancien'), remodelee], CODE_HUB)).toBe(remodelee)
+  })
+})
+
+describe('estUnHub', () => {
+  it('reconnaît les trois hubs livrés par leur code, et eux seuls', () => {
+    expect(estUnHub(CODE_HUB)).toBe(true)
+    expect(estUnHub(TABLEAU_HUB.code)).toBe(true)
+    expect(estUnHub(TABLEAU_HUB_COMPACT.code)).toBe(true)
+    expect(estUnHub('21-A')).toBe(false)
+    expect(estUnHub('')).toBe(false)
   })
 })
