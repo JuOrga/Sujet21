@@ -15131,10 +15131,12 @@ function carteHTML(d: InstrumentDef, o: CarteOpts): string {
   const pied: string[] = []
   if (o.tenue) pied.push('<i class="crt-tenue">EN POCHE</i>')
   if (d.perso) pied.push('<i class="crt-perso">ATELIER</i>')
+  // ce qui se paie porte l'icône de ce qui paie : au tirage, le prix est
+  // une étiquette (index.html, « LE PRIX »), plus un mot parmi les autres
   if (o.prix !== undefined)
     pied.push(
       o.prix > 0
-        ? `<em class="crt-prix">${o.prix} cL</em>`
+        ? `<em class="crt-prix">${iconeCeremonieHTML('condensat')}${o.prix} cL</em>`
         : `<em class="crt-prix crt-offert">offert</em>`,
     )
   if (o.actions) pied.push(`<span class="crt-actions">${o.actions}</span>`)
@@ -15153,10 +15155,13 @@ function carteHTML(d: InstrumentDef, o: CarteOpts): string {
   // grande. Sa ligne de rang dit la FAMILLE (c'est elle qui teinte le
   // filet) et ne dit le calibre que s'il sort de l'ordinaire : « Commun »,
   // écrit sur quatre cartes sur cinq, n'apprenait rien.
+  // (04/12 : le calibre y prend sa propre étiquette — « Notable » était
+  // un mot gris de plus sur la ligne, alors que c'est le premier signal
+  // d'une récompense)
   const sousTitre =
     o.variante === 'draft'
-      ? fams.map((f) => FAMILLE_COURT[f] ?? f).join(' + ') + (cal === 'commun' ? '' : ` · ${CALIBRE_MOT[cal]}`)
-      : rang
+      ? htmlSafe(fams.map((f) => FAMILLE_COURT[f] ?? f).join(' + ')) + (cal === 'commun' ? '' : `<b class="crt-cal">${CALIBRE_MOT[cal]}</b>`)
+      : htmlSafe(rang)
   return (
     `<${balise} class="${cls}" style="--fam:${t1};--fam2:${t2}" title="${htmlSafe(`${d.nom} — ${phrase} (${rang})`)}"${o.bouton ? ' type="button"' : ''}${o.attrs ?? ''}>` +
     `<span class="crt-halo"></span>` +
@@ -15164,7 +15169,7 @@ function carteHTML(d: InstrumentDef, o: CarteOpts): string {
     // l'atelier) rend son émoji, jamais un carré vide (iconesStation.ts)
     `<span class="crt-tete"><i class="crt-ico">${iconeInstrumentHTML(d)}</i>` +
     `<span class="crt-titres"><b class="crt-nom">${htmlSafe(d.nom)}</b>` +
-    `<i class="crt-rang">${htmlSafe(sousTitre)}</i>` +
+    `<i class="crt-rang">${sousTitre}</i>` +
     `</span></span>` +
     `<span class="crt-txt">${htmlSafe(sansPonctuationOrpheline(phrase))}</span>` +
     (ctr ? `<span class="crt-ctr">CONTREPARTIE</span>` : '') +
@@ -18123,17 +18128,39 @@ function mbVerseXp(avantXp: number, vue: VueVersement, cote: Cote): void {
   // posera « LA MAÎTRISE MONTE », puis chaque palier)
   mbEl('mb-titre').textContent = cote === 'g' ? 'VERSÉ À LA RÉSERVE' : 'LA MAÎTRISE MONTE'
   mbAnimeEtalonnage(avantXp, run.xp, vue, cote, () => {
-    // LA SCÈNE DU VERSEMENT S'EN VA : le bandeau revient rappeler la salle
-    // (et où le surplus est parti), pour la suite — le tirage le retire, la
-    // fin de salle le garde
-    mbScene.classList.add('mb-compact')
-    mbEl('mb-releve').hidden = false
-    mbEl('mb-titre').textContent = 'SALLE FRANCHIE'
-    mbCartes().innerHTML = ''
-    if (mbDraftsRestants > 0) mbMontreDraft()
-    else mbApresRecompense()
+    // LE TIRAGE SORT DE LA COLONNE. La carte de la maîtrise, seule au
+    // centre, vient de dire « TIRAGE OUVERT » : elle s'efface, et les cartes
+    // du tirage sont DONNÉES depuis sa place (mb-donne). L'écran changeait
+    // d'un coup — la colonne disparue, trois cartes tombées du haut, sans
+    // lien avec le palier qui les ouvre. (La réserve qui déborde garde ses
+    // deux cartes : rien n'est au centre, le tirage se pose comme avant.)
+    const donne = mbDraftsRestants > 0 && cote === 'd' && !sansAnimation()
+    const suite = (): void => {
+      // LA SCÈNE DU VERSEMENT S'EN VA : le bandeau revient rappeler la salle
+      // (et où le surplus est parti), pour la suite — le tirage le retire, la
+      // fin de salle le garde
+      mbScene.classList.add('mb-compact')
+      mbEl('mb-releve').hidden = false
+      mbEl('mb-titre').textContent = 'SALLE FRANCHIE'
+      mbCartes().innerHTML = ''
+      if (mbDraftsRestants > 0) mbMontreDraft(donne)
+      else mbApresRecompense()
+    }
+    if (!donne) {
+      suite()
+      return
+    }
+    vue.maitrise.btn.classList.add('mb-dest-sort')
+    // une cérémonie fermée entre-temps (retour au hub) n'a plus de suite
+    mbTimers.push(window.setTimeout(() => {
+      if (miseEnBonbonne && mbEtape === 'etalonnage') suite()
+    }, MB_SORT_MS))
   })
 }
+
+/** Le temps que la carte de la maîtrise met à s'effacer avant que le
+ *  tirage ne sorte de sa place (index.html, mb-dest-sort : 0,22 s). */
+const MB_SORT_MS = 220
 
 /** Le porte-cartes de la cérémonie, remis à neuf. Versement, tirage et
  * choix de salle le réemploient tour à tour : il ne doit rien garder de
@@ -18144,7 +18171,7 @@ function mbCartes(gardeCarte = false): HTMLElement {
   // reste à l'écran (entreModuleRun : la plongée suit)
   if (!gardeCarte) carteNeoCache()
   const h = mbEl('mb-cartes')
-  h.classList.remove('mb-draft', 'mb-isole', 'mb-elu', 'mb-station', 'mb-trio', 'mb-bannir')
+  h.classList.remove('mb-draft', 'mb-donne', 'mb-isole', 'mb-elu', 'mb-station', 'mb-trio', 'mb-bannir')
   h.style.removeProperty('--n')
   // les gestes du tirage (relancer, bannir) n'appartiennent qu'au tirage
   mbEl('mb-outils').hidden = true
@@ -18174,8 +18201,9 @@ function etatsOuverts(): EtatsOuverts {
 }
 
 /** Un TIRAGE d'instruments (palier franchi) : trois cartes, on en emporte
- * une — certaines payantes en condensat, jamais toutes. */
-function mbMontreDraft(): void {
+ * une — certaines payantes en condensat, jamais toutes. `donne` : il suit
+ * la coulée de la maîtrise, ses cartes sortent de la colonne (mbVerseXp). */
+function mbMontreDraft(donne = false): void {
   mbEtape = 'draft'
   // LA COLONNE ET SON TAMPON S'EN VONT : en grand au-dessus des cartes, ils
   // poussaient le tirage sous le bas d'un écran de 720 px, sous un tampon
@@ -18191,7 +18219,7 @@ function mbMontreDraft(): void {
   mbReleveHors()
   // le CARNET DU SEMBLABLE ouvre une quatrième carte ; une carte d'un état
   // pas encore tissé ne se propose pas, une carte bannie de la run non plus
-  mbPoseTirage(tirage(Math.random, mbContexteTirage()))
+  mbPoseTirage(tirage(Math.random, mbContexteTirage()), donne)
 }
 
 /** Ce que le tirage lit de la run : relu à chaque relance et chaque
@@ -18217,7 +18245,7 @@ let mbModeBannir = false
 /** LA TABLE DU TIRAGE : posée à l'ouverture du palier, reposée à chaque
  *  relance et à chaque bannissement — le palier, lui, n'est consommé que
  *  par la carte emportée. */
-function mbPoseTirage(cartes: CarteTirage[]): void {
+function mbPoseTirage(cartes: CarteTirage[], donne = false): void {
   // la garde du geste vaut aussi pour une table reposée : le second clic
   // d'un double clic sur RELANCER ne doit pas emporter une carte neuve
   mbDraftOuvertA = performance.now()
@@ -18247,6 +18275,9 @@ function mbPoseTirage(cartes: CarteTirage[]): void {
   // les colonnes suivent le NOMBRE de cartes : le Carnet du Semblable en
   // ouvre une quatrième, qui passait jusqu'ici seule à la ligne
   host.classList.add('mb-draft')
+  // données depuis le centre, là où la colonne vient de s'effacer — une
+  // table relancée ou rebattue se retourne sur place, comme avant
+  host.classList.toggle('mb-donne', donne)
   host.style.setProperty('--n', String(Math.min(4, cartes.length)))
   // LE TIRAGE SE RETOURNE : chaque carte arrive dos visible et pivote sur
   // sa face, l'une après l'autre — c'est le pli (`.mb-pli`) qui tourne,
@@ -18314,9 +18345,12 @@ function mbPoseTirage(cartes: CarteTirage[]): void {
     const btn = pli.firstElementChild as HTMLButtonElement
     btn.style.setProperty('--i', String(i))
     if (!payable) {
-      // trop chère : grisée, et hors d'atteinte du clic comme du focus
+      // trop chère : grisée, et hors d'atteinte du clic comme du focus ;
+      // son étiquette dit ce qui manque (« 150 cL » grisé ne disait pas
+      // si l'on en était à 5 cL ou à 140)
       btn.classList.add('mb-pauvre')
       btn.disabled = true
+      btn.querySelector('.crt-prix')?.insertAdjacentHTML('afterend', `<i class="crt-manque">il manque ${carte.prix - condensat} cL</i>`)
     }
     // l'eau AVANT les écouteurs de la visée : son pointerenter passe le
     // premier et pose la goutte là où le pointeur franchit le bord ; la visée qui suit
@@ -18331,7 +18365,14 @@ function mbPoseTirage(cartes: CarteTirage[]): void {
     // la carte tombée sur sa face claque, une par une : la voix d'une
     // cartouche qui se pose (le sting reste au choix)
     mbTimers.push(window.setTimeout(() => {
-      if (mbEtape === 'draft' && !elu) sonCeremonie('cartouche', 0.6)
+      if (mbEtape !== 'draft' || elu) return
+      sonCeremonie('cartouche', 0.6)
+      // UNE MAJEURE S'ANNONCE : retournée, sa vitrine jette des étincelles à
+      // la teinte de sa famille — on la remarque avant de l'avoir lue
+      if (calibreInstrument(def) === 'majeur' && !sansAnimation()) {
+        const fam = getComputedStyle(btn).getPropertyValue('--fam').trim() || '#63b7e6'
+        mbEclate(btn.querySelector<HTMLElement>('.crt-ico') ?? btn, { n: 36, teintes: [fam, '#ffffff'], vitesse: 380, gravite: 240, forme: 'etincelle', duree: 0.8, taille: 4 })
+      }
     }, sansAnimation() ? 0 : 500 + i * 200))
     btn.addEventListener('click', () => {
       if (elu) return

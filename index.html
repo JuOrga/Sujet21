@@ -9471,7 +9471,18 @@
          ÇA CHANGE (la phrase, à l'encre), COMBIEN (les leviers chiffrés,
          puis le prix). Le bandeau de la salle, retiré de cet écran, lui
          rend la hauteur qu'elle prend. */
+      /* (04/12) L'INSTRUMENT EST LE HÉROS DE SA CARTE. L'écran d'avant
+         montrait la colonne de maîtrise à 200 px dans sa vitrine ; ici,
+         l'objet qu'on gagne tenait dans 90 px, sous quatre lignes de texte :
+         une fiche technique, pas une récompense. La carte reprend le langage
+         de celles du versement — la famille en tête, l'objet debout dans une
+         VITRINE à sa teinte, le nom, la phrase, les leviers, le prix — et la
+         rareté se voit à la vitrine et au cadre avant de se lire. La vitrine
+         prend ce que l'écran laisse (--mb-t-h) : 200 px au plus, 130 à
+         1280 × 720, où la carte la plus chargée du catalogue doit tenir
+         au-dessus des deux gestes de la table. */
       .mb-cartes.mb-draft {
+        --mb-t-h: clamp(84px, calc(100vh - 590px), 200px);
         grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 18px;
         max-width: 1120px; width: 100%; margin: 0 auto; perspective: 1400px;
       }
@@ -9487,7 +9498,7 @@
          repos, la feuille reprend : à plat, ou flottant de 6 px s'il est
          visé (la même valeur que le ressort, FLOTTE). */
       .mb-pli {
-        position: relative; transform-style: preserve-3d; min-height: 330px;
+        position: relative; transform-style: preserve-3d; min-height: 380px;
         animation: mb-retourne 0.8s cubic-bezier(0.3, 1, 0.3, 1) backwards;
         animation-delay: calc(0.15s + var(--i, 0) * 0.2s);
       }
@@ -9510,8 +9521,8 @@
       .mb-pli .crt-draft {
         --c: var(--mb-chanfrein);
         --crt-arete: color-mix(in srgb, var(--fam) 26%, transparent);
-        position: relative; width: 100%; height: 100%; min-height: 330px; box-sizing: border-box;
-        align-items: center; gap: 12px; padding: 26px 22px 16px; text-align: center;
+        position: relative; width: 100%; height: 100%; min-height: 380px; box-sizing: border-box;
+        align-items: center; gap: 8px; padding: 16px 20px 14px; text-align: center;
         border: 0; border-radius: 0; cursor: pointer; backface-visibility: hidden;
         clip-path: polygon(0 0, calc(100% - var(--c)) 0, 100% var(--c), 100% 100%, 0 100%);
         background:
@@ -9522,27 +9533,72 @@
         animation-delay: calc(0.15s + var(--i, 0) * 0.2s);
         transition: opacity 0.2s ease, box-shadow 0.16s ease;
       }
-      .mb-pli .crt-draft.cal-notable { --crt-arete: color-mix(in srgb, var(--fam) 46%, transparent); }
-      .mb-pli .crt-draft.cal-majeur { --crt-arete: color-mix(in srgb, var(--fam) 70%, transparent); }
       /* le liseré de tête et le halo sont ceux de l'atelier : ici la famille
-         se lit au filet, et rien ne luit */
+         se lit au filet et à la vitrine */
       .mb-pli .crt-draft::before, .mb-pli .crt-halo { display: none; }
-      /* QUOI : l'icône rendue, nue (une carte d'atelier y pose son émoji),
-         le nom, et sa famille à la teinte du filet — c'est elle qui explique
-         la couleur de la carte */
-      .mb-pli .crt-tete { flex-direction: column; align-items: center; gap: 12px; }
-      .mb-pli .crt-ico {
-        display: grid; place-items: center; width: 1.2em; height: 1.2em;
-        font-size: calc(76px * var(--ui)); filter: none;
-      }
-      .mb-pli .crt-titres { flex: none; align-items: center; gap: 6px; }
-      .mb-pli .crt-nom {
-        font-family: var(--font-display); font-weight: 400; font-size: calc(14px * var(--ui));
-        line-height: 1.3; letter-spacing: 0.1em; text-transform: uppercase; color: var(--mb-encre);
-      }
+      /* QUOI, de haut en bas : la FAMILLE (et le calibre quand il sort de
+         l'ordinaire), l'objet dans sa vitrine, le nom. La tête et ses titres
+         s'effacent comme boîtes (display: contents) : leurs trois enfants
+         deviennent des lignes de la carte, que `order` range — le générateur
+         partagé avec l'atelier (carteHTML) garde son ordre à lui */
+      .mb-pli .crt-tete, .mb-pli .crt-titres { display: contents; }
       .mb-pli .crt-rang {
-        font-size: calc(10px * var(--ui)); letter-spacing: 0.16em;
+        order: -2; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 3px 8px;
+        font-size: calc(10px * var(--ui)); letter-spacing: 0.16em; line-height: 1.3; white-space: nowrap;
         color: color-mix(in srgb, var(--fam) 62%, var(--dim));
+      }
+      /* À QUATRE CARTES (le Carnet du Semblable), « ÉTATS + COLLECTE » et son
+         étiquette de calibre ne tiennent plus sur une ligne : la famille se
+         coupait en deux (« ÉTATS + / COLLECTE ») à côté de l'étiquette.
+         L'étiquette passe dessous, entière — et chaque carte de cette table
+         réserve les deux lignes, sinon les vitrines ne sont plus alignées */
+      .mb-cartes.mb-draft:has(> .mb-pli:nth-child(4)) .crt-rang { min-height: calc(31px * var(--ui)); align-content: center; }
+      /* LA VITRINE : l'icône rendue, en grand, debout dans une lueur à la
+         teinte de sa famille — la seule lumière de la carte (une carte
+         d'atelier y pose son émoji). C'est elle qui dit la RARETÉ d'un coup
+         d'œil : sobre pour une commune, cerclée pour une notable, rayonnante
+         pour une majeure. */
+      .mb-pli .crt-ico {
+        --lueur: 18%;
+        order: -1; position: relative; align-self: stretch; flex: none;
+        display: grid; place-items: center; height: var(--mb-t-h);
+        font-size: calc(var(--mb-t-h) * 0.86); filter: none;
+        background: radial-gradient(ellipse 46% 56% at 50% 54%, color-mix(in srgb, var(--fam) var(--lueur), transparent), transparent 100%);
+      }
+      /* (l'hexagone d'attente des planches, sous l'image, se lisait comme
+         un socle gris derrière les objets fins et disparaissait derrière
+         les larges : dans la vitrine, la lueur seule) */
+      .mb-pli .crt-ico > i { position: relative; z-index: 1; background-size: 800% 500%, 0 0; }
+      /* LE CALIBRE : le filet s'avive, la vitrine s'éclaire. La notable
+         pose son objet dans un cercle ; la majeure le fait rayonner, et son
+         filet double */
+      .mb-pli .crt-draft.cal-notable { --crt-arete: color-mix(in srgb, var(--fam) 52%, transparent); }
+      .mb-pli .crt-draft.cal-majeur {
+        --crt-arete: color-mix(in srgb, var(--fam) 85%, transparent);
+        box-shadow: inset 0 0 0 2px var(--crt-arete);
+      }
+      .mb-pli .cal-notable .crt-ico { --lueur: 26%; }
+      .mb-pli .cal-majeur .crt-ico { --lueur: 34%; }
+      .mb-pli .cal-notable .crt-ico::before {
+        content: ''; position: absolute; left: 50%; top: 54%; width: 1.02em; height: 1.02em;
+        translate: -50% -50%; border-radius: 50%;
+        border: 1px solid color-mix(in srgb, var(--fam) 42%, transparent);
+      }
+      .mb-pli .cal-majeur .crt-ico::before {
+        content: ''; position: absolute; left: 50%; top: 54%; width: 1.7em; height: 1.7em;
+        translate: -50% -50%; border-radius: 50%;
+        background: repeating-conic-gradient(color-mix(in srgb, var(--fam) 22%, transparent) 0 7deg, transparent 7deg 24deg);
+        -webkit-mask-image: radial-gradient(circle, #000 22%, transparent 68%);
+        mask-image: radial-gradient(circle, #000 22%, transparent 68%);
+      }
+      /* le mot du calibre, quand il y en a un : une étiquette au filet */
+      .mb-pli .crt-cal {
+        font-weight: 400; padding: 1px 7px; letter-spacing: 0.16em;
+        color: var(--fam); border: 1px solid color-mix(in srgb, var(--fam) 55%, transparent);
+      }
+      .mb-pli .crt-nom {
+        font-family: var(--font-display); font-weight: 400; font-size: calc(16px * var(--ui));
+        line-height: 1.25; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mb-encre);
       }
       /* CE QUE ÇA CHANGE : la phrase, à l'encre, en lignes équilibrées. Elle
          prend la hauteur libre : d'une carte à l'autre, les leviers et le
@@ -9550,7 +9606,7 @@
          quatre */
       .mb-pli .crt-txt {
         flex: 1 1 auto; align-self: center; max-width: 34ch;
-        font-size: calc(12.5px * var(--ui)); line-height: 1.6; color: var(--mb-texte);
+        font-size: calc(12.5px * var(--ui)); line-height: 1.55; color: var(--mb-texte);
         text-wrap: balance;
       }
       /* COMBIEN : les leviers, sous le seul filet de la carte — la ligne et
@@ -9558,7 +9614,7 @@
          de la maîtrise, la facture à l'ambre */
       .mb-pli .crt-effets {
         align-self: stretch; text-align: left; gap: 7px; margin-top: 0;
-        padding-top: 14px; border-top: 1px solid var(--line);
+        padding-top: 10px; border-top: 1px solid var(--line);
       }
       .mb-pli .eff {
         --e: var(--mb-menthe); padding: 0 0 7px; border-radius: 0; background: none;
@@ -9573,14 +9629,33 @@
          posent pas le filet en plus, deux règles se suivaient à 20 px */
       .mb-pli .crt-ctr + .crt-effets { padding-top: 2px; border-top: 0; }
       .mb-pli .crt-perso { font-size: calc(10px * var(--ui)); }
-      /* le prix : seul au pied, sans filet de plus (la jauge du dernier
-         levier le sépare déjà) */
-      .mb-pli .crt-pied { align-self: stretch; justify-content: center; margin-top: 0; padding-top: 6px; }
+      /* LE PRIX, seul au pied, sans filet de plus (la jauge du dernier
+         levier le sépare déjà). « OFFERT » et « 150 cL » avaient la même
+         place et le même poids : on ne voyait pas d'emblée laquelle se
+         paie. Ce qui se paie porte une ÉTIQUETTE — le condensat en icône,
+         le montant, un filet d'ambre ; ce qui est offert reste un mot, au
+         vert. Trop chère, l'étiquette se barre de tirets et dit ce qui
+         manque (main.ts, mbPoseTirage). */
+      /* (à quatre cartes, le Carnet du Semblable, l'étiquette et « il manque »
+         ne tiennent plus côte à côte : « 900 / CL » se coupait en deux dans
+         son cadre — rien ne se coupe, la ligne « il manque » passe dessous) */
+      .mb-pli .crt-pied {
+        align-self: stretch; justify-content: center; flex-wrap: wrap; row-gap: 4px;
+        margin-top: 0; padding-top: 4px; min-height: 30px;
+      }
       .mb-pli .crt-prix {
+        display: inline-flex; align-items: center; gap: 7px; min-height: 28px; padding: 0 14px; white-space: nowrap;
         font-family: var(--font-display); font-size: calc(14px * var(--ui)); letter-spacing: 0.12em;
         text-transform: uppercase; color: var(--mb-or);
+        border: 1px solid color-mix(in srgb, var(--mb-or) 55%, transparent);
       }
-      .mb-pli .crt-prix.crt-offert { color: var(--mb-menthe); }
+      .mb-pli .crt-prix > i { font-size: 1.3em; }
+      .mb-pli .crt-prix.crt-offert { padding: 0; border-color: transparent; color: var(--mb-menthe); }
+      .mb-pli .mb-pauvre .crt-prix { border-style: dashed; }
+      .mb-pli .crt-manque {
+        font-style: normal; font-size: calc(10.5px * var(--ui)); letter-spacing: 0.04em; color: var(--mb-texte);
+        white-space: nowrap;
+      }
       /* LE DOS : une vraie face, peinte à 180° et cachée de face — le même
          corps que la face, l'icône du tirage éteinte au milieu. Il portait
          une tôle striée entre deux bandes de danger ; et un éclat balayait
@@ -9607,7 +9682,7 @@
          les autres reculent — leur FACE, pas leur pli (voir plus haut). Elles
          reculent sans s'éteindre : à 0,35, la phrase des voisines ne se
          lisait plus, alors qu'on vise une carte pour la COMPARER aux autres */
-      .mb-cartes.mb-isole .mb-pli:not(.mb-vise) .crt-draft { opacity: 0.6; }
+      .mb-cartes.mb-isole .mb-pli:not(.mb-vise) .crt-draft { opacity: 0.72; }
       .mb-pli.mb-vise { z-index: 2; transform: translateY(-6px); }
       /* LE CONTOUR D'EAU (ondeVue.ts) : sous le focus, les quatre traits de
          la carte — et son coin coupé — deviennent un filet d'eau qui ondule.
@@ -9642,7 +9717,10 @@
       .mb-pli.mb-liquide .crt-draft.pad-focus { box-shadow: none; }
       /* un cran d'avis : son filet d'acier s'efface sous le filet d'eau */
       .mb-avis-cran.mb-liquide { border-color: transparent; }
-      .mb-pli .crt-draft.mb-pauvre { opacity: 0.4; cursor: not-allowed; }
+      /* TROP CHÈRE : grisée, pas effacée — à 0,4 d'opacité le fond passait
+         au travers et « il manque 30 cL » ne se lisait pas (la face peut
+         porter un filtre : c'est le pli, pas elle, que rien ne doit aplatir) */
+      .mb-pli .crt-draft.mb-pauvre { filter: grayscale(0.85) brightness(0.62); cursor: not-allowed; }
       /* LES GESTES DU TIRAGE : deux boutons SOURDS sous les cartes — un
          filet, l'encre éteinte. Le verbe de l'écran reste la carte qu'on
          emporte (UN aplat par écran) ; relancer et bannir sont des
@@ -9665,7 +9743,7 @@
          qui vient retire, il n'emporte pas */
       .mb-outil-bannir[aria-pressed="true"] { color: #e0685c; border-color: #e0685c; }
       .mb-cartes.mb-bannir .crt-draft { outline: 2px dashed #e0685c; outline-offset: -6px; }
-      .mb-cartes.mb-bannir .crt-draft.mb-pauvre { opacity: 1; cursor: pointer; }
+      .mb-cartes.mb-bannir .crt-draft.mb-pauvre { filter: none; cursor: pointer; }
       /* LE CHOIX : l'élue s'avance et grandit, les autres tombent (le pli
          peut alors s'aplatir : chacun est sur sa face) */
       .mb-cartes.mb-elu .mb-pli:not(.mb-elu-c) {
@@ -10147,6 +10225,43 @@
         /* versée, la vitrine s'allume un instant et le gain saute */
         .mb-dest-versee .mb-dest-vitrine { animation: mb-dest-eclaire 0.7s ease-out; }
         .mb-dest-versee .mb-dest-gain { animation: mb-dest-saute 0.45s cubic-bezier(0.2, 1.6, 0.4, 1); }
+        /* LE TIRAGE SORT DE LA COLONNE (main.ts, mbVerseXp) : sa carte
+           s'efface sur place — elle garde l'élan de l'élue, dont elle
+           reprend la pose —, et les cartes du tirage sont DONNÉES depuis
+           le centre de la table : parties de là où elle était, dos
+           visible, elles glissent chacune vers sa place en se retournant.
+           Sans opacité : rien n'aplatit le pli pendant qu'il tourne. */
+        .mb-dest.mb-dest-sort { animation: mb-dest-sort 0.22s ease-in forwards; }
+        .mb-cartes.mb-donne .mb-pli { animation-name: mb-donne; animation-duration: 0.9s; }
+        /* la première part aussitôt (la colonne vient de s'effacer : un
+           temps mort ici laissait l'écran vide), les suivantes à sa suite */
+        .mb-cartes.mb-donne .mb-pli, .mb-cartes.mb-donne .mb-pli .crt-draft,
+        .mb-cartes.mb-donne .mb-pli-dos { animation-delay: calc(var(--i, 0) * 0.16s); }
+        /* les rayons d'une majeure tournent, lentement */
+        .mb-pli .cal-majeur .crt-ico::before { animation: mb-rayons 40s linear infinite; }
+      }
+      @keyframes mb-dest-sort {
+        from { transform: translateY(-6px) scale(1.04); opacity: 1; }
+        to { transform: translateY(-6px) scale(0.97); opacity: 0; }
+      }
+      /* l'écart au centre de la table : (n − 1) / 2 − i places, d'une carte
+         et de sa gouttière (18 px) chacune */
+      /* (chaque temps a sa courbe : celle du retournement, toute en
+         départ, avalait la glissade avant que le dos n'ait fini de paraître —
+         la carte semblait naître à sa place) */
+      @keyframes mb-donne {
+        0% {
+          transform: translateX(calc(((var(--n, 3) - 1) / 2 - var(--i, 0)) * (100% + 18px))) scale(0.56) rotateY(180deg);
+          animation-timing-function: cubic-bezier(0.45, 0, 0.3, 1);
+        }
+        46% {
+          transform: translateX(0) translateY(-14px) scale(0.96) rotateY(180deg);
+          animation-timing-function: cubic-bezier(0.3, 1, 0.3, 1);
+        }
+        100% { transform: translateX(0) translateY(0) scale(1) rotateY(0); }
+      }
+      @keyframes mb-rayons {
+        to { rotate: 1turn; }
       }
       @keyframes mb-goutte-nait {
         from { opacity: 0; transform: scale(0.2); }
@@ -10584,12 +10699,28 @@
           gap: 4px 12px; padding: 10px 14px 10px 12px; text-align: left;
         }
         .mb-pli .crt-tete { display: contents; }
-        .mb-pli .crt-ico { grid-column: 1; grid-row: 1 / span 5; align-self: start; font-size: calc(40px * var(--ui)); }
+        /* (couchée, la carte n'a pas de vitrine : l'icône tient sa colonne,
+           dans sa lueur, et les titres redeviennent une boîte) */
+        .mb-pli .crt-ico {
+          grid-column: 1; grid-row: 1 / span 5; align-self: start; order: 0;
+          width: 1.3em; height: 1.3em; font-size: calc(40px * var(--ui));
+        }
+        /* (le nom et l'étiquette du prix gardent leur taille d'avant la
+           vitrine : agrandis comme sur la table, trois cartes couchées
+           passaient le bas d'un écran de 760 px — 797 px de scène pour 754
+           visibles, mesuré au banc à 390 × 760) */
+        .mb-pli .crt-nom { font-size: calc(14px * var(--ui)); }
+        .mb-pli .crt-prix { min-height: 22px; padding: 0 10px; font-size: calc(13px * var(--ui)); }
+        .mb-pli .crt-prix.crt-offert { min-height: 0; padding: 0; }
+        .mb-pli .crt-cal { padding: 0 6px; line-height: 1.15; }
         .mb-pli .crt-titres, .mb-pli .crt-txt, .mb-pli .crt-ctr, .mb-pli .crt-effets, .mb-pli .crt-pied { grid-column: 2; }
-        .mb-pli .crt-titres { align-items: flex-start; gap: 3px; }
+        .mb-pli .crt-titres { display: flex; align-items: flex-start; gap: 3px; }
+        .mb-pli .crt-rang { order: 0; justify-content: flex-start; }
+        /* empilées, les cartes n'ont pas de centre de table d'où sortir */
+        .mb-cartes.mb-donne .mb-pli { animation-name: mb-retourne; }
         .mb-pli .crt-txt { align-self: stretch; max-width: none; text-wrap: wrap; line-height: 1.45; }
         .mb-pli .crt-effets { padding-top: 8px; }
-        .mb-pli .crt-pied { justify-content: flex-start; padding-top: 4px; }
+        .mb-pli .crt-pied { justify-content: flex-start; padding-top: 4px; min-height: 0; }
         /* les haltes : le héros au-dessus du récit, une offre par ligne */
         .mb-halte { --mb-heros-l: 120px; }
         .mb-halte-a-recit { --mb-heros-l: 96px; grid-template-columns: minmax(0, 1fr); }
@@ -10617,7 +10748,7 @@
       /* ---- LE STEAM DECK (1280 × 800) : tout doit tenir sans ascenseur ---- */
       @media (max-height: 820px) and (min-width: 761px) {
         .mb-scene { gap: 10px; padding-top: 8px; }
-        .mb-pli, .mb-pli .crt-draft { min-height: 300px; }
+        .mb-pli, .mb-pli .crt-draft { min-height: 340px; }
         .mb-porte-vue canvas { max-height: 132px; object-fit: contain; }
         .mb-ev-vue { aspect-ratio: auto; height: 132px; }
         .mb-station-carte { max-height: 58vh; }
@@ -10635,9 +10766,8 @@
         /* le tirage couché : l'icône et la carte se resserrent (403 px de
            scène pour 400 visibles à 844 × 390, sans cela) */
         .mb-pli, .mb-pli .crt-draft { min-height: 0; }
-        .mb-pli .crt-draft { gap: 5px; padding: 10px 12px 8px; }
-        .mb-pli .crt-tete { gap: 4px; }
-        .mb-pli .crt-ico { font-size: calc(32px * var(--ui)); }
+        .mb-cartes.mb-draft { --mb-t-h: 40px; }
+        .mb-pli .crt-draft { gap: 4px; padding: 8px 12px 8px; }
         .mb-pli .crt-nom { font-size: calc(12px * var(--ui)); }
         .mb-pli .crt-txt { font-size: calc(11px * var(--ui)); line-height: 1.4; }
         .mb-pli .crt-effets { padding-top: 6px; gap: 3px; }

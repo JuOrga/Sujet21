@@ -304,7 +304,13 @@
     const host = cartes()
     question('CHOISISSEZ VOTRE INSTRUMENT') // après le porte-cartes, comme main.ts
     $('mb-releve').hidden = true // mbReleveHors : le bilan et le palier l'ont dit
-    const tir = F.tirageInstruments(F.graine(5), [], 2, 3, 3, F.INSTRUMENTS)
+    // une table CHOISIE (« draft:oeilleres,eclateur,lentille-de-visee ») :
+    // le tirage au sort ne sort presque jamais les cartes les plus chargées
+    // ni un calibre majeur, et c'est sur elles que la carte déborde
+    const voulues = typeof etat === 'string' && etat.includes(',') ? etat.split(',') : null
+    const tir = voulues
+      ? voulues.map((id, k) => ({ id, prix: k === 0 ? 0 : [120, 900, 260][k % 3] }))
+      : F.tirageInstruments(F.graine(5), [], 2, 3, 3, F.INSTRUMENTS)
     host.classList.add('mb-draft')
     host.style.setProperty('--n', String(Math.min(4, tir.length)))
     const ondes = []
@@ -319,7 +325,11 @@
         `<span class="mb-pli-dos" aria-hidden="true">${F.iconeCeremonieHTML('tirage')}</span>`
       const btn = pli.firstElementChild
       btn.style.setProperty('--i', String(i))
-      if (!payable) { btn.classList.add('mb-pauvre'); btn.disabled = true }
+      if (!payable) {
+        btn.classList.add('mb-pauvre'); btn.disabled = true
+        // main.ts mbPoseTirage : la carte trop chère dit ce qu'il manque
+        btn.querySelector('.crt-prix')?.insertAdjacentHTML('afterend', `<i class="crt-manque">il manque ${c.prix - RUN.condensat} cL</i>`)
+      }
       host.appendChild(pli)
       // l'eau de la carte et la visée, comme main.ts : le pointeur pose sa
       // goutte, l'isolement suit

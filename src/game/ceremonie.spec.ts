@@ -1357,7 +1357,7 @@ describe('la cérémonie — le tirage', () => {
     expect(c).not.toContain('condensee')
     // au tirage, la ligne de rang dit la famille, et le calibre seulement
     // quand il sort de l'ordinaire
-    expect(c).toMatch(/o\.variante === 'draft'\s*\? fams\.map\([^\n]*\(cal === 'commun' \? '' :/)
+    expect(c).toMatch(/o\.variante === 'draft'\s*\? htmlSafe\(fams\.map\([^\n]*\(cal === 'commun' \? '' :/)
     // et la feuille lui donne une taille lisible, pas les 7,5 px de l'atelier
     for (const s of ['.mb-pli .crt-rang', '.mb-pli .crt-txt']) {
       const t = /font-size:\s*calc\((\d+(?:\.\d+)?)px/.exec(regle(s))
@@ -1377,9 +1377,105 @@ describe('la cérémonie — le tirage', () => {
     // la fin ordinaire retrouve son bandeau, qu'un tirage l'ait précédée ou non
     expect(corps('mbMontreFin')).toContain("mbEl('mb-releve').hidden = false")
   })
-  it('agrandit la carte : 330 px, 300 sur un écran bas, à la mesure du contenu sur téléphone', () => {
-    expect(regle('.mb-pli .crt-draft')).toMatch(/min-height:\s*330px/)
-    expect(css).toMatch(/@media \(max-height: 820px\) and \(min-width: 761px\) \{[^}]*\}\s*\.mb-pli, \.mb-pli \.crt-draft \{ min-height: 300px; \}/)
+  it('agrandit la carte : 380 px, 340 sur un écran bas, à la mesure du contenu sur téléphone', () => {
+    expect(regle('.mb-pli .crt-draft')).toMatch(/min-height:\s*380px/)
+    expect(css).toMatch(/@media \(max-height: 820px\) and \(min-width: 761px\) \{[^}]*\}\s*\.mb-pli, \.mb-pli \.crt-draft \{ min-height: 340px; \}/)
+  })
+  // L'ÉCRAN DE RÉCOMPENSE (04/12). « Pour l'écran des choix de récompenses,
+  // qu'en penses-tu ? » (le concepteur) : l'icône rendue tenait dans 76 px
+  // en tête d'une carte de texte, le calibre était un mot gris, le prix un
+  // nombre au pied — rien ne disait « voilà ce que tu gagnes ». Refait dans
+  // le langage des cartes du versement : l'objet en grand dans sa vitrine.
+  it('pose l’instrument en grand dans une vitrine à la teinte de sa famille', () => {
+    // la vitrine prend la hauteur que l'écran laisse (les cartes les plus
+    // chargées et les outils tiennent à 1280 × 720 : prises 06d et 06e du banc)
+    expect(regle('.mb-cartes.mb-draft')).toMatch(/--mb-t-h:\s*clamp\(84px, calc\(100vh - 590px\), 200px\)/)
+    const ico = regle('.mb-pli .crt-ico')
+    expect(ico).toMatch(/height:\s*var\(--mb-t-h\)/)
+    expect(ico).toMatch(/font-size:\s*calc\(var\(--mb-t-h\) \* 0\.86\)/)
+    expect(ico).toMatch(/background:\s*radial-gradient\([^;]*var\(--fam\) var\(--lueur\)/)
+    // la famille, la vitrine, le nom : la tête partagée avec l'atelier
+    // (carteHTML) n'est pas réécrite, ses boîtes s'effacent et `order` range
+    expect(css).toMatch(/\.mb-pli \.crt-tete, \.mb-pli \.crt-titres \{ display: contents; \}/)
+    expect(regle('.mb-pli .crt-rang')).toMatch(/order:\s*-2/)
+    expect(ico).toMatch(/order:\s*-1/)
+    // l'hexagone d'attente des planches ne fait pas un socle sous l'objet
+    expect(css).toMatch(/\.mb-pli \.crt-ico > i \{[^}]*background-size: 800% 500%, 0 0;/)
+    // sur un écran très bas, la vitrine se réduit au lieu de pousser les outils dehors
+    expect(css).toMatch(/@media \(max-height: 480px\) and \(min-width: 761px\) \{[\s\S]*?\.mb-cartes\.mb-draft \{ --mb-t-h: 40px; \}/)
+  })
+  it('dit le calibre par le cadre et la vitrine, et d’un mot seulement quand il sort de l’ordinaire', () => {
+    expect(css).toMatch(/\.mb-pli \.crt-draft\.cal-majeur \{[^}]*box-shadow: inset 0 0 0 2px var\(--crt-arete\);/)
+    expect(regle('.mb-pli .cal-notable .crt-ico::before')).toMatch(/border:\s*1px solid/)
+    expect(regle('.mb-pli .cal-majeur .crt-ico::before')).toMatch(/repeating-conic-gradient\(/)
+    // le mot du calibre est une étiquette ; « Commun » ne s'écrit pas
+    expect(corps('carteHTML')).toMatch(/\(cal === 'commun' \? '' : `<b class="crt-cal">\$\{CALIBRE_MOT\[cal\]\}<\/b>`\)/)
+    expect(regle('.mb-pli .crt-cal')).toMatch(/border:\s*1px solid/)
+    // rien ne se coupe sur une carte étroite (la table à quatre du Carnet) :
+    // l'étiquette passe sous la famille, et toute la table réserve la ligne
+    expect(regle('.mb-pli .crt-rang')).toMatch(/flex-wrap:\s*wrap/)
+    expect(regle('.mb-pli .crt-rang')).toMatch(/white-space:\s*nowrap/)
+    expect(css).toMatch(/\.mb-cartes\.mb-draft:has\(> \.mb-pli:nth-child\(4\)\) \.crt-rang \{ min-height:/)
+  })
+  it('affiche le prix en étiquette, à l’icône de ce qui paie, et dit ce qu’il manque', () => {
+    expect(corps('carteHTML')).toContain("`<em class=\"crt-prix\">${iconeCeremonieHTML('condensat')}${o.prix} cL</em>`")
+    const prix = regle('.mb-pli .crt-prix')
+    expect(prix).toMatch(/border:\s*1px solid/)
+    expect(prix).toMatch(/color:\s*var\(--mb-or\)/) // ce qui se paie est à l'ambre
+    expect(prix).toMatch(/white-space:\s*nowrap/) // « 900 / CL » se coupait dans son cadre
+    expect(regle('.mb-pli .crt-pied')).toMatch(/flex-wrap:\s*wrap/)
+    // « 150 cL » grisé ne disait pas si l'on en était à 5 cL ou à 140
+    expect(tirageCorps()).toContain('`<i class="crt-manque">il manque ${carte.prix - condensat} cL</i>`')
+    // la carte trop chère s'éteint par un filtre : à 0,4 d'opacité, le fond
+    // passait au travers et « il manque » ne se lisait plus
+    const pauvre = regle('.mb-pli .crt-draft.mb-pauvre')
+    expect(pauvre).toMatch(/filter:\s*grayscale\(/)
+    expect(pauvre).not.toMatch(/opacity:/)
+  })
+  it('donne les cartes depuis la colonne de maîtrise qui vient d’ouvrir le tirage', () => {
+    // le palier franchi par la carte de la maîtrise, seule au centre : elle
+    // s'efface, et le tirage part de sa place — pas la réserve qui déborde
+    // (rien n'est au centre), ni sous « moins d'animations »
+    const v = corps('mbVerseXp')
+    expect(v).toContain("const donne = mbDraftsRestants > 0 && cote === 'd' && !sansAnimation()")
+    expect(v).toContain("vue.maitrise.btn.classList.add('mb-dest-sort')")
+    expect(v).toMatch(/if \(miseEnBonbonne && mbEtape === 'etalonnage'\) suite\(\)\s*\n\s*\}, MB_SORT_MS\)/)
+    expect(v).toContain('mbMontreDraft(donne)')
+    expect(corps('mbPoseTirage')).toContain("host.classList.toggle('mb-donne', donne)")
+    // une relance, un bannissement, un second tirage : le retournement d'avant
+    expect(corps('mbPoseTirage')).toMatch(/^\nfunction mbPoseTirage\(cartes: CarteTirage\[\], donne = false\)/)
+    // l'hôte remis à neuf ne garde pas la donne pour l'étape suivante
+    expect(corps('mbCartes')).toMatch(/classList\.remove\([^)]*'mb-donne'/)
+    // la feuille : le temps de sortie de la colonne est celui de main.ts
+    expect(MAIN).toMatch(/const MB_SORT_MS = 220\b/)
+    expect(css).toMatch(/\.mb-dest\.mb-dest-sort \{ animation: mb-dest-sort 0\.22s /)
+    // la donne ne joue que sous « animations permises », et un téléphone
+    // (cartes empilées : pas de centre de table) garde le retournement
+    const permis = css.slice(css.indexOf('.mb-dest.mb-dest-sort {'))
+    expect(permis.slice(0, permis.indexOf('@keyframes'))).toContain('.mb-cartes.mb-donne .mb-pli { animation-name: mb-donne; animation-duration: 0.9s; }')
+    expect(css.lastIndexOf('@media (prefers-reduced-motion: no-preference)', css.indexOf('.mb-dest.mb-dest-sort {')))
+      .toBeGreaterThan(css.lastIndexOf('@media (prefers-reduced-motion: reduce)', css.indexOf('.mb-dest.mb-dest-sort {')))
+    expect(css).toMatch(/\.mb-cartes\.mb-donne \.mb-pli \{ animation-name: mb-retourne; \}/)
+    // la carte part dos visible, du centre, et finit à plat à sa place —
+    // sans rien qui aplatisse le pli pendant qu'il tourne
+    const d = css.slice(css.indexOf('@keyframes mb-donne {'), css.indexOf('@keyframes mb-rayons'))
+    expect(d).toMatch(/0% \{\s*transform: translateX\(calc\(\(\(var\(--n, 3\) - 1\) \/ 2 - var\(--i, 0\)\) \* \(100% \+ 18px\)\)\) scale\([\d.]+\) rotateY\(180deg\);/)
+    expect(d).toMatch(/100% \{ transform: translateX\(0\) translateY\(0\) scale\(1\) rotateY\(0\); \}/)
+    expect(d).not.toMatch(/(?:^|[;{\s])(?:opacity|filter|clip-path|overflow|isolation|mask|mix-blend-mode):/)
+  })
+  it('fête une carte majeure d’une gerbe quand elle se pose', () => {
+    expect(tirageCorps()).toMatch(/if \(calibreInstrument\(def\) === 'majeur' && !sansAnimation\(\)\)/)
+    // ses rayons tournent, et s'arrêtent sous « moins d'animations »
+    expect(css).toMatch(/\.mb-pli \.cal-majeur \.crt-ico::before \{ animation: mb-rayons 40s linear infinite; \}/)
+  })
+  it('le banc pose la même carte que le jeu', () => {
+    // fabrique.ts recopie carteHTML « à la lettre » (le banc n'importe pas
+    // main.ts) : une recopie en retard photographiait l'ancien écran
+    const banc = readFileSync(new URL('../../tools/banc-ceremonie/fabrique.ts', import.meta.url), 'utf-8')
+    expect(banc).toContain("`<em class=\"crt-prix\">${iconeCeremonieHTML('condensat')}${o.prix} cL</em>`")
+    expect(banc).toContain('`<b class="crt-cal">${CALIBRE_MOT[cal]}</b>`')
+    const poses = readFileSync(new URL('../../tools/banc-ceremonie/poses.js', import.meta.url), 'utf-8')
+    expect(poses).toContain('class="crt-manque">il manque ${c.prix - RUN.condensat} cL</i>')
   })
   it('sonne la carte élue de sa voix, et chaque carte posée de la sienne', () => {
     const f = tirageCorps()
