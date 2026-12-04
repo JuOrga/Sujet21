@@ -58,6 +58,7 @@ import { REPARATIONS } from './reparations'
 import { aPieces } from './conduite'
 import { ECRANS_PUPITRE, type EcranPupitre } from './pupitres'
 import { MAX_BOXES, MAX_LUMIERES, MAX_ZONES } from '../render/renderer'
+import { OUVERTURE_DEFAUT, borneDirection, borneOuverture } from '../render/retombee'
 import {
   ARC_EPAISSEUR_DEFAUT,
   ARC_OUVERTURE_DEFAUT,
@@ -1126,6 +1127,17 @@ export function parseLevel(input: unknown): {
         : {}),
       ...(str(l.forme, '') === 'bandeau' && num(l.angle, 0) !== 0
         ? { angle: ((num(l.angle, 0) % 360) + 360) % 360 }
+        : {}),
+      // le faisceau : sans direction la lampe est libre, et une ouverture
+      // seule ne veut rien dire (le défaut efface la clé)
+      ...(typeof l.direction === 'number' && Number.isFinite(l.direction)
+        ? {
+            direction: borneDirection(l.direction),
+            ...(num(l.ouverture, 0) > 0 &&
+            borneOuverture(num(l.ouverture, 0)) !== OUVERTURE_DEFAUT
+              ? { ouverture: borneOuverture(num(l.ouverture, 0)) }
+              : {}),
+          }
         : {}),
     })
   }

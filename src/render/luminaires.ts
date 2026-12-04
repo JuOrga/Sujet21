@@ -16,8 +16,23 @@
 //  - un bandeau n'est plus une ligne continue — c'est elle qui se lisait
 //    comme une cloison — mais des tubes SÉPARÉS, jamais étirés.
 //
-// Ce module est pur : les tailles, la rangée d'un bandeau, et la règle qui
-// dit si une lampe montre son corps. Les images sortent de
+// LES LAMPES ORIENTÉES (04/12, le soir). Une lampe peut n'éclairer que dans
+// une direction (retombee.ts : le faisceau) — « mettre des lumières contre
+// les parois comme si elles éclairaient sur le côté […] et que l'asset
+// s'adapte » (le concepteur). Une cloche ronde ne dit pas où elle éclaire :
+// une lampe orientée prend donc un corps qui a un DOS et un DEVANT, tourné
+// vers sa direction —
+//  - ronde : une APPLIQUE, la cloche coupée en deux ; son côté plat passe
+//    par la source (posée au ras d'une paroi, elle s'y adosse), son verre
+//    bombe vers la pièce ;
+//  - bandeau : des RÉGLETTES, les mêmes tubes doublés d'un réflecteur fin
+//    sur leur dos, du côté que la direction ne regarde pas.
+// Mêmes règles que leurs aînées : du verre qui s'ajoute, presque rien
+// d'opaque, des pièces séparées.
+//
+// Ce module est pur : les tailles, la rangée d'un bandeau, la pièce et la
+// pose d'une lampe orientée, et la règle qui dit si une lampe montre son
+// corps. Les images sortent de
 // tools/images/blender/lampes.py puis tools/images/lampes.py (mêmes cadres).
 
 /** Le rayon du corps de la cloche (u monde), et la part de la demi-image
@@ -65,6 +80,72 @@ export function tubesDuBandeau(demiLong: number): { centres: number[]; echelle: 
 export function demiQuadTube(echelle: number): [number, number] {
   const le = (DEMI_TUBE / CADRE_TUBE) * echelle
   return [le, le / 2]
+}
+
+/** Les quatre pièces livrées (public/assets/lampe-<pièce>.webp). */
+export type PieceLuminaire = 'cloche' | 'tube' | 'applique' | 'reglette'
+
+/** LA PIÈCE D'UNE LAMPE : selon sa forme, et selon qu'elle est orientée. */
+export function pieceLuminaire(bandeau: boolean, orientee: boolean): PieceLuminaire {
+  if (bandeau) return orientee ? 'reglette' : 'tube'
+  return orientee ? 'applique' : 'cloche'
+}
+
+/** LE CÔTÉ QU'UN BANDEAU ORIENTÉ ÉCLAIRE : +1 si sa direction regarde le
+ *  « travers » de son axe (l'axe tourné d'un quart de tour vers la gauche,
+ *  le haut de l'image de la réglette), −1 si elle regarde l'autre — l'image
+ *  est alors retournée, le réflecteur passe de l'autre côté. Une direction
+ *  couchée sur l'axe ne choisit pas : +1. */
+export function coteReglette(angleRad: number, dirRad: number): 1 | -1 {
+  return Math.sin(dirRad - angleRad) < -1e-9 ? -1 : 1
+}
+
+/** LA POSE D'UNE PIÈCE : les deux axes (unitaires, monde) de son image —
+ *  `u` vers sa droite, `v` vers son haut.
+ *  - la cloche ne tourne pas ;
+ *  - l'applique regarde sa direction : la droite de son image (son verre) ;
+ *  - le tube suit l'axe du bandeau ;
+ *  - la réglette aussi, et le haut de son image (son devant) passe du côté
+ *    que la direction regarde. */
+export function poseLuminaire(
+  bandeau: boolean,
+  angleRad: number,
+  dirRad: number | null,
+): { u: [number, number]; v: [number, number] } {
+  if (!bandeau) {
+    if (dirRad === null) return { u: [1, 0], v: [0, 1] }
+    const c = Math.cos(dirRad)
+    const s = Math.sin(dirRad)
+    return { u: [c, s], v: [-s, c] }
+  }
+  const c = Math.cos(angleRad)
+  const s = Math.sin(angleRad)
+  const cote = dirRad === null ? 1 : coteReglette(angleRad, dirRad)
+  return { u: [c, s], v: [-s * cote, c * cote] }
+}
+
+/** LE RECUL (u monde) où l'on cherche la paroi d'une lampe orientée : ce
+ *  peu derrière son dos. Une applique se pose au ras de sa paroi, à quelques
+ *  unités près (la grille de l'éditeur) : 14 u la trouvent sans prendre pour
+ *  son mur un bloc qui passe plus loin derrière elle. */
+export const RECUL_ADOSSE = 14
+
+/** LE POINT DERRIÈRE LE DOS d'une pièce orientée posée en (x, y) : là où
+ *  doit être sa paroi si elle y est ADOSSÉE. Le dos d'une applique est
+ *  l'opposé de la droite de son image (son verre), celui d'une réglette
+ *  l'opposé du haut de la sienne (son devant). Relief allumé, une pièce
+ *  adossée SUIT LE SOMMET de sa paroi (renderer.ts : drawLuminaires) —
+ *  restée au pied, l'applique d'un mur qui penche vers l'écran se dessinait
+ *  sur son dessus, celle d'un mur qui penche de l'autre côté à un flanc de
+ *  lui. */
+export function dosLuminaire(
+  x: number,
+  y: number,
+  bandeau: boolean,
+  pose: { u: readonly [number, number]; v: readonly [number, number] },
+): [number, number] {
+  const devant = bandeau ? pose.v : pose.u
+  return [x - devant[0] * RECUL_ADOSSE, y - devant[1] * RECUL_ADOSSE]
 }
 
 /** Une boîte, pour savoir si une lampe est posée sur un sas. */

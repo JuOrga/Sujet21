@@ -131,12 +131,15 @@ import {
 import { FOND_DALLE } from './fondCuve'
 import { TERRE_NEUTRE } from './cielEtapes'
 import { OMBRE_POINTE_GLSL } from './ombrePointe'
-import { RETOMBEE_GLSL } from './retombee'
+import { RETOMBEE_GLSL, bornesFaisceau, directionRad } from './retombee'
 import {
   DEMI_QUAD_CLOCHE,
   corpsVisible,
   demiQuadTube,
   forceVerre,
+  dosLuminaire,
+  pieceLuminaire,
+  poseLuminaire,
   teinteVerre,
   tubesDuBandeau,
 } from './luminaires'
@@ -1244,6 +1247,7 @@ uniform vec4 uLampes[MAX_LUMIERES]; // x, y, hauteur, portée
 uniform float uLampesInt[MAX_LUMIERES]; // intensité
 uniform vec3 uLampesCol[MAX_LUMIERES]; // couleur
 uniform vec4 uLampesFix[MAX_LUMIERES]; // locale, bandeau, demi-longueur, angle
+uniform vec4 uLampesDir[MAX_LUMIERES]; // le faisceau (retombee.ts) : cos, sin de la direction, cosinus dehors, cosinus dedans
 // le point du bandeau le plus proche (une lampe ronde renvoie son centre) —
 // ombre du volume, chanfrein et halo de monture éclairent depuis LÀ
 vec2 pointLampe(int li, vec2 p) {
@@ -3201,8 +3205,21 @@ void main() {
   // la distance de chaque lampe à ce point du sol, retenue pour la lumière
   // des toits : relief éteint, elle y est la même (pToit = world)
   float dnSol[MAX_LUMIERES];
+  // et ce que son FAISCEAU laisse passer ici (1 : lampe libre, ou dans le
+  // secteur d'une lampe orientée) — même retenue, même raison
+  float fxSol[MAX_LUMIERES];
+  // LA DISTANCE À LA LAMPE ORIENTÉE qui domine ici — très loin tant que des
+  // lampes libres dominent (les tableaux d'avant ne bougent pas d'un pixel).
+  // Elle borne l'ombre courte, plus bas : une applique est posée CONTRE sa
+  // paroi, et remonter « vers la lumière » depuis le sol qu'elle éclaire
+  // traversait la lampe pour finir dans le mur derrière elle — la paroi
+  // jetait son ombre courte au pied de sa propre applique, sur le sol le
+  // plus éclairé de la pièce (essai 2 en jeu).
+  float distOrientee = 1e4;
   if (uLumiere > 0.5) {
     vec2 acc = vec2(0.0);
+    float accD = 0.0;
+    float accW = 0.0;
     for (int li = 0; li < MAX_LUMIERES; li++) {
       if (li >= uLampeCount) break;
       vec2 dl = pointLampe(li, world) - world;
@@ -3211,10 +3228,19 @@ void main() {
       // (une lampe locale ne pèse plus rien au-delà de sa portée : elle ne
       // tourne pas vers elle les chanfreins de l'autre bout de la salle)
       float w = uLampesInt[li] * porteLampe(dn, uLampes[li].w, uLampesFix[li].x, 0.45);
+      // (ni une lampe orientée derrière elle : une applique ne tourne pas
+      // vers elle les chanfreins de la pièce à laquelle elle tourne le dos)
+      float fx = faisceau(dl, uLampesDir[li]);
+      fxSol[li] = fx;
+      w *= fx;
       acc += (dl / dn) * w;
+      // (une lampe libre a ses bornes hors des cosinus : z = −3)
+      accD += w * (uLampesDir[li].z > -2.5 ? dn : 1e4);
+      accW += w;
     }
     float an = length(acc);
     if (an > 1e-5) lampeDir = acc / an;
+    if (accW > 1e-5) distOrientee = accD / accW;
   }
   // ce que la carte cuite laisse de lumière au sol ici (1 : rien d'ombré) —
   // l'ombre courte des solides s'y efface d'autant, pour ne pas DOUBLER
@@ -3476,12 +3502,16 @@ void main() {
       // la recalculer coûtait pointLampe et une longueur par lampe et par
       // pixel, pour le même nombre
       float dn = dnSol[li];
+      float fx = fxSol[li];
       if (uRelief > 0.0 && iCouv >= 0) {
-        dn = max(length(pointLampe(li, pToit) - pToit), 1.0);
+        vec2 dlT = pointLampe(li, pToit) - pToit;
+        dn = max(length(dlT), 1.0);
+        fx = faisceau(dlT, uLampesDir[li]);
       }
       float hRel = max(uLampes[li].z - hToit, 0.0);
       float fall = retombeeToit(dn, uLampes[li].w, hRel, uLampesFix[li].x);
-      lumHaut += uLampesCol[li] * (fall * uLampesInt[li]);
+      // le faisceau : une lampe orientée ne baigne pas les toits derrière elle
+      lumHaut += uLampesCol[li] * (fall * fx * uLampesInt[li]);
     }
     // l'ombre des voisins plus hauts, sur le dessus seulement : au sol, le
     // fond a déjà la sienne (la carte)
@@ -3725,11 +3755,15 @@ void main() {
         // (le quart, la moitié, le bout) : une paroi plus mince que le pas
         // passerait entre deux.
         vec2 versLum = lampeDir * lO;
+        // …mais pas plus loin que la lampe orientée qui éclaire ce sol
+        // (distOrientee, plus haut) : derrière elle il n'y a que sa paroi
+        float jusquA = clamp((distOrientee - OMBRE_COURTE_FLOU) / max(lO, 1e-3), 0.0, 1.0);
+        versLum *= jusquA;
         // (le monde pivote dans le repère de la boîte, comme wb)
         vec2 lLoc = vec2(bca * versLum.x + bsa * versLum.y, -bsa * versLum.x + bca * versLum.y);
         float dO = min(sdfBoiteLocal(bi, wb + lLoc * 0.25, dec),
                        min(sdfBoiteLocal(bi, wb + lLoc * 0.5, dec), sdfBoiteLocal(bi, wb + lLoc, dec)));
-        float o = 1.0 - smoothstep(0.0, OMBRE_COURTE_FLOU, dO);
+        float o = (1.0 - smoothstep(0.0, OMBRE_COURTE_FLOU, dO)) * smoothstep(0.0, 0.2, jusquA);
         // dense au pied, elle s'éclaircit en s'éloignant
         o *= 1.0 - 0.5 * smoothstep(0.0, lO + OMBRE_COURTE_FLOU, d);
         // au sol : dans l'ombre cuite, elle s'efface un peu — jamais sous les
@@ -5301,6 +5335,7 @@ uniform vec4 uLampes[MAX_LUMIERES]; // x, y, hauteur, portée
 uniform float uLampesInt[MAX_LUMIERES]; // intensité
 uniform vec3 uLampesCol[MAX_LUMIERES]; // couleur
 uniform vec4 uLampesFix[MAX_LUMIERES]; // locale, bandeau, demi-longueur, angle
+uniform vec4 uLampesDir[MAX_LUMIERES]; // le faisceau (retombee.ts) : cos, sin de la direction, cosinus dehors, cosinus dedans
 // La hauteur du plus haut obstacle RÉELLEMENT posé : HAUTEUR_COQUE s'il y a
 // une coque dans le tableau, HAUTEUR_BLOCS sinon. C'est elle qui borne la
 // marche. Sans elle, un tableau bâti en cuve — sans une seule coque — payait
@@ -5573,6 +5608,12 @@ void main() {
   for (int li = 0; li < MAX_LUMIERES; li++) {
     if (li >= uLampeCount) break;
     vec2 toL = pointLampe(li, p) - p;
+    // LE FAISCEAU (retombee.ts) : une lampe orientée n'éclaire que son
+    // secteur. Hors de lui, rien à cuire — ni lumière, ni visibilité (le
+    // corps n'y porte pas l'ombre d'une lampe qui lui tourne le dos), ni
+    // poids sur les toits : on saute les deux marches.
+    float fx = faisceau(toL, uLampesDir[li]);
+    if (fx < 0.002) continue;
     float hL = uLampes[li].z;
     float distL = max(length(toL), 1e-4);
     vec2 dir = toL / distL;
@@ -5607,7 +5648,7 @@ void main() {
     // la VISIBILITÉ de cette lampe depuis ce texel, SANS le rebond : c'est
     // elle qui dit si la lampe éclaire vraiment ici — l'ombre dynamique du
     // corps s'y pèse, pour ne pas projeter l'ombre d'une lampe murée
-    vis[li] = clamp(res * tamis, 0.0, 1.0);
+    vis[li] = clamp(res * tamis, 0.0, 1.0) * fx;
     // LA MARCHE DES TOITS : le rayon part du dessus, à hT, et grimpe vers la
     // lampe ; sceneSdf enjambe tout ce qui est sous son altitude, le toit
     // lui-même compris — seuls les voisins plus hauts l'arrêtent. Un toit que
@@ -5629,6 +5670,7 @@ void main() {
       // autant que celle qui éclaire le toit, et l'assombrissait à tort
       float hRelT = max(hL - hT, 0.0);
       float wT = uLampesInt[li] * retombeeToit(max(distL, 1.0), uLampes[li].w, hRelT, uLampesFix[li].x);
+      wT *= fx;
       // le même rebond qu'au sol : une ombre portée n'est jamais noire
       toitAcc += wT * (0.14 + 0.86 * clamp(resT, 0.0, 1.0));
       toitPoids += wT;
@@ -5649,7 +5691,7 @@ void main() {
     // dessus : avant, la retombée était si plate qu'on ne voyait qu'un liseré
     // au luminaire.
     float fall = retombeeSol(distL, uLampes[li].w, hL, uLampesFix[li].x);
-    total += uLampesCol[li] * (res * fall * uLampesInt[li]);
+    total += uLampesCol[li] * (res * fall * fx * uLampesInt[li]);
   }
   float toitVis = toitPoids > 0.0 ? toitAcc / toitPoids : 1.0;
   outColor = vec4(clamp(total, 0.0, 1.0), toitVis);
@@ -6734,6 +6776,9 @@ export class Renderer {
   // sa lampe éclaire sans corps
   private texLampeCloche: WebGLTexture | null = null
   private texLampeTube: WebGLTexture | null = null
+  // les deux pièces d'une lampe ORIENTÉE (luminaires.ts)
+  private texLampeApplique: WebGLTexture | null = null
+  private texLampeReglette: WebGLTexture | null = null
   private texHull: WebGLTexture | null = null
   // la composition du matériel de coque (compositionCoque.ts), recalculée
   // seulement quand la cuve ou ses vides changent
@@ -6809,6 +6854,8 @@ export class Renderer {
   private readonly lampColScratch = new Float32Array(MAX_LUMIERES * 3)
   // le luminaire : locale (0/1), bandeau (0/1), demi-longueur, angle (rad)
   private readonly lampFixScratch = new Float32Array(MAX_LUMIERES * 4)
+  // le faisceau de chaque lampe (retombee.ts : bornesFaisceau)
+  private readonly lampDirScratch = new Float32Array(MAX_LUMIERES * 4)
   private uniforms: Record<
     string,
     Record<string, WebGLUniformLocation | null>
@@ -7051,6 +7098,8 @@ export class Renderer {
     // (un pixel de large) scintilleraient
     this.loadTexture('/assets/lampe-cloche.webp', false, true, (t) => (this.texLampeCloche = t))
     this.loadTexture('/assets/lampe-tube.webp', false, true, (t) => (this.texLampeTube = t))
+    this.loadTexture('/assets/lampe-applique.webp', false, true, (t) => (this.texLampeApplique = t))
+    this.loadTexture('/assets/lampe-reglette.webp', false, true, (t) => (this.texLampeReglette = t))
     // la longueur d'une répétition de la bande de coque suit le rapport de
     // son IMAGE (épaisseur × largeur / hauteur) : une nouvelle bande n'est
     // jamais étirée, quel que soit son format
@@ -7742,6 +7791,8 @@ export class Renderer {
     bandeau: boolean
     demiLong: number
     angleRad: number
+    faisceau: [number, number, number, number]
+    dirRad: number | null
     corps: boolean
   }[] {
     const diag = Math.hypot(
@@ -7762,6 +7813,9 @@ export class Renderer {
           bandeau: false,
           demiLong: 0,
           angleRad: 0,
+          // elle éclaire tout autour d'elle
+          faisceau: bornesFaisceau(undefined, undefined),
+          dirRad: null,
           // ni corps : elle n'est pas un objet du décor, personne ne l'a posée
           corps: false,
         },
@@ -7781,6 +7835,10 @@ export class Renderer {
       bandeau: l.forme === 'bandeau',
       demiLong: Math.max(40, Math.min(800, (l.longueur ?? 260) / 2)),
       angleRad: (((l.angle ?? 0) % 360) * Math.PI) / 180,
+      // LE FAISCEAU (retombee.ts) : une lampe orientée n'éclaire que son
+      // secteur ; sans direction, tout autour d'elle, comme avant
+      faisceau: bornesFaisceau(l.direction, l.ouverture),
+      dirRad: directionRad(l.direction),
       // le corps (luminaires.ts) : masqué par le concepteur, ou par une
       // taille 0 du temps du capot ; le sas, lui, se juge au dessin
       corps: corpsVisible(l, []),
@@ -7884,6 +7942,7 @@ export class Renderer {
       bandeau: boolean
       demiLong: number
       angleRad: number
+      faisceau: [number, number, number, number]
     }[],
   ): void {
     const gl = this.gl
@@ -7918,7 +7977,9 @@ export class Renderer {
     for (const l of lampes)
       key +=
         `;L${l.x},${l.y},${l.h},${l.portee},${l.intensite},${l.rvb.join('/')}` +
-        `,${l.bandeau ? 1 : 0},${l.demiLong},${l.angleRad},${l.locale ? 1 : 0}`
+        `,${l.bandeau ? 1 : 0},${l.demiLong},${l.angleRad},${l.locale ? 1 : 0}` +
+        // le faisceau aussi : tourner une applique sans la déplacer doit recuire
+        `,F${l.faisceau.join('/')}`
     key += this.cleBoitesImage(boxes, boxCount)
     // les hauteurs entrent dans la clé : un habillage changé en vitre (basse)
     // ne bouge aucune coordonnée, mais change les ombres. Leur VERSION suffit
@@ -7950,6 +8011,7 @@ export class Renderer {
     gl.uniform1fv(lu['uLampesInt[0]'], this.lampIntScratch)
     gl.uniform3fv(lu['uLampesCol[0]'], this.lampColScratch)
     gl.uniform4fv(lu['uLampesFix[0]'], this.lampFixScratch)
+    gl.uniform4fv(lu['uLampesDir[0]'], this.lampDirScratch)
     // les éponges : de fines couches percées que la lumière traverse par
     // leurs pores — bornées à MAX_SPONGES (8), les suivantes sont pleines
     // de lumière plutôt que de bloquer à tort
@@ -7985,6 +8047,7 @@ export class Renderer {
       bandeau: boolean
       demiLong: number
       angleRad: number
+      faisceau: [number, number, number, number]
     }[],
   ): void {
     for (let i = 0; i < lampes.length && i < MAX_LUMIERES; i++) {
@@ -8000,6 +8063,7 @@ export class Renderer {
       this.lampFixScratch[i * 4 + 1] = lampes[i].bandeau ? 1 : 0
       this.lampFixScratch[i * 4 + 2] = lampes[i].demiLong
       this.lampFixScratch[i * 4 + 3] = lampes[i].angleRad
+      this.lampDirScratch.set(lampes[i].faisceau, i * 4)
     }
   }
 
@@ -8417,6 +8481,7 @@ export class Renderer {
     // par lampe : locale (retombee.ts — jadis la taille du luminaire ; 0 pour la
     // lampe par défaut), forme bandeau, demi-longueur, angle
     gl.uniform4fv(cu['uLampesFix[0]'], this.lampFixScratch)
+    gl.uniform4fv(cu['uLampesDir[0]'], this.lampDirScratch)
     gl.uniform2f(cu['uLightMapMin'], this.lightMapMinX, this.lightMapMinY)
     gl.uniform2f(
       cu['uLightMapInvSize'],
@@ -8933,6 +8998,7 @@ export class Renderer {
       bandeau: boolean
       demiLong: number
       angleRad: number
+      dirRad: number | null
       corps: boolean
     }[],
     boxes: ObstacleBox[],
@@ -8951,7 +9017,16 @@ export class Renderer {
     let lance = false
     for (const l of lampes) {
       if (!l.corps || !corpsVisible(l, sas)) continue
-      const tex = l.bandeau ? this.texLampeTube : this.texLampeCloche
+      // une lampe ORIENTÉE prend la pièce qui a un dos et un devant
+      const piece = pieceLuminaire(l.bandeau, l.dirRad !== null)
+      const tex =
+        piece === 'cloche'
+          ? this.texLampeCloche
+          : piece === 'tube'
+            ? this.texLampeTube
+            : piece === 'applique'
+              ? this.texLampeApplique
+              : this.texLampeReglette
       if (!tex) continue
       if (!lance) {
         lance = true
@@ -8970,18 +9045,31 @@ export class Renderer {
       const verre = teinteVerre(l.rvb)
       gl.uniform3f(lu['uVerre'], verre[0], verre[1], verre[2])
       gl.uniform1f(lu['uForce'], forceVerre(l.intensite))
-      const ca = Math.cos(l.angleRad)
-      const sa = Math.sin(l.angleRad)
-      // la cloche : un quad carré, droit ; le bandeau : ses tubes, le long de
-      // son axe
+      // la cloche : un quad carré, droit ; l'applique : le même, tourné vers
+      // sa direction ; le bandeau : ses tubes le long de son axe — des
+      // réglettes s'il est orienté, leur devant du côté qu'il éclaire
+      const pose = poseLuminaire(l.bandeau, l.angleRad, l.dirRad)
       const rangee = l.bandeau ? tubesDuBandeau(l.demiLong) : null
       const [hw, hh] = rangee ? demiQuadTube(rangee.echelle) : [DEMI_QUAD_CLOCHE, DEMI_QUAD_CLOCHE]
       for (const c of rangee ? rangee.centres : [0]) {
+        // UNE PIÈCE ADOSSÉE SUIT LE SOMMET DE SA PAROI (relief allumé), comme
+        // un décalque plaqué sur un mur : restée au pied, elle se dessinait
+        // sur le dessus du mur, ou à un flanc de lui, selon le côté d'où on
+        // le regarde. Une pièce qui pend en pleine salle ne bouge pas.
+        let f = 0
+        if (this.reliefK > 0 && l.dirRad !== null) {
+          const dos = dosLuminaire(l.x + c * pose.u[0], l.y + c * pose.u[1], l.bandeau, pose)
+          const hParoi = this.hauteurSousDecal(dos[0], dos[1])
+          if (hParoi > 0) f = fractionSommet(this.reliefK, this.zoomRelief, hParoi)
+        }
         const q = this.decalScratch
         let o = 0
         const put = (dx: number, dy: number, u: number, v: number): void => {
-          q[o++] = l.x + (rangee ? (c + dx) * ca - dy * sa : dx)
-          q[o++] = l.y + (rangee ? (c + dx) * sa + dy * ca : dy)
+          let x = l.x + (c + dx) * pose.u[0] + dy * pose.v[0]
+          let y = l.y + (c + dx) * pose.u[1] + dy * pose.v[1]
+          if (f > 0) [x, y] = pointDuSommet(x, y, this.centreRelief[0], this.centreRelief[1], f)
+          q[o++] = x
+          q[o++] = y
           q[o++] = u
           q[o++] = v
         }

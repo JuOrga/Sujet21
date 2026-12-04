@@ -445,6 +445,13 @@ export interface LumiereDef {
   forme?: 'bandeau' // absente : lampe ronde (un point)
   longueur?: number // bandeau seulement : longueur totale (u monde) ; absente : 260
   angle?: number // bandeau seulement : degrés ; absente : 0 (horizontal)
+  // LE FAISCEAU (render/retombee.ts). Absente : la lampe éclaire TOUT AUTOUR
+  // d'elle. Posée : elle n'éclaire que DANS CETTE DIRECTION (degrés, 0 : vers
+  // la droite, 90 : vers le haut) — une applique contre une paroi, qui
+  // éclaire la pièce et pas celle d'à côté. Son corps se tourne avec elle
+  // (render/luminaires.ts).
+  direction?: number
+  ouverture?: number // lampe orientée seulement : l'angle du secteur éclairé, degrés ; absente : 180 (tout ce qui est devant elle)
 }
 
 // LUMIÈRE GÉNÉRALE du tableau : le plancher d'ambiance — la part de

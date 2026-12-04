@@ -71,6 +71,8 @@ const NOMS: Record<string, string> = {
   'plafond.webp': 'Plafond du reflet (vu du dessous)',
   'lampe-cloche.webp': 'Luminaire — cloche de verre (lampe ronde)',
   'lampe-tube.webp': 'Luminaire — tube nu (bandeau)',
+  'lampe-applique.webp': 'Luminaire — applique en demi-lune (lampe ronde orientée)',
+  'lampe-reglette.webp': 'Luminaire — réglette à réflecteur (bandeau orienté)',
   'iris.webp': 'Sas — iris mécanique',
   'hull.webp': 'Coque de la cuve',
   'tank-bg.webp': 'Fond de cuve',
