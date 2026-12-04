@@ -10,7 +10,10 @@
 //                         Steam Deck a 80 px de plus, et une étape qui tient
 //                         à l'une peut déborder à l'autre ;
 //   BANC_MOINS=1          « moins d'animations » (reducedMotion: 'reduce') :
-//                         chaque mise en scène doit retomber sur son état final.
+//                         chaque mise en scène doit retomber sur son état final ;
+//   BANC_PRISES=tirage    ne refaire que les prises dont le nom contient ce
+//                         motif (une expression régulière) : régler une étape
+//                         ne demande pas de repasser les trente autres.
 // Les captures et mesures.json vont dans captures/<taille>[-moins]/ : trois
 // passes (720, 800, moins) ne s'écrasent pas l'une l'autre.
 // Avant : ./node_modules/.bin/vite build, servir dist/ (vite preview), et
@@ -58,6 +61,13 @@ const PRISES = [
   ['06-tirage', 'draft', null, 'vise', 2600, '.mb-pli:first-child .crt-draft'],
   ['06b-tirage-elue-t250ms', 'draft', 'elue', 'elue', 0],
   ['06c-tirage-bannir', 'draft', 'bannir', null, 2600, '.mb-pli:nth-child(2) .crt-draft'],
+  // LES CARTES LES PLUS CHARGÉES, que le tirage au sort ne sort presque
+  // jamais ensemble : deux effets et une contrepartie (Œillères, un calibre
+  // majeur), la phrase la plus longue (Éclateur), et la table à quatre du
+  // Carnet du Semblable — c'est sur elles que la carte pousse les outils
+  // hors de l'écran, pas sur la table ordinaire de la prise 06
+  ['06d-tirage-cartes-chargees', 'draft', 'oeilleres,eclateur,lentille-de-visee', null, 2600],
+  ['06e-tirage-quatre-cartes', 'draft', 'sur-regime,eclateur,oeilleres,ration-de-survie', null, 2600],
   ['07-salles', 'salles', null, null, 2000, '.mb-porte'],
   ['07b-salles-noeud', 'salles', 'noeud', null, 2000],
   ['07c-salles-porte-ouverte-t260ms', 'salles', null, 'porte', 1500],
@@ -89,10 +99,12 @@ function prepare(quoi, M, O, E) {
     P.fige([['.mb-rang, .mb-rang *', 200], ['.mb-flash', 200], ['.mb-scene', 200]], 900)
     P.feu([{ el: $('#mb-rang'), age: 0.2, r: { n: 120, teintes: ['#ffd977', ...E], vitesse: 480, gravite: 420, forme: 'etincelle', duree: 1, taille: 4 } }])
   } else if (quoi === 'palier') {
-    P.fige([['.mb-palier-eclair, .mb-palier-eclair *', 350], ['.mb-flash', 350], ['.mb-anneau-casse', 350], ['.mb-etal-palier', 350], ['.mb-scene', 350]], 1500)
+    // la carte est déjà au centre (elle y vient au choix, bien avant) ; le
+    // titre, l'éclair, l'anneau, le tampon du pied et la secousse ont 350 ms
+    P.fige([['.mb-titre', 350], ['.mb-flash', 350], ['.mb-anneau-casse', 350], ['.mb-dest-tampon', 350], ['.mb-scene', 350]], 1500)
     P.feu([
       { el: $('.mb-anneau-casse'), age: 0.35, r: { n: 60, teintes: [...M, ...O], vitesse: 300, gravite: 600, forme: 'confetti', duree: 1.6, taille: 6 } },
-      { el: $('#mb-etal-pg'), age: 0.35, r: { n: 90, teintes: O, vitesse: 520, gravite: 380, forme: 'etincelle', duree: 1.1, taille: 4 } },
+      { el: $('.mb-dest-maitrise .mb-dest-plus'), age: 0.35, r: { n: 90, teintes: O, vitesse: 520, gravite: 380, forme: 'etincelle', duree: 1.1, taille: 4 } },
     ])
   } else if (quoi === 'retourne') {
     P.fige([['.mb-pli, .mb-pli *', 550]], 1500)
@@ -159,7 +171,10 @@ function mesure() {
   }
   return {
     ...(emprise ? { hautDuReleve: emprise } : {}),
-    scene: `${s.scrollHeight}/${s.clientHeight}${s.scrollHeight > s.clientHeight + 1 ? ' DÉBORDE (défile)' : ''}`,
+    // (la carte élue du versement, grandie, SORT de la scène : celle-ci la
+    // laisse dépasser — overflow visible — et ne défile pas pour autant ;
+    // c'est alors le bas du dernier bouton qui dit si tout tient à l'écran)
+    scene: `${s.scrollHeight}/${s.clientHeight}${s.scrollHeight > s.clientHeight + 1 ? (getComputedStyle(s).overflowY === 'visible' ? ' (dépasse sans défiler)' : ' DÉBORDE (défile)') : ''}`,
     basDuDernierBouton: bas,
     ecran: innerHeight,
     boutons: s.querySelectorAll('button:not([disabled])').length,
@@ -169,7 +184,9 @@ function mesure() {
 ;(async () => {
   const browser = await chromium.launch({ headless: true })
   const rapport = []
+  const motif = process.env.BANC_PRISES ? new RegExp(process.env.BANC_PRISES) : null
   for (const [nom, pose, arg, prep, attente, survol] of PRISES) {
+    if (motif && !motif.test(nom)) continue
     const page = await browser.newPage({ viewport: VUE, reducedMotion: MOINS ? 'reduce' : 'no-preference' })
     page.on('pageerror', (e) => console.log(nom, 'PAGEERR', String(e).slice(0, 200)))
     await page.route('**/*.js', (r) => r.abort())
@@ -208,7 +225,8 @@ function mesure() {
     await page.screenshot({ path: path.join(OUT, `${nom}.png`) })
     await page.close()
   }
-  fs.writeFileSync(path.join(OUT, 'mesures.json'), JSON.stringify(rapport, null, 1))
+  // (une passe partielle garde son rapport à part : elle n'efface pas celui des trente et quelques prises)
+  fs.writeFileSync(path.join(OUT, motif ? 'mesures-partielles.json' : 'mesures.json'), JSON.stringify(rapport, null, 1))
   console.log(`→ ${path.relative(process.cwd(), OUT)}/`)
   await browser.close()
   process.exit(0)

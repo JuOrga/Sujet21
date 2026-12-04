@@ -50,3 +50,14 @@ describe('le hub ne se joue que quand il est la salle jouée', () => {
     expect(SRC).toMatch(/if \(alerteDifferee && salleHub\(\)\) \{/)
   })
 })
+
+describe('les étiquettes du hub, aussi dans l’éditeur', () => {
+  // Panne vue par JuC137 le 04/12 : le hub ouvert dans l'éditeur gardait les
+  // anciennes étiquettes HTML. salleHub() est faux pendant un essai (il ne
+  // doit pas y JOUER le hub) ; le style des étiquettes, lui, suit le niveau.
+  it('le style se décide aussi par le code du niveau', () => {
+    const appel = lignes(/styleEtiquettes = styleDeSalle\(/)
+    expect(appel).toHaveLength(1)
+    expect(appel[0]).toMatch(/estUnHub\(level\.code\)/)
+  })
+})
