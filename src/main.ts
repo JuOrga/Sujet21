@@ -27,6 +27,7 @@ import { CADENCES_TAMPON, tamponDisponible, type CadenceTampon } from './game/ta
 import { niveauExpanse } from './game/structures'
 import {
   articleComptoir,
+  estUnHub,
   hubDeBibliotheque,
   hubParAdresse,
   zonesDuHub,
@@ -2615,7 +2616,9 @@ function buildWorldLabels(): void {
   // toasts soit déclarée plus bas dans le module
   setTimeout(annoncePalierAuHub, 0)
   worldLabelsHost.innerHTML = ''
-  styleEtiquettes = styleDeSalle(STYLE_DEMANDE, salleHub())
+  // le hub ouvert dans l'éditeur se reconnaît à son code : salleHub() y est
+  // faux (c'est une salle essayée), et le givre retombait en HTML
+  styleEtiquettes = styleDeSalle(STYLE_DEMANDE, salleHub() || estUnHub(level.code))
   peintEtiquettesSalle(level)
   const peintes = styleEtiquettes !== 'html'
   labelEls = level.labels.filter((l) => !peintes || l.picto || l.scene).map((l) => {
