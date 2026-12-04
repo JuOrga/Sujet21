@@ -130,6 +130,18 @@ import {
 import { FOND_DALLE } from './fondCuve'
 import { TERRE_NEUTRE } from './cielEtapes'
 import { OMBRE_POINTE_GLSL } from './ombrePointe'
+import { RETOMBEE_GLSL } from './retombee'
+import {
+  LAMPE_ETENDUE_GLSL,
+  PASSES_LUMIERE,
+  TRANCHES_PASSE,
+  grainLampe,
+  lignesTranche,
+  poidsPasse,
+  pointVise,
+  rayonSource,
+  tremble,
+} from './lampeEtendue'
 import {
   AFFINAGE,
   CORPS_RELIEF_GLSL,
@@ -911,19 +923,18 @@ vec3 lumiereArete(vec2 n) {
 }
 `
 
-// LA RETOMBÉE D'UNE LAMPE SUR UN TOIT, partagée par la composition (la
-// lumière du dessus, lumHaut) et le cuiseur (la visibilité des toits, qui
-// pèse chaque lampe par ce qu'elle apporte au toit) : la même formule des
-// deux côtés, par construction. Mesurée depuis le sommet (hRel : la hauteur
-// de la lampe au-dessus du toit) : la flaque d'une lampe basse ne monte pas
-// sur les toits, une lampe haute les baigne. Retombée PLUS FRANCHE que celle
-// du sol (0,72 contre 0,55) : au sol, l'occlusion cuite creuse déjà les
-// ombres ; sans cette pente, un sommet à l'autre bout de la salle rendait
-// comme un sommet sous la lampe.
-const RETOMBEE_TOIT_GLSL = `float retombeeToit(float dn, float portee, float hRel) {
-  float f = 1.0 - 0.72 * smoothstep(0.0, portee, dn);
-  return f + 0.85 * pow(max(0.0, 1.0 - dn / (hRel * 0.55 + 60.0)), 1.6);
-}`
+// LA RETOMBÉE D'UNE LAMPE (retombee.ts), partagée par la composition (la
+// lumière du dessus, lumHaut, et le poids de chaque lampe dans la direction
+// dominante) et le cuiseur (la lumière au sol, et la visibilité des toits,
+// qui pèse chaque lampe par ce qu'elle apporte au toit) : la même formule
+// des deux côtés, par construction. Sur un toit, mesurée depuis le sommet
+// (hRel : la hauteur de la lampe au-dessus du toit) : la flaque d'une lampe
+// basse ne monte pas sur les toits, une lampe haute les baigne. Retombée
+// PLUS FRANCHE que celle du sol (0,72 contre 0,55) : au sol, l'occlusion
+// cuite creuse déjà les ombres ; sans cette pente, un sommet à l'autre bout
+// de la salle rendait comme un sommet sous la lampe. Une lampe LOCALE
+// s'éteint à sa portée, au sol comme sur les toits.
+const RETOMBEE_TOIT_GLSL = RETOMBEE_GLSL
 
 // Exporté pour unitesTexture.spec.ts : ce shader lit 16 textures, le
 // minimum garanti par WebGL2 — le test compte sur la source ASSEMBLÉE.
@@ -1234,7 +1245,7 @@ uniform int uLampeCount;
 uniform vec4 uLampes[MAX_LUMIERES]; // x, y, hauteur, portée
 uniform float uLampesInt[MAX_LUMIERES]; // intensité
 uniform vec3 uLampesCol[MAX_LUMIERES]; // couleur
-uniform vec4 uLampesFix[MAX_LUMIERES]; // taille, bandeau, demi-longueur, angle
+uniform vec4 uLampesFix[MAX_LUMIERES]; // locale, bandeau, demi-longueur, angle
 // le point du bandeau le plus proche (une lampe ronde renvoie son centre) —
 // ombre du volume, chanfrein et halo de monture éclairent depuis LÀ
 vec2 pointLampe(int li, vec2 p) {
@@ -2689,6 +2700,8 @@ vec2 gradSdfBoite(int bi, vec2 wb, float d, vec4 dec, float bca, float bsa) {
 // marche s'arrête — l'ombre ne coûte que ce qui se voit.
 #define HAUTEUR_CORPS ${glslFloat(HAUTEUR_CORPS)}
 #define GALBE_CORPS ${glslFloat(GALBE_CORPS)}
+// la largeur du corps vue d'une lampe (u monde) : celle d'un volume moyen
+#define LARGEUR_CORPS 180.0
 // Hauteur des blocs — DOIT rester égale à celle du cuiseur de carte plus
 // bas : c'est elle qui place le DESSUS des solides dans la lumière.
 #define HAUTEUR_BLOCS 140.0
@@ -2726,16 +2739,27 @@ float ombreVolume(vec2 world, float dansEau) {
     // impriment des ÉCHOS du corps dans son ombre (la même silhouette
     // répétée en escalier — constaté en capture). Le bruit remplace les
     // marches par un grain doux qui se lit comme une pénombre.
-    float jit = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+    // Un bruit à GRADIENT ENTRELACÉ (Jimenez 2014), pas un bruit blanc : ses
+    // voisins ne tirent jamais du même côté, le grain se lit comme un
+    // dégradé au lieu d'un fourmillement (04/12).
+    float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+    // SOUS UN BANDEAU, le corps ne cache qu'une PART du tube, et d'autant
+    // moins qu'on s'éloigne de lui : vu d'un point à la distance t derrière
+    // le corps, sa largeur couvre LARGEUR_CORPS · dl / t du tube. L'ombre
+    // partait en barre pleine jusqu'à sa portée, comme sous un projecteur.
+    float tube = uLampesFix[li].y > 0.5 ? 2.0 * uLampesFix[li].z : 0.0;
     for (int k = 1; k <= 8; k++) {
       float t = port * (float(k) - jit) / 8.0;
       vec2 pw = world + dir * t;
       vec2 fuv = ((pw - uCenter) * uZoom + uViewport * 0.5) / uViewport;
       if (fuv.x < 0.0 || fuv.x > 1.0 || fuv.y < 0.0 || fuv.y > 1.0) break;
       float f = texture(uField, fuv).r / uFieldScale;
-      // occulteur d'autant plus net qu'il est PRÈS : l'ombre s'adoucit en
-      // s'éloignant de ce qui la porte (pénombre d'une source étendue)
-      float dur = 1.0 - 0.55 * (t / max(port, 1.0));
+      // DENSE AU PIED, ÉTEINTE À SA PORTÉE — comme les ombres de la carte
+      // (ombrePointe.ts) : elle tombait à 45 % puis s'arrêtait net, une
+      // traînée sombre au bout coupé (04/12).
+      float reste = 1.0 - t / max(port, 1.0);
+      float dur = reste * reste;
+      if (tube > 0.0) dur *= clamp(LARGEUR_CORPS * dl / (max(t, 1.0) * tube), 0.0, 1.0);
       // La densité borne haute (2.4×seuil) sépare la MATIÈRE de la
       // silhouette : l'intérieur du corps empile des dizaines de noyaux et
       // sature, une gouttelette isolée dépasse à peine le seuil — son ombre
@@ -3199,7 +3223,9 @@ void main() {
       vec2 dl = pointLampe(li, world) - world;
       float dn = max(length(dl), 1.0);
       dnSol[li] = dn;
-      float w = uLampesInt[li] * (1.0 - 0.55 * smoothstep(0.0, uLampes[li].w, dn));
+      // (une lampe locale ne pèse plus rien au-delà de sa portée : elle ne
+      // tourne pas vers elle les chanfreins de l'autre bout de la salle)
+      float w = uLampesInt[li] * porteLampe(dn, uLampes[li].w, uLampesFix[li].x, 0.45);
       acc += (dl / dn) * w;
     }
     float an = length(acc);
@@ -3469,7 +3495,7 @@ void main() {
         dn = max(length(pointLampe(li, pToit) - pToit), 1.0);
       }
       float hRel = max(uLampes[li].z - hToit, 0.0);
-      float fall = retombeeToit(dn, uLampes[li].w, hRel);
+      float fall = retombeeToit(dn, uLampes[li].w, hRel, uLampesFix[li].x);
       lumHaut += uLampesCol[li] * (fall * uLampesInt[li]);
     }
     // l'ombre des voisins plus hauts, sur le dessus seulement : au sol, le
@@ -3718,9 +3744,15 @@ void main() {
         vec2 lLoc = vec2(bca * versLum.x + bsa * versLum.y, -bsa * versLum.x + bca * versLum.y);
         float dO = min(sdfBoiteLocal(bi, wb + lLoc * 0.25, dec),
                        min(sdfBoiteLocal(bi, wb + lLoc * 0.5, dec), sdfBoiteLocal(bi, wb + lLoc, dec)));
-        float o = 1.0 - smoothstep(0.0, OMBRE_COURTE_FLOU, dO);
-        // dense au pied, elle s'éclaircit en s'éloignant
-        o *= 1.0 - 0.5 * smoothstep(0.0, lO + OMBRE_COURTE_FLOU, d);
+        // DENSE AU PIED, FONDUE À SON BOUT (volume.ts : fonduOmbreCourte).
+        // Elle s'arrêtait sur un bord de 12 u, à moitié de sa force : une
+        // bande sombre découpée dans l'ombre longue de la carte, « une ombre
+        // dans l'ombre » (04/12). Son bord s'élargit maintenant en
+        // s'éloignant du pied, et elle s'éteint tout à fait avant son bout —
+        // elle se perd dans l'ombre cuite au lieu de s'y découper.
+        float loin = clamp(d / (lO + OMBRE_COURTE_FLOU), 0.0, 1.0);
+        float o = 1.0 - smoothstep(-OMBRE_COURTE_FLOU * loin, OMBRE_COURTE_FLOU * (0.35 + loin), dO);
+        o *= fonduOmbreCourte(loin);
         // au sol : dans l'ombre cuite, elle s'efface un peu — jamais sous les
         // trois quarts : à 0,4, le sol ombré sortait PLUS CLAIR qu'avec
         // l'ancien halo
@@ -5289,7 +5321,21 @@ uniform int uLampeCount;
 uniform vec4 uLampes[MAX_LUMIERES]; // x, y, hauteur, portée
 uniform float uLampesInt[MAX_LUMIERES]; // intensité
 uniform vec3 uLampesCol[MAX_LUMIERES]; // couleur
-uniform vec4 uLampesFix[MAX_LUMIERES]; // taille, bandeau, demi-longueur, angle
+uniform vec4 uLampesFix[MAX_LUMIERES]; // locale, bandeau, demi-longueur, angle
+// LA SOURCE ÉTENDUE (lampeEtendue.ts). Une passe de cuisson vise UN point de
+// chaque lampe ; la carte est la moyenne des passes (le mélange la tient à
+// jour, voir bakeLight). uEch : x, y le point visé dans le disque d'une
+// lampe ronde (−1..1), z le point visé le long d'un bandeau (−1..1).
+uniform vec3 uEch;
+// le TREMBLÉ : chaque texel décale son point visé d'une strate (x : dans le
+// disque, y : le long du bandeau ; z : la graine de la passe)
+uniform vec3 uTremble;
+// le GRAIN de chaque lampe : la part de la source qu'UNE passe représente
+// (u monde) — sa pénombre propre en découle
+uniform float uLampesGrain[MAX_LUMIERES];
+// le RAYON de la source d'une lampe ronde (celle d'une lampe locale est à la
+// mesure de sa tache)
+uniform float uLampesRayon[MAX_LUMIERES];
 // La hauteur du plus haut obstacle RÉELLEMENT posé : HAUTEUR_COQUE s'il y a
 // une coque dans le tableau, HAUTEUR_BLOCS sinon. C'est elle qui borne la
 // marche. Sans elle, un tableau bâti en cuve — sans une seule coque — payait
@@ -5365,13 +5411,26 @@ vec2 pointLampe(int li, vec2 p) {
   return c + axe * clamp(dot(p - c, axe), -uLampesFix[li].z, uLampesFix[li].z);
 }
 
+${LAMPE_ETENDUE_GLSL}
 ${OMBRE_POINTE_GLSL}// alt : l'ALTITUDE du rayon à ce point, sur sa montée du sol vers la
 // lampe. Un obstacle plus bas qu'elle est déjà sous le rayon — il n'ombre
 // plus rien. C'est ce qui sépare le mobilier (140 u, enjambé) de la coque
 // d'une salle (jusqu'au plafond, jamais enjambée).
-float sceneSdf(vec2 p, float alt, float plein) {
-  float d = 1e9;
+// Rend la distance au plus proche obstacle (x) et la part de lumière que
+// SA hauteur laisse passer à cette altitude (y, ombrePointe.ts).
+// borne : la distance au-delà de laquelle la marche ne distingue plus rien
+// (la pleine lumière, et son plus grand pas). Tout obstacle dont le CERCLE
+// ENGLOBANT est plus loin que la plus petite distance déjà trouvée — la
+// borne, au départ — est écarté en deux longueurs, avant décodage, pivot et
+// forme : une boîte est inscrite dans ce cercle, tournée ou non, sa distance
+// ne peut pas être plus petite. La marche lisait les 160 cases à chaque pas ;
+// elle ne paie plus que ses voisines.
+vec2 sceneSdf(vec2 p, float alt, float borne) {
+  float d = borne;
+  float fondu = 0.0;
   for (int i = 0; i < min(uBoxCount, MAX_BOXES); i++) {
+    vec2 demiB = 0.5 * (uBoxes[i].zw - uBoxes[i].xy);
+    if (length(p - (uBoxes[i].xy + demiB)) - length(demiB) >= d) continue;
     vec4 dec = decodeAux(uBoxAux[i].x);
     if (dec.x > 2.5 && dec.x < 3.5) continue; // sas : une bouche, pas un mur
     if (dec.x > 10.5) continue;              // vide, baie : un trou dans le plancher, pas un mur
@@ -5383,11 +5442,11 @@ float sceneSdf(vec2 p, float alt, float plein) {
     // du même groupe (la marche des toits part de leur hauteur, voir main)
     float hObs = dec.y > 4.5 ? HAUTEUR_COQUE : hauteurBoite(i);
     if (alt >= hObs) continue;
-    // LA POINTE DE L'OMBRE EST UN FONDU (ombrePointe.ts) : au seuil seul,
-    // l'ombre finissait sur une coupure nette — un arc au sol sous un
-    // bandeau (le concepteur, 16/11). Sur sa dernière tranche de hauteur,
-    // l'obstacle s'éloigne du rayon : il ombre de moins en moins.
-    float leve = leveePointe(alt, hObs, plein);
+    // L'OMBRE S'ÉCLAIRCIT EN S'ÉLOIGNANT DE SON PIED (ombrePointe.ts) : plus
+    // le rayon croise l'obstacle haut, plus il laisse passer de lumière —
+    // rien au ras du sol, tout au sommet. Une coque, elle, monte au plafond :
+    // derrière le mur d'une salle, pas de fondu.
+    float fo = dec.y > 4.5 ? 0.0 : fonduPointe(alt, hObs);
     vec2 wb = p;
     float ang = uBoxAux[i].y;
     if (abs(ang) > 0.0005) {
@@ -5397,40 +5456,38 @@ float sceneSdf(vec2 p, float alt, float plein) {
       float sa = sin(ang);
       wb = bc + vec2(ca * rel.x + sa * rel.y, -sa * rel.x + ca * rel.y);
     }
-    // la CONDUITE D'AMMONIAC ombre comme son TUYAU. Ni la boîte (une ombre
-    // carrée trahissait le bloc), ni la forme de collision : ses brides y
-    // sont des rectangles de toute la largeur, et leur ombre projetée
-    // traçait des diagonales dures depuis leurs coins, là où l'image, elle,
-    // est ronde (vu en aperçu sur iPad, autour du plot froid).
-    if (dec.x > 3.5 && dec.x < 4.5 && dec.y < 0.5) {
-      vec2 szC = uBoxes[i].zw - uBoxes[i].xy;
+    // CE QUI OMBRE dans chaque élément à pièces, c'est sa silhouette, pas sa
+    // boîte :
+    //  - la CONDUITE D'AMMONIAC, son TUYAU. Ni la boîte (une ombre carrée
+    //    trahissait le bloc), ni la forme de collision : ses brides y sont
+    //    des rectangles de toute la largeur, et leur ombre projetée traçait
+    //    des diagonales dures depuis leurs coins, là où l'image, elle, est
+    //    ronde (vu en aperçu sur iPad, autour du plot froid) ;
+    //  - le SURCHAUFFEUR, son tube (ou son dôme) ;
+    //  - la CHAUDIÈRE, son carter (ou sa compacte).
+    bool rectangle = dec.y < 0.5;
+    vec2 szC = uBoxes[i].zw - uBoxes[i].xy;
+    vec2 qC = wb - 0.5 * (uBoxes[i].xy + uBoxes[i].zw);
+    float dB;
+    if (rectangle && dec.x > 3.5 && dec.x < 4.5) {
       bool hC = conduiteHoriz(szC, conduiteSens(uBoxAux[i].z));
-      vec2 qC = wb - 0.5 * (uBoxes[i].xy + uBoxes[i].zw);
-      d = min(d, conduiteOmbreSdf(hC ? qC.x : qC.y, hC ? qC.y : qC.x,
-                                  hC ? szC.x : szC.y, hC ? szC.y : szC.x) + leve);
-      continue;
-    }
-    // le SURCHAUFFEUR ombre comme son tube (ou son dôme)
-    if (dec.x > 8.5 && dec.x < 9.5 && dec.y < 0.5) {
-      vec2 szC = uBoxes[i].zw - uBoxes[i].xy;
+      dB = conduiteOmbreSdf(hC ? qC.x : qC.y, hC ? qC.y : qC.x, hC ? szC.x : szC.y, hC ? szC.y : szC.x);
+    } else if (rectangle && dec.x > 8.5 && dec.x < 9.5) {
       bool hC = conduiteHoriz(szC, conduiteSens(surchCode(uBoxAux[i].z)));
-      vec2 qC = wb - 0.5 * (uBoxes[i].xy + uBoxes[i].zw);
-      d = min(d, surchOmbreSdf(hC ? qC.x : qC.y, hC ? qC.y : qC.x,
-                               hC ? szC.x : szC.y, hC ? szC.y : szC.x) + leve);
-      continue;
-    }
-    // la CHAUDIÈRE ombre comme son carter (ou sa compacte)
-    if (dec.x > 5.5 && dec.x < 6.5 && dec.y < 0.5) {
-      vec2 szC = uBoxes[i].zw - uBoxes[i].xy;
+      dB = surchOmbreSdf(hC ? qC.x : qC.y, hC ? qC.y : qC.x, hC ? szC.x : szC.y, hC ? szC.y : szC.x);
+    } else if (rectangle && dec.x > 5.5 && dec.x < 6.5) {
       bool hC = conduiteHoriz(szC, conduiteSens(uBoxAux[i].z));
-      vec2 qC = wb - 0.5 * (uBoxes[i].xy + uBoxes[i].zw);
-      d = min(d, chaudiereOmbreSdf(hC ? qC.x : qC.y, hC ? qC.y : qC.x,
-                                   hC ? szC.x : szC.y, hC ? szC.y : szC.x) + leve);
-      continue;
+      dB = chaudiereOmbreSdf(hC ? qC.x : qC.y, hC ? qC.y : qC.x, hC ? szC.x : szC.y, hC ? szC.y : szC.x);
+    } else {
+      dB = formeSdf(wb, uBoxes[i], dec.y, dec.z, dec.w);
     }
-    d = min(d, formeSdf(wb, uBoxes[i], dec.y, dec.z, dec.w) + leve);
+    // le fondu est celui de l'obstacle le plus PROCHE : c'est lui qui ombre
+    if (dB < d) {
+      d = dB;
+      fondu = fo;
+    }
   }
-  return d;
+  return vec2(d, fondu);
 }
 
 // L'OMBRE DE LA GRILLE : les barreaux bloquent, les trous laissent passer —
@@ -5557,11 +5614,21 @@ void main() {
   // dans l'ALPHA de la carte, que rien ne lisait : aucune unité de texture
   // de plus (la composition les a toutes prises), une fois par décor.
   float hT = hauteurToit(p);
+  // le tremblé de ce texel pour cette passe : deux nombres dans 0..1, que la
+  // graine de la passe renouvelle (sinon le même texel tirerait toujours du
+  // même côté, et le grain ne se moyennerait pas)
+  vec2 alea = vec2(hashEp(gl_FragCoord.xy * 0.731 + uTremble.z),
+                   hashEp(gl_FragCoord.yx * 0.613 + 17.0 + uTremble.z));
   float toitAcc = 0.0;
   float toitPoids = 0.0;
   for (int li = 0; li < MAX_LUMIERES; li++) {
     if (li >= uLampeCount) break;
-    vec2 toL = pointLampe(li, p) - p;
+    // la RETOMBÉE se mesure au point de la source le plus proche (la flaque
+    // d'un bandeau est un couloir) : elle ne dépend pas de la passe, et le
+    // sol que rien n'ombre garde exactement sa lumière d'avant. L'OMBRE, elle,
+    // se cherche vers le point que la passe vise (lampeEtendue.ts).
+    float distN = max(length(pointLampe(li, p) - p), 1e-4);
+    vec2 toL = pointSource(li, alea) - p;
     float hL = uLampes[li].z;
     float distL = max(length(toL), 1e-4);
     vec2 dir = toL / distL;
@@ -5574,16 +5641,19 @@ void main() {
     // Lampe haute : ombres courtes et douces ; lampe basse : ombres longues.
     float tBloc = min(distL, distL * HAUTEUR_BLOCS / max(hL, HAUTEUR_BLOCS + 1.0));
     float tLim = min(distL, distL * uHautMax / max(hL, uHautMax + 1.0));
-    // ombre douce : le min de k·h/t le long de la marche vers la lampe —
-    // la pénombre s'élargit avec la hauteur (une lampe haute diffuse)
-    float pen = 4.0 + hL * 0.008;
+    // ombre douce : le min de k·h/t le long de la marche vers le point visé.
+    // La pénombre d'UNE passe est celle de la part de source qu'elle
+    // représente (son grain) ; la largeur vraie de la pénombre vient de la
+    // moyenne des passes. Et ce que la hauteur de l'obstacle laisse passer
+    // (sc.y) éclaircit l'ombre en s'éloignant de son pied.
+    float pen = penombre(distL, uLampesGrain[li]);
     float res = 1.0;
     float t = 4.0;
     for (int k = 0; k < 40; k++) {
       if (t >= tLim || res < 0.004) break;
-      float h = sceneSdf(p + dir * t, t * hL / distL, t / pen);
-      res = min(res, pen * h / t);
-      t += clamp(h, 8.0, 200.0);
+      vec2 sc = sceneSdf(p + dir * t, t * hL / distL, max(200.0, t / pen));
+      res = min(res, lumiereDerriere(pen * sc.x / t, sc.y));
+      t += clamp(sc.x, 8.0, 200.0);
     }
     res = clamp(res, 0.0, 1.0);
     // Les TAMIS restent bornés par la hauteur des BLOCS : un évent, une
@@ -5609,15 +5679,15 @@ void main() {
       float tT = 4.0;
       for (int k = 0; k < 40; k++) {
         if (tT >= tLimT || resT < 0.004) break;
-        float hS = sceneSdf(p + dir * tT, hT + tT * monte, tT / pen);
-        resT = min(resT, pen * hS / tT);
-        tT += clamp(hS, 8.0, 200.0);
+        vec2 sT = sceneSdf(p + dir * tT, hT + tT * monte, max(200.0, tT / pen));
+        resT = min(resT, lumiereDerriere(pen * sT.x / tT, sT.y));
+        tT += clamp(sT.x, 8.0, 200.0);
       }
       // chaque lampe pèse ce qu'elle APPORTE au toit (lumHaut, même formule) :
       // pesée par sa seule intensité, une lampe lointaine masquée comptait
       // autant que celle qui éclaire le toit, et l'assombrissait à tort
       float hRelT = max(hL - hT, 0.0);
-      float wT = uLampesInt[li] * retombeeToit(max(distL, 1.0), uLampes[li].w, hRelT);
+      float wT = uLampesInt[li] * retombeeToit(max(distN, 1.0), uLampes[li].w, hRelT, uLampesFix[li].x);
       // le même rebond qu'au sol : une ombre portée n'est jamais noire
       toitAcc += wT * (0.14 + 0.86 * clamp(resT, 0.0, 1.0));
       toitPoids += wT;
@@ -5629,15 +5699,15 @@ void main() {
     res = 0.14 + 0.86 * res;
     // les évents et éponges tamisent ce qui reste
     res *= tamis;
-    // retombée douce, à support large : la lampe porte loin, les coins de
-    // la cuve restent lisibles — l'ambiance de la composition fait le
-    // plancher
-    float fall = 1.0 - 0.55 * smoothstep(0.0, uLampes[li].w, distL);
-    // LA FLAQUE : le cône de la lampe frappe le sol — un cercle (un couloir
-    // pour un bandeau) nettement plus clair, de rayon proportionnel à la
-    // HAUTEUR. C'est lui qui rend la source lisible vue du dessus : avant,
-    // la retombée était si plate qu'on ne voyait qu'un liseré au luminaire.
-    fall += 0.85 * pow(max(0.0, 1.0 - distL / (hL * 0.55 + 60.0)), 1.6);
+    // LA RETOMBÉE (retombee.ts). Lampe large : douce, à support large — la
+    // lampe porte loin, les coins de la cuve restent lisibles, l'ambiance de
+    // la composition fait le plancher. Lampe locale : elle s'éteint à sa
+    // portée. Et LA FLAQUE : le cône de la lampe frappe le sol — un cercle
+    // (un couloir pour un bandeau) nettement plus clair, de rayon
+    // proportionnel à la HAUTEUR. C'est lui qui rend la source lisible vue du
+    // dessus : avant, la retombée était si plate qu'on ne voyait qu'un liseré
+    // au luminaire.
+    float fall = retombeeSol(distN, uLampes[li].w, hL, uLampesFix[li].x);
     total += uLampesCol[li] * (res * fall * uLampesInt[li]);
   }
   float toitVis = toitPoids > 0.0 ? toitAcc / toitPoids : 1.0;
@@ -6759,6 +6829,13 @@ export class Renderer {
   private lightW = 0
   private lightH = 0
   private lightKey = ''
+  // LES PASSES DÉJÀ CUITES de la carte courante (lampeEtendue.ts) : une par
+  // image, jusqu'à PASSES_LUMIERE — la carte est leur moyenne courante
+  private lightPasses = 0
+  // la tranche à cuire de la passe en cours (lampeEtendue.ts)
+  private lightTranche = 0
+  private readonly lampGrainScratch = new Float32Array(MAX_LUMIERES)
+  private readonly lampRayonScratch = new Float32Array(MAX_LUMIERES)
   private lightMapMinX = 0
   private lightMapMinY = 0
   private lightMapSizeX = 1
@@ -6766,7 +6843,7 @@ export class Renderer {
   private readonly lampScratch = new Float32Array(MAX_LUMIERES * 4) // x, y, hauteur, portée
   private readonly lampIntScratch = new Float32Array(MAX_LUMIERES)
   private readonly lampColScratch = new Float32Array(MAX_LUMIERES * 3)
-  // le luminaire : taille, bandeau (0/1), demi-longueur, angle (rad)
+  // le luminaire : locale (0/1), bandeau (0/1), demi-longueur, angle (rad)
   private readonly lampFixScratch = new Float32Array(MAX_LUMIERES * 4)
   private uniforms: Record<
     string,
@@ -7690,7 +7767,7 @@ export class Renderer {
     portee: number
     intensite: number
     rvb: [number, number, number]
-    taille: number
+    locale: boolean
     bandeau: boolean
     demiLong: number
     angleRad: number
@@ -7708,9 +7785,8 @@ export class Renderer {
           portee: diag * 0.62,
           intensite: 1,
           rvb: [1, 1, 1],
-          // la lampe par défaut n'a pas de corps (taille 0) : elle est
-          // l'éclairage de la cuve, pas un objet du décor
-          taille: 0,
+          // la lampe par défaut est l'éclairage de la cuve : large
+          locale: false,
           bandeau: false,
           demiLong: 0,
           angleRad: 0,
@@ -7727,7 +7803,8 @@ export class Renderer {
       portee: l.portee && l.portee > 0 ? l.portee : diag * 0.62,
       intensite: Math.max(0, Math.min(2, l.intensite ?? 1)),
       rvb: lampeCouleurRVB(l.couleur) ?? [1, 1, 1],
-      taille: Math.max(0, Math.min(3, l.taille ?? 1)),
+      // (l.taille, le corps du luminaire, n'a plus d'effet depuis le 03/12)
+      locale: l.locale === true,
       bandeau: l.forme === 'bandeau',
       demiLong: Math.max(40, Math.min(800, (l.longueur ?? 260) / 2)),
       angleRad: (((l.angle ?? 0) % 360) * Math.PI) / 180,
@@ -7808,7 +7885,16 @@ export class Renderer {
 
   // Cuit la carte de lumière si le décor OU les lampes ont changé — les
   // scratchs de boîtes doivent déjà être remplis. Quelques dizaines de
-  // milliers de texels, une fois par tableau : le prix d'une image.
+  // milliers de texels par passe.
+  // EN PLUSIEURS IMAGES (lampeEtendue.ts) : chaque passe vise un point de la
+  // surface des lampes, et la carte est la moyenne des passes cuites — un
+  // mélange à alpha constant la tient à jour sans cible de plus. Décor
+  // changé, on repart de la passe 0, qui écrase la carte en entier : l'image
+  // n'attend jamais. Les passes suivantes affinent par tranches, une par
+  // image (les ciseaux bornent le dessin à ses lignes) : l'affinage coûte à
+  // chaque image un quart d'une cuisson d'avant. Une boîte qu'on traîne dans
+  // l'éditeur, une porte qui s'ouvre ne paient que la passe 0 par image — le
+  // prix de la cuisson d'avant, pas plus.
   private bakeLight(
     bounds: { minX: number; minY: number; maxX: number; maxY: number },
     boxes: ObstacleBox[],
@@ -7827,7 +7913,7 @@ export class Renderer {
       portee: number
       intensite: number
       rvb: [number, number, number]
-      taille: number
+      locale: boolean
       bandeau: boolean
       demiLong: number
       angleRad: number
@@ -7865,7 +7951,7 @@ export class Renderer {
     for (const l of lampes)
       key +=
         `;L${l.x},${l.y},${l.h},${l.portee},${l.intensite},${l.rvb.join('/')}` +
-        `,${l.bandeau ? 1 : 0},${l.demiLong},${l.angleRad}`
+        `,${l.bandeau ? 1 : 0},${l.demiLong},${l.angleRad},${l.locale ? 1 : 0}`
     key += this.cleBoitesImage(boxes, boxCount)
     // les hauteurs entrent dans la clé : un habillage changé en vitre (basse)
     // ne bouge aucune coordonnée, mais change les ombres. Leur VERSION suffit
@@ -7873,8 +7959,19 @@ export class Renderer {
     // cases qui en découle, sont déjà dans la clé — joindre la table recollait
     // une longue chaîne à chaque image
     key += '|H' + this.hauteursVersion
-    if (key === this.lightKey) return
-    this.lightKey = key
+    if (key !== this.lightKey) {
+      this.lightKey = key
+      this.lightPasses = 0
+      this.lightTranche = 0
+    }
+    if (this.lightPasses >= PASSES_LUMIERE) return
+    const passe = this.lightPasses
+    const [ligne0, nLignes] = lignesTranche(passe, this.lightTranche, h)
+    // la tranche suivante, ou la passe suivante quand celle-ci est bouclée
+    if (passe === 0 || ++this.lightTranche >= TRANCHES_PASSE) {
+      this.lightTranche = 0
+      this.lightPasses++
+    }
     this.lightMapMinX = minX
     this.lightMapMinY = minY
     this.lightMapSizeX = sizeX
@@ -7897,6 +7994,21 @@ export class Renderer {
     gl.uniform1fv(lu['uLampesInt[0]'], this.lampIntScratch)
     gl.uniform3fv(lu['uLampesCol[0]'], this.lampColScratch)
     gl.uniform4fv(lu['uLampesFix[0]'], this.lampFixScratch)
+    // le point de chaque lampe que CETTE passe vise, le tremblé qui fond les
+    // passes entre elles (sa graine change à chaque passe : le nombre d'or,
+    // pour qu'aucune ne retombe sur le tirage d'une autre), et le grain
+    const vise = pointVise(passe, PASSES_LUMIERE)
+    gl.uniform3f(lu['uEch'], vise[0], vise[1], vise[2])
+    const tr = tremble(PASSES_LUMIERE)
+    gl.uniform3f(lu['uTremble'], tr[0], tr[1], 0.37 + passe * 1.618034)
+    for (let i = 0; i < MAX_LUMIERES; i++) {
+      const l = lampes[i]
+      const rayon = l ? rayonSource(l.locale, l.portee) : 1
+      this.lampRayonScratch[i] = rayon
+      this.lampGrainScratch[i] = l ? grainLampe(l.bandeau, l.demiLong, PASSES_LUMIERE, rayon) : 1
+    }
+    gl.uniform1fv(lu['uLampesGrain[0]'], this.lampGrainScratch)
+    gl.uniform1fv(lu['uLampesRayon[0]'], this.lampRayonScratch)
     // les éponges : de fines couches percées que la lumière traverse par
     // leurs pores — bornées à MAX_SPONGES (8), les suivantes sont pleines
     // de lumière plutôt que de bloquer à tort
@@ -7913,10 +8025,23 @@ export class Renderer {
     gl.uniform1i(lu['uSpongeCount'], nSp)
     gl.uniform4fv(lu['uSponges[0]'], spRect)
     gl.uniform1fv(lu['uSpongeCell[0]'], spCell)
-    // l'alpha de la carte porte la lumière des toits (LIGHT_FS) : un mélange
-    // resté allumé la multiplierait dans la couleur
-    gl.disable(gl.BLEND)
+    // LA MOYENNE COURANTE : la passe 0 écrase la carte (mélange coupé —
+    // l'alpha de la carte porte la lumière des toits, LIGHT_FS : un mélange
+    // ordinaire resté allumé la multiplierait dans la couleur) ; la passe s
+    // entre pour 1/(s+1), couleur, alpha et visibilités du même pas — après
+    // elle, la carte vaut la moyenne des s+1 premières.
+    if (passe === 0) {
+      gl.disable(gl.BLEND)
+    } else {
+      gl.enable(gl.BLEND)
+      gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA)
+      gl.blendColor(0, 0, 0, poidsPasse(passe))
+    }
+    gl.enable(gl.SCISSOR_TEST)
+    gl.scissor(0, ligne0, w, nLignes)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
+    gl.disable(gl.SCISSOR_TEST)
+    gl.disable(gl.BLEND)
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
   }
 
@@ -7928,7 +8053,7 @@ export class Renderer {
       portee: number
       intensite: number
       rvb: [number, number, number]
-      taille: number
+      locale: boolean
       bandeau: boolean
       demiLong: number
       angleRad: number
@@ -7943,7 +8068,7 @@ export class Renderer {
       this.lampColScratch[i * 3] = lampes[i].rvb[0]
       this.lampColScratch[i * 3 + 1] = lampes[i].rvb[1]
       this.lampColScratch[i * 3 + 2] = lampes[i].rvb[2]
-      this.lampFixScratch[i * 4] = lampes[i].taille
+      this.lampFixScratch[i * 4] = lampes[i].locale ? 1 : 0
       this.lampFixScratch[i * 4 + 1] = lampes[i].bandeau ? 1 : 0
       this.lampFixScratch[i * 4 + 2] = lampes[i].demiLong
       this.lampFixScratch[i * 4 + 3] = lampes[i].angleRad
@@ -8361,7 +8486,7 @@ export class Renderer {
     this.lumiereCoque = lumiere > 0.5 && this.lightTex
       ? directionLumiereMoyenne((b.minX + b.maxX) * 0.5, (b.minY + b.maxY) * 0.5, this.lampScratch, this.lampIntScratch, lampes.length)
       : LUMIERE_PAR_DEFAUT
-    // le luminaire par lampe : taille (0 : aucun corps — c'est le cas de la
+    // par lampe : locale (retombee.ts — jadis la taille du luminaire ; 0 pour la
     // lampe par défaut), forme bandeau, demi-longueur, angle
     gl.uniform4fv(cu['uLampesFix[0]'], this.lampFixScratch)
     gl.uniform2f(cu['uLightMapMin'], this.lightMapMinX, this.lightMapMinY)

@@ -13,14 +13,16 @@ import {
 } from '../game/level'
 import { HAUTEUR_BLOCS } from './hauteurs'
 import {
+  directionLumiereMoyenne,
+  fonduOmbreCourte,
   HAUTEUR_DE_RANG,
-  LUMIERE_PAR_DEFAUT,
-  RANG_DE_MATIERE,
   hauteurPropre,
   hauteursPartagees,
-  directionLumiereMoyenne,
   longueurOmbreCourte,
   longueurOmbreSur,
+  LUMIERE_PAR_DEFAUT,
+  OMBRE_PORTEE_GLSL,
+  RANG_DE_MATIERE,
 } from './volume'
 
 const boite = (x0: number, y0: number, x1: number, y1: number, mat: number, forme = FORME_RECT, angle = 0) => ({
@@ -218,6 +220,29 @@ describe('le contrat des hauteurs', () => {
     expect(longueurOmbreCourte(2 * HAUTEUR_DE_RANG.bas)).toBeCloseTo(2 * longueurOmbreCourte(HAUTEUR_DE_RANG.bas), 6)
     expect(longueurOmbreCourte(HAUTEUR_DE_RANG.bas)).toBeLessThan(longueurOmbreCourte(HAUTEUR_DE_RANG.moyen))
     expect(longueurOmbreCourte(HAUTEUR_DE_RANG.moyen)).toBeLessThan(longueurOmbreCourte(HAUTEUR_BLOCS))
+  })
+
+  it("l'ombre courte est pleine au pied et s'éteint tout à fait à sa portée, sans marche", () => {
+    // (04/12) elle tombait de moitié seulement, puis s'arrêtait sur son
+    // bord : « une ombre dans l'ombre », une bande découpée dans l'ombre
+    // longue de la carte cuite
+    expect(fonduOmbreCourte(0)).toBe(1)
+    expect(fonduOmbreCourte(1)).toBe(0)
+    expect(fonduOmbreCourte(-1)).toBe(1)
+    expect(fonduOmbreCourte(3)).toBe(0)
+    let avant = 1
+    for (let loin = 0; loin <= 1.0001; loin += 1 / 128) {
+      const f = fonduOmbreCourte(loin)
+      expect(f).toBeLessThanOrEqual(avant)
+      expect(avant - f).toBeLessThan(0.02)
+      avant = f
+    }
+    // pente nulle au bout : les derniers 5 % de sa longueur ne pèsent plus rien
+    expect(fonduOmbreCourte(0.95)).toBeLessThan(0.003)
+    // son jumeau GLSL, pour la composition
+    expect(OMBRE_PORTEE_GLSL).toMatch(
+      /float fonduOmbreCourte\(float loin\) \{\s*float r = 1\.0 - clamp\(loin, 0\.0, 1\.0\);\s*return r \* r;\s*\}/,
+    )
   })
 
   it('la coque prend la lumière moyenne des lampes, pondérée, vue du centre', () => {

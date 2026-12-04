@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { OMBRE_COURTE_PAR_HAUTEUR } from './volume'
 import { CleHauteurs, MAX_BOXES, cleBoitesLumiere } from './renderer'
+import { RETOMBEE_GLSL } from './retombee'
 import type { ObstacleBox } from '../game/level'
 import { occurrencesDans } from './blocsSource'
 
@@ -23,9 +24,10 @@ const entre = (debut: string, fin: string, depuis = 0): string => {
 
 const composeFs = entre('const COMPOSE_FS = `', '\n}`')
 const lightFs = entre('const LIGHT_FS = `', '\n}`')
-// (16/11 : la marche donne aussi `plein`, la distance de pleine lumière —
-// ombrePointe.ts ; le repère suit la signature)
-const sceneSdf = entre('float sceneSdf(vec2 p, float alt, float plein) {', '\n}', source.indexOf('const LIGHT_FS = `'))
+// (16/11 : la marche donne aussi la distance de pleine lumière ; 04/12 :
+// c'est la BORNE de la marche, et le SDF rend aussi le fondu de l'obstacle
+// — ombrePointe.ts ; le repère suit la signature)
+const sceneSdf = entre('vec2 sceneSdf(vec2 p, float alt, float borne) {', '\n}', source.indexOf('const LIGHT_FS = `'))
 const epaisseur = entre("// ——— L'ÉPAISSEUR", '// ——— LE FLANC')
 
 describe('la table des hauteurs arrive au shader', () => {
@@ -123,7 +125,7 @@ describe('la carte cuite lit la hauteur de chaque boîte', () => {
   it("un toit bas reçoit l'ombre d'un voisin plus haut : la carte en porte la visibilité dans son alpha", () => {
     // le cuiseur marche une seconde fois, depuis le TOIT, à la hauteur du toit
     expect(lightFs).toContain('float hT = hauteurToit(p);')
-    expect(lightFs).toMatch(/sceneSdf\(p \+ dir \* tT, hT \+ tT \* monte, tT \/ pen\)/)
+    expect(lightFs).toMatch(/sceneSdf\(p \+ dir \* tT, hT \+ tT \* monte, max\(200\.0, tT \/ pen\)\)/)
     expect(lightFs).toContain('outColor = vec4(clamp(total, 0.0, 1.0), toitVis);')
     // la composition la lit et l'applique à la lumière du dessus
     expect(composeFs).toMatch(/toitVis = lm4\.a;/)
@@ -131,14 +133,21 @@ describe('la carte cuite lit la hauteur de chaque boîte', () => {
   })
 
   it('la visibilité des toits pèse chaque lampe par ce qu’elle apporte au toit, comme lumHaut', () => {
-    // une seule formule, interpolée dans les deux shaders
-    expect(source.match(/float retombeeToit\(/g)).toHaveLength(1)
+    // une seule formule (retombee.ts), interpolée dans les deux shaders
+    expect(source.match(/float retombeeToit\(/g)).toBeNull()
+    expect(RETOMBEE_GLSL.match(/float retombeeToit\(/g)).toHaveLength(1)
+    expect(source).toContain('const RETOMBEE_TOIT_GLSL = RETOMBEE_GLSL')
     for (const fs of [composeFs, lightFs]) expect(fs).toContain('${RETOMBEE_TOIT_GLSL}')
-    expect(composeFs).toContain('float fall = retombeeToit(dn, uLampes[li].w, hRel);')
+    // (le dernier argument : la diffusion de la lampe, large ou locale)
+    expect(composeFs).toContain('float fall = retombeeToit(dn, uLampes[li].w, hRel, uLampesFix[li].x);')
     // au cuiseur : la hauteur de la lampe au-dessus du TOIT, et la retombée
     // en poids — l'intensité seule faisait compter une lampe lointaine masquée
     expect(lightFs).toContain('float hRelT = max(hL - hT, 0.0);')
-    expect(lightFs).toContain('float wT = uLampesInt[li] * retombeeToit(max(distL, 1.0), uLampes[li].w, hRelT);')
+    // (distN : la distance au point de la source le plus proche — la
+    // retombée ne dépend pas du point que la passe vise, lampeEtendue.ts)
+    expect(lightFs).toContain(
+      'float wT = uLampesInt[li] * retombeeToit(max(distN, 1.0), uLampes[li].w, hRelT, uLampesFix[li].x);',
+    )
     expect(lightFs).toContain('toitPoids += wT;')
     expect(lightFs).not.toContain('toitPoids += uLampesInt[li];')
   })

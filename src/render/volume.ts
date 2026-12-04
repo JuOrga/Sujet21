@@ -321,12 +321,26 @@ export function ombreCourtePeutPorter(d: number, lO: number, forme: number): boo
   return d > 0 && lO > 0 && (d < lO + FLOU_OMBRE_COURTE || FORMES_DISTANCE_APPROCHEE.includes(forme))
 }
 
-/** Le jumeau GLSL d'ombreCourtePeutPorter, pour la composition (`forme` :
- *  dec.y, un entier en flottant). */
-export const OMBRE_PORTEE_GLSL = `// (volume.ts : ombreCourtePeutPorter, son jumeau TypeScript)
+/** LA DENSITÉ DE L'OMBRE COURTE le long de sa longueur : `loin` va de 0 (au
+ *  pied du solide) à 1 (à sa portée, longueur + flou). Pleine au pied, elle
+ *  s'éteint TOUT À FAIT à sa portée, en douceur (pente nulle au bout) :
+ *  l'ancienne tombait de moitié seulement, puis s'arrêtait sur son bord —
+ *  une bande découpée dans l'ombre longue de la carte cuite. */
+export function fonduOmbreCourte(loin: number): number {
+  const r = 1 - Math.min(Math.max(loin, 0), 1)
+  return r * r
+}
+
+/** Les jumeaux GLSL d'ombreCourtePeutPorter (`forme` : dec.y, un entier en
+ *  flottant) et de fonduOmbreCourte, pour la composition. */
+export const OMBRE_PORTEE_GLSL = `// (volume.ts : ombreCourtePeutPorter et fonduOmbreCourte, leurs jumeaux TypeScript)
 bool ombreCourtePeutPorter(float d, float lO, float forme) {
   bool approchee = ${FORMES_DISTANCE_APPROCHEE.map((f) => `abs(forme - ${glslFloat(f)}) < 0.5`).join(' || ')};
   return d > 0.0 && lO > 0.0 && (d < lO + ${glslFloat(FLOU_OMBRE_COURTE)} || approchee);
+}
+float fonduOmbreCourte(float loin) {
+  float r = 1.0 - clamp(loin, 0.0, 1.0);
+  return r * r;
 }
 `
 

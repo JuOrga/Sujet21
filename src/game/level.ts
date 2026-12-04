@@ -428,6 +428,11 @@ export interface LumiereDef {
   y: number
   h?: number // hauteur au-dessus du plan (unités monde) ; absente : 420
   portee?: number // rayon de retombée ; absente : proportionnelle à la cuve
+  // LA DIFFUSION (render/retombee.ts). Absente : LARGE — la lampe porte
+  // loin, il en reste près de la moitié au-delà de sa portée (l'éclairage
+  // général d'une salle). true : LOCALE — sa lumière s'éteint à la portée
+  // (une balise, une veilleuse : elle n'éclaire que sa tache).
+  locale?: boolean
   intensite?: number // 0..2 ; absente : 1 — 0 : lampe éteinte (le corps reste)
   couleur?: string // '#rrggbb' ; absente : blanc neutre
   // Le LUMINAIRE (l'objet visible, qui n'éclaire rien de plus) :
