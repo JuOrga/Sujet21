@@ -9,12 +9,16 @@
 // 04/12 : « les ombres ne font pas forcément naturel, la façon dont elles
 // sont dessinées n'est pas toujours très jolie ».
 //
-// Une vraie lampe a une surface : un plafonnier est un disque, un bandeau un
-// tube. Chaque point du sol en voit une part, et c'est cette part qui fait
-// l'ombre — nette au pied de l'obstacle, de plus en plus fondue en
-// s'éloignant, et qui se referme derrière un obstacle plus étroit que le
-// tube. On la cuit donc en PLUSIEURS PASSES : chacune vise un point de la
-// source (le même pour toute la carte), et la carte est leur moyenne.
+// Une vraie lampe a une surface. Un plafonnier est un disque : chaque point
+// du sol en voit une part, et c'est cette part qui fait l'ombre — nette au
+// pied de l'obstacle, de plus en plus fondue en s'éloignant. On la cuit donc
+// en PLUSIEURS PASSES : chacune vise un point de la source, et la carte est
+// leur moyenne.
+//
+// Un BANDEAU, lui, garde ses bandes : il éclaire droit devant lui, chaque
+// texel vise le point du tube en face de lui, dans une petite fenêtre
+// (DEMI_FENETRE_BANDEAU dit pourquoi le tube entier a été essayé, puis
+// retiré). Les passes n'y adoucissent que le bord des bandes.
 //
 // PAS TOUTES D'UN COUP : une passe coûte ce que coûtait la cuisson entière
 // d'avant, et la carte recuit dès qu'une porte s'ouvre ou qu'une boîte bouge
@@ -68,6 +72,19 @@ export function rayonSource(locale: boolean, portee: number): number {
  *  longueur, juste de quoi ne pas être un segment sans épaisseur. */
 export const DEMI_LARGEUR_BANDEAU = 10
 
+/** UN BANDEAU ÉCLAIRE DROIT DEVANT LUI. Chaque point du sol reçoit la lumière
+ *  du point du tube le plus proche, à cette demi-fenêtre près (u monde) — pas
+ *  celle du tube entier. C'est ce qui fait les BANDES d'ombre et de lumière
+ *  derrière une rangée de blocs posée le long d'un bandeau.
+ *  Le premier essai du 04/12 visait le tube d'un bout à l'autre : exact pour
+ *  un néon nu, et les bandes disparaissaient — derrière un bloc à 60 u du
+ *  tube, la pénombre d'une source de 760 u efface tout à 100 u. Le
+ *  concepteur, sur l'aperçu : « c'est dommage, il n'y a plus ces jolis
+ *  effets de contraste ». Les bandes sont voulues ; un bandeau est donc un
+ *  tube à lamelles, qui ne rayonne que perpendiculairement, et la fenêtre ne
+ *  sert qu'à adoucir le bord des bandes. */
+export const DEMI_FENETRE_BANDEAU = 6
+
 /** Les bornes de la pénombre propre d'une passe (le `k` de k·h/t). */
 export const PEN_MIN = 4
 export const PEN_MAX = 22
@@ -109,9 +126,10 @@ export function pointVise(s: number, n: number): [number, number, number] {
  *  distance / grain) : assez large pour recouvrir l'écart avec la passe
  *  voisine — sinon n passes impriment n copies de l'ombre —, pas plus, pour
  *  que la largeur de la pénombre reste celle de la source. */
-export function grainLampe(bandeau: boolean, demiLong: number, n: number, rayon = RAYON_LAMPE_RONDE): number {
-  // un bandeau : une fois et demie l'écart entre deux points visés
-  if (bandeau) return Math.max(2 * DEMI_LARGEUR_BANDEAU, (1.5 * 2 * demiLong) / n)
+export function grainLampe(bandeau: boolean, n: number, rayon = RAYON_LAMPE_RONDE): number {
+  // un bandeau : une fois et demie l'écart entre deux points visés dans sa
+  // fenêtre
+  if (bandeau) return (1.5 * 2 * DEMI_FENETRE_BANDEAU) / n
   // un disque : n points s'y partagent πR², chacun un carré de R·√(π/n)
   return rayon * Math.sqrt(Math.PI / n) * 1.5
 }
@@ -139,16 +157,21 @@ export function poidsPasse(s: number): number {
  *  uLampesGrain et uLampesRayon sont ses uniformes). */
 export const LAMPE_ETENDUE_GLSL = `// (lampeEtendue.ts : la règle et ses jumeaux TypeScript)
 #define DEMI_LARGEUR_BANDEAU ${glslFloat(DEMI_LARGEUR_BANDEAU)}
+#define DEMI_FENETRE_BANDEAU ${glslFloat(DEMI_FENETRE_BANDEAU)}
 #define PEN_MIN ${glslFloat(PEN_MIN)}
 #define PEN_MAX ${glslFloat(PEN_MAX)}
 // LE POINT DE LA SOURCE QUE CETTE PASSE VISE : le même pour toute la carte,
 // au tremblé près (alea : deux nombres dans 0..1, propres au texel)
-vec2 pointSource(int li, vec2 alea) {
+vec2 pointSource(int li, vec2 alea, vec2 p) {
   vec2 c = uLampes[li].xy;
   if (uLampesFix[li].y < 0.5) return c + (uEch.xy + (alea - 0.5) * uTremble.x) * uLampesRayon[li];
+  // un bandeau : le point du tube le plus proche du texel, décalé dans sa
+  // fenêtre — il éclaire droit devant lui (DEMI_FENETRE_BANDEAU)
   vec2 axe = vec2(cos(uLampesFix[li].w), sin(uLampesFix[li].w));
-  float le = clamp(uEch.z + (alea.x - 0.5) * uTremble.y, -1.0, 1.0);
-  return c + axe * (le * uLampesFix[li].z) + vec2(-axe.y, axe.x) * (uEch.y * DEMI_LARGEUR_BANDEAU);
+  float demi = uLampesFix[li].z;
+  float le = clamp(dot(p - c, axe), -demi, demi)
+    + (uEch.z + (alea.x - 0.5) * uTremble.y) * DEMI_FENETRE_BANDEAU;
+  return c + axe * clamp(le, -demi, demi) + vec2(-axe.y, axe.x) * (uEch.y * DEMI_LARGEUR_BANDEAU);
 }
 float penombre(float dist, float grain) {
   return clamp(dist / max(grain, 1e-3), PEN_MIN, PEN_MAX);

@@ -101,12 +101,11 @@ describe('l’ombre du corps se fond comme celles de la carte', () => {
     expect(ombreVolume).not.toContain('1.0 - 0.55 * (t / max(port, 1.0))')
   })
 
-  it('sous un bandeau, le corps ne cache qu’une part du tube, d’autant moindre qu’on s’éloigne', () => {
-    expect(ombreVolume).toContain('float tube = uLampesFix[li].y > 0.5 ? 2.0 * uLampesFix[li].z : 0.0;')
-    expect(ombreVolume).toContain(
-      'if (tube > 0.0) dur *= clamp(LARGEUR_CORPS * dl / (max(t, 1.0) * tube), 0.0, 1.0);',
-    )
-    expect(source).toMatch(/#define LARGEUR_CORPS [0-9.]+/)
+  it('sous un bandeau comme sous un plafonnier : la même ombre, le bandeau éclaire droit devant lui', () => {
+    // (le premier essai l'amincissait selon la part du tube que le corps
+    // cache — lampeEtendue.ts dit pourquoi le tube n'éclaire plus en éventail)
+    expect(ombreVolume).not.toContain('tube')
+    expect(source).not.toMatch(/#define LARGEUR_CORPS/)
   })
 
   it('son grain est un bruit à gradient entrelacé, pas un bruit blanc qui fourmille', () => {

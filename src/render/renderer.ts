@@ -2700,8 +2700,6 @@ vec2 gradSdfBoite(int bi, vec2 wb, float d, vec4 dec, float bca, float bsa) {
 // marche s'arrête — l'ombre ne coûte que ce qui se voit.
 #define HAUTEUR_CORPS ${glslFloat(HAUTEUR_CORPS)}
 #define GALBE_CORPS ${glslFloat(GALBE_CORPS)}
-// la largeur du corps vue d'une lampe (u monde) : celle d'un volume moyen
-#define LARGEUR_CORPS 180.0
 // Hauteur des blocs — DOIT rester égale à celle du cuiseur de carte plus
 // bas : c'est elle qui place le DESSUS des solides dans la lumière.
 #define HAUTEUR_BLOCS 140.0
@@ -2743,11 +2741,6 @@ float ombreVolume(vec2 world, float dansEau) {
     // voisins ne tirent jamais du même côté, le grain se lit comme un
     // dégradé au lieu d'un fourmillement (04/12).
     float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-    // SOUS UN BANDEAU, le corps ne cache qu'une PART du tube, et d'autant
-    // moins qu'on s'éloigne de lui : vu d'un point à la distance t derrière
-    // le corps, sa largeur couvre LARGEUR_CORPS · dl / t du tube. L'ombre
-    // partait en barre pleine jusqu'à sa portée, comme sous un projecteur.
-    float tube = uLampesFix[li].y > 0.5 ? 2.0 * uLampesFix[li].z : 0.0;
     for (int k = 1; k <= 8; k++) {
       float t = port * (float(k) - jit) / 8.0;
       vec2 pw = world + dir * t;
@@ -2759,7 +2752,6 @@ float ombreVolume(vec2 world, float dansEau) {
       // traînée sombre au bout coupé (04/12).
       float reste = 1.0 - t / max(port, 1.0);
       float dur = reste * reste;
-      if (tube > 0.0) dur *= clamp(LARGEUR_CORPS * dl / (max(t, 1.0) * tube), 0.0, 1.0);
       // La densité borne haute (2.4×seuil) sépare la MATIÈRE de la
       // silhouette : l'intérieur du corps empile des dizaines de noyaux et
       // sature, une gouttelette isolée dépasse à peine le seuil — son ombre
@@ -5628,7 +5620,7 @@ void main() {
     // sol que rien n'ombre garde exactement sa lumière d'avant. L'OMBRE, elle,
     // se cherche vers le point que la passe vise (lampeEtendue.ts).
     float distN = max(length(pointLampe(li, p) - p), 1e-4);
-    vec2 toL = pointSource(li, alea) - p;
+    vec2 toL = pointSource(li, alea, p) - p;
     float hL = uLampes[li].z;
     float distL = max(length(toL), 1e-4);
     vec2 dir = toL / distL;
@@ -8005,7 +7997,7 @@ export class Renderer {
       const l = lampes[i]
       const rayon = l ? rayonSource(l.locale, l.portee) : 1
       this.lampRayonScratch[i] = rayon
-      this.lampGrainScratch[i] = l ? grainLampe(l.bandeau, l.demiLong, PASSES_LUMIERE, rayon) : 1
+      this.lampGrainScratch[i] = l ? grainLampe(l.bandeau, PASSES_LUMIERE, rayon) : 1
     }
     gl.uniform1fv(lu['uLampesGrain[0]'], this.lampGrainScratch)
     gl.uniform1fv(lu['uLampesRayon[0]'], this.lampRayonScratch)

@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import {
+  DEMI_FENETRE_BANDEAU,
   DEMI_LARGEUR_BANDEAU,
   IMAGES_CUISSON,
   LAMPE_ETENDUE_GLSL,
@@ -154,17 +155,18 @@ describe('les tranches : l’affinage ne pèse jamais une cuisson entière sur u
 
 describe('le grain, le tremblé et la pénombre d’une passe', () => {
   it('le grain d’un disque recouvre l’écart entre deux points voisins, sans dépasser la lampe', () => {
-    const g = grainLampe(false, 0, PASSES_LUMIERE)
+    const g = grainLampe(false, PASSES_LUMIERE)
     // n points se partagent πR² : chacun un carré de R·√(π/n)
     const ecart = RAYON_LAMPE_RONDE * Math.sqrt(Math.PI / PASSES_LUMIERE)
     expect(g).toBeGreaterThan(ecart)
     expect(g).toBeLessThan(RAYON_LAMPE_RONDE)
   })
 
-  it('le grain d’un bandeau suit sa longueur, jamais plus fin que son tube', () => {
-    expect(grainLampe(true, 380, PASSES_LUMIERE)).toBeCloseTo((1.5 * 760) / PASSES_LUMIERE, 12)
-    expect(grainLampe(true, 380, PASSES_LUMIERE)).toBeGreaterThan(760 / PASSES_LUMIERE)
-    expect(grainLampe(true, 5, PASSES_LUMIERE)).toBe(2 * DEMI_LARGEUR_BANDEAU)
+  it('le grain d’un bandeau est celui de sa fenêtre, quelle que soit sa longueur', () => {
+    const g = grainLampe(true, PASSES_LUMIERE)
+    expect(g).toBeCloseTo((1.5 * 2 * DEMI_FENETRE_BANDEAU) / PASSES_LUMIERE, 12)
+    // plus large que l'écart entre deux points visés dans la fenêtre
+    expect(g).toBeGreaterThan((2 * DEMI_FENETRE_BANDEAU) / PASSES_LUMIERE)
   })
 
   it('le tremblé décale chaque texel d’une strate entière, pas plus', () => {
@@ -174,7 +176,7 @@ describe('le grain, le tremblé et la pénombre d’une passe', () => {
   })
 
   it('la pénombre d’une passe se resserre avec la distance, entre ses deux bornes', () => {
-    const g = grainLampe(false, 0, PASSES_LUMIERE)
+    const g = grainLampe(false, PASSES_LUMIERE)
     expect(penombre(1, g)).toBe(PEN_MIN)
     expect(penombre(1e6, g)).toBe(PEN_MAX)
     expect(penombre(10 * g, g)).toBeCloseTo(10, 12)
@@ -192,7 +194,59 @@ describe('le grain, le tremblé et la pénombre d’une passe', () => {
     expect(rayonSource(true, 120)).toBe(PART_SOURCE_LOCALE * 120)
     expect(rayonSource(true, 4000)).toBe(RAYON_LAMPE_RONDE)
     // et son grain suit : des ombres plus nettes sous une petite source
-    expect(grainLampe(false, 0, PASSES_LUMIERE, 30)).toBeLessThan(grainLampe(false, 0, PASSES_LUMIERE))
+    expect(grainLampe(false, PASSES_LUMIERE, 30)).toBeLessThan(grainLampe(false, PASSES_LUMIERE))
+  })
+})
+
+describe('un bandeau éclaire droit devant lui : les bandes d’ombre et de lumière', () => {
+  // (04/12, sur l'aperçu : « c'est dommage, il n'y a plus ces jolis effets
+  // de contraste ».) Le premier essai visait le tube d'un bout à l'autre :
+  // derrière une rangée de blocs posée le long d'un bandeau, les bandes
+  // d'ombre et de lumière de la prod se fondaient en une pénombre uniforme.
+  // Le point visé, jumeau TypeScript de pointSource pour un bandeau : la
+  // position le long du tube (u monde, depuis son centre)
+  const leLong = (proj: number, demi: number, ech: number, alea = 0.5): number => {
+    const le =
+      Math.min(Math.max(proj, -demi), demi) + (ech + (alea - 0.5) * tremble(PASSES_LUMIERE)[1]) * DEMI_FENETRE_BANDEAU
+    return Math.min(Math.max(le, -demi), demi)
+  }
+
+  it('chaque texel vise le point du tube en face de lui, à une petite fenêtre près', () => {
+    for (const proj of [-700, -310, 0, 42, 655]) {
+      for (let s = 0; s < PASSES_LUMIERE; s++) {
+        for (const alea of [0, 0.5, 1]) {
+          const le = leLong(proj, 700, pointVise(s, PASSES_LUMIERE)[2], alea)
+          expect(Math.abs(le - proj)).toBeLessThanOrEqual(DEMI_FENETRE_BANDEAU * (1 + 1 / PASSES_LUMIERE) + 1e-9)
+          expect(Math.abs(le)).toBeLessThanOrEqual(700)
+        }
+      }
+    }
+    // la passe 0, seule à l'écran une image : exactement le point en face
+    expect(leLong(42, 700, pointVise(0, PASSES_LUMIERE)[2])).toBe(42)
+  })
+
+  it('la fenêtre est petite devant un bloc : elle adoucit le bord des bandes, elle ne les efface pas', () => {
+    // la pénombre d'une source de largeur 2W derrière un bloc à D du tube,
+    // à la distance s : 2W·s/D. Blocs à 70 u du tube, bandes de 80 u : la
+    // pénombre doit rester plus étroite qu'une demi-bande jusqu'à 200 u
+    const penombreA = (s: number, d: number): number => (2 * DEMI_FENETRE_BANDEAU * s) / d
+    expect(penombreA(200, 70)).toBeLessThan(40)
+    // le tube entier (760 u) effaçait tout dès 10 u
+    expect((760 * 10) / 70).toBeGreaterThan(80)
+  })
+
+  it('au-delà de ses bouts, le bandeau éclaire depuis son extrémité', () => {
+    expect(leLong(5000, 380, 0)).toBe(380)
+    expect(leLong(-5000, 380, 1)).toBeCloseTo(-380 + DEMI_FENETRE_BANDEAU, 9)
+  })
+
+  it('le cuiseur le fait ainsi', () => {
+    expect(LAMPE_ETENDUE_GLSL).toContain(`#define DEMI_FENETRE_BANDEAU ${DEMI_FENETRE_BANDEAU.toFixed(1)}`)
+    expect(LAMPE_ETENDUE_GLSL).toContain('vec2 pointSource(int li, vec2 alea, vec2 p) {')
+    expect(LAMPE_ETENDUE_GLSL).toMatch(
+      /float le = clamp\(dot\(p - c, axe\), -demi, demi\)\s*\+ \(uEch\.z \+ \(alea\.x - 0\.5\) \* uTremble\.y\) \* DEMI_FENETRE_BANDEAU;/,
+    )
+    expect(LAMPE_ETENDUE_GLSL).toContain('return c + axe * clamp(le, -demi, demi)')
   })
 })
 
@@ -208,7 +262,7 @@ describe('le cuiseur vise le point de la passe pour l’ombre, le plus proche po
 
   it('la retombée ne dépend pas de la passe : le sol que rien n’ombre garde sa lumière', () => {
     expect(cuiseur).toContain('float distN = max(length(pointLampe(li, p) - p), 1e-4);')
-    expect(cuiseur).toContain('vec2 toL = pointSource(li, alea) - p;')
+    expect(cuiseur).toContain('vec2 toL = pointSource(li, alea, p) - p;')
     expect(cuiseur).toContain('float fall = retombeeSol(distN, uLampes[li].w, hL, uLampesFix[li].x);')
     expect(cuiseur).toContain('float pen = penombre(distL, uLampesGrain[li]);')
   })
