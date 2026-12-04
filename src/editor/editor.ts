@@ -7063,6 +7063,12 @@ export class LevelEditor {
         rangeField('Portée (0 = auto)', 'p-lmp', l.portee ?? 0, 0, 4000, 10),
       )
       rows.push(
+        `<label class="ed-f"><span>Diffusion</span><select id="p-lmd">` +
+          `<option value=""${l.locale ? '' : ' selected'}>Large (porte loin)</option>` +
+          `<option value="locale"${l.locale ? ' selected' : ''}>Locale (s'éteint à la portée)</option>` +
+          `</select></label>`,
+      )
+      rows.push(
         rangeField(
           'Intensité (0 = éteinte)',
           'p-lmi',
@@ -7092,7 +7098,7 @@ export class LevelEditor {
         `<p class="ed-empty">La lampe n'a PAS de corps visible : on ne voit que sa lumière (la flaque au sol et les ombres). Un capot dessiné, ou un trait lumineux à sa place, se prenait pour un obstacle. Le BANDEAU éclaire depuis toute sa longueur.</p>`,
       )
       rows.push(
-        `<p class="ed-empty">La HAUTEUR sculpte l'ombre : haute (≥ ${LAMPE_HAUTEUR_DEFAUT}), la lampe enjambe les blocs — ombres courtes et douces ; basse (~${LAMPE_HAUTEUR_MIN}-200), elle rase le sol — ombres longues et dramatiques. Portée 0 : proportionnelle à la cuve (${LAMPE_PORTEE_MIN} u au moins sinon). Au plus ${MAX_LUMIERES} lampes par tableau ; sans lampe posée, la cuve garde sa lampe par défaut. Aperçu réel : ESSAYER.</p>`,
+        `<p class="ed-empty">La HAUTEUR sculpte l'ombre : haute (≥ ${LAMPE_HAUTEUR_DEFAUT}), la lampe enjambe les blocs — ombres courtes et douces ; basse (~${LAMPE_HAUTEUR_MIN}-200), elle rase le sol — ombres longues et dramatiques. Portée 0 : proportionnelle à la cuve (${LAMPE_PORTEE_MIN} u au moins sinon). DIFFUSION — Large : la lampe éclaire toute la salle, il en reste près de la moitié au-delà de sa portée ; Locale : sa lumière s'éteint à la portée, pour une balise ou une veilleuse qui n'éclaire que sa tache. Au plus ${MAX_LUMIERES} lampes par tableau ; sans lampe posée, la cuve garde sa lampe par défaut. Aperçu réel : ESSAYER.</p>`,
       )
     } else if (s.kind === 'puits') {
       const pu = (this.level.puits ?? [])[s.index]
@@ -8085,6 +8091,8 @@ export class LevelEditor {
       const portee = val('p-lmp')
       if (portee > 0) l.portee = bornePorteeLampe(portee)
       else delete l.portee
+      if (text('p-lmd') === 'locale') l.locale = true
+      else delete l.locale
       const brutInt =
         (this.host.querySelector('#p-lmi') as HTMLInputElement | null)?.value ??
         '1'

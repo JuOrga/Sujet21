@@ -229,7 +229,7 @@ describe('levelIO — aller-retour JSON', () => {
     expect(again.level!.lumieres).toEqual(lm)
   })
 
-  it('une lampe peut être PETITE : portée dès 40 u', () => {
+  it('une lampe peut être PETITE et LOCALE : portée dès 40 u, diffusion gardée', () => {
     // (04/12) « je ne peux pas mettre la portée à moins de 200, cela revient
     // tout le temps à 200 » : le plancher était écrit en dur, ici et à
     // l'éditeur
@@ -242,14 +242,18 @@ describe('levelIO — aller-retour JSON', () => {
       bounds: { minX: -1000, minY: -600, maxX: 1000, maxY: 600 },
       boxes: [],
       lumieres: [
-        { x: 0, y: 0, portee: 120 },
+        { x: 0, y: 0, portee: 120, locale: true },
         { x: 100, y: 0, portee: 5 }, // sous le plancher : remontée à 40
+        { x: 200, y: 0, portee: 600, locale: false }, // large : la clé s'efface
+        { x: 300, y: 0, portee: 600, locale: 'oui' }, // illisible : large
       ],
     })
     expect(rejets).toEqual([])
     const lm = level!.lumieres!
-    expect(lm[0]).toEqual({ x: 0, y: 0, portee: 120 })
+    expect(lm[0]).toEqual({ x: 0, y: 0, portee: 120, locale: true })
     expect(lm[1]).toEqual({ x: 100, y: 0, portee: 40 })
+    expect(lm[2]).toEqual({ x: 200, y: 0, portee: 600 })
+    expect(lm[3]).toEqual({ x: 300, y: 0, portee: 600 })
     const again = parseLevel(JSON.parse(serializeLevel(level!)))
     expect(again.level!.lumieres).toEqual(lm)
   })

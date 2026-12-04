@@ -1106,6 +1106,8 @@ export function parseLevel(input: unknown): {
         ? { h: Math.max(LAMPE_HAUTEUR_MIN, Math.min(LAMPE_HAUTEUR_MAX, h)) }
         : {}),
       ...(portee > 0 ? { portee: bornePorteeLampe(portee) } : {}),
+      // la diffusion : seule la locale s'écrit (le défaut efface la clé)
+      ...(l.locale === true ? { locale: true } : {}),
       ...(intensite !== 1
         ? { intensite: Math.max(0.2, Math.min(2, intensite)) }
         : {}),
