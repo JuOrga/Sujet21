@@ -249,14 +249,33 @@ Planches livrées, dans `public/assets/cine/` :
 
 ---
 
-## 12. Luminaires — RETIRÉS le 03/12
+## 12. Luminaires — des SUSPENSIONS depuis le 04/12
 
-Les luminaires n'ont plus de corps visible : ni `lampe-plafonnier.webp`, ni
-`lampe-bande.webp`, ni le dessin procédural qui les remplaçait. Les joueurs
-prenaient ces capots de métal pour des obstacles ou des parois. Une lampe
-posée à l'éditeur ÉCLAIRE toujours (la flaque au sol, le halo, les ombres),
-mais rien ne se dessine à sa place. Déposer à nouveau ces fichiers dans
-`public/assets/` ne les ferait pas revenir : le moteur ne les charge plus.
+Troisième façon. Les deux premières ont été retirées, et il faut s'en
+souvenir avant d'y toucher :
+
+- le **capot** (`lampe-plafonnier.webp`, `lampe-bande.webp`, retirés le
+  03/12) : les joueurs prenaient ces capots de métal pour des obstacles ou
+  des parois ;
+- **rien** (03/12 → 04/12) : la lumière seule ne suffisait pas à dire où
+  était la lampe.
+
+Une lampe ronde est maintenant une **cloche de verre** pendue
+(`lampe-cloche.webp`, 1024 × 512), un bandeau une **rangée de tubes nus**
+(`lampe-tube.webp`, 1024 × 256 — le moteur en pose autant que la longueur en
+demande, jamais étirés, jamais d'un seul tenant). Chaque fichier porte DEUX
+MOITIÉS côte à côte : à gauche le corps opaque (culot, cerclage, haubans),
+alpha prémultiplié ; à droite la carte de lumière, en gris — ce que le verre
+AJOUTE au sol et au liquide qu'on voit à travers lui. Le jeu lui donne la
+couleur de la lampe.
+
+Ces images ne se génèrent pas par prompt : elles sortent de Blender
+(`tools/images/blender/lampes.py`, deux passes) puis de
+`tools/images/lampes.py`, qui assemble les deux moitiés. Les cadrages sont
+partagés avec `src/render/luminaires.ts` — un test les tient égaux.
+
+Pas de corps : sur un sas (la balise de la sortie ne cache pas l'iris), ni
+pour une lampe réglée « Corps : Masqué » à l'éditeur.
 
 ---
 

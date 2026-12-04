@@ -69,6 +69,8 @@ const NOMS: Record<string, string> = {
   'decal-ecran-on.webp': 'Décalque — écran de contrôle (allumé)',
   'decal-ecran-off.webp': 'Décalque — écran de contrôle (éteint)',
   'plafond.webp': 'Plafond du reflet (vu du dessous)',
+  'lampe-cloche.webp': 'Luminaire — cloche de verre (lampe ronde)',
+  'lampe-tube.webp': 'Luminaire — tube nu (bandeau)',
   'iris.webp': 'Sas — iris mécanique',
   'hull.webp': 'Coque de la cuve',
   'tank-bg.webp': 'Fond de cuve',

@@ -109,6 +109,7 @@ import { aPieces, cleBoite, formesPhysiques } from '../game/conduite'
 import { contourAura, porteesAura, type ContourPieces } from './aura'
 import { grilleEponge } from './eponge'
 import { dessinePorte } from '../render/porteBlindee'
+import { PAS_TUBES } from '../render/luminaires'
 import {
   deplaceDans,
   ditLeDeplacement,
@@ -7094,8 +7095,16 @@ export class LevelEditor {
         )
         rows.push(rangeField('Angle (°)', 'p-lmg', l.angle ?? 0, 0, 345, 15))
       }
+      // (une taille 0 du temps du capot voulait déjà dire « sans corps »)
+      const sansCorps = l.corps === false || l.taille === 0
       rows.push(
-        `<p class="ed-empty">La lampe n'a PAS de corps visible : on ne voit que sa lumière (la flaque au sol et les ombres). Un capot dessiné, ou un trait lumineux à sa place, se prenait pour un obstacle. Le BANDEAU éclaire depuis toute sa longueur.</p>`,
+        `<label class="ed-f"><span>Corps</span><select id="p-lmk">` +
+          `<option value=""${sansCorps ? '' : ' selected'}>Visible (suspension)</option>` +
+          `<option value="masque"${sansCorps ? ' selected' : ''}>Masqué (lumière seule)</option>` +
+          `</select></label>`,
+      )
+      rows.push(
+        `<p class="ed-empty">Le CORPS est une suspension de verre, au-dessus du liquide : une cloche pour une lampe ronde, une rangée de tubes pour un bandeau (un tube tous les ${PAS_TUBES} u environ). On voit à travers — elle ne se prend pas pour un obstacle. Elle prend la couleur de la lampe. Masqué : la lampe éclaire sans qu'on la voie. Posée sur un sas, une lampe n'a jamais de corps (elle cacherait l'iris). Le BANDEAU éclaire depuis toute sa longueur.</p>`,
       )
       rows.push(
         `<p class="ed-empty">La HAUTEUR sculpte l'ombre : haute (≥ ${LAMPE_HAUTEUR_DEFAUT}), la lampe enjambe les blocs — ombres courtes et douces ; basse (~${LAMPE_HAUTEUR_MIN}-200), elle rase le sol — ombres longues et dramatiques. Portée 0 : proportionnelle à la cuve (${LAMPE_PORTEE_MIN} u au moins sinon). DIFFUSION — Large : la lampe éclaire toute la salle, il en reste près de la moitié au-delà de sa portée ; Locale : sa lumière s'éteint à la portée, pour une balise ou une veilleuse qui n'éclaire que sa tache. Au plus ${MAX_LUMIERES} lampes par tableau ; sans lampe posée, la cuve garde sa lampe par défaut. Aperçu réel : ESSAYER.</p>`,
@@ -8103,8 +8112,13 @@ export class LevelEditor {
       if (/^#[0-9a-f]{6}$/.test(couleur) && couleur !== LAMPE_COULEUR_DEFAUT)
         l.couleur = couleur
       else delete l.couleur
-      // plus de champ Taille (03/12) : la lampe n'a plus de corps à
-      // dimensionner ; une taille déjà enregistrée reste, sans effet
+      // le corps : seul « masqué » s'écrit. Le rendre visible efface aussi
+      // une taille 0 d'avant le 03/12, qui le masquerait encore
+      if (text('p-lmk') === 'masque') l.corps = false
+      else {
+        delete l.corps
+        if (l.taille === 0) delete l.taille
+      }
       if (text('p-lmf') === 'bandeau') {
         l.forme = 'bandeau'
         const longueur = Math.max(80, Math.min(1600, val('p-lml') || 260))

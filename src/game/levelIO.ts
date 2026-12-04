@@ -1114,7 +1114,9 @@ export function parseLevel(input: unknown): {
       ...(lampeCouleurRVB(couleur) && couleur !== LAMPE_COULEUR_DEFAUT
         ? { couleur }
         : {}),
-      // le luminaire (l'objet visible) : mêmes règles — le défaut efface la clé
+      // le corps (l'objet visible) : seul « masqué » s'écrit
+      ...(l.corps === false ? { corps: false as const } : {}),
+      // le luminaire d'avant : mêmes règles — le défaut efface la clé
       ...(num(l.taille, 1) !== 1
         ? { taille: Math.max(0, Math.min(3, num(l.taille, 1))) }
         : {}),

@@ -258,6 +258,28 @@ describe('levelIO — aller-retour JSON', () => {
     expect(again.level!.lumieres).toEqual(lm)
   })
 
+  it('garde le corps masqué d’une lampe, et rien d’autre que « false »', () => {
+    // (04/12 : les suspensions. Le corps se voit par défaut ; seul « masqué »
+    // s'écrit, pour que les tableaux d'avant restent tels quels)
+    const { level, rejets } = parseLevel({
+      name: 'Veilleuses',
+      bounds: { minX: -1000, minY: -600, maxX: 1000, maxY: 600 },
+      boxes: [],
+      lumieres: [
+        { x: 0, y: 0, corps: false },
+        { x: 100, y: 0, corps: true }, // visible : la clé s'efface
+        { x: 200, y: 0, corps: 'non' }, // illisible : visible
+        { x: 300, y: 0 },
+      ],
+    })
+    expect(rejets).toEqual([])
+    const lm = level!.lumieres!
+    expect(lm[0]).toMatchObject({ x: 0, y: 0, corps: false })
+    for (const l of lm.slice(1)) expect('corps' in l).toBe(false)
+    const again = parseLevel(JSON.parse(serializeLevel(level!)))
+    expect(again.level!.lumieres).toEqual(lm)
+  })
+
   it('refuse un document qui n’est pas un tableau', () => {
     expect(parseLevel('bonjour').level).toBeNull()
     expect(
