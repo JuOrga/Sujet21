@@ -10122,10 +10122,6 @@ fetch('/noyaux.wasm')
   })
 
 const renderer = new Renderer(canvas, CAPACITY)
-// Sonde de test : le moteur de rendu depuis la console (comme __sim, __cam)
-// — on y relit la carte de lumière cuite et on y chronomètre sa cuisson
-// (c'est par elle que le coût d'une passe a été mesuré, 04/12)
-;(window as unknown as { __rendu: Renderer }).__rendu = renderer
 // les étiquettes peintes de la salle déjà posée, et celles des suivantes
 renderer.setEtiquettes(etiquettesEnAttente)
 donneEtiquettes = (l) => renderer.setEtiquettes(l)

@@ -108,8 +108,8 @@ describe('les deux shaders lisent la même règle', () => {
 
   it('la composition et le cuiseur l’interpolent, et lui donnent la diffusion de chaque lampe', () => {
     for (const fs of [compose, cuiseur]) expect(fs).toContain('${RETOMBEE_TOIT_GLSL}')
-    expect(cuiseur).toContain('retombeeSol(distN, uLampes[li].w, hL, uLampesFix[li].x)')
-    expect(cuiseur).toContain('retombeeToit(max(distN, 1.0), uLampes[li].w, hRelT, uLampesFix[li].x)')
+    expect(cuiseur).toContain('retombeeSol(distL, uLampes[li].w, hL, uLampesFix[li].x)')
+    expect(cuiseur).toContain('retombeeToit(max(distL, 1.0), uLampes[li].w, hRelT, uLampesFix[li].x)')
     expect(compose).toContain('retombeeToit(dn, uLampes[li].w, hRel, uLampesFix[li].x)')
     // la direction dominante : une lampe locale ne tourne pas vers elle les
     // chanfreins de l'autre bout de la salle

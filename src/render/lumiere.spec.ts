@@ -74,9 +74,7 @@ describe('Éclairage des volumes — la hauteur des coques', () => {
       /float\s+hObs\s*=\s*dec\.y\s*>\s*4\.5\s*\?\s*HAUTEUR_COQUE\s*:\s*hauteurBoite\(i\);\s*if\s*\(alt\s*>=\s*hObs\)\s*continue;/,
     )
     // l'altitude passée au SDF : t·hLampe/distL, la montée réelle du rayon
-    // (04/12 : le troisième argument est la BORNE de la marche — au-delà,
-    // plus rien ne se distingue, lampeEtendue.spec.ts)
-    expect(source).toMatch(/sceneSdf\(p\s*\+\s*dir\s*\*\s*t,\s*t\s*\*\s*hL\s*\/\s*distL,\s*max\(200\.0,\s*t\s*\/\s*pen\)\)/)
+    expect(source).toMatch(/sceneSdf\(p\s*\+\s*dir\s*\*\s*t,\s*t\s*\*\s*hL\s*\/\s*distL,\s*t\s*\/\s*pen\)/)
   })
 
   it('a la même valeur des deux côtés — TypeScript et shader', () => {

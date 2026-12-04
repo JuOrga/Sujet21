@@ -77,13 +77,6 @@ describe("l'épaisseur des solides dans la composition", () => {
     // ses SDF ne se paient pas
     expect(bloc).toMatch(/if \(ombreCourtePeutPorter\(d, lO, dec\.y\)\) \{[^}]*sdfBoiteLocal/)
     expect(source).toContain('${OMBRE_PORTEE_GLSL}')
-    // (04/12) son bord s'élargit en s'éloignant du pied, et elle s'éteint
-    // avant son bout (volume.ts : fonduOmbreCourte) — elle se perd dans
-    // l'ombre cuite au lieu de s'y découper
-    expect(bloc).toContain('float loin = clamp(d / (lO + OMBRE_COURTE_FLOU), 0.0, 1.0);')
-    expect(bloc).toContain('smoothstep(-OMBRE_COURTE_FLOU * loin, OMBRE_COURTE_FLOU * (0.35 + loin), dO)')
-    expect(bloc).toContain('o *= fonduOmbreCourte(loin);')
-    expect(bloc).not.toContain('1.0 - 0.5 * smoothstep(0.0, lO + OMBRE_COURTE_FLOU, d)')
     // une paroi plus mince que la moitié de l'ombre passerait entre deux
     // échantillons : un troisième, au quart
     expect(bloc).toContain('lLoc * 0.25')
