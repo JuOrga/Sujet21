@@ -1,0 +1,108 @@
+// LES SUSPENSIONS — le corps visible d'une lampe, troisième façon (04/12).
+//
+// Deux façons ont été retirées avant celle-ci :
+//  - le CAPOT (16/11 → 03/12) : un acier sombre cerclé de clair, posé sur
+//    l'eau, et pour un bandeau UNE barre de toute sa longueur. « On croit
+//    que c'est des obstacles, des parois » (le concepteur, 03/12) ;
+//  - RIEN (03/12 → 04/12) : la lumière seule. « Je n'aime pas non plus sans
+//    les assets » (le concepteur, 04/12).
+//
+// Une lampe ronde est maintenant une CLOCHE DE VERRE pendue, un bandeau une
+// RANGÉE DE TUBES nus. Ce qui les sépare d'un obstacle :
+//  - leur verre S'AJOUTE à ce qu'il y a dessous au lieu de le couvrir (la
+//    carte de lumière de l'image, renderer.ts : LUMINAIRE_FS) : le sol et le
+//    liquide se voient à travers. Il ne reste d'opaque qu'un culot, un
+//    cerclage fin, des haubans ;
+//  - un bandeau n'est plus une ligne continue — c'est elle qui se lisait
+//    comme une cloison — mais des tubes SÉPARÉS, jamais étirés.
+//
+// Ce module est pur : les tailles, la rangée d'un bandeau, et la règle qui
+// dit si une lampe montre son corps. Les images sortent de
+// tools/images/blender/lampes.py puis tools/images/lampes.py (mêmes cadres).
+
+/** Le rayon du corps de la cloche (u monde), et la part de la demi-image
+ *  qu'il occupe : la marge est celle de sa lueur. */
+export const RAYON_CLOCHE = 50
+export const CADRE_CLOCHE = 0.5
+
+/** La demi-longueur d'un tube (u monde), et sa part de la demi-image. */
+export const DEMI_TUBE = 62
+export const CADRE_TUBE = 0.6
+
+/** L'entraxe visé entre deux tubes d'une rangée : un tube, puis à peu près
+ *  la moitié d'un tube de vide — assez pour que la rangée ne fasse jamais
+ *  une ligne. */
+export const PAS_TUBES = 185
+
+/** L'entraxe en dessous duquel on retire un tube : il reste entre deux
+ *  voisins au moins un cinquième de tube. À l'arrondi seul, un bandeau de
+ *  280 u portait deux tubes à 16 u l'un de l'autre — presque une barre, celle
+ *  qu'on ne veut plus (le test « il reste du vide » l'a trouvé). */
+export const PAS_TUBES_MIN = 2 * DEMI_TUBE * 1.2
+
+/** La demi-largeur du quad de la cloche (carré), marge de lueur comprise. */
+export const DEMI_QUAD_CLOCHE = RAYON_CLOCHE / CADRE_CLOCHE
+
+/** LA RANGÉE D'UN BANDEAU : où poser ses tubes, le long de son axe (0 : le
+ *  milieu du bandeau), et à quelle échelle. Autant de tubes que la longueur
+ *  en loge à l'entraxe visé — un de moins s'ils se toucheraient presque —,
+ *  répartis d'un bout à l'autre ; un bandeau plus
+ *  court qu'un tube n'en porte qu'un, RÉDUIT à sa longueur — la lumière ne
+ *  vient jamais de plus loin que ce qu'on voit allumé. */
+export function tubesDuBandeau(demiLong: number): { centres: number[]; echelle: number } {
+  const long = 2 * Math.max(demiLong, 0)
+  const n = Math.max(1, Math.min(Math.round(long / PAS_TUBES), Math.floor(long / PAS_TUBES_MIN)))
+  const pas = long / n
+  const centres: number[] = []
+  for (let i = 0; i < n; i++) centres.push(-long / 2 + pas * (i + 0.5))
+  // un tube ne déborde ni de sa part de la rangée ni du bandeau
+  const echelle = Math.min(1, pas / (2 * DEMI_TUBE))
+  return { centres, echelle }
+}
+
+/** Le demi-quad d'un tube à l'échelle `echelle` : [le long, en travers]
+ *  (l'image fait 2 × 1). */
+export function demiQuadTube(echelle: number): [number, number] {
+  const le = (DEMI_TUBE / CADRE_TUBE) * echelle
+  return [le, le / 2]
+}
+
+/** Une boîte, pour savoir si une lampe est posée sur un sas. */
+interface Boite {
+  minX: number
+  minY: number
+  maxX: number
+  maxY: number
+}
+
+/** UNE LAMPE MONTRE-T-ELLE SON CORPS ?
+ *  - non si le concepteur l'a masqué (`corps: false`), ou l'avait rendu
+ *    invisible du temps du capot (`taille: 0`, qui voulait déjà dire « elle
+ *    éclaire sans qu'on la voie ») ;
+ *  - non si elle est posée SUR UN SAS : la balise verte qui signale la
+ *    sortie y est dans la plupart des tableaux, et une cloche par-dessus
+ *    cacherait l'iris — la pièce du jeu qu'il faut voir entre toutes. */
+export function corpsVisible(
+  l: { x: number; y: number; corps?: boolean; taille?: number },
+  sas: readonly Boite[],
+): boolean {
+  if (l.corps === false || l.taille === 0) return false
+  for (const s of sas) if (l.x >= s.minX && l.x <= s.maxX && l.y >= s.minY && l.y <= s.maxY) return false
+  return true
+}
+
+/** La teinte du verre : la couleur de la lampe ramenée à sa composante la
+ *  plus forte (un bleu sombre choisi à l'éditeur reste un verre ALLUMÉ —
+ *  c'est l'intensité qui éteint, pas la couleur). */
+export function teinteVerre(rvb: readonly [number, number, number]): [number, number, number] {
+  const m = Math.max(rvb[0], rvb[1], rvb[2])
+  if (m < 1e-3) return [1, 1, 1]
+  return [rvb[0] / m, rvb[1] / m, rvb[2] / m]
+}
+
+/** La force du verre : l'intensité de la lampe, bornée à 1 — une lampe
+ *  poussée à 2 éclaire plus, son verre n'en devient pas un aplat blanc ; à
+ *  0, la lampe est éteinte et son corps reste, sombre. */
+export function forceVerre(intensite: number): number {
+  return Math.max(0, Math.min(1, intensite))
+}

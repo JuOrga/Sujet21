@@ -22,6 +22,7 @@ import {
   LAMPE_HAUTEUR_DEFAUT,
   LAMPE_HAUTEUR_MAX,
   LAMPE_HAUTEUR_MIN,
+  bornePorteeLampe,
   lampeCouleurRVB,
   type LevelDef,
   type LumiereDef,
@@ -1104,14 +1105,18 @@ export function parseLevel(input: unknown): {
       ...(h !== LAMPE_HAUTEUR_DEFAUT
         ? { h: Math.max(LAMPE_HAUTEUR_MIN, Math.min(LAMPE_HAUTEUR_MAX, h)) }
         : {}),
-      ...(portee > 0 ? { portee: Math.max(200, Math.min(8000, portee)) } : {}),
+      ...(portee > 0 ? { portee: bornePorteeLampe(portee) } : {}),
+      // la diffusion : seule la locale s'écrit (le défaut efface la clé)
+      ...(l.locale === true ? { locale: true } : {}),
       ...(intensite !== 1
         ? { intensite: Math.max(0.2, Math.min(2, intensite)) }
         : {}),
       ...(lampeCouleurRVB(couleur) && couleur !== LAMPE_COULEUR_DEFAUT
         ? { couleur }
         : {}),
-      // le luminaire (l'objet visible) : mêmes règles — le défaut efface la clé
+      // le corps (l'objet visible) : seul « masqué » s'écrit
+      ...(l.corps === false ? { corps: false as const } : {}),
+      // le luminaire d'avant : mêmes règles — le défaut efface la clé
       ...(num(l.taille, 1) !== 1
         ? { taille: Math.max(0, Math.min(3, num(l.taille, 1))) }
         : {}),
