@@ -210,6 +210,20 @@ import {
   type ReglagesPavage,
 } from './pavage'
 import {
+  coteDuBandeau,
+  directionDuCote,
+  directionVisee,
+  lampeAdossee,
+  paroiLaPlusProche,
+} from './adosse'
+import {
+  OUVERTURE_MAX,
+  OUVERTURE_MIN,
+  borneDirection,
+  borneOuverture,
+  OUVERTURE_DEFAUT,
+} from '../render/retombee'
+import {
   colle,
   copie,
   decalageDeCollage,
@@ -472,6 +486,9 @@ type Tool =
   | { kind: 'rail' }
   | { kind: 'lumiere' }
   | { kind: 'bande' }
+  // L'APPLIQUE : une lampe ORIENTÉE, adossée à la paroi la plus proche du
+  // clic (editor/adosse.ts) — glisser depuis elle la tourne
+  | { kind: 'applique' }
   | { kind: 'cut' }
   | { kind: 'gomme' }
 
@@ -516,6 +533,9 @@ interface Rect {
 }
 
 const HANDLE_PX = 9 // demi-côté d'une poignée, en pixels écran
+// le bras de la poignée d'une lampe orientée (pixels écran) : hors du disque
+// où l'on attrape la lampe elle-même (26 px au moins, hitTest)
+const BRAS_LAMPE_PX = 62
 
 export interface EditorHooks {
   /** Essayer le tableau dans le jeu ; l'éditeur se masque. Dans l'atelier,
@@ -706,6 +726,11 @@ export class LevelEditor {
         prevDy: number
       }
     | { mode: 'aim'; index: number }
+    // la poignée d'une lampe orientée : glisser la tourne. `pose` : elle
+    // vient d'être posée à l'outil Applique (le relâcher rend la main à la
+    // sélection) ; `depuis` : là où le geste a commencé — sous quelques
+    // pixels, c'est un clic, la direction trouvée à la pose reste
+    | { mode: 'viseLampe'; index: number; pose?: boolean; depuis: { sx: number; sy: number } }
     // le puits vient d'être posé : glisser règle son rayon
     | { mode: 'rayon'; index: number }
     // la mire vient d'être posée : glisser règle son rayon
@@ -2725,6 +2750,24 @@ export class LevelEditor {
     return this.toScreen(cx - Math.sin(rad) * bras, cy + Math.cos(rad) * bras)
   }
 
+  // LA POIGNÉE D'UNE LAMPE ORIENTÉE sélectionnée : au bout de sa flèche, à
+  // distance fixe À L'ÉCRAN (elle se vise pareil à tous les zooms). La
+  // tirer tourne la lampe ; un bandeau bascule d'un côté à l'autre.
+  private poigneeLampePos(): { sx: number; sy: number } | null {
+    if (this.sel?.kind !== 'lumiere') return null
+    const l = (this.level.lumieres ?? [])[this.sel.index]
+    if (!l || l.direction === undefined) return null
+    const s = this.toScreen(l.x, l.y)
+    const a = (l.direction * Math.PI) / 180
+    return { sx: s.sx + Math.cos(a) * BRAS_LAMPE_PX, sy: s.sy - Math.sin(a) * BRAS_LAMPE_PX }
+  }
+
+  private hitPoigneeLampe(sx: number, sy: number): boolean {
+    const h = this.poigneeLampePos()
+    if (!h) return false
+    return Math.hypot(sx - h.sx, sy - h.sy) <= this.prise + 2
+  }
+
   private hitRotateHandle(sx: number, sy: number): boolean {
     const h = this.rotateHandlePos()
     if (!h) return false
@@ -2995,6 +3038,11 @@ export class LevelEditor {
         // conflit avec les poignées d'angle
         if (this.sel?.kind === 'box' && this.hitRotateHandle(sx, sy)) {
           this.drag = { mode: 'rotate', index: this.sel.index }
+          return
+        }
+        // la poignée d'une lampe ORIENTÉE : au bout de sa flèche
+        if (this.sel?.kind === 'lumiere' && this.hitPoigneeLampe(sx, sy)) {
+          this.drag = { mode: 'viseLampe', index: this.sel.index, depuis: { sx: -1e6, sy: -1e6 } }
           return
         }
         // LES POIGNÉES DE NŒUD du rail sélectionné, avant les autres : tirer
@@ -3439,6 +3487,29 @@ export class LevelEditor {
         )
         return
       }
+      if (this.tool.kind === 'applique') {
+        if (!this.level.lumieres) this.level.lumieres = []
+        if (this.level.lumieres.length >= MAX_LUMIERES) {
+          this.status(
+            `Déjà ${MAX_LUMIERES} lampes : c'est le plafond — supprimez-en une d'abord.`,
+          )
+          this.setTool({ kind: 'select' })
+          return
+        }
+        // contre la paroi la plus proche du clic, dos au mur ; sans paroi à
+        // portée, là où l'on a cliqué, tournée vers le bas — glisser la tourne
+        const face = paroiLaPlusProche(this.level.boxes, this.level.bounds, w.x, w.y)
+        this.level.lumieres.push(
+          face
+            ? lampeAdossee(face, false)
+            : { x: this.snapped(w.x), y: this.snapped(w.y), direction: 270 },
+        )
+        const index = this.level.lumieres.length - 1
+        this.sel = { kind: 'lumiere', index }
+        this.drag = { mode: 'viseLampe', index, pose: true, depuis: { sx, sy } }
+        this.draw()
+        return
+      }
       if (this.tool.kind === 'laser') {
         if (!this.level.lasers) this.level.lasers = []
         this.level.lasers.push({
@@ -3679,6 +3750,15 @@ export class LevelEditor {
         if (l) {
           const a = (Math.atan2(w.y - l.y, w.x - l.x) * 180) / Math.PI
           l.angle = Math.round(((a % 360) + 360) % 360)
+        }
+      } else if (d.mode === 'viseLampe') {
+        const l = (this.level.lumieres ?? [])[d.index]
+        // sous 8 px du point de départ, c'est encore un clic : l'applique
+        // garde la direction que sa paroi lui a donnée
+        if (l && Math.hypot(sx - d.depuis.sx, sy - d.depuis.sy) > 8) {
+          d.depuis = { sx: -1e6, sy: -1e6 }
+          // aimantée aux 15° — Alt : au degré près
+          l.direction = directionVisee(l, w.x, w.y, e.altKey ? 1 : 15)
         }
       } else if (d.mode === 'rayon') {
         const pu = (this.level.puits ?? [])[d.index]
@@ -3936,6 +4016,16 @@ export class LevelEditor {
         this.setTool({ kind: 'select' })
         this.commit(
           'Émetteur posé — glissez depuis lui pour réorienter, ou réglez l’angle à droite.',
+        )
+        return
+      }
+      if (d.mode === 'viseLampe') {
+        const l = (this.level.lumieres ?? [])[d.index]
+        if (d.pose) this.setTool({ kind: 'select' })
+        this.commit(
+          d.pose
+            ? 'Applique posée, dos à la paroi la plus proche — tirez sa poignée pour la tourner, ouverture et portée à droite.'
+            : `Lampe tournée vers ${l?.direction ?? 0}° — aimantée aux 15° (Alt : au degré près).`,
         )
         return
       }
@@ -5164,6 +5254,7 @@ export class LevelEditor {
         else if (key === 'rail') this.setTool({ kind: 'rail' })
         else if (key === 'lumiere') this.setTool({ kind: 'lumiere' })
         else if (key === 'bande') this.setTool({ kind: 'bande' })
+        else if (key === 'applique') this.setTool({ kind: 'applique' })
         else if (key === 'cut') this.setTool({ kind: 'cut' })
         else if (key === 'gomme') this.setTool({ kind: 'gomme' })
         else this.setTool({ kind: 'select' })
@@ -7095,16 +7186,55 @@ export class LevelEditor {
         )
         rows.push(rangeField('Angle (°)', 'p-lmg', l.angle ?? 0, 0, 345, 15))
       }
+      // LE FAISCEAU : une lampe éclaire tout autour d'elle, ou dans UNE
+      // direction. Une ronde vise où l'on veut ; un bandeau n'a que deux côtés.
+      const orientee = l.direction !== undefined
+      if (l.forme === 'bandeau') {
+        const cote = coteDuBandeau(l)
+        rows.push(
+          `<label class="ed-f"><span>Éclaire</span><select id="p-lme">` +
+            `<option value=""${cote === '' ? ' selected' : ''}>Des deux côtés</option>` +
+            `<option value="a"${cote === 'a' ? ' selected' : ''}>D'un seul côté</option>` +
+            `<option value="b"${cote === 'b' ? ' selected' : ''}>De l'autre côté</option>` +
+            `</select></label>`,
+        )
+      } else {
+        rows.push(
+          `<label class="ed-f"><span>Éclaire</span><select id="p-lme">` +
+            `<option value=""${orientee ? '' : ' selected'}>Tout autour</option>` +
+            `<option value="dir"${orientee ? ' selected' : ''}>Dans une direction</option>` +
+            `</select></label>`,
+        )
+        if (orientee) rows.push(rangeField('Direction (°)', 'p-lmo', l.direction ?? 0, 0, 355, 5))
+      }
+      if (orientee) {
+        rows.push(
+          rangeField(
+            'Ouverture (°)',
+            'p-lmv',
+            l.ouverture ?? OUVERTURE_DEFAUT,
+            OUVERTURE_MIN,
+            OUVERTURE_MAX,
+            10,
+          ),
+        )
+      }
+      rows.push(
+        `<button type="button" class="ed-btn" id="p-lmw" title="Pose la lampe au ras de la paroi la plus proche (un bloc, ou une paroi de la cuve) et la tourne dos au mur. Un bandeau se couche le long de la paroi.">Adosser à la paroi</button>`,
+      )
       // (une taille 0 du temps du capot voulait déjà dire « sans corps »)
       const sansCorps = l.corps === false || l.taille === 0
       rows.push(
         `<label class="ed-f"><span>Corps</span><select id="p-lmk">` +
-          `<option value=""${sansCorps ? '' : ' selected'}>Visible (suspension)</option>` +
+          `<option value=""${sansCorps ? '' : ' selected'}>Visible (${orientee ? (l.forme === 'bandeau' ? 'réglettes' : 'applique') : 'suspension'})</option>` +
           `<option value="masque"${sansCorps ? ' selected' : ''}>Masqué (lumière seule)</option>` +
           `</select></label>`,
       )
       rows.push(
         `<p class="ed-empty">Le CORPS est une suspension de verre, au-dessus du liquide : une cloche pour une lampe ronde, une rangée de tubes pour un bandeau (un tube tous les ${PAS_TUBES} u environ). On voit à travers — elle ne se prend pas pour un obstacle. Elle prend la couleur de la lampe. Masqué : la lampe éclaire sans qu'on la voie. Posée sur un sas, une lampe n'a jamais de corps (elle cacherait l'iris). Le BANDEAU éclaire depuis toute sa longueur.</p>`,
+      )
+      rows.push(
+        `<p class="ed-empty">ÉCLAIRE — Tout autour : la lampe d'avant. Dans une direction : elle n'éclaire que son SECTEUR (le tracé en pointillé) — posée contre une paroi, elle éclaire la pièce et pas celle d'à côté. Son corps devient une APPLIQUE en demi-lune (des RÉGLETTES à réflecteur pour un bandeau), tournée du côté qu'elle éclaire. Tirez la poignée au bout de la flèche pour la tourner (aimantée aux 15°, Alt : au degré près). L'OUVERTURE est l'angle du secteur : ${OUVERTURE_DEFAUT}° tout ce qui est devant elle (une applique), 60° un projecteur.</p>`,
       )
       rows.push(
         `<p class="ed-empty">La HAUTEUR sculpte l'ombre : haute (≥ ${LAMPE_HAUTEUR_DEFAUT}), la lampe enjambe les blocs — ombres courtes et douces ; basse (~${LAMPE_HAUTEUR_MIN}-200), elle rase le sol — ombres longues et dramatiques. Portée 0 : proportionnelle à la cuve (${LAMPE_PORTEE_MIN} u au moins sinon). DIFFUSION — Large : la lampe éclaire toute la salle, il en reste près de la moitié au-delà de sa portée ; Locale : sa lumière s'éteint à la portée, pour une balise ou une veilleuse qui n'éclaire que sa tache. Au plus ${MAX_LUMIERES} lampes par tableau ; sans lampe posée, la cuve garde sa lampe par défaut. Aperçu réel : ESSAYER.</p>`,
@@ -7764,6 +7894,28 @@ export class LevelEditor {
         .querySelector('#' + id)
         ?.addEventListener('click', () => this.deplaceOrdre(sens))
     }
+    // ADOSSER la lampe choisie à la paroi la plus proche (editor/adosse.ts)
+    host.querySelector('#p-lmw')?.addEventListener('click', () => {
+      if (this.sel?.kind !== 'lumiere') return
+      const l = (this.level.lumieres ?? [])[this.sel.index]
+      if (!l) return
+      const face = paroiLaPlusProche(this.level.boxes, this.level.bounds, l.x, l.y, 1e6)
+      if (!face) {
+        this.status('Aucune paroi où adosser cette lampe.')
+        return
+      }
+      const pose = lampeAdossee(face, l.forme === 'bandeau')
+      l.x = pose.x
+      l.y = pose.y
+      l.direction = pose.direction
+      if (pose.angle) l.angle = pose.angle
+      else delete l.angle
+      this.commit(
+        l.forme === 'bandeau'
+          ? 'Bandeau couché le long de la paroi la plus proche : il n’éclaire plus que ce côté.'
+          : 'Lampe adossée à la paroi la plus proche : elle éclaire devant elle.',
+      )
+    })
     host.querySelector('#p-railrev')?.addEventListener('click', () => {
       const sel = this.sel
       const r = this.railCourant()
@@ -8119,6 +8271,7 @@ export class LevelEditor {
         delete l.corps
         if (l.taille === 0) delete l.taille
       }
+      const etaitBandeau = l.forme === 'bandeau'
       if (text('p-lmf') === 'bandeau') {
         l.forme = 'bandeau'
         const longueur = Math.max(80, Math.min(1600, val('p-lml') || 260))
@@ -8131,6 +8284,28 @@ export class LevelEditor {
         delete l.forme
         delete l.longueur
         delete l.angle
+      }
+      // LE FAISCEAU. La fiche qu'on lit est celle de la forme D'AVANT : si
+      // la forme vient de changer, son choix « Éclaire » ne parle pas la
+      // même langue (un côté / une direction) — on garde alors la lampe
+      // orientée ou libre comme elle l'était, vers le côté le plus proche.
+      const etaitOrientee = l.direction !== undefined
+      const choix = text('p-lme')
+      const bandeau = l.forme === 'bandeau'
+      if (bandeau !== etaitBandeau) {
+        if (etaitOrientee && bandeau) l.direction = directionDuCote(l.angle ?? 0, coteDuBandeau(l) || 'a')
+        delete l.ouverture
+      } else if (choix === '') {
+        delete l.direction
+        delete l.ouverture
+      } else {
+        if (bandeau) l.direction = directionDuCote(l.angle ?? 0, choix === 'b' ? 'b' : 'a')
+        // (le curseur n'existe qu'une fois la lampe orientée : à la bascule,
+        // une ronde regarde vers le bas)
+        else l.direction = this.host.querySelector('#p-lmo') ? borneDirection(Math.round(val('p-lmo'))) : 270
+        const ouverture = this.host.querySelector('#p-lmv') ? borneOuverture(Math.round(val('p-lmv'))) : 0
+        if (etaitOrientee && ouverture > 0 && ouverture !== OUVERTURE_DEFAUT) l.ouverture = ouverture
+        else delete l.ouverture
       }
     } else if (s.kind === 'puits') {
       const pu = (this.level.puits ?? [])[s.index]
@@ -9164,16 +9339,45 @@ export class LevelEditor {
         g.lineTo(s.sx + dx, s.sy + dy)
         g.stroke()
       }
-      // rayons
+      // rayons — ceux d'une lampe ORIENTÉE ne partent que dans son secteur :
+      // on lit d'un coup d'œil de quel côté elle éclaire
+      const dirL = l.direction === undefined ? null : (l.direction * Math.PI) / 180
+      const demiL = (borneOuverture(l.ouverture ?? OUVERTURE_DEFAUT) * Math.PI) / 360
       g.strokeStyle = col + (selLampe ? 'ff' : 'aa')
       g.lineWidth = selLampe ? 2 : 1.5
       g.beginPath()
       for (let k = 0; k < 8; k++) {
-        const a = (k / 8) * Math.PI * 2
+        // (écran : y vers le bas — l'angle du monde se retourne)
+        const a = dirL === null ? (k / 8) * Math.PI * 2 : -dirL + ((k - 3.5) / 3.5) * Math.min(demiL, Math.PI * 0.6)
         g.moveTo(s.sx + Math.cos(a) * 9, s.sy + Math.sin(a) * 9)
         g.lineTo(s.sx + Math.cos(a) * 15, s.sy + Math.sin(a) * 15)
       }
       g.stroke()
+      if (dirL !== null) {
+        // la flèche de la direction, et — lampe choisie — sa poignée au bout
+        const bx = s.sx + Math.cos(dirL) * BRAS_LAMPE_PX
+        const by = s.sy - Math.sin(dirL) * BRAS_LAMPE_PX
+        g.strokeStyle = col + (selLampe ? 'ff' : '88')
+        g.lineWidth = selLampe ? 2 : 1.5
+        g.beginPath()
+        g.moveTo(s.sx + Math.cos(dirL) * 18, s.sy - Math.sin(dirL) * 18)
+        g.lineTo(bx, by)
+        g.stroke()
+        if (selLampe) {
+          g.fillStyle = '#0a1420'
+          g.beginPath()
+          g.arc(bx, by, 6, 0, Math.PI * 2)
+          g.fill()
+          g.stroke()
+        } else {
+          for (const da of [2.6, -2.6]) {
+            g.beginPath()
+            g.moveTo(bx, by)
+            g.lineTo(bx + Math.cos(-dirL + da) * 9, by + Math.sin(-dirL + da) * 9)
+            g.stroke()
+          }
+        }
+      }
       // la monture
       g.fillStyle = col
       g.beginPath()
@@ -9188,7 +9392,7 @@ export class LevelEditor {
       g.fillText(
         eteinte
           ? `LAMPE ${i + 1} — ÉTEINTE (plafond)`
-          : `${l.forme === 'bandeau' ? 'BANDE' : 'LAMPE'} ${i + 1} · h ${l.h ?? LAMPE_HAUTEUR_DEFAUT}`,
+          : `${l.forme === 'bandeau' ? 'BANDE' : dirL === null ? 'LAMPE' : 'APPLIQUE'} ${i + 1} · h ${l.h ?? LAMPE_HAUTEUR_DEFAUT}`,
         s.sx + 18,
         s.sy - 6,
       )
@@ -9198,14 +9402,24 @@ export class LevelEditor {
         g.setLineDash([6, 5])
         g.lineWidth = 1
         g.beginPath()
-        g.arc(s.sx, s.sy, portee * this.zoom, 0, Math.PI * 2)
+        if (dirL === null) {
+          g.arc(s.sx, s.sy, portee * this.zoom, 0, Math.PI * 2)
+        } else {
+          // LE SECTEUR d'une lampe orientée : ses deux bords et l'arc de sa
+          // portée (un bandeau l'éclaire depuis toute sa longueur : le tracé
+          // est celui de son milieu)
+          g.moveTo(s.sx, s.sy)
+          g.arc(s.sx, s.sy, portee * this.zoom, -dirL - demiL, -dirL + demiL)
+          g.closePath()
+        }
         g.stroke()
         g.setLineDash([])
         g.fillStyle = col + '88'
+        const aTxt = dirL === null ? Math.PI / 4 : dirL
         g.fillText(
           'PORTÉE',
-          s.sx + portee * this.zoom * 0.707 + 4,
-          s.sy - portee * this.zoom * 0.707 - 4,
+          s.sx + portee * this.zoom * Math.cos(aTxt) + 4,
+          s.sy - portee * this.zoom * Math.sin(aTxt) - 4,
         )
       }
       g.restore()

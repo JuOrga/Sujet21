@@ -39,6 +39,7 @@ import {
   solCache,
 } from './reliefParois'
 import { blocApres, occurrencesDans } from './blocsSource'
+import { MODULE2D_VS } from './module2dShader'
 
 // LE RELIEF 2.5D RÉPARÉ (volume des parois, volet 1). Les règles pures sont
 // testées ici ; le shader ne tourne pas sous vitest : on lit sa SOURCE, comme
@@ -72,6 +73,7 @@ const decorNet = entre('private drawDecorNet(', '\n  }\n')
 // publique : la toile 2D y lit le support des coupelles (main.ts)
 const sousDecal = entre('\n  hauteurSousDecal(x: number', '\n  }\n')
 const passeSous = entre('private passeSousSommets(', '\n  }\n')
+const drawModule = entre('private drawModule2d(', '\n  }\n')
 const ecrit = entre('private ecritProfondeur(', '\n  }\n')
 
 // les matières SOLIDES, d'après la table des hauteurs (volume.ts) : tout ce
@@ -390,6 +392,30 @@ describe('le shader : le fluide passe sous les sommets', () => {
     // les ondes d'éjection gonflent le champ AVANT que body ne se calcule :
     // elles passent par le masque
     expect(composeFs.indexOf('waveGlow')).toBeLessThan(masque)
+  })
+
+  it('le module autour de la salle passe SOUS les sommets : le dessus d’une cloison collée à l’enceinte le cache', () => {
+    // JuC137, 04/12 : le tube bleu du module se voyait « à travers » la paroi,
+    // au bout d'une cloison collée à l'enceinte. Le dessus de la cloison
+    // déborde de la salle ; le module, peint partout hors de la salle, le
+    // recouvrait, et la face de la coque — qui se tait sous un sommet — ne
+    // repassait pas dessus. Le décor du module lit donc le masque, lui aussi.
+    expect(rendu).toContain('if (!this.solModules) this.drawModule2d(camera, viewportW, viewportH, timeSec, 0, sommetsCachent)')
+    const i = drawModule.indexOf('gl.drawArrays(gl.TRIANGLES, 0, 6)')
+    expect(i).toBeGreaterThan(0)
+    expect(drawModule.slice(0, i)).toMatch(/if \(sousSommets\) this\.passeSousSommets\(true\)\s*$/)
+    expect(drawModule.slice(i)).toMatch(/^gl\.drawArrays\(gl\.TRIANGLES, 0, 6\)\s*if \(sousSommets\) this\.passeSousSommets\(false\)/)
+    // sans qu'on le demande, rien ne change : la COUVERTURE d'une transition
+    // (modes 1 et 2) reste par-dessus toute la salle, sommets compris
+    expect(drawModule).toMatch(/mode = 0, sousSommets = false\)/)
+    expect(source).toMatch(/this\.drawModule2d\(camera, viewportW, viewportH, timeSec, 1\)\s*this\.drawModule2d\(camera, viewportW, viewportH, timeSec, 2\)/)
+    // le quad du module est à la profondeur 0,5, comme les points de vie :
+    // sous le masque d'un sommet (0), devant tout le reste (1)
+    expect(MODULE2D_VS).toMatch(/gl_Position = vec4\([^;]*, 0\.0, 1\.0\);/)
+    // et la face de la coque, peinte APRÈS lui, lit le même masque : sous un
+    // sommet ni l'un ni l'autre ne se peint, ailleurs la face couvre le module
+    expect(source.indexOf('this.drawModule2d(camera, viewportW, viewportH, timeSec, 0, sommetsCachent)'))
+      .toBeLessThan(source.indexOf('this.drawHull(sim, camera, viewportW, viewportH, boxes, timeSec)'))
   })
 
   it('la passe de vie (motes, lueur des gouttes perdues) lit le masque dans la profondeur', () => {

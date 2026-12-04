@@ -8,9 +8,14 @@ import {
   DEMI_TUBE,
   PAS_TUBES,
   RAYON_CLOCHE,
+  RECUL_ADOSSE,
   corpsVisible,
+  coteReglette,
   demiQuadTube,
+  dosLuminaire,
   forceVerre,
+  pieceLuminaire,
+  poseLuminaire,
   teinteVerre,
   tubesDuBandeau,
 } from './luminaires'
@@ -184,5 +189,94 @@ describe('quand une lampe montre son corps', () => {
   it('la lampe par défaut de la cuve n’en a pas : personne ne l’a posée', () => {
     const defaut = entre('if (lumieres.length === 0) {', 'return lumieres.slice(0, MAX_LUMIERES)')
     expect(defaut).toContain('corps: false,')
+  })
+})
+
+// LES PIÈCES ORIENTÉES (04/12 : « est-ce que ce serait possible de choisir la
+// direction de la lumière et que l'asset s'adapte, même s'il faut le
+// changer »). Une cloche vue de dessus est ronde : rien n'y dit vers où elle
+// éclaire. Une lampe orientée prend donc une pièce qui a un DOS et un DEVANT
+// — l'applique, la réglette — et la tourne avec elle.
+describe('une lampe orientée change de pièce, et la tourne avec elle', () => {
+  const rad = (d: number): number => (d * Math.PI) / 180
+
+  it('quatre pièces : libre ou orientée, ronde ou bandeau', () => {
+    expect(pieceLuminaire(false, false)).toBe('cloche')
+    expect(pieceLuminaire(true, false)).toBe('tube')
+    expect(pieceLuminaire(false, true)).toBe('applique')
+    expect(pieceLuminaire(true, true)).toBe('reglette')
+    expect(passe).toContain('const piece = pieceLuminaire(l.bandeau, l.dirRad !== null)')
+  })
+
+  it('les deux nouvelles images sont livrées, au format de celles qu’elles remplacent', () => {
+    for (const nom of ['lampe-applique.webp', 'lampe-reglette.webp']) {
+      expect(existsSync(assets(nom))).toBe(true)
+      expect(source).toContain(`'/assets/${nom}'`)
+    }
+    // l'outil les assemble avec les deux autres, et le script Blender les rend
+    expect(outil('lampes.py')).toContain(
+      "PIECES = (('cloche', cloche), ('tube', tube), ('applique', applique), ('reglette', reglette))",
+    )
+    expect(outil('blender/lampes.py')).toContain("LAMPES = ['cloche', 'tube', 'applique', 'reglette']")
+  })
+
+  it('une lampe libre garde sa pose d’avant : la cloche droite, le tube sur son axe', () => {
+    expect(poseLuminaire(false, 0, null)).toEqual({ u: [1, 0], v: [0, 1] })
+    // (l'angle d'une lampe ronde ne compte pas)
+    expect(poseLuminaire(false, rad(40), null)).toEqual({ u: [1, 0], v: [0, 1] })
+    const t = poseLuminaire(true, rad(90), null)
+    expect(t.u[0]).toBeCloseTo(0, 12)
+    expect(t.u[1]).toBeCloseTo(1, 12)
+    expect(t.v[0]).toBeCloseTo(-1, 12)
+    expect(t.v[1]).toBeCloseTo(0, 12)
+  })
+
+  it('le verre de l’applique (la droite de son image) regarde sa direction', () => {
+    for (let d = 0; d < 360; d += 15) {
+      const { u, v } = poseLuminaire(false, 0, rad(d))
+      expect(u[0]).toBeCloseTo(Math.cos(rad(d)), 12)
+      expect(u[1]).toBeCloseTo(Math.sin(rad(d)), 12)
+      // une rotation, pas un miroir : l'image n'est jamais retournée
+      expect(u[0] * v[1] - u[1] * v[0]).toBeCloseTo(1, 12)
+    }
+  })
+
+  it('la réglette reste sur l’axe du bandeau, son devant du côté qu’il éclaire', () => {
+    // bandeau horizontal : vers le haut (90°) ou vers le bas (270°)
+    expect(coteReglette(0, rad(90))).toBe(1)
+    expect(coteReglette(0, rad(270))).toBe(-1)
+    const haut = poseLuminaire(true, 0, rad(90))
+    const bas = poseLuminaire(true, 0, rad(270))
+    expect(haut.u).toEqual([1, 0])
+    expect(bas.u).toEqual([1, 0])
+    expect(haut.v[1]).toBeCloseTo(1, 12)
+    expect(bas.v[1]).toBeCloseTo(-1, 12)
+    // quels que soient l'axe et le côté, le devant (v) regarde la direction
+    for (const angle of [0, 30, 90, 135])
+      for (const cote of [90, 270]) {
+        const dir = rad(angle + cote)
+        const { v } = poseLuminaire(true, rad(angle), dir)
+        expect(v[0] * Math.cos(dir) + v[1] * Math.sin(dir)).toBeCloseTo(1, 12)
+      }
+    // une direction couchée sur l'axe ne choisit pas : le côté d'un tube nu
+    expect(coteReglette(0, 0)).toBe(1)
+    expect(coteReglette(rad(90), rad(270))).toBe(1)
+  })
+
+  it('une pièce adossée suit le sommet de sa paroi, une pièce en pleine salle ne bouge pas', () => {
+    // le dos : ce peu derrière la pièce, à l'opposé de son devant
+    expect(dosLuminaire(100, 50, false, poseLuminaire(false, 0, 0))).toEqual([100 - RECUL_ADOSSE, 50])
+    const versLeBas = dosLuminaire(0, 588, true, poseLuminaire(true, 0, rad(270)))
+    expect(versLeBas[0]).toBeCloseTo(0, 9)
+    expect(versLeBas[1]).toBeCloseTo(588 + RECUL_ADOSSE, 9)
+    // (une applique se pose à 4 u de sa paroi, une réglette à 12 : le recul
+    // les trouve toutes deux, sans aller chercher un bloc plus loin)
+    expect(RECUL_ADOSSE).toBeGreaterThan(12)
+    expect(RECUL_ADOSSE).toBeLessThan(40)
+    // la passe ne déplace que les pièces orientées, et seulement sur un solide
+    expect(passe).toContain('if (this.reliefK > 0 && l.dirRad !== null) {')
+    expect(passe).toContain('const hParoi = this.hauteurSousDecal(dos[0], dos[1])')
+    expect(passe).toContain('if (hParoi > 0) f = fractionSommet(this.reliefK, this.zoomRelief, hParoi)')
+    expect(passe).toContain('if (f > 0) [x, y] = pointDuSommet(x, y, this.centreRelief[0], this.centreRelief[1], f)')
   })
 })
