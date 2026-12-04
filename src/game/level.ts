@@ -428,10 +428,20 @@ export interface LumiereDef {
   y: number
   h?: number // hauteur au-dessus du plan (unités monde) ; absente : 420
   portee?: number // rayon de retombée ; absente : proportionnelle à la cuve
+  // LA DIFFUSION (render/retombee.ts). Absente : LARGE — la lampe porte
+  // loin, il en reste près de la moitié au-delà de sa portée (l'éclairage
+  // général d'une salle). true : LOCALE — sa lumière s'éteint à la portée
+  // (une balise, une veilleuse : elle n'éclaire que sa tache).
+  locale?: boolean
   intensite?: number // 0..2 ; absente : 1 — 0 : lampe éteinte (le corps reste)
   couleur?: string // '#rrggbb' ; absente : blanc neutre
   // Le LUMINAIRE (l'objet visible, qui n'éclaire rien de plus) :
-  taille?: number // sans effet depuis le 03/12 (la lampe n'a plus de corps) ; gardé pour lire les anciens tableaux
+  // LE CORPS de la lampe (render/luminaires.ts) : une cloche de verre pendue
+  // (ronde) ou une rangée de tubes (bandeau). Absent : visible. false : la
+  // lampe éclaire sans qu'on la voie. Une lampe posée sur un sas n'en montre
+  // jamais (elle cacherait l'iris).
+  corps?: false
+  taille?: number // l'échelle du capot d'avant le 03/12 : sans effet, SAUF 0, qui voulait déjà dire « sans corps » et le dit toujours
   forme?: 'bandeau' // absente : lampe ronde (un point)
   longueur?: number // bandeau seulement : longueur totale (u monde) ; absente : 260
   angle?: number // bandeau seulement : degrés ; absente : 0 (horizontal)
@@ -459,6 +469,16 @@ export const PLAFONDS_CONNUS: string[] = [
 export const LAMPE_HAUTEUR_DEFAUT = 420
 export const LAMPE_HAUTEUR_MIN = 80
 export const LAMPE_HAUTEUR_MAX = 2000
+// La portée posée à la main. Le plancher était 200 u (écrit en dur à
+// l'éditeur et à la lecture) : impossible de faire une lumière plus petite
+// qu'une salle de bain, la saisie « revenait tout le temps à 200 » (le
+// concepteur, 04/12). 40 u : la tache d'une veilleuse.
+export const LAMPE_PORTEE_MIN = 40
+export const LAMPE_PORTEE_MAX = 8000
+/** La portée posée, bornée — partagée par l'éditeur et la lecture des fichiers. */
+export function bornePorteeLampe(portee: number): number {
+  return Math.max(LAMPE_PORTEE_MIN, Math.min(LAMPE_PORTEE_MAX, portee))
+}
 export const LAMPE_COULEUR_DEFAUT = '#ffffff'
 
 /** '#rrggbb' → [r, g, b] dans 0..1 — null si la chaîne n'est pas une couleur. */

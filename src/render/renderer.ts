@@ -10,6 +10,7 @@ import {
   LAMPE_HAUTEUR_DEFAUT,
   LAMPE_HAUTEUR_MAX,
   LAMPE_HAUTEUR_MIN,
+  MAT_EXIT,
   MAT_VIDE,
   MAT_BAIE,
   lampeCouleurRVB,
@@ -130,6 +131,15 @@ import {
 import { FOND_DALLE } from './fondCuve'
 import { TERRE_NEUTRE } from './cielEtapes'
 import { OMBRE_POINTE_GLSL } from './ombrePointe'
+import { RETOMBEE_GLSL } from './retombee'
+import {
+  DEMI_QUAD_CLOCHE,
+  corpsVisible,
+  demiQuadTube,
+  forceVerre,
+  teinteVerre,
+  tubesDuBandeau,
+} from './luminaires'
 import {
   AFFINAGE,
   CORPS_RELIEF_GLSL,
@@ -911,19 +921,18 @@ vec3 lumiereArete(vec2 n) {
 }
 `
 
-// LA RETOMBÉE D'UNE LAMPE SUR UN TOIT, partagée par la composition (la
-// lumière du dessus, lumHaut) et le cuiseur (la visibilité des toits, qui
-// pèse chaque lampe par ce qu'elle apporte au toit) : la même formule des
-// deux côtés, par construction. Mesurée depuis le sommet (hRel : la hauteur
-// de la lampe au-dessus du toit) : la flaque d'une lampe basse ne monte pas
-// sur les toits, une lampe haute les baigne. Retombée PLUS FRANCHE que celle
-// du sol (0,72 contre 0,55) : au sol, l'occlusion cuite creuse déjà les
-// ombres ; sans cette pente, un sommet à l'autre bout de la salle rendait
-// comme un sommet sous la lampe.
-const RETOMBEE_TOIT_GLSL = `float retombeeToit(float dn, float portee, float hRel) {
-  float f = 1.0 - 0.72 * smoothstep(0.0, portee, dn);
-  return f + 0.85 * pow(max(0.0, 1.0 - dn / (hRel * 0.55 + 60.0)), 1.6);
-}`
+// LA RETOMBÉE D'UNE LAMPE (retombee.ts), partagée par la composition (la
+// lumière du dessus, lumHaut, et le poids de chaque lampe dans la direction
+// dominante) et le cuiseur (la lumière au sol, et la visibilité des toits,
+// qui pèse chaque lampe par ce qu'elle apporte au toit) : la même formule
+// des deux côtés, par construction. Sur un toit, mesurée depuis le sommet
+// (hRel : la hauteur de la lampe au-dessus du toit) : la flaque d'une lampe
+// basse ne monte pas sur les toits, une lampe haute les baigne. Retombée
+// PLUS FRANCHE que celle du sol (0,72 contre 0,55) : au sol, l'occlusion
+// cuite creuse déjà les ombres ; sans cette pente, un sommet à l'autre bout
+// de la salle rendait comme un sommet sous la lampe. Une lampe LOCALE
+// s'éteint à sa portée, au sol comme sur les toits.
+const RETOMBEE_TOIT_GLSL = RETOMBEE_GLSL
 
 // Exporté pour unitesTexture.spec.ts : ce shader lit 16 textures, le
 // minimum garanti par WebGL2 — le test compte sur la source ASSEMBLÉE.
@@ -1234,7 +1243,7 @@ uniform int uLampeCount;
 uniform vec4 uLampes[MAX_LUMIERES]; // x, y, hauteur, portée
 uniform float uLampesInt[MAX_LUMIERES]; // intensité
 uniform vec3 uLampesCol[MAX_LUMIERES]; // couleur
-uniform vec4 uLampesFix[MAX_LUMIERES]; // taille, bandeau, demi-longueur, angle
+uniform vec4 uLampesFix[MAX_LUMIERES]; // locale, bandeau, demi-longueur, angle
 // le point du bandeau le plus proche (une lampe ronde renvoie son centre) —
 // ombre du volume, chanfrein et halo de monture éclairent depuis LÀ
 vec2 pointLampe(int li, vec2 p) {
@@ -3199,7 +3208,9 @@ void main() {
       vec2 dl = pointLampe(li, world) - world;
       float dn = max(length(dl), 1.0);
       dnSol[li] = dn;
-      float w = uLampesInt[li] * (1.0 - 0.55 * smoothstep(0.0, uLampes[li].w, dn));
+      // (une lampe locale ne pèse plus rien au-delà de sa portée : elle ne
+      // tourne pas vers elle les chanfreins de l'autre bout de la salle)
+      float w = uLampesInt[li] * porteLampe(dn, uLampes[li].w, uLampesFix[li].x, 0.45);
       acc += (dl / dn) * w;
     }
     float an = length(acc);
@@ -3469,7 +3480,7 @@ void main() {
         dn = max(length(pointLampe(li, pToit) - pToit), 1.0);
       }
       float hRel = max(uLampes[li].z - hToit, 0.0);
-      float fall = retombeeToit(dn, uLampes[li].w, hRel);
+      float fall = retombeeToit(dn, uLampes[li].w, hRel, uLampesFix[li].x);
       lumHaut += uLampesCol[li] * (fall * uLampesInt[li]);
     }
     // l'ombre des voisins plus hauts, sur le dessus seulement : au sol, le
@@ -5289,7 +5300,7 @@ uniform int uLampeCount;
 uniform vec4 uLampes[MAX_LUMIERES]; // x, y, hauteur, portée
 uniform float uLampesInt[MAX_LUMIERES]; // intensité
 uniform vec3 uLampesCol[MAX_LUMIERES]; // couleur
-uniform vec4 uLampesFix[MAX_LUMIERES]; // taille, bandeau, demi-longueur, angle
+uniform vec4 uLampesFix[MAX_LUMIERES]; // locale, bandeau, demi-longueur, angle
 // La hauteur du plus haut obstacle RÉELLEMENT posé : HAUTEUR_COQUE s'il y a
 // une coque dans le tableau, HAUTEUR_BLOCS sinon. C'est elle qui borne la
 // marche. Sans elle, un tableau bâti en cuve — sans une seule coque — payait
@@ -5617,7 +5628,7 @@ void main() {
       // pesée par sa seule intensité, une lampe lointaine masquée comptait
       // autant que celle qui éclaire le toit, et l'assombrissait à tort
       float hRelT = max(hL - hT, 0.0);
-      float wT = uLampesInt[li] * retombeeToit(max(distL, 1.0), uLampes[li].w, hRelT);
+      float wT = uLampesInt[li] * retombeeToit(max(distL, 1.0), uLampes[li].w, hRelT, uLampesFix[li].x);
       // le même rebond qu'au sol : une ombre portée n'est jamais noire
       toitAcc += wT * (0.14 + 0.86 * clamp(resT, 0.0, 1.0));
       toitPoids += wT;
@@ -5629,15 +5640,15 @@ void main() {
     res = 0.14 + 0.86 * res;
     // les évents et éponges tamisent ce qui reste
     res *= tamis;
-    // retombée douce, à support large : la lampe porte loin, les coins de
-    // la cuve restent lisibles — l'ambiance de la composition fait le
-    // plancher
-    float fall = 1.0 - 0.55 * smoothstep(0.0, uLampes[li].w, distL);
-    // LA FLAQUE : le cône de la lampe frappe le sol — un cercle (un couloir
-    // pour un bandeau) nettement plus clair, de rayon proportionnel à la
-    // HAUTEUR. C'est lui qui rend la source lisible vue du dessus : avant,
-    // la retombée était si plate qu'on ne voyait qu'un liseré au luminaire.
-    fall += 0.85 * pow(max(0.0, 1.0 - distL / (hL * 0.55 + 60.0)), 1.6);
+    // LA RETOMBÉE (retombee.ts). Lampe large : douce, à support large — la
+    // lampe porte loin, les coins de la cuve restent lisibles, l'ambiance de
+    // la composition fait le plancher. Lampe locale : elle s'éteint à sa
+    // portée. Et LA FLAQUE : le cône de la lampe frappe le sol — un cercle
+    // (un couloir pour un bandeau) nettement plus clair, de rayon
+    // proportionnel à la HAUTEUR. C'est lui qui rend la source lisible vue du
+    // dessus : avant, la retombée était si plate qu'on ne voyait qu'un liseré
+    // au luminaire.
+    float fall = retombeeSol(distL, uLampes[li].w, hL, uLampesFix[li].x);
     total += uLampesCol[li] * (res * fall * uLampesInt[li]);
   }
   float toitVis = toitPoids > 0.0 ? toitAcc / toitPoids : 1.0;
@@ -6440,6 +6451,31 @@ void main() {
   outColor = vec4(c, t.a * uFade * (1.0 - fluide) * ecrit);
 }`
 
+// LES SUSPENSIONS (luminaires.ts) : la cloche d'une lampe ronde, les tubes
+// d'un bandeau. L'image porte DEUX MOITIÉS (tools/images/lampes.py) : à
+// gauche le corps opaque, alpha prémultiplié ; à droite la carte de lumière,
+// en gris. La sortie est prémultipliée (mélange ONE, 1 − alpha) : là où le
+// corps est opaque il couvre ; ailleurs le verre S'AJOUTE à ce qu'il y a
+// dessous — le sol et le liquide se voient à travers, c'est ce qui sépare
+// une suspension d'un obstacle (le capot du 16/11 couvrait, « on croit que
+// c'est des parois »).
+const LUMINAIRE_FS = `#version 300 es
+precision highp float;
+in vec2 vUv;
+uniform sampler2D uTexLuminaire;
+uniform vec3 uVerre;   // la teinte du verre : la couleur de la lampe
+uniform float uForce;  // 0 : lampe éteinte (le corps reste, sombre)
+out vec4 outColor;
+void main() {
+  vec4 corps = texture(uTexLuminaire, vec2(vUv.x * 0.5, vUv.y));
+  float f = texture(uTexLuminaire, vec2(0.5 + vUv.x * 0.5, vUv.y)).r * uForce;
+  // vers son cœur, le verre blanchit : un filament n'a pas de couleur. Pas
+  // avant 0,7 ni au-delà de 0,55 : à 0,8 dès 0,55 (essai 1 en jeu), le tube
+  // d'un bandeau bleu sortait blanc d'un bout à l'autre — sa teinte perdue
+  vec3 lum = f * mix(uVerre, vec3(1.0), 0.55 * smoothstep(0.7, 1.0, f));
+  outColor = vec4(corps.rgb + (1.0 - corps.a) * lum, corps.a);
+}`
+
 /** FAUT-IL REPASSER LA TOILE EN NATIF ? Seulement si le joueur l'a DEMANDÉ
  *  (« Netteté du décor » → « Toujours net ») et que la résolution est
  *  réduite. La conduite d'ammoniac la déclenchait d'elle-même : dix-huit
@@ -6607,6 +6643,7 @@ export class Renderer {
   private cibleW = 1
   private cibleH = 1
   private readonly decalProgram: WebGLProgram
+  private readonly luminaireProgram: WebGLProgram
   private readonly module2dProgram: WebGLProgram
   private readonly lightProgram: WebGLProgram
   private readonly vieProgram: WebGLProgram
@@ -6693,6 +6730,10 @@ export class Renderer {
   private texPhobe: WebGLTexture | null = null
   private texPhile: WebGLTexture | null = null
   private texIris: WebGLTexture | null = null
+  // les suspensions (luminaires.ts) : tant qu'une image n'est pas arrivée,
+  // sa lampe éclaire sans corps
+  private texLampeCloche: WebGLTexture | null = null
+  private texLampeTube: WebGLTexture | null = null
   private texHull: WebGLTexture | null = null
   // la composition du matériel de coque (compositionCoque.ts), recalculée
   // seulement quand la cuve ou ses vides changent
@@ -6766,7 +6807,7 @@ export class Renderer {
   private readonly lampScratch = new Float32Array(MAX_LUMIERES * 4) // x, y, hauteur, portée
   private readonly lampIntScratch = new Float32Array(MAX_LUMIERES)
   private readonly lampColScratch = new Float32Array(MAX_LUMIERES * 3)
-  // le luminaire : taille, bandeau (0/1), demi-longueur, angle (rad)
+  // le luminaire : locale (0/1), bandeau (0/1), demi-longueur, angle (rad)
   private readonly lampFixScratch = new Float32Array(MAX_LUMIERES * 4)
   private uniforms: Record<
     string,
@@ -6823,6 +6864,7 @@ export class Renderer {
       { nom: 'sponge', vs: SPONGE_VS, fs: SPONGE_FS },
       { nom: 'hull', vs: HULL_VS, fs: HULL_FS },
       { nom: 'decal', vs: DECAL_VS, fs: DECAL_FS },
+      { nom: 'luminaire', vs: DECAL_VS, fs: LUMINAIRE_FS },
       { nom: 'module2d', vs: MODULE2D_VS, fs: MODULE2D_FS },
       { nom: 'light', vs: COMPOSE_VS, fs: LIGHT_FS },
       { nom: 'vie', vs: VIE_VS, fs: VIE_FS },
@@ -6833,6 +6875,7 @@ export class Renderer {
     this.spongeProgram = this.programmes.programme('sponge')
     this.hullProgram = this.programmes.programme('hull')
     this.decalProgram = this.programmes.programme('decal')
+    this.luminaireProgram = this.programmes.programme('luminaire')
     this.module2dProgram = this.programmes.programme('module2d')
     this.lightProgram = this.programmes.programme('light')
     this.vieProgram = this.programmes.programme('vie')
@@ -7003,6 +7046,11 @@ export class Renderer {
       false,
       (t) => (this.texIris = t),
     )
+    // les suspensions : avec mipmaps — à l'échelle d'une salle entière, une
+    // cloche fait une quarantaine de pixels pour 512 d'image, et ses haubans
+    // (un pixel de large) scintilleraient
+    this.loadTexture('/assets/lampe-cloche.webp', false, true, (t) => (this.texLampeCloche = t))
+    this.loadTexture('/assets/lampe-tube.webp', false, true, (t) => (this.texLampeTube = t))
     // la longueur d'une répétition de la bande de coque suit le rapport de
     // son IMAGE (épaisseur × largeur / hauteur) : une nouvelle bande n'est
     // jamais étirée, quel que soit son format
@@ -7137,7 +7185,7 @@ export class Renderer {
   pret(): boolean {
     if (this.programmesPrets) return true
     if (!this.programmes.pret()) return false
-    for (const nom of ['splat', 'compose', 'sponge', 'hull', 'decal', 'light', 'vie', 'recopie', 'module2d'])
+    for (const nom of ['splat', 'compose', 'sponge', 'hull', 'decal', 'luminaire', 'light', 'vie', 'recopie', 'module2d'])
       this.uniforms[nom] = this.programmes.uniformes(nom)
     // la teinte des décalques, posée une fois : seules les étiquettes la
     // changent, et elles la rendent en partant (drawEtiquettes)
@@ -7690,10 +7738,11 @@ export class Renderer {
     portee: number
     intensite: number
     rvb: [number, number, number]
-    taille: number
+    locale: boolean
     bandeau: boolean
     demiLong: number
     angleRad: number
+    corps: boolean
   }[] {
     const diag = Math.hypot(
       bounds.maxX - bounds.minX,
@@ -7708,12 +7757,13 @@ export class Renderer {
           portee: diag * 0.62,
           intensite: 1,
           rvb: [1, 1, 1],
-          // la lampe par défaut n'a pas de corps (taille 0) : elle est
-          // l'éclairage de la cuve, pas un objet du décor
-          taille: 0,
+          // la lampe par défaut est l'éclairage de la cuve : large
+          locale: false,
           bandeau: false,
           demiLong: 0,
           angleRad: 0,
+          // ni corps : elle n'est pas un objet du décor, personne ne l'a posée
+          corps: false,
         },
       ]
     }
@@ -7727,10 +7777,13 @@ export class Renderer {
       portee: l.portee && l.portee > 0 ? l.portee : diag * 0.62,
       intensite: Math.max(0, Math.min(2, l.intensite ?? 1)),
       rvb: lampeCouleurRVB(l.couleur) ?? [1, 1, 1],
-      taille: Math.max(0, Math.min(3, l.taille ?? 1)),
+      locale: l.locale === true,
       bandeau: l.forme === 'bandeau',
       demiLong: Math.max(40, Math.min(800, (l.longueur ?? 260) / 2)),
       angleRad: (((l.angle ?? 0) % 360) * Math.PI) / 180,
+      // le corps (luminaires.ts) : masqué par le concepteur, ou par une
+      // taille 0 du temps du capot ; le sas, lui, se juge au dessin
+      corps: corpsVisible(l, []),
     }))
   }
 
@@ -7827,7 +7880,7 @@ export class Renderer {
       portee: number
       intensite: number
       rvb: [number, number, number]
-      taille: number
+      locale: boolean
       bandeau: boolean
       demiLong: number
       angleRad: number
@@ -7865,7 +7918,7 @@ export class Renderer {
     for (const l of lampes)
       key +=
         `;L${l.x},${l.y},${l.h},${l.portee},${l.intensite},${l.rvb.join('/')}` +
-        `,${l.bandeau ? 1 : 0},${l.demiLong},${l.angleRad}`
+        `,${l.bandeau ? 1 : 0},${l.demiLong},${l.angleRad},${l.locale ? 1 : 0}`
     key += this.cleBoitesImage(boxes, boxCount)
     // les hauteurs entrent dans la clé : un habillage changé en vitre (basse)
     // ne bouge aucune coordonnée, mais change les ombres. Leur VERSION suffit
@@ -7928,7 +7981,7 @@ export class Renderer {
       portee: number
       intensite: number
       rvb: [number, number, number]
-      taille: number
+      locale: boolean
       bandeau: boolean
       demiLong: number
       angleRad: number
@@ -7943,7 +7996,7 @@ export class Renderer {
       this.lampColScratch[i * 3] = lampes[i].rvb[0]
       this.lampColScratch[i * 3 + 1] = lampes[i].rvb[1]
       this.lampColScratch[i * 3 + 2] = lampes[i].rvb[2]
-      this.lampFixScratch[i * 4] = lampes[i].taille
+      this.lampFixScratch[i * 4] = lampes[i].locale ? 1 : 0
       this.lampFixScratch[i * 4 + 1] = lampes[i].bandeau ? 1 : 0
       this.lampFixScratch[i * 4 + 2] = lampes[i].demiLong
       this.lampFixScratch[i * 4 + 3] = lampes[i].angleRad
@@ -8361,7 +8414,7 @@ export class Renderer {
     this.lumiereCoque = lumiere > 0.5 && this.lightTex
       ? directionLumiereMoyenne((b.minX + b.maxX) * 0.5, (b.minY + b.maxY) * 0.5, this.lampScratch, this.lampIntScratch, lampes.length)
       : LUMIERE_PAR_DEFAUT
-    // le luminaire par lampe : taille (0 : aucun corps — c'est le cas de la
+    // par lampe : locale (retombee.ts — jadis la taille du luminaire ; 0 pour la
     // lampe par défaut), forme bandeau, demi-longueur, angle
     gl.uniform4fv(cu['uLampesFix[0]'], this.lampFixScratch)
     gl.uniform2f(cu['uLightMapMin'], this.lightMapMinX, this.lightMapMinY)
@@ -8497,6 +8550,10 @@ export class Renderer {
     // LE GIVRE (piste B) se pose PAR-DESSUS la machinerie : sous elle, le mot
     // passait derrière l'image d'une station à réparer (JuC137, 03/12)
     this.drawEtiquettes(camera, viewportW, viewportH, params, true)
+    // LES SUSPENSIONS (luminaires.ts) : par-dessus tout ce qui est au sol —
+    // le liquide, les éponges, la machinerie —, elles pendent du plafond.
+    // Sans lumière (réglage du joueur), pas de lampes : rien ne pend.
+    if (lumiere > 0.5) this.drawLuminaires(lampes, boxes, boxCount, camera, viewportW, viewportH)
     // LA COUVERTURE de la transition entre deux salles (module2d.ts) : par-
     // dessus TOUTE la salle — sa coque, ses décalques, ses éponges —, la
     // cellule qui grossit ; et la cellule quittée, nette
@@ -8860,6 +8917,88 @@ export class Renderer {
    *  (ou fichier absent), l'appelant saute la pièce. */
   private textureDecal(kind: DecalDef['kind']): WebGLTexture | null {
     return this.decalsFixes.get(kind)?.tex ?? null
+  }
+
+  // LES SUSPENSIONS : une cloche par lampe ronde, une rangée de tubes par
+  // bandeau (luminaires.ts dit pourquoi ce ne sont ni un capot ni une barre).
+  // Un quad par pièce, jamais étiré ; le mélange est PRÉMULTIPLIÉ : le corps
+  // couvre, le verre s'ajoute (LUMINAIRE_FS).
+  private readonly sasScratch: { minX: number; minY: number; maxX: number; maxY: number }[] = []
+  private drawLuminaires(
+    lampes: {
+      x: number
+      y: number
+      intensite: number
+      rvb: [number, number, number]
+      bandeau: boolean
+      demiLong: number
+      angleRad: number
+      corps: boolean
+    }[],
+    boxes: ObstacleBox[],
+    boxCount: number,
+    camera: Camera,
+    viewportW: number,
+    viewportH: number,
+  ): void {
+    if (!lampes.some((l) => l.corps)) return
+    // une lampe posée sur un sas n'a pas de corps : la cloche cacherait l'iris
+    const sas = this.sasScratch
+    sas.length = 0
+    for (let i = 0; i < boxCount; i++) if (boxes[i].material === MAT_EXIT) sas.push(boxes[i])
+    const gl = this.gl
+    const lu = this.uniforms['luminaire']
+    let lance = false
+    for (const l of lampes) {
+      if (!l.corps || !corpsVisible(l, sas)) continue
+      const tex = l.bandeau ? this.texLampeTube : this.texLampeCloche
+      if (!tex) continue
+      if (!lance) {
+        lance = true
+        gl.useProgram(this.luminaireProgram)
+        gl.uniform2f(lu['uCenter'], camera.x, camera.y)
+        gl.uniform2f(lu['uViewport'], viewportW, viewportH)
+        gl.uniform1f(lu['uZoom'], camera.zoom)
+        gl.uniform1i(lu['uTexLuminaire'], 0)
+        gl.enable(gl.BLEND)
+        gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
+        gl.bindVertexArray(this.decalVao)
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.decalVbo)
+        gl.activeTexture(gl.TEXTURE0)
+      }
+      gl.bindTexture(gl.TEXTURE_2D, tex)
+      const verre = teinteVerre(l.rvb)
+      gl.uniform3f(lu['uVerre'], verre[0], verre[1], verre[2])
+      gl.uniform1f(lu['uForce'], forceVerre(l.intensite))
+      const ca = Math.cos(l.angleRad)
+      const sa = Math.sin(l.angleRad)
+      // la cloche : un quad carré, droit ; le bandeau : ses tubes, le long de
+      // son axe
+      const rangee = l.bandeau ? tubesDuBandeau(l.demiLong) : null
+      const [hw, hh] = rangee ? demiQuadTube(rangee.echelle) : [DEMI_QUAD_CLOCHE, DEMI_QUAD_CLOCHE]
+      for (const c of rangee ? rangee.centres : [0]) {
+        const q = this.decalScratch
+        let o = 0
+        const put = (dx: number, dy: number, u: number, v: number): void => {
+          q[o++] = l.x + (rangee ? (c + dx) * ca - dy * sa : dx)
+          q[o++] = l.y + (rangee ? (c + dx) * sa + dy * ca : dy)
+          q[o++] = u
+          q[o++] = v
+        }
+        put(-hw, -hh, 0, 0)
+        put(hw, -hh, 1, 0)
+        put(hw, hh, 1, 1)
+        put(-hw, -hh, 0, 0)
+        put(hw, hh, 1, 1)
+        put(-hw, hh, 0, 1)
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, q)
+        gl.drawArrays(gl.TRIANGLES, 0, 6)
+      }
+    }
+    if (lance) {
+      gl.bindVertexArray(null)
+      gl.disable(gl.BLEND)
+    }
   }
 
   private drawDecals(

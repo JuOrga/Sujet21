@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { OMBRE_COURTE_PAR_HAUTEUR } from './volume'
 import { CleHauteurs, MAX_BOXES, cleBoitesLumiere } from './renderer'
+import { RETOMBEE_GLSL } from './retombee'
 import type { ObstacleBox } from '../game/level'
 import { occurrencesDans } from './blocsSource'
 
@@ -131,14 +132,19 @@ describe('la carte cuite lit la hauteur de chaque boîte', () => {
   })
 
   it('la visibilité des toits pèse chaque lampe par ce qu’elle apporte au toit, comme lumHaut', () => {
-    // une seule formule, interpolée dans les deux shaders
-    expect(source.match(/float retombeeToit\(/g)).toHaveLength(1)
+    // une seule formule (retombee.ts), interpolée dans les deux shaders
+    expect(source.match(/float retombeeToit\(/g)).toBeNull()
+    expect(RETOMBEE_GLSL.match(/float retombeeToit\(/g)).toHaveLength(1)
+    expect(source).toContain('const RETOMBEE_TOIT_GLSL = RETOMBEE_GLSL')
     for (const fs of [composeFs, lightFs]) expect(fs).toContain('${RETOMBEE_TOIT_GLSL}')
-    expect(composeFs).toContain('float fall = retombeeToit(dn, uLampes[li].w, hRel);')
+    // (le dernier argument : la diffusion de la lampe, large ou locale)
+    expect(composeFs).toContain('float fall = retombeeToit(dn, uLampes[li].w, hRel, uLampesFix[li].x);')
     // au cuiseur : la hauteur de la lampe au-dessus du TOIT, et la retombée
     // en poids — l'intensité seule faisait compter une lampe lointaine masquée
     expect(lightFs).toContain('float hRelT = max(hL - hT, 0.0);')
-    expect(lightFs).toContain('float wT = uLampesInt[li] * retombeeToit(max(distL, 1.0), uLampes[li].w, hRelT);')
+    expect(lightFs).toContain(
+      'float wT = uLampesInt[li] * retombeeToit(max(distL, 1.0), uLampes[li].w, hRelT, uLampesFix[li].x);',
+    )
     expect(lightFs).toContain('toitPoids += wT;')
     expect(lightFs).not.toContain('toitPoids += uLampesInt[li];')
   })
