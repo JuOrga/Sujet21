@@ -7521,8 +7521,11 @@ export class Renderer {
   private srcScene2d: TexImageSource | null = null
 
   /** mode 0 : le module autour de la salle ; 1 : la couverture sur la
-   *  salle ; 2 : la cellule quittée, nette. */
-  private drawModule2d(camera: Camera, viewportW: number, viewportH: number, timeSec: number, mode = 0): void {
+   *  salle ; 2 : la cellule quittée, nette. `sousSommets` : le module se
+   *  tait sous le dessus déplacé des solides (le masque de la composition,
+   *  voir passeSousSommets) — pour le mode 0 seulement, la couverture d'une
+   *  transition reste par-dessus toute la salle. */
+  private drawModule2d(camera: Camera, viewportW: number, viewportH: number, timeSec: number, mode = 0, sousSommets = false): void {
     const m = this.module2d
     if (!m || !this.texModule2d) return
     const cv = this.couverture2d
@@ -7574,7 +7577,11 @@ export class Renderer {
     gl.enable(gl.BLEND)
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
     gl.bindVertexArray(null)
+    // le quad est à la profondeur 0,5 (MODULE2D_VS) : sous le masque d'un
+    // sommet (0), devant tout le reste (1)
+    if (sousSommets) this.passeSousSommets(true)
     gl.drawArrays(gl.TRIANGLES, 0, 6)
+    if (sousSommets) this.passeSousSommets(false)
     gl.disable(gl.BLEND)
     // l'unité 0 porte le champ du fluide : les passes suivantes l'y lisent
     gl.bindTexture(gl.TEXTURE_2D, this.fieldTex)
@@ -8534,8 +8541,14 @@ export class Renderer {
     // le dehors doit rester le vide.
     // Passe B bis, avant la coque — LE MODULE EN 2D autour de la salle
     // (render/module2d.ts) : par-dessus le ciel, jamais dans la salle, et la
-    // coque de la salle repasse par-dessus son bord
-    if (!this.solModules) this.drawModule2d(camera, viewportW, viewportH, timeSec)
+    // coque de la salle repasse par-dessus son bord.
+    // IL PASSE SOUS LES SOMMETS (relief allumé). Le dessus d'une cloison
+    // collée à l'enceinte déborde de la salle, jusqu'au bord déplacé du dessus
+    // de la coque ; le module, peint partout hors de la salle, le recouvrait —
+    // et la face de la coque, qui se tait sous un sommet (drawHull), ne
+    // repassait pas dessus : au bout de la cloison, un carré du décor, le tube
+    // bleu du module vu « à travers » la paroi (JuC137, 04/12).
+    if (!this.solModules) this.drawModule2d(camera, viewportW, viewportH, timeSec, 0, sommetsCachent)
     if (!this.solModules)
       this.drawHull(sim, camera, viewportW, viewportH, boxes, timeSec)
 
