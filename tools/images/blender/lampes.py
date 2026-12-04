@@ -1,5 +1,7 @@
 """LES LUMINAIRES, TROISIÈME FAÇON (04/12) — des SUSPENSIONS : une cloche de
-verre pour la lampe ronde, un tube nu pour le bandeau.
+verre pour la lampe ronde, un tube nu pour le bandeau. Et, pour une lampe
+ORIENTÉE (elle n'éclaire que dans une direction, retombee.ts), leurs deux
+sœurs : l'APPLIQUE en demi-lune et la RÉGLETTE à réflecteur.
 
 Deux façons ont été retirées avant celle-ci, et il faut s'en souvenir :
 
@@ -32,6 +34,22 @@ tools/images/lampes.py assemble ensuite, pour chaque pièce, l'image que le
 jeu charge : le corps à gauche, la CARTE DE LUMIÈRE à droite (ce que le
 verre ajoute, en gris : le moteur lui donne la couleur de la lampe).
 
+LES LAMPES ORIENTÉES (04/12, le soir). Le concepteur : « j'aimerais pouvoir
+mettre des lumières contre les parois comme si elles éclairaient sur le
+côté […] choisir la direction de la lumière et que l'asset s'adapte ». Une
+cloche ronde ne dit pas où elle éclaire. Les deux pièces orientées ont donc
+un DOS et un DEVANT, et le moteur les tourne vers la direction choisie :
+
+  · l'APPLIQUE : la cloche coupée en deux. Son côté plat (une platine fine et
+    un petit boîtier) va contre la paroi, son verre bombe vers la pièce —
+    devant : vers +x de l'image ;
+  · la RÉGLETTE : le tube nu, doublé d'un réflecteur fin sur son dos ; ses
+    étriers et ses haubans ne partent plus que vers l'arrière — devant : vers
+    le haut de l'image.
+
+Mêmes règles que leurs aînées : du verre et de la lumière, presque rien
+d'opaque, jamais une barre d'un seul tenant plus longue qu'un tube.
+
 Le cadrage laisse de la place à la lueur : le corps de la cloche tient dans
 la moitié de l'image (CADRE_CLOCHE), le tube dans les 6/10 de sa longueur
 (CADRE_TUBE) — mêmes nombres dans luminaires.ts.
@@ -39,7 +57,7 @@ la moitié de l'image (CADRE_CLOCHE), le tube dans les 6/10 de sa longueur
 Dans Blender, ou sans interface (pip install bpy) :
     DOSSIER = r'...\\tools\\images\\blender'
     exec(open(DOSSIER + r'\\lampes.py', encoding='utf-8').read())
-    lampes() ; rend_lampes(SORTIE, 96)
+    lampes() ; rend_lampes(SORTIE, 96)          (ou rend_lampes(SORTIE, 96, ['applique']))
     (SORTIE : masters\\images\\lampes ; puis python3 tools/images/lampes.py)
 """
 import bpy, bmesh, math, os, random
@@ -49,7 +67,7 @@ _src = os.path.join(DOSSIER, 'surfaces.py')
 exec(compile(open(_src, encoding='utf-8').read(), _src, 'exec'), globals())
 
 PREFIXE = 'lampe-'
-LAMPES = ['cloche', 'tube']
+LAMPES = ['cloche', 'tube', 'applique', 'reglette']
 CADRE_CLOCHE = 0.5        # le rayon du corps, en part de la demi-image
 CADRE_TUBE = 0.6          # la demi-longueur du tube, en part de la demi-image
 # ce qui est allumé : caché à la caméra dans la passe « corps »
@@ -154,6 +172,67 @@ def tube(at):
         at.boite('plat', x - H * 0.14, x + H * 0.14, zc - H * 0.36, zc + H * 0.36, -0.017, -0.006, 0.3)
 
 
+def arc(cx, cz, r, a0, a1, seg):
+    """les points d'un arc de cercle, de l'angle a0 à l'angle a1"""
+    return [(cx + r * math.cos(a0 + (a1 - a0) * i / seg), cz + r * math.sin(a0 + (a1 - a0) * i / seg))
+            for i in range(seg + 1)]
+
+
+def applique(at):
+    """la lampe ronde ORIENTÉE : une demi-lune de verre, vue du dessus. Le
+    centre de l'image est la SOURCE (là où le fichier pose la lampe) : le
+    côté plat y passe, le verre bombe vers +x. Posée au ras d'une paroi, sa
+    platine s'y adosse."""
+    c = 0.25
+    R = 0.25 * CADRE_CLOCHE
+    q = math.pi / 2
+    # le verre : une demi-lune (il ne sert ici qu'à éclairer l'acier)
+    at.prisme('verre2', arc(c, c, R * 0.96, -q, q, 64), -0.010, -0.006, 0)
+    at.prisme('verre', arc(c, c, R * 0.60, -q, q, 48) + arc(c, c, R * 0.30, q, -q, 32), -0.014, -0.010, 0)
+    # son cerclage, fin comme celui de la cloche : l'arc seul
+    at.prisme('plat', arc(c, c, R, -q, q, 64) + arc(c, c, R * 0.94, q, -q, 64), -0.016, -0.004, 0.3)
+    # LA PLATINE, le long du côté plat : fine (0,07 R : trois ou quatre
+    # unités en jeu) — c'est elle qui s'adosse à la paroi, elle ne doit pas
+    # en faire une seconde
+    at.boite('plat', c - R * 0.07, c, c - R, c + R, -0.016, -0.004, 0.3)
+    # le boîtier, derrière la platine : court (la moitié du verre), c'est par
+    # lui que l'applique tient au mur
+    at.boite('capot', c - R * 0.30, c - R * 0.05, c - R * 0.46, c + R * 0.46, -0.028, -0.008, 0)
+    # le culot, à la source, et son écrou
+    at.prisme('capot', arc(c, c, R * 0.30, -q, q, 40), -0.030, -0.010, 0)
+    at.cylindre('ecrou', c + R * 0.10, c, R * 0.08, -0.036, -0.030, 0, seg=6)
+    # deux vis sur le boîtier
+    for sz in (-1, 1):
+        at.cylindre('ecrou', c - R * 0.175, c + sz * R * 0.32, R * 0.05, -0.032, -0.028, 0, seg=6)
+
+
+def reglette(at):
+    """un module de la rampe d'un bandeau ORIENTÉ : le tube nu, et sur son
+    DOS (le bas de l'image) un réflecteur fin. Les étriers et les haubans ne
+    partent que vers l'arrière : la réglette tient à ce qui est derrière
+    elle, elle éclaire devant."""
+    xc, zc = 0.25, 0.125
+    L = 0.25 * CADRE_TUBE
+    H = L * 0.26
+    gelule(at, 'verre2', xc, zc, L, H * 0.30, -0.013, -0.006)
+    gelule(at, 'verre', xc, zc, L - H * 0.08, H * 0.22, -0.0145, -0.006)
+    gelule(at, 'coeur', xc, zc, L - H * 0.2, H * 0.09, -0.0152, -0.006)
+    # le réflecteur : une gouttière fine, au ras du tube, de sa longueur —
+    # pas plus (deux réglettes voisines ne se rejoignent pas : la rangée
+    # reste une rangée)
+    at.boite('plat', xc - L, xc + L, zc - H * 0.56, zc - H * 0.38, -0.020, -0.006, 0.3)
+    # deux étriers, vers l'arrière seulement, et leurs haubans (effacés)
+    for sx in (-1, 1):
+        x = xc + sx * L * 0.62
+        at.boite('capot', x - H * 0.16, x + H * 0.16, zc - H * 0.78, zc + H * 0.12, -0.024, -0.008, 0)
+        at.cylindre('ecrou', x, zc - H * 0.47, H * 0.09, -0.029, -0.024, 0, seg=6)
+        at.boite('cable', x - H * 0.028, x + H * 0.028, zc - H * 2.4, zc - H * 0.78, -0.020, -0.018, 0)
+    # les culots, à chaque bout
+    for sx in (-1, 1):
+        x = xc + sx * (L + H * 0.05)
+        at.boite('plat', x - H * 0.14, x + H * 0.14, zc - H * 0.56, zc + H * 0.36, -0.017, -0.006, 0.3)
+
+
 def lampes():
     """bâtit les deux luminaires dans LEUR scène (« lampes »), sans vider le
     fichier ouvert (vide_scene efface tous les objets de toutes les scènes)"""
@@ -172,20 +251,23 @@ def lampes():
     mats = matieres_lampes()
     piece(sc, mats, 'cloche', cloche, 0.5, 0.5)
     piece(sc, mats, 'tube', tube, 0.5, 0.25)
+    piece(sc, mats, 'applique', applique, 0.5, 0.5)
+    piece(sc, mats, 'reglette', reglette, 0.5, 0.25)
     lumiere_camera(sc)
     sc.render.engine = 'CYCLES'
     return sc
 
 
-def rend_lampes(sortie, echantillons=96):
-    """rend chaque pièce deux fois : sortie/plein et sortie/corps (chacun avec
-    ses dossiers brut/ et alpha/, comme rend les veut)"""
+def rend_lampes(sortie, echantillons=96, noms=None):
+    """rend chaque pièce (ou celles de `noms`) deux fois : sortie/plein et
+    sortie/corps (chacun avec ses dossiers brut/ et alpha/, comme rend les
+    veut)"""
     mesures = []
     for passe in ('plein', 'corps'):
         d = os.path.join(sortie, passe)
         for sous_d in ('brut', 'alpha'):
             os.makedirs(os.path.join(d, sous_d), exist_ok=True)
-        for nom in LAMPES:
+        for nom in noms or LAMPES:
             for ob in PIECES[nom]['coll'].objects:
                 ob.visible_camera = not (passe == 'corps' and ob.name.endswith(ALLUME))
             m = rend(nom, d, echantillons)

@@ -419,6 +419,10 @@ export const FICHES_GENRES: Record<string, Fiche> = {
         cle: '·',
         txt: 'Poser une lampe remplace la lampe par défaut du tableau.',
       },
+      {
+        cle: '·',
+        txt: 'Orientée (une applique, des réglettes) : elle n’éclaire que dans une direction — contre une paroi, la pièce et pas celle d’à côté.',
+      },
     ],
   },
   'genre:decor': {
@@ -648,7 +652,11 @@ export function lignesVives(sel: SelFiche, level: LevelDef): FicheLigne[] {
     }
     case 'lumiere': {
       const l = (level.lumieres ?? [])[sel.index ?? -1]
-      return l ? [{ cle: '·', txt: `Hauteur ${l.h ?? 420} u.` }] : []
+      if (!l) return []
+      const lignes = [{ cle: '·', txt: `Hauteur ${l.h ?? 420} u.` }]
+      if (l.direction !== undefined)
+        lignes.push({ cle: '·', txt: `Orientée : elle n’éclaire que vers ${l.direction}°.` })
+      return lignes
     }
     case 'label': {
       const l = level.labels[sel.index ?? -1]

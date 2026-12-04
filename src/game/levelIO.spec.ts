@@ -280,6 +280,39 @@ describe('levelIO — aller-retour JSON', () => {
     expect(again.level!.lumieres).toEqual(lm)
   })
 
+  it('garde la direction d’une lampe orientée, et son ouverture si elle n’est pas celle par défaut', () => {
+    // (04/12 : les lampes orientables. Sans direction la lampe reste celle
+    // d'avant : les tableaux existants ne gagnent aucune clé)
+    const { level, rejets } = parseLevel({
+      name: 'Appliques',
+      bounds: { minX: -1000, minY: -600, maxX: 1000, maxY: 600 },
+      boxes: [],
+      lumieres: [
+        { x: 0, y: 0, direction: 90 },
+        { x: 100, y: 0, direction: -90, ouverture: 60 }, // ramenée dans 0..360
+        { x: 200, y: 0, direction: 0, ouverture: 180 }, // le défaut : la clé s'efface
+        { x: 300, y: 0, direction: 45, ouverture: 5 }, // sous le plancher : remontée à 30
+        { x: 400, y: 0, ouverture: 90 }, // sans direction, une ouverture ne veut rien dire
+        { x: 500, y: 0, direction: 'nord' }, // illisible : libre
+        { x: 600, y: 0, forme: 'bandeau', angle: 90, direction: 180 },
+        { x: 700, y: 0 },
+      ],
+    })
+    expect(rejets).toEqual([])
+    const lm = level!.lumieres!
+    expect(lm[0]).toEqual({ x: 0, y: 0, direction: 90 })
+    expect(lm[1]).toEqual({ x: 100, y: 0, direction: 270, ouverture: 60 })
+    expect(lm[2]).toEqual({ x: 200, y: 0, direction: 0 })
+    expect(lm[3]).toEqual({ x: 300, y: 0, direction: 45, ouverture: 30 })
+    expect(lm[4]).toEqual({ x: 400, y: 0 })
+    expect(lm[5]).toEqual({ x: 500, y: 0 })
+    expect(lm[6]).toMatchObject({ forme: 'bandeau', angle: 90, direction: 180 })
+    expect('ouverture' in lm[6]).toBe(false)
+    expect(lm[7]).toEqual({ x: 700, y: 0 })
+    const again = parseLevel(JSON.parse(serializeLevel(level!)))
+    expect(again.level!.lumieres).toEqual(lm)
+  })
+
   it('refuse un document qui n’est pas un tableau', () => {
     expect(parseLevel('bonjour').level).toBeNull()
     expect(

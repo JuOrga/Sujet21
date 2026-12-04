@@ -28,12 +28,22 @@ La carte de lumière ne sort pas telle quelle de Blender :
     halo large. C'est elle qui mange la marge laissée autour du corps
     (CADRE_CLOCHE, CADRE_TUBE).
 
+LES DEUX PIÈCES ORIENTÉES (une lampe qui n'éclaire que dans une direction,
+src/render/retombee.ts) ont un dos et un devant, et leur lumière aussi :
+
+  · L'APPLIQUE (la demi-lune) : le verre ne luit que DEVANT son côté plat
+    (vers +x de l'image), clair autour du culot, pâle vers le cerclage ;
+  · LA RÉGLETTE : la lumière du tube, comme son aîné, mais son halo ne part
+    que devant (vers le haut de l'image) — le réflecteur le coupe derrière ;
+  · dans les deux, LA LUEUR s'éteint vite derrière le dos : une applique
+    contre une paroi ne doit pas baver sur la pièce d'à côté.
+
 Et les HAUBANS s'effacent en s'éloignant du corps : la suspension pend de
 plus haut que l'image, on ne voit pas où ils s'accrochent.
 
-Sources : masters/images/lampes/{plein,corps}/alpha/lampe-{cloche,tube}.png
-Sorties : public/assets/lampe-cloche.webp (1024 × 512),
-          public/assets/lampe-tube.webp (1024 × 256)
+Sources : masters/images/lampes/{plein,corps}/alpha/lampe-{cloche,tube,applique,reglette}.png
+Sorties : public/assets/lampe-cloche.webp, lampe-applique.webp (1024 × 512),
+          public/assets/lampe-tube.webp, lampe-reglette.webp (1024 × 256)
 
 Usage : python3 tools/images/lampes.py [dossier des sources]
 """
@@ -136,9 +146,53 @@ def tube(src: str) -> Image.Image:
     return cote_a_cote(premultiplie(corps, alpha), lueur(e.astype(np.float32), demi_px / DEMI_TUBE))
 
 
+def applique(src: str) -> Image.Image:
+    corps = charge(src, 'corps', 'applique')
+    h, w = corps.shape[:2]
+    yy, xx = np.mgrid[0:h, 0:w]
+    # x : vers le devant (0 au côté plat, 1 au cerclage) ; r : 1 au cerclage
+    x = (xx - w / 2 + 0.5) / (w / 2) / CADRE_CLOCHE
+    r = np.hypot(x, (yy - h / 2 + 0.5) / (h / 2) / CADRE_CLOCHE)
+    # le verre : la demi-lune de devant, hors du culot — clair autour de lui,
+    # pâle au milieu, rallumé au bord (la loi de la cloche)
+    e = 0.80 * np.exp(-(((r - 0.31) / 0.34) ** 2)) + 0.20 + 0.25 * lisse(0.80, 0.93, r)
+    e = e * lisse(0.955, 0.94, r) * lisse(0.29, 0.31, r) * lisse(0.0, 0.03, x)
+    lum = lueur(e.astype(np.float32), (w / 2) / (RAYON_CLOCHE / CADRE_CLOCHE))
+    # la lueur s'éteint derrière le dos : à un tiers de rayon, il n'en reste rien
+    lum = lum * lisse(-0.34, 0.0, x)
+    return cote_a_cote(premultiplie(corps, np.ones_like(r)), lum)
+
+
+def reglette(src: str) -> Image.Image:
+    corps = charge(src, 'corps', 'reglette')
+    plein = charge(src, 'plein', 'reglette')
+    h, w = corps.shape[:2]
+    yy, xx = np.mgrid[0:h, 0:w]
+    demi_px = (w / 2) * CADRE_TUBE
+    travers = demi_px * 0.26
+    u = np.abs(xx - w / 2 + 0.5) / demi_px
+    # v : vers le DEVANT (le haut de l'image) — les lignes vont de haut en bas
+    v = -(yy - h / 2 + 0.5) / travers
+    # les haubans, derrière, s'effacent
+    alpha = np.where(v < -0.8, np.clip(1 - (-v - 0.8) / 1.6, 0, 1) * 0.75, 1.0)
+    lum = (plein[..., :3] @ LUMA) * plein[..., 3] * (1 - corps[..., 3])
+    e = 0.62 * lisse(0.30, 0.62, lum) + 0.38 * lisse(0.80, 0.97, lum)
+    # le halo de l'air : devant le tube seulement, et un peu plus long que
+    # celui du tube nu — le réflecteur renvoie vers l'avant ce qu'il arrête
+    halo = 0.46 * np.exp(-((np.maximum(v, 0) / 0.75) ** 2)) * (1 - lisse(0.9, 1.15, u)) * lisse(-0.3, 0.1, v)
+    e = 1 - (1 - e) * (1 - halo)
+    out = lueur(e.astype(np.float32), demi_px / DEMI_TUBE)
+    # la lueur s'éteint derrière le réflecteur
+    out = out * lisse(-1.5, -0.45, v)
+    return cote_a_cote(premultiplie(corps, alpha), out)
+
+
+PIECES = (('cloche', cloche), ('tube', tube), ('applique', applique), ('reglette', reglette))
+
+
 def main() -> None:
     src = sys.argv[1] if len(sys.argv) > 1 else SRC
-    for nom, fabrique in (('cloche', cloche), ('tube', tube)):
+    for nom, fabrique in PIECES:
         im = fabrique(src)
         sortie = os.path.join(DST, f'lampe-{nom}.webp')
         # exact=True : la couleur garde ses valeurs là où l'alpha est nul — la
