@@ -15,6 +15,8 @@ export type VoixCeremonie =
   | 'sceau'
   | 'cartouche'
   | 'deversement'
+  | 'visee'
+  | 'plein'
   | 'palier'
   | 'elu'
   | 'levier'
@@ -147,6 +149,32 @@ export const VOIX: Record<VoixCeremonie, VoixDef> = {
         const f = 200 + 40 * ((i * 7) % 4)
         note(ctx, bus, t, 'sine', f, f * 0.4, 0.1, 0.05 * k)
       }
+    },
+  },
+
+  // La visée : une goutte qui tombe — un « ploc » bref, la hauteur qui
+  // chute. Elle dit que la goutte du surplus a changé de côté ; elle revient
+  // à chaque carte visée, elle doit donc rester la plus discrète des voix.
+  // (crête mesurée 0,048)
+  visee: {
+    duree: 0.12, gain: 0.05,
+    jouer(ctx, bus, force, t0) {
+      note(ctx, bus, t0, 'sine', 640, 330, 0.09, 0.05 * dose(force))
+    },
+  },
+
+  // Le plein : la goutte TOUCHE la cuve — un ploc grave, l'éclaboussure,
+  // puis deux notes claires qui montent : c'est versé, c'est acquis. Le
+  // déversement (plus haut) est l'écoulement ; ceci est son point d'arrivée.
+  // (crête mesurée 0,095 à 0,102 sur trois passes, sous le plafond)
+  plein: {
+    duree: 0.8, gain: 0.09,
+    jouer(ctx, bus, force, t0) {
+      const k = dose(force)
+      note(ctx, bus, t0, 'sine', 300, 95, 0.16, 0.09 * k)
+      souffle(ctx, bus, t0, 'bandpass', 2400, 900, 1.2, 0.14, 0.04 * k)
+      note(ctx, bus, t0 + 0.1, 'sine', 784, 784, 0.4, 0.045 * k)
+      note(ctx, bus, t0 + 0.2, 'sine', 1175, 1175, 0.5, 0.04 * k)
     },
   },
 

@@ -56,8 +56,7 @@
   function ouvre() {
     veil.hidden = false
     veil.style.zIndex = '2147483647'
-    scene.classList.remove('mb-compact', 'mb-large', 'mb-secousse', 'mb-question')
-    $('mb-palier-eclair').hidden = true
+    scene.classList.remove('mb-compact', 'mb-large', 'mb-secousse', 'mb-question', 'mb-titre-palier')
     $('mb-flash').classList.remove('mb-on')
     const c = $('mb-feu'); c.width = veil.clientWidth; c.height = veil.clientHeight
   }
@@ -66,7 +65,7 @@
     h.className = 'mb-cartes'
     h.style.removeProperty('--n')
     h.innerHTML = ''
-    scene.classList.remove('mb-question')
+    scene.classList.remove('mb-question', 'mb-titre-palier')
     $('mb-outils').hidden = true // les gestes du tirage n'appartiennent qu'à lui
     return h
   }
@@ -135,9 +134,6 @@
     RUN.gains = gains
     $('mb-gains').innerHTML = gains.map(F.cartoucheHTML).join('')
     $('mb-etal').hidden = true
-    $('mb-etal').classList.remove('coule', 'mb-mince')
-    $('mb-etal-tampon').hidden = true
-    $('mb-etal-gain').hidden = true
     $('mb-passer').hidden = false
     $('mb-passer').focus({ preventScroll: true })
     if (etat === 'chute') {
@@ -205,9 +201,10 @@
     scene.appendChild(n)
   }
 
-  // ---- LE VERSEMENT (main.ts:15132 mbMontreVersement) ----
-  // le bilan s'en va, la poutre pose la question ; deux cuves rendues de
-  // part et d'autre de l'orbe, un chiffre chacune, les anneaux sur la colonne
+  // ---- LE VERSEMENT (main.ts, mbMontreVersement) ----
+  // le bilan s'en va, la poutre pose la question ; la scène elle-même vient
+  // de game/versementVue.ts, la MÊME que celle du jeu (elle était recopiée
+  // ici à la main : le banc montrait l'écran d'avant dès qu'on y touchait)
   function versement() {
     bilan('final')
     $('mb-passer').hidden = true // mbFigeBilan
@@ -218,56 +215,11 @@
     question('OÙ VERSER LE SURPLUS ?') // en clair, comme main.ts (mbMontreVersement)
     $('mb-choix').hidden = false
     $('mb-choix-titre').textContent = `SALLE FRANCHIE · ${RUN.code} · ${F.rangDeSalle(RUN.pct).nom}`
-    const b = RUN, cap = RUN.cap
-    const espace = Math.max(0, cap - b.bonbonne), verse = Math.min(b.surplus, espace), spill = b.surplus - verse
-    const pleine = espace < 0.01
-    const prochain = segment(b.xp).cible
-    const franchit = prochain !== null && b.xp + b.surplus >= prochain
-    const fmt = (l) => l.toFixed(2).replace('.', ',')
-    const borne = (v) => Math.max(0, Math.min(1, v))
-    const sc = document.createElement('div'); sc.className = 'mb-versement'
-    const goutte = document.createElement('div'); goutte.className = 'mb-goutte'
-    goutte.innerHTML = `<span class="mb-flux mb-flux-g" aria-hidden="true"></span>` +
-      `<span class="mb-flux mb-flux-d" aria-hidden="true"></span>` +
-      `<span class="mb-goutte-corps"><b>${fmt(b.surplus)} L</b><i>SURPLUS</i></span>`
-    const cuve = (o, html, i, niveau, apres, chiffre, pied, titre) => {
-      const btn = document.createElement('button')
-      btn.type = 'button'
-      btn.className = `mb-dest mb-coupe mb-dest-${o}`
-      btn.style.setProperty('--i', String(i))
-      btn.title = titre
-      btn.innerHTML = `<b class="mb-dest-nom">${o === 'reserve' ? 'RÉSERVE' : 'MAÎTRISE'}</b>` +
-        `<span class="mb-dest-cuve"></span>` +
-        `<b class="mb-dest-val">${chiffre}</b>` + pied
-      const liquide = poseCuve(btn.querySelector('.mb-dest-cuve'), html)
-      liquide.style.setProperty('--mb-niveau', niveau.toFixed(3))
-      liquide.style.setProperty('--mb-avant', niveau.toFixed(3))
-      liquide.style.setProperty('--mb-apres', apres.toFixed(3))
-      return { btn, liquide }
-    }
-    const res = cuve('reserve', F.cuveHTML('reserve', 'mb-v-res'), 0,
-      borne(b.bonbonne / Math.max(0.01, cap)), borne((b.bonbonne + verse) / Math.max(0.01, cap)),
-      pleine ? 'PLEINE' : `${fmt(b.bonbonne + verse)} L`,
-      !pleine && spill > 0.01 ? `<em class="mb-dest-plus">+${fmt(spill)} L → MAÎTRISE</em>` : '',
-      pleine
-        ? `Réserve pleine (${cap} / ${cap} L) — tout le surplus ira à la maîtrise`
-        : `Réserve : ${fmt(b.bonbonne)} → ${fmt(b.bonbonne + verse)} L sur ${cap} L — à reverser dans le corps, en pleine salle` +
-          (spill > 0.01 ? ` ; ${fmt(spill)} L d’excédent vers la maîtrise` : ''))
-    if (pleine) { res.btn.classList.add('mb-pauvre'); res.btn.disabled = true }
-    const col = F.colonneMaitrise(b.xp)
-    const mai = cuve('maitrise', F.cuveHTML('maitrise', 'mb-v-mai'), 1,
-      F.niveauColonne(col, b.xp), F.niveauColonne(col, b.xp + b.surplus),
-      `${virgule(b.xp + b.surplus, 1)} L`,
-      franchit ? `<em class="mb-dest-plus mb-dest-ouvre">UN PALIER SE FRANCHIT — TIRAGE OUVERT</em>` : '',
-      `Maîtrise : ${virgule(b.xp, 1)} → ${virgule(b.xp + b.surplus, 1)} L` +
-        (prochain !== null ? `, palier à ${prochain} L` : ', table complète') +
-        ' — chaque palier ouvre un tirage d’instrument')
-    if (franchit) mai.btn.classList.add('mb-dest-palier')
-    mai.btn.querySelector('.mb-cuve').insertAdjacentHTML('beforeend', F.anneauxHTML(col, b.xp, b.xp + b.surplus))
-    sc.append(res.btn, goutte, mai.btn)
-    host.appendChild(sc)
-    // le contour d'eau des cuves (main.ts, mbEauAuChoix), la réserve pleine exceptée
-    for (const btn of [res.btn, mai.btn]) if (!btn.disabled) eauAuChoix(btn)
+    const vue = F.poseVersement({ surplus: RUN.surplus, reserve: RUN.bonbonne, cap: RUN.cap, xp: RUN.xp }, poseCuve)
+    host.appendChild(vue.scene)
+    // le contour d'eau des cartes (main.ts, mbEauAuChoix), la réserve pleine exceptée
+    for (const btn of [vue.reserve.btn, vue.maitrise.btn]) if (!btn.disabled) eauAuChoix(btn)
+    return vue
   }
 
   /** main.ts, mbEauAuChoix : la toile dans le bouton, le contour à 5 px du
@@ -278,20 +230,19 @@
     btn.addEventListener('focusout', () => o.quitte())
   }
 
-  // ---- la maîtrise (main.ts mbPeintEtal) : le liquide dans la fenêtre
-  // figée, les litres, le compte des paliers et le prochain, la barre mince ----
-  function peintEtal(xp, col = F.colonneMaitrise(xp)) {
-    const liq = $('mb-etal-colonne').querySelector('.mb-cuve-liquide')
-    if (liq) liq.style.setProperty('--mb-niveau', F.niveauColonne(col, xp).toFixed(4))
+  // ---- la maîtrise en une ligne (main.ts mbPeintEtal) : les litres, le
+  // compte des paliers et le prochain, la barre du segment ----
+  function peintEtal(xp) {
     const seg = segment(xp)
     const part = seg.cible === null ? 1 : Math.max(0, Math.min(1, (xp - seg.base) / (seg.cible - seg.base)))
     $('mb-etal-barre').style.setProperty('--p', part.toFixed(4))
     $('mb-etal-l').textContent = virgule(xp, 1)
     $('mb-etal-pg').querySelector('b').textContent = String(paliers(xp))
-    $('mb-etal-pd').querySelector('b').textContent = seg.cible === null ? '★' : `${seg.cible} L`
-    $('mb-etal-pd').querySelector('small').textContent = seg.cible === null ? 'complet' : 'prochain'
+    const pd = $('mb-etal-pd')
+    pd.querySelector('b').textContent = seg.cible === null ? '★' : `${seg.cible} L`
+    pd.title = seg.cible === null ? 'Table complète' : 'Prochain palier'
   }
-  // le bandeau replié : versé à la maîtrise (main.ts:15462 mbVerseXp)
+  // le bandeau replié : versé à la maîtrise (main.ts, mbVerseXp)
   function bandeau() {
     bilan('final')
     $('mb-passer').hidden = true
@@ -299,73 +250,67 @@
     const v = $('mb-verse'); v.textContent = '→ versé à la maîtrise'; v.hidden = false
     scene.classList.add('mb-compact')
   }
+  // main.ts, mbTitrePalier : le palier prend le titre de la scène, à l'ambre
+  function titrePalier(no) {
+    $('mb-titre').textContent = `PALIER ${no} — TIRAGE OUVERT`
+    scene.classList.add('mb-titre-palier')
+  }
 
-  // ---- LE PALIER (main.ts mbAnimeEtalonnage) : la colonne du versement en
-  // grand, la fenêtre figée au départ de la coulée (couleeColonne) ; 'palier'
-  // = l'instant où l'anneau du premier palier franchi se brise, sinon la
-  // coulée finie ----
+  // ---- LA COULÉE (main.ts mbAnimeEtalonnage) : la maîtrise choisie, sa
+  // carte vient au centre et le liquide y monte (vue.coulee, la MÊME vue que
+  // le jeu) ; la fenêtre est figée au départ de la coulée (couleeColonne).
+  // 'palier' = l'instant où l'anneau du premier palier franchi se brise,
+  // sinon la coulée finie. (C'était un écran à part : la colonne seule, en
+  // grand, une poutre devant elle.) ----
   function etalonnage(etat) {
-    bandeau()
-    $('mb-choix-titre').textContent = 'LA MAÎTRISE MONTE'
-    cartes()
-    const etal = $('mb-etal')
-    etal.hidden = false
-    etal.classList.remove('mb-mince')
-    const tampon = $('mb-etal-tampon')
-    tampon.hidden = true
-    $('mb-etal-pg').classList.remove('saute')
-    $('mb-etal-gain').hidden = false
-    $('mb-etal-gain').textContent = `+${virgule(RUN.surplus, 2)} L`
+    const vue = versement()
+    vue.deverse('d', false)
+    vue.impact(false)
+    $('mb-titre').textContent = 'LA MAÎTRISE MONTE'
+    const c = vue.coulee
     const depart = RUN.xp, arrivee = RUN.xp + RUN.surplus
     const troncons = F.couleeColonne(depart, arrivee)
-    const hote = $('mb-etal-colonne')
-    poseCuve(hote, F.cuveHTML('maitrise', 'mb-etal-fluide'))
-    const anneaux = (col, xp) => {
-      const cuve = hote.querySelector('.mb-cuve')
-      cuve.querySelectorAll('.mb-anneau').forEach((a) => a.remove())
-      cuve.insertAdjacentHTML('beforeend', F.anneauxHTML(col, xp, arrivee))
-    }
-    anneaux(troncons[0].colonne, depart)
-    peintEtal(depart, troncons[0].colonne)
-    $('mb-passer').hidden = false
+    c.ouvre(depart, arrivee)
+    c.fenetre(troncons[0].colonne, depart, arrivee)
     if (etat === 'palier') {
       const t = troncons.find((x) => x.palier !== null)
-      peintEtal(t.a, t.colonne)
-      const anneau = hote.querySelectorAll('.mb-anneau')[t.siege]
+      c.peint(t.a, t.colonne)
+      const anneau = c.anneau(t.siege)
       anneau.classList.remove('mb-anneau-franchit')
       anneau.classList.add('mb-anneau-brise', 'mb-anneau-casse')
       const no = paliers(t.palier)
-      $('mb-etal-pg').classList.add('saute')
-      tampon.hidden = false
-      tampon.textContent = `PALIER ${no} — TIRAGE OUVERT`
-      $('mb-palier-eclair-no').textContent = `PALIER ${no}`
-      $('mb-palier-eclair').hidden = false
+      c.palier(no)
+      titrePalier(no)
       $('mb-flash').classList.add('mb-on')
       scene.classList.add('mb-secousse')
       return
     }
     // la coulée finie : les anneaux franchis brisés, le liquide à l'arrivée
     const fin = troncons[troncons.length - 1].colonne
-    anneaux(fin, arrivee)
-    peintEtal(arrivee, fin)
-    tampon.hidden = false
-    tampon.textContent = `PALIER ${paliers(arrivee)} — TIRAGE OUVERT`
+    c.fenetre(fin, arrivee, arrivee)
+    c.peint(arrivee, fin)
+    c.conclut(depart, arrivee)
+    if (paliers(arrivee) > paliers(depart)) titrePalier(paliers(arrivee))
   }
 
   // ---- LE TIRAGE (main.ts:15758 mbMontreDraft) ----
   function draft(etat) {
-    etalonnage('fin')
-    // la coulée partie, la colonne, son levier et la poutre se retirent
-    // (mbAnimeEtalonnage, part) ; le tirage les retire aussi à l'ouverture
-    $('mb-palier-eclair').hidden = true
+    // la coulée partie, la scène du versement se retire (mbVerseXp) : le
+    // relevé revient, replié, et l'hôte des cartes passe au tirage
+    bandeau()
     $('mb-etal').hidden = true
-    $('mb-passer').hidden = true
     const xpF = RUN.xp + RUN.surplus
     $('mb-choix-titre').textContent = `${F.titreDuTirage(paliers(xpF), 2, true)} · EN BOURSE : ${RUN.condensat} cL`
     const host = cartes()
     question('CHOISISSEZ VOTRE INSTRUMENT') // après le porte-cartes, comme main.ts
     $('mb-releve').hidden = true // mbReleveHors : le bilan et le palier l'ont dit
-    const tir = F.tirageInstruments(F.graine(5), [], 2, 3, 3, F.INSTRUMENTS)
+    // une table CHOISIE (« draft:oeilleres,eclateur,lentille-de-visee ») :
+    // le tirage au sort ne sort presque jamais les cartes les plus chargées
+    // ni un calibre majeur, et c'est sur elles que la carte déborde
+    const voulues = typeof etat === 'string' && etat.includes(',') ? etat.split(',') : null
+    const tir = voulues
+      ? voulues.map((id, k) => ({ id, prix: k === 0 ? 0 : [120, 900, 260][k % 3] }))
+      : F.tirageInstruments(F.graine(5), [], 2, 3, 3, F.INSTRUMENTS)
     host.classList.add('mb-draft')
     host.style.setProperty('--n', String(Math.min(4, tir.length)))
     const ondes = []
@@ -380,7 +325,11 @@
         `<span class="mb-pli-dos" aria-hidden="true">${F.iconeCeremonieHTML('tirage')}</span>`
       const btn = pli.firstElementChild
       btn.style.setProperty('--i', String(i))
-      if (!payable) { btn.classList.add('mb-pauvre'); btn.disabled = true }
+      if (!payable) {
+        btn.classList.add('mb-pauvre'); btn.disabled = true
+        // main.ts mbPoseTirage : la carte trop chère dit ce qu'il manque
+        btn.querySelector('.crt-prix')?.insertAdjacentHTML('afterend', `<i class="crt-manque">il manque ${c.prix - RUN.condensat} cL</i>`)
+      }
       host.appendChild(pli)
       // l'eau de la carte et la visée, comme main.ts : le pointeur pose sa
       // goutte, l'isolement suit
@@ -669,8 +618,7 @@
     bandeau()
     $('mb-titre').textContent = 'SALLE FRANCHIE'
     $('mb-choix-titre').textContent = 'PAROI DU SAS OUVERTE'
-    const etal = $('mb-etal'); etal.hidden = false; etal.classList.add('mb-mince')
-    $('mb-etal-tampon').hidden = true; $('mb-etal-gain').hidden = true
+    $('mb-etal').hidden = false // main.ts, mbJaugeMince
     peintEtal(RUN.xp + RUN.surplus)
     const host = cartes()
     const j = document.createElement('div'); j.className = 'mb-jauges'
@@ -710,7 +658,6 @@
     $('mb-releve').hidden = true
     $('mb-etal').hidden = true
     $('mb-passer').hidden = true
-    $('mb-palier-eclair').hidden = true
     $('mb-choix').hidden = false
     veil.style.setProperty('--mb-rang', F.rangDeSalle(issue === 'bouclee' ? 1 : 0).teinte)
     const vue = $('mb-fin-vue')

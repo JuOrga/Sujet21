@@ -19,6 +19,7 @@ import { rangDeSalle, motDeNote, titreDuTirage } from '../../src/game/ceremonie'
 import { iconeMetaHTML } from '../../src/game/metaAssets'
 import { iconeCeremonieHTML, iconeInstrumentHTML } from '../../src/game/iconesStation'
 import { cuveHTML, sceauHTML, SCENES_FIN } from '../../src/game/ceremonieObjets'
+import { poseVersement } from '../../src/game/versementVue'
 import { finDescenteHTML, levierFin, releveDescente, titresFin } from '../../src/game/finDescente'
 import { fmtL } from '../../src/game/formats'
 import { rapportFuiteHTML } from '../../src/game/rapportFuite'
@@ -65,19 +66,19 @@ function carteHTML(d: any, o: { variante: string; tenue?: boolean; prix?: number
   const pied: string[] = []
   if (o.tenue) pied.push('<i class="crt-tenue">EN POCHE</i>')
   if (d.perso) pied.push('<i class="crt-perso">ATELIER</i>')
-  if (o.prix !== undefined) pied.push(o.prix > 0 ? `<em class="crt-prix">${o.prix} cL</em>` : `<em class="crt-prix crt-offert">offert</em>`)
+  if (o.prix !== undefined) pied.push(o.prix > 0 ? `<em class="crt-prix">${iconeCeremonieHTML('condensat')}${o.prix} cL</em>` : `<em class="crt-prix crt-offert">offert</em>`)
   if (o.actions) pied.push(`<span class="crt-actions">${o.actions}</span>`)
   const cls = `crt crt-${o.variante} cal-${cal}` + (ctr ? ' a-contrepartie' : '') + (d.perso ? ' crt-perso-c' : '')
   const balise = o.bouton ? 'button' : 'div'
   const phrase = descriptionInstrument(d)
   const sousTitre = o.variante === 'draft'
-    ? fams.map((f) => FAMILLE_COURT[f] ?? f).join(' + ') + (cal === 'commun' ? '' : ` · ${CALIBRE_MOT[cal]}`)
-    : rang
+    ? htmlSafe(fams.map((f) => FAMILLE_COURT[f] ?? f).join(' + ')) + (cal === 'commun' ? '' : `<b class="crt-cal">${CALIBRE_MOT[cal]}</b>`)
+    : htmlSafe(rang)
   return `<${balise} class="${cls}" style="--fam:${t1};--fam2:${t2}" title="${htmlSafe(`${d.nom} — ${phrase} (${rang})`)}"${o.bouton ? ' type="button"' : ''}${o.attrs ?? ''}>` +
     `<span class="crt-halo"></span>` +
     `<span class="crt-tete"><i class="crt-ico">${iconeInstrumentHTML(d)}</i>` +
     `<span class="crt-titres"><b class="crt-nom">${htmlSafe(d.nom)}</b>` +
-    `<i class="crt-rang">${htmlSafe(sousTitre)}</i>` +
+    `<i class="crt-rang">${sousTitre}</i>` +
     `</span></span>` +
     `<span class="crt-txt">${htmlSafe(phrase.replace(/ ([:;!?»])/g, '\u00a0$1').replace(/« /g, '«\u00a0'))}</span>` +
     (ctr ? `<span class="crt-ctr">CONTREPARTIE</span>` : '') +
@@ -124,6 +125,8 @@ const FAB = {
   graine, Feu, memoireDuSas, resoutChoix, ditEffet, titreDuTirage, tirageInstruments,
   iconeCeremonieHTML, sceauHTML, cuveHTML, colonneMaitrise, couleeColonne, niveauColonne, anneauxHTML,
   SCENES_FIN, finDescenteHTML, levierFin, releveDescente, titresFin, fmtL, rapportFuiteHTML,
+  /** la scène du versement, celle du jeu (main.ts, mbMontreVersement) */
+  poseVersement,
   iconeDuGlyphe, offreHTML, plaqueHTML, puceHTML, iconeInstrumentHTML,
   /** l'eau d'une carte du tirage (main.ts, mbMontreDraft) */
   ondeCarte,

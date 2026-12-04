@@ -5,13 +5,15 @@
 // Les stings sont joués par un vrai AudioFx à qui l'on prête le contexte hors
 // ligne ; le bruit des voix est aléatoire : la crête varie de quelques %.
 // node tools/banc-ceremonie/crete-voix.cjs   (depuis la racine de l'arbre)
-const { chromium } = require('/home/julian/projets/PasMoi/node_modules/playwright-core')
+// (comme le banc : l'environnement d'analyse a Playwright d'office —
+// BANC_PLAYWRIGHT=playwright, BANC_ESBUILD=./node_modules/.bin/esbuild)
+const { chromium } = require(process.env.BANC_PLAYWRIGHT || '/home/julian/projets/PasMoi/node_modules/playwright-core')
 const { execFileSync } = require('child_process')
 const fs = require('fs')
 const os = require('os')
 const path = require('path')
 
-const ESBUILD = '/home/julian/projets/sujet21/node_modules/.pnpm/node_modules/.bin/esbuild'
+const ESBUILD = process.env.BANC_ESBUILD || '/home/julian/projets/sujet21/node_modules/.pnpm/node_modules/.bin/esbuild'
 const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'crete-')), 'crete.js')
 execFileSync(ESBUILD, [path.join(__dirname, 'crete-voix-entree.ts'), '--bundle', '--format=iife', `--outfile=${out}`], { stdio: 'inherit' })
 

@@ -24,6 +24,7 @@ import { LEVIER_FIN_MS } from './finDescente'
 const HTML = readFileSync(new URL('../../index.html', import.meta.url), 'utf-8')
 const MAIN = readFileSync(new URL('../main.ts', import.meta.url), 'utf-8')
 const ONDE = readFileSync(new URL('./ondeVue.ts', import.meta.url), 'utf-8')
+const VUE = readFileSync(new URL('./versementVue.ts', import.meta.url), 'utf-8')
 const corps = (nom: string): string => {
   const debut = MAIN.indexOf(`\nfunction ${nom}(`)
   expect(debut, `la fonction ${nom} manque`).toBeGreaterThan(-1)
@@ -241,49 +242,92 @@ describe('la cérémonie — la coque et ses poignées', () => {
 // LE VERSEMENT « OÙ VERSER LE SURPLUS ? » (étape 2). Il se posait SOUS le
 // bilan resté en grand : deux plaques à bocal et anneau SVG, des chiffres
 // « avant → après », une jauge de 8 px — 789 px de scène pour 717 visibles
-// à 1280 × 720, le bas des plaques coupé (inventaire). Le bilan s'en va ;
-// restent deux cuves rendues et l'orbe du surplus qu'on y verse.
+// à 1280 × 720, le bas des plaques coupé (inventaire). Le bilan s'en est
+// allé ; puis, le 03/12, les deux cuves nues et le cercle au trait sont
+// devenus un écran de RÉCOMPENSE : une goutte vivante entre deux cartes qui
+// disent ce que chaque choix rapporte (game/versementVue.ts bâtit la scène,
+// main.ts garde les crédits, la garde du geste, le son et la suite).
 describe('la cérémonie — le versement', () => {
   it('le versement ne garde pas le bilan au-dessus de lui', () => {
     expect(corps('mbMontreVersement')).toMatch(/mbEl\('mb-releve'\)\.hidden = true|mbScene\.classList\.add\('mb-compact'\)/)
   })
-  it('pose deux cuves rendues, la colonne cerclée de ses anneaux', () => {
-    const v = corps('mbMontreVersement')
-    expect(v).toContain("cuveHTML('reserve', 'mb-v-res')")
-    expect(v).toContain("cuveHTML('maitrise', 'mb-v-mai')")
-    expect(v).toContain('mbPoseCuve(') // jamais une image cassée
-    expect(v).toContain('anneauxHTML(')
-    expect(v).toContain('colonneMaitrise(')
+  it('pose deux cartes à objet rendu : la bonbonne de route, la colonne cerclée de ses anneaux', () => {
+    // la réserve EST la bonbonne (celle de l'ATH, celle du relevé) : elle
+    // était une cuve à part, que rien d'autre dans le jeu ne montrait
+    expect(VUE).toContain("cuveHTML('bonbonne', 'mb-v-res')")
+    expect(VUE).toContain("cuveHTML('maitrise', 'mb-v-mai')")
+    expect(VUE).toContain('anneauxHTML(')
+    expect(VUE).toContain('colonneMaitrise(')
+    // jamais une image cassée : la pose des cuves reste celle de main.ts
+    expect(corps('mbMontreVersement')).toContain('poseVersement(etat, mbPoseCuve)')
   })
-  it('dit un chiffre par cuve : plus de jauge de 8 px, plus de bocal ni d’anneau dessinés', () => {
-    const v = corps('mbMontreVersement')
-    expect(v).not.toContain('mb-dest-jauge')
-    expect(v).not.toContain('<em>→</em>')
-    expect(v).not.toContain('mb-bocal')
+  it('chaque carte dit ce qu’elle rapporte : le genre, l’objet, le nom, la phrase, la mesure, le gain', () => {
+    for (const c of ['mb-dest-genre', 'mb-dest-vitrine', 'mb-dest-nom', 'mb-dest-txt', 'mb-dest-mesure', 'mb-dest-gain', 'mb-dest-plus']) {
+      expect(VUE, c).toContain(`class="${c}`)
+      expect(HTML, c).toContain(`.${c} {`)
+    }
+    // ni la jauge de 8 px ni le bocal dessiné d'avant-hier ne reviennent
+    expect(VUE).not.toContain('mb-dest-jauge')
+    expect(VUE).not.toContain('mb-bocal')
     expect(HTML).not.toContain('.mb-dest-jauge')
     expect(HTML).not.toContain('.mb-bocal')
+    // le chiffre seul sous la cuve (.mb-dest-val) est parti avec elle
+    expect(HTML).not.toContain('.mb-dest-val')
   })
-  it('déverse l’orbe dans la cuve choisie, à sa voix', () => {
+  it('crédite ce que les cartes annoncent : une seule lecture pour l’écran et pour la run', () => {
+    const v = corps('mbMontreVersement')
+    expect(v).toMatch(/const \{ verse, excedent: spill \} = lisVersement\(etat\)/)
+    expect(v).toContain('run.bonbonneLiters = Math.min(cap, run.bonbonneLiters + verse)')
+  })
+  it('fait de la goutte une matière vivante : un noyau et des lobes fondus par un filtre, un cœur de lumière', () => {
+    expect(VUE).toContain('<filter id="mb-goutte-fond"')
+    expect(VUE).toContain('feGaussianBlur')
+    expect(regle('.mb-goutte-matiere')).toMatch(/filter:\s*url\(#mb-goutte-fond\)/)
+    for (const c of ['mb-goutte-noyau', 'mb-goutte-lobe', 'mb-goutte-bras', 'mb-goutte-coeur']) expect(VUE, c).toContain(c)
+    // ses cotes tiennent à UN nombre : elle rapetisse d'un mot sur un petit écran
+    expect(regle('.mb-versement')).toMatch(/--mb-g:\s*1px/)
+    expect(regle('.mb-goutte-corps')).toMatch(/width:\s*calc\(176 \* var\(--mb-g\)\)/)
+  })
+  it('déverse la goutte dans la carte choisie, à sa voix — le feu et le plein tombent à l’impact', () => {
     const v = corps('mbMontreVersement')
     expect(v).toContain("sonCeremonie('deversement'")
     expect(v).not.toContain('sting-collecte') // les stings restent au rang, au record, au palier
-    expect(v).toMatch(/--mb-niveau/) // le liquide de la cible monte
+    expect(v).toContain('vue.deverse(cote, fixe)')
+    expect(VUE).toMatch(/--mb-niveau/) // le liquide de la cible monte
+    // la trajectoire se MESURE au geste : un décalage écrit en dur manquait
+    // la vitrine dès que la mise en page changeait
+    expect(VUE).toMatch(/getBoundingClientRect\(\)[\s\S]*--mb-vol-x/)
+    expect(regle('.mb-versement[data-verse] .mb-goutte-corps')).toMatch(/translate\(var\(--mb-vol-x, 0\), var\(--mb-vol-y, 0\)\)/)
+    // l'impact : ni éclats ni plein avant que la goutte n'ait touché la cuve
+    const impact = v.slice(v.indexOf('// L\'IMPACT'), v.indexOf('mbTimers.push(window.setTimeout(enchaine'))
+    expect(impact).toContain('vue.impact(fixe)')
+    expect(impact).toContain("sonCeremonie('plein')")
+    expect(impact).toContain('mbEclate(c.vitrine')
+    expect(impact).toContain('mbSecousse(')
+    expect(v).toMatch(/window\.setTimeout\(enchaine, fixe \? 0 : IMPACT_MS\)/)
+    // et la suite part de là, dans la même scène (la coulée de la maîtrise)
+    expect(impact).toContain('mbVerseXp(avantXp, vue, cote)')
     // un geste pendant le déversement enchaîne (gesteAuVersement), une
     // seule fois ; la suite n'arrive que si la cérémonie en est encore là
     expect(v).toMatch(/=== 'enchaine'\) \{?\s*enchaine\(\)/)
     expect(v).toMatch(/if \(suivi \|\| !miseEnBonbonne \|\| mbEtape !== 'versement'\) return/)
   })
-  it('garde la visée, la manette, le bocal plein grisé et le tampon du palier', () => {
+  it('garde la visée, la manette, la bonbonne pleine grisée et l’annonce du palier', () => {
     const v = corps('mbMontreVersement')
     for (const ev of ['pointerenter', 'pad-vise', 'focusin', 'pad-quitte']) expect(v, ev).toContain(`'${ev}'`)
-    expect(v).toContain('mb-pauvre')
-    expect(v).toContain('UN PALIER SE FRANCHIT')
+    expect(VUE).toContain('mb-pauvre')
+    expect(VUE).toContain('FRANCHI — TIRAGE OUVERT')
+  })
+  // la visée s'entend — mais le survol puis le focus d'une même carte en
+  // donnaient deux : la goutte ne tombe que si la visée CHANGE de carte
+  it('fait entendre la visée une fois par carte visée', () => {
+    expect(corps('mbMontreVersement')).toMatch(/if \(cote && cote !== visee\) sonCeremonie\('visee'\)/)
   })
   // le focus posé d'office sur la réserve (pour qu'Entrée, Espace et A
   // trouvent une cible) déclenchait son focusin : l'orbe penchait vers la
   // réserve à l'ouverture, même pour un joueur à la souris qui n'avait rien
   // visé. Une vraie visée : le survol, la manette, la flèche, la tabulation.
-  it('ne penche pas vers la cuve que le focus d’ouverture désigne', () => {
+  it('ne penche pas vers la carte que le focus d’ouverture désigne', () => {
     const v = corps('mbMontreVersement')
     expect(v).toMatch(/mbFocusOuverture = true;?\s*\n\s*[^\n]*\.focus\(\{ preventScroll: true \}\);?\s*\n\s*mbFocusOuverture = false/)
     expect(v).toMatch(/'focusin'[^\n]*\n?[^\n]*mbFocusOuverture/)
@@ -305,6 +349,8 @@ describe('la cérémonie — le versement', () => {
     expect(clic).toMatch(/run\.xp \+= b\.surplus[\s\S]*deverse\('d'/)
     // la mise en scène ne crédite plus : elle part de l'XP d'avant le clic
     expect(corps('mbVerseXp')).not.toMatch(/run\.xp \+=/)
+    // ni la vue : elle ne connaît pas la run
+    expect(VUE).not.toMatch(/\brun\./)
   })
   it('rend la bannière et le bandeau au palier qui suit', () => {
     const x = corps('mbVerseXp')
@@ -312,11 +358,30 @@ describe('la cérémonie — le versement', () => {
     expect(x).toContain("mbEl('mb-titre').textContent = 'SALLE FRANCHIE'")
   })
   it('n’écrit plus d’étiquette sous 10 px', () => {
-    for (const s of ['.mb-goutte-corps i', '.mb-dest-plus.mb-dest-ouvre']) {
+    for (const s of ['.mb-goutte-nom', '.mb-dest-genre', '.mb-dest-plus']) {
       const t = /font-size:\s*calc\((\d+(?:\.\d+)?)px/.exec(regle(s))
       expect(t, s).not.toBeNull()
       expect(Number(t![1]), s).toBeGreaterThanOrEqual(10)
     }
+  })
+  // tout ce qui bouge au versement vit sous « no-preference » : sans
+  // animation, la scène est d'emblée posée et le choix tombe sur son état
+  // final (la garde « règle par règle », plus bas, le vérifie pour toute la
+  // cérémonie ; celle-ci dit que le versement n'a plus besoin du repli)
+  it('n’a plus rien à neutraliser dans le repli « moins d’animations »', () => {
+    const moins = HTML.slice(HTML.indexOf("/* ---- MOINS D'ANIMATIONS : le jeu reste le même"))
+    const repli = moins.slice(0, moins.indexOf('/* ---- Le panneau du GÉNÉRATEUR'))
+    for (const s of ['.mb-goutte', '.mb-flux', '.mb-dest']) expect(repli, s).not.toMatch(new RegExp(`\\${s}\\b`))
+    // et la vue pose l'état final d'un coup quand on le lui demande
+    expect(VUE).toMatch(/if \(fixe \|\| !vue\) \{\s*\n\s*if \(val\) val\.textContent/)
+    expect(VUE).toMatch(/if \(fixe \|\| !vue\) \{\s*\n\s*if \(a\) a\.textContent/)
+  })
+  // un téléphone couché (844 × 390) défilait : le genre et la phrase
+  // s'effacent, la vitrine prend ce qui reste
+  it('tient sur un téléphone couché sans ascenseur', () => {
+    const bas = HTML.slice(HTML.indexOf('@media (max-height: 560px) and (min-width: 761px) {\n        /* le versement'))
+    expect(bas.slice(0, 900)).toMatch(/\.mb-dest-genre, \.mb-dest-txt \{ display: none; \}/)
+    expect(bas.slice(0, 900)).toMatch(/\.mb-versement \{ --mb-v-h: clamp\(/)
   })
 })
 
@@ -859,8 +924,14 @@ describe('la cérémonie — les fins de partie', () => {
 // rectangle arrondi, deux cercles de bornes, un paragraphe qui expliquait
 // la maîtrise à chaque salle ; la bande du palier, un ruban flou ; et
 // l'étape ne se passait d'aucun geste (inventaire, étape 3). Le héros
-// devient la colonne de maîtrise du versement, en grand : le liquide monte,
-// l'anneau du palier franchi se brise, une poutre traverse l'écran.
+// devient la colonne de maîtrise du versement : le liquide monte, l'anneau
+// du palier franchi se brise.
+// PUIS L'ÉCRAN À PART DISPARAÎT (03/12) : la colonne y était posée seule
+// sur un écran vide, le liquide y montait une SECONDE fois (la carte du
+// versement venait de le montrer), une poutre passait devant elle à
+// l'instant où son anneau se brisait, et le levier PASSER était l'élément
+// le plus lumineux de l'écran. La montée se joue désormais DANS la carte
+// choisie du versement, venue au centre ; le palier prend le titre.
 describe('la cérémonie — le palier', () => {
   it('n’explique plus la maîtrise en paragraphe : la phrase passe dans l’infobulle', () => {
     const phrase = 'les litres qu’on y verse'
@@ -872,17 +943,52 @@ describe('la cérémonie — le palier', () => {
     }
     expect(n).toBeGreaterThan(0)
   })
-  it('fait de la colonne de maîtrise le héros : la même cuve que le versement, en grand', () => {
+  it('joue la montée DANS la carte choisie du versement, plus sur un écran à part', () => {
     const f = corps('mbAnimeEtalonnage')
-    expect(f).toContain("cuveHTML('maitrise', 'mb-etal-fluide')")
-    expect(f).toContain('mbPoseCuve(') // jamais une image cassée
+    expect(f).toContain('vue.coulee') // la colonne de la carte, pas une seconde cuve
     expect(f).toContain('couleeColonne(') // la fenêtre figée, le réarmement
-    expect(f).toContain('anneauxHTML(')
-    expect(HTML).toContain('id="mb-etal-colonne"')
-    // la jauge horizontale et ses bornes rondes sont parties
-    expect(HTML).not.toContain('id="mb-etal-tube"')
-    expect(HTML).not.toContain('.mb-etal-tube')
-    expect(regle('.mb-etal-palier')).not.toMatch(/border-radius:\s*50%/)
+    expect(f).not.toContain('cuveHTML(')
+    expect(f).not.toContain('mbPoseCuve(')
+    expect(VUE).toContain('anneauxHTML(')
+    expect(VUE).toContain("classList.add('mb-dest-coule')")
+    // la colonne à part, sa cuve, son tampon et son gain sont partis
+    for (const c of ['mb-etal-colonne', 'mb-etal-fluide', 'mb-etal-tampon', 'mb-etal-gain', 'mb-etal-tube']) {
+      expect(HTML, c).not.toContain(c)
+      expect(MAIN, c).not.toContain(c)
+    }
+    // la scène du versement RESTE pendant la coulée : l'hôte des cartes ne
+    // se vide qu'à la suite
+    const x = corps('mbVerseXp')
+    expect(x.indexOf('mbAnimeEtalonnage(')).toBeGreaterThan(-1)
+    expect(x.indexOf("mbCartes().innerHTML = ''")).toBeGreaterThan(x.indexOf('mbAnimeEtalonnage('))
+  })
+  // seule en scène, l'élue vient au centre et grandit ; translate et scale,
+  // pas transform : l'élan de l'élue (crt-elue) anime transform, et l'aurait
+  // écrasé. Le grandissement se mesure à ce que l'écran laisse SOUS elle
+  // (grandie d'office, son pied passait sous le bord d'un téléphone)
+  it('amène la carte élue au centre, et ne la grandit que s’il y a la place', () => {
+    const r = regle('.mb-versement[data-centre] .mb-dest-elue')
+    expect(r).toMatch(/translate:\s*var\(--mb-centre-x/)
+    expect(r).toMatch(/scale:\s*var\(--mb-centre-k\)/)
+    expect(r).not.toMatch(/\btransform:/)
+    expect(VUE).toMatch(/getBoundingClientRect\(\)[\s\S]*--mb-centre-x/)
+    expect(VUE).toMatch(/innerHeight[\s\S]*MARGE_BAS[\s\S]*--mb-centre-k/)
+    expect(VUE).toMatch(/ELAN_ELUE/) // l'élan de l'élue compte dans la mesure
+    // la scène rognait ce qui dépasse de sa boîte : elle laisse sortir la
+    // carte grandie, et seulement elle
+    expect(regle('.mb-scene:has(.mb-versement[data-grandit])')).toMatch(/overflow:\s*visible/)
+  })
+  // la réserve presque pleine déborde : la maîtrise reste en scène, sa
+  // carte annonce l'excédent (plus le surplus entier), et la coulée attend
+  // que la bonbonne soit pleine
+  it('garde la maîtrise en scène quand la réserve déborde, et y coule l’excédent', () => {
+    expect(VUE).toMatch(/l\.excedent > 0\.01\) \{\s*\n\s*scene\.dataset\.deborde = ''/)
+    // (le temps que la bonbonne se remplisse, sa carte promettait encore le
+    // surplus entier, palier compris, pour un choix qu'on n'avait pas fait)
+    expect(VUE).toContain('gain.textContent = `+${virgule(l.excedent)} L`')
+    expect(VUE).toContain('coulee.fenetre(colonneMaitrise(e.xp), e.xp, e.xp + l.excedent)')
+    expect(HTML).toContain(".mb-versement[data-verse='g']:not([data-deborde]) .mb-dest-maitrise,")
+    expect(corps('mbAnimeEtalonnage')).toMatch(/cote === 'g' && !sansAnimation\(\)\) mbTimers\.push\(window\.setTimeout\(lance, DEBORDE_MS\)\)/)
   })
   it('brise l’anneau du palier franchi, à sa voix', () => {
     const f = corps('mbAnimeEtalonnage')
@@ -892,9 +998,21 @@ describe('la cérémonie — le palier', () => {
     expect(f).toContain("bande.ponctuation('sting-record'") // le sting reste au palier
     expect(regle('.mb-anneau.mb-anneau-casse')).toMatch(/animation:/)
   })
-  it('fait traverser l’écran à une poutre, plus à un ruban', () => {
-    expect(HTML).toMatch(/<div class="mb-palier-eclair mb-poutre" id="mb-palier-eclair"/)
-    expect(regle('.mb-palier-eclair')).toMatch(/translate\(/)
+  // la poutre traversait l'écran à mi-hauteur : devant la colonne, à
+  // l'instant où son anneau se brisait
+  it('fête le palier dans le titre et sur la carte, sans rien faire passer devant la colonne', () => {
+    expect(HTML).not.toContain('mb-palier-eclair')
+    expect(MAIN).not.toContain('mb-palier-eclair')
+    const t = corps('mbTitrePalier')
+    expect(t).toContain('`PALIER ${no} — TIRAGE OUVERT`')
+    expect(t).toContain("classList.add('mb-titre-palier')")
+    expect(HTML).toMatch(/\.mb-titre-palier \.mb-titre \{ color: var\(--mb-or\); \}/) // l'ambre de ce qui se gagne
+    const f = corps('mbAnimeEtalonnage')
+    expect(f).toContain('mbTitrePalier(no)')
+    expect(f).toContain('c.palier(no)') // la ligne de pied de la carte se tamponne
+    expect(VUE).toContain("classList.add('mb-dest-tampon')")
+    // le titre ambré ne déteint pas sur l'étape suivante
+    expect(corps('mbCartes')).toContain("'mb-titre-palier'")
   })
   it('se passe d’un geste, une étape et une seule', () => {
     const s = corps('mbSauteEtalonnage')
@@ -903,36 +1021,42 @@ describe('la cérémonie — le palier', () => {
     expect(s).toContain('gesteTropTot(performance.now(), mbEtalOuvertA)')
     expect(s).toContain("sonCeremonie('levier'")
     const f = corps('mbAnimeEtalonnage')
-    expect(f).toMatch(/mbEl\('mb-passer'\)/)
-    expect(f).toMatch(/\.focus\(\{ preventScroll: true \}\)/)
+    // plus de levier PASSER : sa venue décalait la carte en pleine coulée.
+    // Le geste tombe sur la carte, qui garde le focus du choix (Entrée,
+    // Espace et A y cliquent), ou sur le voile
+    expect(f).not.toContain('mb-passer')
+    expect(MAIN).not.toMatch(/mbEl\('mb-passer'\)\.addEventListener\('click', mbSauteEtalonnage\)/)
+    const v = corps('mbMontreVersement')
+    expect(v).toMatch(/if \(mbEtape === 'etalonnage'\) \{\s*mbSauteEtalonnage\(\)/)
+    expect(v).toMatch(/c\.btn\.focus\(\{ preventScroll: true \}\)/)
     // sauté, l'état final se tient le temps d'une garde avant le tirage :
     // le second geste d'une rafale ne tombe pas sur une carte
     expect(f).toMatch(/GARDE_GESTE_MS/)
-    expect(MAIN).toMatch(/mbEl\('mb-passer'\)\.addEventListener\('click', mbSauteEtalonnage\)/)
     const toucher = MAIN.slice(MAIN.indexOf("mbVeil?.addEventListener('pointerdown'"))
     expect(toucher.slice(0, 400)).toContain('mbSauteEtalonnage()')
   })
   // en grand, la colonne restait au-dessus du tirage : 730 px de scène
   // pour 717 visibles à 1280 × 720 (banc, 13/11)
-  it('se retire, colonne et levier, quand la suite part', () => {
+  it('retire la scène du versement quand la suite part', () => {
     const f = corps('mbAnimeEtalonnage')
     const part = f.slice(f.indexOf('const part = '), f.indexOf('onDone()', f.indexOf('const part = ')))
-    expect(part).toContain('levier.hidden = true')
-    expect(part).toContain('etal.hidden = true')
+    expect(part).toContain('vue.arrete()')
+    // partie une fois, et seulement si la cérémonie en est encore là
+    expect(part).toMatch(/if \(parti \|\| !miseEnBonbonne \|\| mbEtape !== 'etalonnage'\) return/)
   })
-  // la poutre restait 1,65 s : un palier franchi en fin de coulée la
-  // faisait courir au-dessus des cartes du tirage ; et le compte réaffiché
-  // en fin de salle rejouait son saut doré (relecture de F4)
-  it('ne laisse pas la poutre du palier courir au-dessus des cartes', () => {
-    const f = corps('mbAnimeEtalonnage')
-    const part = f.slice(f.indexOf('const part = '), f.indexOf('onDone()', f.indexOf('const part = ')))
-    expect(part).toContain("mbEl('mb-palier-eclair').hidden = true")
-  })
-  it('replie la maîtrise sans rejouer le saut doré du compte des paliers', () => {
-    expect(corps('mbJaugeMince')).toContain("mbEl('mb-etal-pg').classList.remove('saute')")
+  // à la fin de la salle, la maîtrise tient en UNE ligne : la colonne
+  // « repliée », tampon compris, poussait les portes sous le bas d'un écran
+  // de 800 px, et son compte rejouait un saut doré
+  it('garde la maîtrise en une ligne à la fin de la salle, sans colonne ni saut doré', () => {
+    const j = corps('mbJaugeMince')
+    expect(j).toContain("mbEl('mb-etal').hidden = false")
+    expect(j).toContain('mbPeintEtal(run.xp)')
+    expect(HTML).not.toContain('.mb-etal-palier.saute')
+    expect(MAIN).not.toContain("classList.add('saute')")
+    expect(HTML).toContain('<div class="mb-etal-barre" aria-hidden="true"><i id="mb-etal-barre"></i></div>')
   })
   it('n’écrit plus d’étiquette sous 10 px', () => {
-    for (const s of ['.mb-etal-nom', '.mb-etal-palier small']) {
+    for (const s of ['.mb-etal-nom', '.mb-etal-palier.d b']) {
       const t = /font-size:\s*calc\((\d+(?:\.\d+)?)px/.exec(regle(s))
       expect(t, s).not.toBeNull()
       expect(Number(t![1]), s).toBeGreaterThanOrEqual(10)
@@ -1233,7 +1357,7 @@ describe('la cérémonie — le tirage', () => {
     expect(c).not.toContain('condensee')
     // au tirage, la ligne de rang dit la famille, et le calibre seulement
     // quand il sort de l'ordinaire
-    expect(c).toMatch(/o\.variante === 'draft'\s*\? fams\.map\([^\n]*\(cal === 'commun' \? '' :/)
+    expect(c).toMatch(/o\.variante === 'draft'\s*\? htmlSafe\(fams\.map\([^\n]*\(cal === 'commun' \? '' :/)
     // et la feuille lui donne une taille lisible, pas les 7,5 px de l'atelier
     for (const s of ['.mb-pli .crt-rang', '.mb-pli .crt-txt']) {
       const t = /font-size:\s*calc\((\d+(?:\.\d+)?)px/.exec(regle(s))
@@ -1253,9 +1377,105 @@ describe('la cérémonie — le tirage', () => {
     // la fin ordinaire retrouve son bandeau, qu'un tirage l'ait précédée ou non
     expect(corps('mbMontreFin')).toContain("mbEl('mb-releve').hidden = false")
   })
-  it('agrandit la carte : 330 px, 300 sur un écran bas, à la mesure du contenu sur téléphone', () => {
-    expect(regle('.mb-pli .crt-draft')).toMatch(/min-height:\s*330px/)
-    expect(css).toMatch(/@media \(max-height: 820px\) and \(min-width: 761px\) \{[^}]*\}\s*\.mb-pli, \.mb-pli \.crt-draft \{ min-height: 300px; \}/)
+  it('agrandit la carte : 380 px, 340 sur un écran bas, à la mesure du contenu sur téléphone', () => {
+    expect(regle('.mb-pli .crt-draft')).toMatch(/min-height:\s*380px/)
+    expect(css).toMatch(/@media \(max-height: 820px\) and \(min-width: 761px\) \{[^}]*\}\s*\.mb-pli, \.mb-pli \.crt-draft \{ min-height: 340px; \}/)
+  })
+  // L'ÉCRAN DE RÉCOMPENSE (04/12). « Pour l'écran des choix de récompenses,
+  // qu'en penses-tu ? » (le concepteur) : l'icône rendue tenait dans 76 px
+  // en tête d'une carte de texte, le calibre était un mot gris, le prix un
+  // nombre au pied — rien ne disait « voilà ce que tu gagnes ». Refait dans
+  // le langage des cartes du versement : l'objet en grand dans sa vitrine.
+  it('pose l’instrument en grand dans une vitrine à la teinte de sa famille', () => {
+    // la vitrine prend la hauteur que l'écran laisse (les cartes les plus
+    // chargées et les outils tiennent à 1280 × 720 : prises 06d et 06e du banc)
+    expect(regle('.mb-cartes.mb-draft')).toMatch(/--mb-t-h:\s*clamp\(84px, calc\(100vh - 590px\), 200px\)/)
+    const ico = regle('.mb-pli .crt-ico')
+    expect(ico).toMatch(/height:\s*var\(--mb-t-h\)/)
+    expect(ico).toMatch(/font-size:\s*calc\(var\(--mb-t-h\) \* 0\.86\)/)
+    expect(ico).toMatch(/background:\s*radial-gradient\([^;]*var\(--fam\) var\(--lueur\)/)
+    // la famille, la vitrine, le nom : la tête partagée avec l'atelier
+    // (carteHTML) n'est pas réécrite, ses boîtes s'effacent et `order` range
+    expect(css).toMatch(/\.mb-pli \.crt-tete, \.mb-pli \.crt-titres \{ display: contents; \}/)
+    expect(regle('.mb-pli .crt-rang')).toMatch(/order:\s*-2/)
+    expect(ico).toMatch(/order:\s*-1/)
+    // l'hexagone d'attente des planches ne fait pas un socle sous l'objet
+    expect(css).toMatch(/\.mb-pli \.crt-ico > i \{[^}]*background-size: 800% 500%, 0 0;/)
+    // sur un écran très bas, la vitrine se réduit au lieu de pousser les outils dehors
+    expect(css).toMatch(/@media \(max-height: 480px\) and \(min-width: 761px\) \{[\s\S]*?\.mb-cartes\.mb-draft \{ --mb-t-h: 40px; \}/)
+  })
+  it('dit le calibre par le cadre et la vitrine, et d’un mot seulement quand il sort de l’ordinaire', () => {
+    expect(css).toMatch(/\.mb-pli \.crt-draft\.cal-majeur \{[^}]*box-shadow: inset 0 0 0 2px var\(--crt-arete\);/)
+    expect(regle('.mb-pli .cal-notable .crt-ico::before')).toMatch(/border:\s*1px solid/)
+    expect(regle('.mb-pli .cal-majeur .crt-ico::before')).toMatch(/repeating-conic-gradient\(/)
+    // le mot du calibre est une étiquette ; « Commun » ne s'écrit pas
+    expect(corps('carteHTML')).toMatch(/\(cal === 'commun' \? '' : `<b class="crt-cal">\$\{CALIBRE_MOT\[cal\]\}<\/b>`\)/)
+    expect(regle('.mb-pli .crt-cal')).toMatch(/border:\s*1px solid/)
+    // rien ne se coupe sur une carte étroite (la table à quatre du Carnet) :
+    // l'étiquette passe sous la famille, et toute la table réserve la ligne
+    expect(regle('.mb-pli .crt-rang')).toMatch(/flex-wrap:\s*wrap/)
+    expect(regle('.mb-pli .crt-rang')).toMatch(/white-space:\s*nowrap/)
+    expect(css).toMatch(/\.mb-cartes\.mb-draft:has\(> \.mb-pli:nth-child\(4\)\) \.crt-rang \{ min-height:/)
+  })
+  it('affiche le prix en étiquette, à l’icône de ce qui paie, et dit ce qu’il manque', () => {
+    expect(corps('carteHTML')).toContain("`<em class=\"crt-prix\">${iconeCeremonieHTML('condensat')}${o.prix} cL</em>`")
+    const prix = regle('.mb-pli .crt-prix')
+    expect(prix).toMatch(/border:\s*1px solid/)
+    expect(prix).toMatch(/color:\s*var\(--mb-or\)/) // ce qui se paie est à l'ambre
+    expect(prix).toMatch(/white-space:\s*nowrap/) // « 900 / CL » se coupait dans son cadre
+    expect(regle('.mb-pli .crt-pied')).toMatch(/flex-wrap:\s*wrap/)
+    // « 150 cL » grisé ne disait pas si l'on en était à 5 cL ou à 140
+    expect(tirageCorps()).toContain('`<i class="crt-manque">il manque ${carte.prix - condensat} cL</i>`')
+    // la carte trop chère s'éteint par un filtre : à 0,4 d'opacité, le fond
+    // passait au travers et « il manque » ne se lisait plus
+    const pauvre = regle('.mb-pli .crt-draft.mb-pauvre')
+    expect(pauvre).toMatch(/filter:\s*grayscale\(/)
+    expect(pauvre).not.toMatch(/opacity:/)
+  })
+  it('donne les cartes depuis la colonne de maîtrise qui vient d’ouvrir le tirage', () => {
+    // le palier franchi par la carte de la maîtrise, seule au centre : elle
+    // s'efface, et le tirage part de sa place — pas la réserve qui déborde
+    // (rien n'est au centre), ni sous « moins d'animations »
+    const v = corps('mbVerseXp')
+    expect(v).toContain("const donne = mbDraftsRestants > 0 && cote === 'd' && !sansAnimation()")
+    expect(v).toContain("vue.maitrise.btn.classList.add('mb-dest-sort')")
+    expect(v).toMatch(/if \(miseEnBonbonne && mbEtape === 'etalonnage'\) suite\(\)\s*\n\s*\}, MB_SORT_MS\)/)
+    expect(v).toContain('mbMontreDraft(donne)')
+    expect(corps('mbPoseTirage')).toContain("host.classList.toggle('mb-donne', donne)")
+    // une relance, un bannissement, un second tirage : le retournement d'avant
+    expect(corps('mbPoseTirage')).toMatch(/^\nfunction mbPoseTirage\(cartes: CarteTirage\[\], donne = false\)/)
+    // l'hôte remis à neuf ne garde pas la donne pour l'étape suivante
+    expect(corps('mbCartes')).toMatch(/classList\.remove\([^)]*'mb-donne'/)
+    // la feuille : le temps de sortie de la colonne est celui de main.ts
+    expect(MAIN).toMatch(/const MB_SORT_MS = 220\b/)
+    expect(css).toMatch(/\.mb-dest\.mb-dest-sort \{ animation: mb-dest-sort 0\.22s /)
+    // la donne ne joue que sous « animations permises », et un téléphone
+    // (cartes empilées : pas de centre de table) garde le retournement
+    const permis = css.slice(css.indexOf('.mb-dest.mb-dest-sort {'))
+    expect(permis.slice(0, permis.indexOf('@keyframes'))).toContain('.mb-cartes.mb-donne .mb-pli { animation-name: mb-donne; animation-duration: 0.9s; }')
+    expect(css.lastIndexOf('@media (prefers-reduced-motion: no-preference)', css.indexOf('.mb-dest.mb-dest-sort {')))
+      .toBeGreaterThan(css.lastIndexOf('@media (prefers-reduced-motion: reduce)', css.indexOf('.mb-dest.mb-dest-sort {')))
+    expect(css).toMatch(/\.mb-cartes\.mb-donne \.mb-pli \{ animation-name: mb-retourne; \}/)
+    // la carte part dos visible, du centre, et finit à plat à sa place —
+    // sans rien qui aplatisse le pli pendant qu'il tourne
+    const d = css.slice(css.indexOf('@keyframes mb-donne {'), css.indexOf('@keyframes mb-rayons'))
+    expect(d).toMatch(/0% \{\s*transform: translateX\(calc\(\(\(var\(--n, 3\) - 1\) \/ 2 - var\(--i, 0\)\) \* \(100% \+ 18px\)\)\) scale\([\d.]+\) rotateY\(180deg\);/)
+    expect(d).toMatch(/100% \{ transform: translateX\(0\) translateY\(0\) scale\(1\) rotateY\(0\); \}/)
+    expect(d).not.toMatch(/(?:^|[;{\s])(?:opacity|filter|clip-path|overflow|isolation|mask|mix-blend-mode):/)
+  })
+  it('fête une carte majeure d’une gerbe quand elle se pose', () => {
+    expect(tirageCorps()).toMatch(/if \(calibreInstrument\(def\) === 'majeur' && !sansAnimation\(\)\)/)
+    // ses rayons tournent, et s'arrêtent sous « moins d'animations »
+    expect(css).toMatch(/\.mb-pli \.cal-majeur \.crt-ico::before \{ animation: mb-rayons 40s linear infinite; \}/)
+  })
+  it('le banc pose la même carte que le jeu', () => {
+    // fabrique.ts recopie carteHTML « à la lettre » (le banc n'importe pas
+    // main.ts) : une recopie en retard photographiait l'ancien écran
+    const banc = readFileSync(new URL('../../tools/banc-ceremonie/fabrique.ts', import.meta.url), 'utf-8')
+    expect(banc).toContain("`<em class=\"crt-prix\">${iconeCeremonieHTML('condensat')}${o.prix} cL</em>`")
+    expect(banc).toContain('`<b class="crt-cal">${CALIBRE_MOT[cal]}</b>`')
+    const poses = readFileSync(new URL('../../tools/banc-ceremonie/poses.js', import.meta.url), 'utf-8')
+    expect(poses).toContain('class="crt-manque">il manque ${c.prix - RUN.condensat} cL</i>')
   })
   it('sonne la carte élue de sa voix, et chaque carte posée de la sienne', () => {
     const f = tirageCorps()

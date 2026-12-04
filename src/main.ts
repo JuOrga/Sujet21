@@ -614,7 +614,8 @@ import {
   type IssueDescente,
   type ReleveDescente,
 } from './game/finDescente'
-import { anneauxHTML, colonneMaitrise, couleeColonne, niveauColonne, type Colonne } from './game/colonneMaitrise'
+import { colonneMaitrise, couleeColonne } from './game/colonneMaitrise'
+import { DEBORDE_MS, DEVERSE_MS, IMPACT_MS, lisVersement, poseVersement, type CarteVersement, type Cote, type VueVersement } from './game/versementVue'
 import {
   ICONES_CEREMONIE_URL,
   dessineIconeCeremonie,
@@ -15252,10 +15253,12 @@ function carteHTML(d: InstrumentDef, o: CarteOpts): string {
   const pied: string[] = []
   if (o.tenue) pied.push('<i class="crt-tenue">EN POCHE</i>')
   if (d.perso) pied.push('<i class="crt-perso">ATELIER</i>')
+  // ce qui se paie porte l'icône de ce qui paie : au tirage, le prix est
+  // une étiquette (index.html, « LE PRIX »), plus un mot parmi les autres
   if (o.prix !== undefined)
     pied.push(
       o.prix > 0
-        ? `<em class="crt-prix">${o.prix} cL</em>`
+        ? `<em class="crt-prix">${iconeCeremonieHTML('condensat')}${o.prix} cL</em>`
         : `<em class="crt-prix crt-offert">offert</em>`,
     )
   if (o.actions) pied.push(`<span class="crt-actions">${o.actions}</span>`)
@@ -15274,10 +15277,13 @@ function carteHTML(d: InstrumentDef, o: CarteOpts): string {
   // grande. Sa ligne de rang dit la FAMILLE (c'est elle qui teinte le
   // filet) et ne dit le calibre que s'il sort de l'ordinaire : « Commun »,
   // écrit sur quatre cartes sur cinq, n'apprenait rien.
+  // (04/12 : le calibre y prend sa propre étiquette — « Notable » était
+  // un mot gris de plus sur la ligne, alors que c'est le premier signal
+  // d'une récompense)
   const sousTitre =
     o.variante === 'draft'
-      ? fams.map((f) => FAMILLE_COURT[f] ?? f).join(' + ') + (cal === 'commun' ? '' : ` · ${CALIBRE_MOT[cal]}`)
-      : rang
+      ? htmlSafe(fams.map((f) => FAMILLE_COURT[f] ?? f).join(' + ')) + (cal === 'commun' ? '' : `<b class="crt-cal">${CALIBRE_MOT[cal]}</b>`)
+      : htmlSafe(rang)
   return (
     `<${balise} class="${cls}" style="--fam:${t1};--fam2:${t2}" title="${htmlSafe(`${d.nom} — ${phrase} (${rang})`)}"${o.bouton ? ' type="button"' : ''}${o.attrs ?? ''}>` +
     `<span class="crt-halo"></span>` +
@@ -15285,7 +15291,7 @@ function carteHTML(d: InstrumentDef, o: CarteOpts): string {
     // l'atelier) rend son émoji, jamais un carré vide (iconesStation.ts)
     `<span class="crt-tete"><i class="crt-ico">${iconeInstrumentHTML(d)}</i>` +
     `<span class="crt-titres"><b class="crt-nom">${htmlSafe(d.nom)}</b>` +
-    `<i class="crt-rang">${htmlSafe(sousTitre)}</i>` +
+    `<i class="crt-rang">${sousTitre}</i>` +
     `</span></span>` +
     `<span class="crt-txt">${htmlSafe(sansPonctuationOrpheline(phrase))}</span>` +
     (ctr ? `<span class="crt-ctr">CONTREPARTIE</span>` : '') +
@@ -17615,8 +17621,7 @@ function fermeMiseEnBonbonne(): void {
   for (const t of mbTimers) clearTimeout(t)
   mbTimers.length = 0
   mbVeil.hidden = true
-  mbScene.classList.remove('mb-large', 'mb-compact', 'mb-secousse', 'mb-question')
-  mbEl('mb-palier-eclair').hidden = true
+  mbScene.classList.remove('mb-large', 'mb-compact', 'mb-secousse', 'mb-question', 'mb-titre-palier')
   // la scène de fin rend le voile tel qu'elle l'a trouvé : ni image, ni
   // mise en page pleine hauteur pour la cérémonie suivante
   mbVeil.classList.remove('mb-fin-descente')
@@ -17717,22 +17722,17 @@ let mbVersementOuvertA = -Infinity
  *  souris qui n'avait rien visé — et aurait isolé la première carte du
  *  tirage. Levé le temps de cet appel. */
 let mbFocusOuverture = false
-/** Le temps de voir le liquide monter et d'entendre l'orbe s'y déverser,
- *  avant que la maîtrise ne prenne la scène. Le liquide monte en 1,3 s sur
- *  la courbe cubic-bezier(0.2, 0.7, 0.3, 1) de .mb-cuve-liquide : à 800 ms
- *  il a fait 95 % du chemin (calculé sur la courbe, pas mesuré à l'écran).
- *  Un geste pendant ce temps enchaîne sans attendre. */
-const MB_DEVERSE_MS = 800
-
 /** LE VERSEMENT : le surplus choisit sa destination — la RÉSERVE (bonbonne,
  * reversable dans le corps en route) ou la MAÎTRISE (l'XP des
  * instruments). Bonbonne pleine : la maîtrise est le seul chemin.
- * La scène : le bilan s'en va (il restait en grand au-dessus, et le bas
- * des plaques tombait sous l'écran : 789 px de scène pour 717 visibles à
- * 1280 × 720), la poutre pose la question ; deux cuves rendues de part et
- * d'autre de l'orbe du surplus, chacune un seul chiffre — ce qu'elle
- * contiendra. Viser une cuve fait pencher l'orbe et couler son flux vers
- * elle ; la choisir l'y déverse, et son liquide monte. */
+ * C'est un écran de RÉCOMPENSE (03/12 ; il posait deux cuves nues et un
+ * cercle au trait, « pas du tout un écran de récompense de jeu vidéo ») :
+ * le bilan s'en va, la poutre pose la question ; le surplus est une goutte
+ * vivante entre deux cartes qui disent ce que chaque choix rapporte
+ * (game/versementVue.ts bâtit la scène et la joue). Viser une carte fait
+ * pencher la goutte vers elle ; la choisir l'y fait filer — sa cuve monte,
+ * son chiffre roule, le feu jaillit à l'impact, la manette tremble. Ici :
+ * ce qui se CRÉDITE, la garde du geste, le son, la suite. */
 function mbMontreVersement(): void {
   if (mbEtape !== 'bilan') return
   mbEtape = 'versement'
@@ -17743,7 +17743,7 @@ function mbMontreVersement(): void {
   const host = mbCartes()
   host.innerHTML = ''
   // le bilan est lu : le titre se replie et pose la question, une ligne
-  // rappelle la salle — rien d'autre au-dessus des cuves. La question se
+  // rappelle la salle — rien d'autre au-dessus des cartes. La question se
   // lit EN CLAIR, comme celle des salles (mbQuestion) : elle gardait le
   // titre replié, éteint, parce que grossie elle se cassait sur deux lignes
   // entre les bandes de la poutre — les bandes sont parties (21/11), et une
@@ -17754,95 +17754,15 @@ function mbMontreVersement(): void {
   mbEl('mb-choix').hidden = false
   mbEl('mb-choix-titre').textContent = `SALLE FRANCHIE · ${level.code} · ${rangDeSalle(b.pct).nom}`
   const cap = capBonbonne()
-  const espace = Math.max(0, cap - run.bonbonneLiters)
-  const verse = Math.min(b.surplus, espace)
-  const spill = b.surplus - verse
-  const pleine = espace < 0.01
-  const prochain = prochainPalier(run.xp)
-  const franchit = prochain !== null && run.xp + b.surplus >= prochain
+  const etat = { surplus: b.surplus, reserve: run.bonbonneLiters, cap, xp: run.xp }
+  // la MÊME lecture sert aux cartes et au crédit : ce que la carte annonce
+  // est ce que la run reçoit
+  const { verse, excedent: spill } = lisVersement(etat)
   const fmt = (l: number): string => l.toFixed(2).replace('.', ',')
-  const borne = (v: number): number => Math.max(0, Math.min(1, v))
-
-  const scene = document.createElement('div')
-  scene.className = 'mb-versement'
-  const goutte = document.createElement('div')
-  goutte.className = 'mb-goutte'
-  goutte.innerHTML =
-    `<span class="mb-flux mb-flux-g" aria-hidden="true"></span>` +
-    `<span class="mb-flux mb-flux-d" aria-hidden="true"></span>` +
-    `<span class="mb-goutte-corps"><b>${fmt(b.surplus)} L</b><i>SURPLUS</i></span>`
-
-  // UNE CUVE À CHOISIR : son nom, la cuve rendue (dos, liquide, verre), un
-  // chiffre. Le liquide se tient à son niveau d'avant ; un fantôme montre
-  // jusqu'où le versement le portera (--mb-avant → --mb-apres). Les
-  // phrases d'avant (à quoi sert la réserve, le palier suivant) passent
-  // dans l'infobulle.
-  const cuve = (
-    o: 'reserve' | 'maitrise',
-    html: string,
-    i: number,
-    niveau: number,
-    apres: number,
-    chiffre: string,
-    pied: string,
-    titre: string,
-  ): { btn: HTMLButtonElement; liquide: HTMLElement | null } => {
-    const btn = document.createElement('button')
-    btn.type = 'button'
-    btn.className = `mb-dest mb-coupe mb-dest-${o}`
-    btn.style.setProperty('--i', String(i))
-    btn.title = titre
-    btn.innerHTML =
-      `<b class="mb-dest-nom">${o === 'reserve' ? 'RÉSERVE' : 'MAÎTRISE'}</b>` +
-      `<span class="mb-dest-cuve"></span>` +
-      `<b class="mb-dest-val">${chiffre}</b>` +
-      pied
-    const liquide = mbPoseCuve(btn.querySelector<HTMLElement>('.mb-dest-cuve')!, html)
-    liquide?.style.setProperty('--mb-niveau', niveau.toFixed(3))
-    liquide?.style.setProperty('--mb-avant', niveau.toFixed(3))
-    liquide?.style.setProperty('--mb-apres', apres.toFixed(3))
-    return { btn, liquide }
-  }
-
-  // la RÉSERVE : la bonbonne de route, et ce que le surplus y ajoute
-  const res = cuve(
-    'reserve',
-    cuveHTML('reserve', 'mb-v-res'),
-    0,
-    borne(run.bonbonneLiters / Math.max(0.01, cap)),
-    borne((run.bonbonneLiters + verse) / Math.max(0.01, cap)),
-    pleine ? 'PLEINE' : `${fmt(run.bonbonneLiters + verse)} L`,
-    !pleine && spill > 0.01 ? `<em class="mb-dest-plus">+${fmt(spill)} L → MAÎTRISE</em>` : '',
-    pleine
-      ? `Réserve pleine (${cap} / ${cap} L) — tout le surplus ira à la maîtrise`
-      : `Réserve : ${fmt(run.bonbonneLiters)} → ${fmt(run.bonbonneLiters + verse)} L sur ${cap} L — à reverser dans le corps, en pleine salle` +
-        (spill > 0.01 ? ` ; ${fmt(spill)} L d’excédent vers la maîtrise` : ''),
-  )
-  const cb = res.btn
-  if (pleine) {
-    // le bocal plein grisé : on le voit, on ne le choisit pas
-    cb.classList.add('mb-pauvre')
-    cb.disabled = true
-  }
-
-  // la MAÎTRISE : la colonne et ses anneaux — un siège par palier à venir ;
-  // celui que le surplus franchirait luit
-  const col = colonneMaitrise(run.xp)
-  const mai = cuve(
-    'maitrise',
-    cuveHTML('maitrise', 'mb-v-mai'),
-    1,
-    niveauColonne(col, run.xp),
-    niveauColonne(col, run.xp + b.surplus),
-    `${virgule(run.xp + b.surplus, 1)} L`,
-    franchit ? `<em class="mb-dest-plus mb-dest-ouvre">UN PALIER SE FRANCHIT — TIRAGE OUVERT</em>` : '',
-    `Maîtrise : ${virgule(run.xp, 1)} → ${virgule(run.xp + b.surplus, 1)} L` +
-      (prochain !== null ? `, palier à ${prochain} L` : ', table complète') +
-      ' — chaque palier ouvre un tirage d’instrument',
-  )
-  const cx = mai.btn
-  if (franchit) cx.classList.add('mb-dest-palier')
-  cx.querySelector('.mb-cuve')?.insertAdjacentHTML('beforeend', anneauxHTML(col, run.xp, run.xp + b.surplus))
+  const vue = poseVersement(etat, mbPoseCuve)
+  const { scene } = vue
+  const cb = vue.reserve.btn
+  const cx = vue.maitrise.btn
 
   // le bandeau replié dira où le surplus est parti (il le disait « livré »,
   // sans dire qu'il était versé, ni où)
@@ -17851,9 +17771,11 @@ function mbMontreVersement(): void {
     v.textContent = texte
     v.hidden = false
   }
-  // LE DÉVERSEMENT : l'orbe part vers la cuve, son liquide monte, la voix
-  // s'écoule — puis la maîtrise prend la scène, d'elle-même ou au geste
-  // suivant. Un seul choix, une seule suite.
+  // LE DÉVERSEMENT : la goutte file vers la carte ; à l'IMPACT, la suite
+  // se joue DANS la carte (mbVerseXp) — la bonbonne se remplit, la colonne
+  // de la maîtrise coule palier par palier. Elle se jouait sur un écran à
+  // part, qui reposait la même colonne en grand et la remplissait une
+  // seconde fois. Un seul choix, une seule suite.
   let choixA: number | null = null
   let suite: (() => void) | null = null
   let suivi = false
@@ -17862,22 +17784,38 @@ function mbMontreVersement(): void {
     suivi = true
     suite?.()
   }
-  const deverse = (cote: 'g' | 'd', c: { btn: HTMLButtonElement; liquide: HTMLElement | null }, teintes: string[], apres: () => void): void => {
+  const deverse = (cote: Cote, c: CarteVersement, teintes: string[], avantXp: number): void => {
     choixA = performance.now()
-    suite = apres
-    scene.dataset.verse = cote
-    scene.dataset.vers = cote
-    c.liquide?.style.setProperty('--mb-niveau', c.liquide.style.getPropertyValue('--mb-apres'))
+    const fixe = sansAnimation()
+    vue.deverse(cote, fixe)
     sonCeremonie('deversement')
-    mbEclate(c.btn.querySelector('.mb-dest-cuve'), { n: 36, teintes, vitesse: 320, gravite: 700 })
-    mbTimers.push(window.setTimeout(enchaine, sansAnimation() ? 250 : MB_DEVERSE_MS))
+    // la carte élue garde le focus : Entrée, Espace et A y trouvent de quoi
+    // passer la coulée (un clic ne donne pas le focus à un bouton partout)
+    c.btn.focus({ preventScroll: true })
+    // L'IMPACT : la goutte touche la cuve — c'est LÀ que le feu jaillit, que
+    // la scène tremble et que le plein sonne, pas au clic (les éclats
+    // partaient d'une cuve que rien n'avait encore atteint)
+    suite = () => {
+      vue.impact(fixe)
+      sonCeremonie('plein')
+      mbEclate(c.vitrine, { n: 44, teintes, vitesse: 360, gravite: 620 })
+      mbEclate(c.vitrine, { n: 22, teintes: [teintes[0], '#ffffff'], vitesse: 520, gravite: 200, forme: 'etincelle', duree: 0.6, taille: 4 })
+      mbSecousse(0.4)
+      mbVerseXp(avantXp, vue, cote)
+    }
+    mbTimers.push(window.setTimeout(enchaine, fixe ? 0 : IMPACT_MS))
   }
   // UN SEUL ÉCOUTEUR pour tout geste dans la scène : le clic, Entrée et
-  // Espace sur une cuve (le bouton en fait un clic), A à la manette (qui
-  // clique la cuve visée). Avant le choix, il choisit ; pendant le
-  // déversement, il enchaîne — sauf sous le geste qui vient d'ouvrir ou de
-  // choisir (ceremonie.ts, gesteAuVersement)
+  // Espace sur une carte (le bouton en fait un clic), A à la manette (qui
+  // clique la carte visée). Avant le choix, il choisit ; pendant le vol de
+  // la goutte, il enchaîne — sauf sous le geste qui vient d'ouvrir ou de
+  // choisir (ceremonie.ts, gesteAuVersement) ; pendant la coulée, il la
+  // passe (la carte est un bouton : le toucher du voile ne l'entend pas)
   scene.addEventListener('click', (e) => {
+    if (mbEtape === 'etalonnage') {
+      mbSauteEtalonnage()
+      return
+    }
     const geste = gesteAuVersement(performance.now(), mbVersementOuvertA, choixA)
     if (geste === 'ignore') return
     if (geste === 'enchaine') {
@@ -17886,31 +17824,35 @@ function mbMontreVersement(): void {
     }
     const btn = (e.target as Element).closest('button')
     // LES DEUX CRÉDITS TOMBENT AU CLIC, seule la mise en scène attend :
-    // la maîtrise créditée à l'enchaînement (≤ 800 ms) se perdait si la
-    // cérémonie se fermait entre-temps (un essai du pupitre), la réserve non
+    // la maîtrise créditée à l'enchaînement se perdait si la cérémonie se
+    // fermait entre-temps (un essai du pupitre), la réserve non
     const avantXp = run.xp
     if (btn === cb && !cb.disabled) {
       run.bonbonneLiters = Math.min(cap, run.bonbonneLiters + verse)
       run.xp += spill
       noteVersement(spill > 0.01 ? `→ réserve, ${fmt(spill)} L à la maîtrise` : '→ versé à la réserve')
-      deverse('g', res, MB_EAU, () => mbVerseXp(avantXp))
+      deverse('g', vue.reserve, MB_EAU, avantXp)
     } else if (btn === cx) {
       run.xp += b.surplus
       noteVersement('→ versé à la maîtrise')
-      deverse('d', mai, MB_MENTHE, () => mbVerseXp(avantXp))
+      deverse('d', vue.maitrise, MB_MENTHE, avantXp)
     }
   })
 
-  // LA VISÉE fait pencher l'orbe et couler son flux vers la cuve : le
+  // LA VISÉE fait pencher la goutte et couler son filet vers la carte : le
   // survol, la manette (pad-vise) ou les flèches du clavier (Tab est mort
   // dans la cérémonie : la table des commandes en fait le dossier) — pas
-  // le focus que la scène pose elle-même à l'ouverture
-  const vise = (cote: 'g' | 'd' | ''): void => {
-    if (choixA !== null) return // l'orbe déversée ne se redresse ni ne se retourne
-    if (cote) scene.dataset.vers = cote
-    else delete scene.dataset.vers
+  // le focus que la scène pose elle-même à l'ouverture. Elle s'ENTEND : une
+  // goutte tombe quand la visée change de carte (pas à chaque événement :
+  // le survol puis le focus d'une même carte en donnaient deux).
+  let visee: Cote | '' = ''
+  const vise = (cote: Cote | ''): void => {
+    if (choixA !== null) return // la goutte versée ne se redresse ni ne se retourne
+    if (cote && cote !== visee) sonCeremonie('visee')
+    visee = cote
+    vue.vise(cote || null)
   }
-  // le contour d'eau des deux cuves — pas de la réserve pleine : on la
+  // le contour d'eau des deux cartes — pas de la réserve pleine : on la
   // voit, on ne la vise pas
   for (const btn of [cb, cx]) if (!btn.disabled) mbEauAuChoix(btn, () => scene.dataset.verse !== undefined)
   for (const [btn, cote] of [[cb, 'g'], [cx, 'd']] as const) {
@@ -17920,7 +17862,7 @@ function mbMontreVersement(): void {
     for (const ev of ['pointerleave', 'focusout', 'pad-quitte'] as const)
       btn.addEventListener(ev, () => vise(''))
   }
-  // les FLÈCHES passent d'une cuve à l'autre (la manette a sa croix) ; la
+  // les FLÈCHES passent d'une carte à l'autre (la manette a sa croix) ; la
   // réserve pleine reste hors d'atteinte
   scene.addEventListener('keydown', (e) => {
     const vers = e.key === 'ArrowLeft' ? cb : e.key === 'ArrowRight' ? cx : null
@@ -17928,10 +17870,16 @@ function mbMontreVersement(): void {
     e.preventDefault()
     vers.focus({ preventScroll: true })
   })
-  scene.append(cb, goutte, cx)
   host.appendChild(scene)
+  // les cartes se relèvent l'une après l'autre : chacune claque en se
+  // posant, comme celles du tirage (la voix d'une cartouche, discrète)
+  if (!sansAnimation())
+    for (const i of [0, 1])
+      mbTimers.push(window.setTimeout(() => {
+        if (mbEtape === 'versement' && choixA === null) sonCeremonie('cartouche', 0.4)
+      }, 520 + i * 160))
   // le levier du bilan, qui avait le focus, vient de disparaître : le focus
-  // passe à la première cuve offerte — Entrée, Espace et la manette
+  // passe à la première carte offerte — Entrée, Espace et la manette
   // trouvent une cible, sans que le geste qui a ouvert ne la presse
   mbFocusOuverture = true
   scene.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus({ preventScroll: true })
@@ -17939,12 +17887,13 @@ function mbMontreVersement(): void {
 }
 
 // ---- LE PALIER : la COLONNE DE MAÎTRISE coule, palier par palier ----
-// La colonne du versement, en grand. Le liquide monte dans la fenêtre de
-// paliers que la coulée a figée à son départ (colonneMaitrise.ts,
-// couleeColonne) ; chaque palier franchi brise son anneau, fait sauter le
-// compte et tamponne « PALIER n — TIRAGE OUVERT ». Plus de trois paliers
-// d'une coulée : la colonne se vide et se réarme sur les suivants.
-// Repliée (fin de salle), une barre mince dit où l'on en est du segment.
+// DANS LA CARTE DU VERSEMENT (03/12) : elle coulait sur un écran à part,
+// la même colonne reposée en grand, vidée puis remplie une seconde fois.
+// Le liquide monte dans la fenêtre de paliers que la coulée a figée à son
+// départ (colonneMaitrise.ts, couleeColonne) ; chaque palier franchi brise
+// son anneau, tamponne la carte et prend le titre de la scène. Ses trois
+// anneaux brisés, la colonne se vide et se réarme sur les suivants.
+// En fin de salle, une barre mince dit où l'on en est du segment.
 
 /** Le segment de la barre mince : dernier palier atteint → prochain. */
 function mbSegmentXp(xp: number): { base: number; cible: number | null } {
@@ -17956,17 +17905,10 @@ function mbSegmentXp(xp: number): { base: number; cible: number | null } {
   return { base, cible: null }
 }
 
-/** Le liquide de la colonne du palier : il vient de cuveHTML, la coque ne
- *  le porte pas — on le cherche dans son alvéole. */
-function mbEtalLiquide(): HTMLElement | null {
-  return mbEl('mb-etal-colonne').querySelector<HTMLElement>('.mb-cuve-liquide')
-}
-
-/** Peint la maîtrise pour une valeur d'XP : le liquide dans la fenêtre
- *  `col` (celle que la coulée a figée), les litres, le compte des paliers
- *  et le prochain, la barre mince de la maîtrise repliée. */
-function mbPeintEtal(xp: number, col: Colonne = colonneMaitrise(xp)): void {
-  mbEtalLiquide()?.style.setProperty('--mb-niveau', niveauColonne(col, xp).toFixed(4))
+/** Peint la BARRE MINCE de la maîtrise (fin de salle) pour une valeur
+ *  d'XP : les litres, le compte des paliers et le prochain, la part du
+ *  segment. La colonne, elle, coule dans la carte du versement. */
+function mbPeintEtal(xp: number): void {
   const seg = mbSegmentXp(xp)
   const part =
     seg.cible === null
@@ -17978,26 +17920,16 @@ function mbPeintEtal(xp: number, col: Colonne = colonneMaitrise(xp)): void {
     paliersAtteints(xp),
   )
   const pd = mbEl('mb-etal-pd')
-  pd.querySelector('b')!.textContent =
-    seg.cible === null ? '★' : `${seg.cible} L`
-  pd.querySelector('small')!.textContent =
-    seg.cible === null ? 'complet' : 'prochain'
+  pd.querySelector('b')!.textContent = seg.cible === null ? '★' : `${seg.cible} L`
+  pd.title = seg.cible === null ? 'Table des paliers complète' : 'Prochain palier'
 }
 
-/** LA MAÎTRISE REPLIÉE : la coulée finie, elle tient sur une ligne. En
- *  grand, tampon « TIRAGE OUVERT » compris, elle restait en scène après le
- *  tirage — 160 px qui poussaient les portes sous le bas d'un écran de
- *  800 px, sous un tampon qui annonçait un tirage déjà pris. */
+/** LA MAÎTRISE EN UNE LIGNE, à la fin de la salle : où l'on en est du
+ *  segment. (Elle était la colonne du palier « repliée » : en grand, tampon
+ *  « TIRAGE OUVERT » compris, elle restait en scène après le tirage — 160 px
+ *  qui poussaient les portes sous le bas d'un écran de 800 px.) */
 function mbJaugeMince(): void {
-  const etal = mbEl('mb-etal')
-  // le compte des paliers garde sa classe « saute » du dernier palier : la
-  // colonne réaffichée, l'animation repartait — un PALIER doré qui
-  // sautait encore en fin de salle, pour un palier franchi bien avant
-  mbEl('mb-etal-pg').classList.remove('saute')
-  etal.hidden = false
-  etal.classList.add('mb-mince')
-  mbEl('mb-etal-tampon').hidden = true
-  mbEl('mb-etal-gain').hidden = true
+  mbEl('mb-etal').hidden = false
   mbPeintEtal(run.xp)
 }
 
@@ -18128,105 +18060,79 @@ function mbMontreBilanModule(): void {
   btn.focus({ preventScroll: true })
 }
 
-/** L'heure d'ouverture du palier : le geste qui vient de finir le versement
- *  (le second clic d'un double clic, le A suivant d'une rafale) ne le passe
- *  pas — la garde des 400 ms du versement (ceremonie.ts, gesteTropTot). */
+/** L'heure où la coulée s'ouvre (l'impact de la goutte) : le geste qui
+ *  vient de choisir ou d'enchaîner ne la passe pas — la garde des 400 ms du
+ *  versement (ceremonie.ts, gesteTropTot). */
 let mbEtalOuvertA = -Infinity
-/** Ce que le levier fait au palier : finir la coulée d'un coup. Posé par
- *  mbAnimeEtalonnage, repris par le premier geste qui le passe. */
+/** Ce qu'un geste fait pendant la coulée : la finir d'un coup. Posé par
+ *  mbAnimeEtalonnage, repris par le premier geste qui la passe. */
 let mbEtalSaute: (() => void) | null = null
 
-/** LA COLONNE COULE de `depart` à `arrivee` : le liquide monte, les litres
- * roulent, chaque palier franchi brise son anneau et se tamponne, puis
- * `onDone` enchaîne — d'elle-même, ou au premier geste (mbSauteEtalonnage). */
+/** UN PALIER PREND LE TITRE de la scène : « PALIER n — TIRAGE OUVERT », à
+ *  l'ambre de ce qui se gagne, au-dessus de la carte. C'était une poutre
+ *  qui traversait l'écran à mi-hauteur — devant la colonne, à l'instant où
+ *  son anneau se brisait. */
+function mbTitrePalier(no: number): void {
+  mbEl('mb-titre').textContent = `PALIER ${no} — TIRAGE OUVERT`
+  mbScene.classList.remove('mb-titre-palier')
+  void mbScene.offsetWidth // relance l'animation CSS si un palier suit l'autre
+  mbScene.classList.add('mb-titre-palier')
+}
+
+/** LA COLONNE COULE de `depart` à `arrivee`, dans la carte de la maîtrise
+ * (`vue.coulee`) : le liquide monte, le chiffre roule, chaque palier franchi
+ * brise son anneau, tamponne la carte et prend le titre — puis `onDone`
+ * enchaîne, d'elle-même ou au premier geste (mbSauteEtalonnage). `cote` : la
+ * carte choisie. La réserve choisie, sa bonbonne se remplit d'abord ; son
+ * excédent, s'il y en a, coule ensuite dans la maîtrise restée en scène. */
 function mbAnimeEtalonnage(
   depart: number,
   arrivee: number,
+  vue: VueVersement,
+  cote: Cote,
   onDone: () => void,
 ): void {
-  const etal = mbEl('mb-etal')
-  etal.hidden = false
-  etal.classList.remove('mb-mince') // la coulée se regarde en grand
-  const tampon = mbEl('mb-etal-tampon')
-  tampon.hidden = true
-  const pg = mbEl('mb-etal-pg')
-  pg.classList.remove('saute')
-  const gainEl = mbEl('mb-etal-gain')
+  const c = vue.coulee
   const gain = arrivee - depart
-  if (gain > 0.005) {
-    gainEl.hidden = false
-    // au même format que le total qu'il fait monter (« 4.5 L +4.50 L »)
-    gainEl.textContent = `+${virgule(gain, 2)} L`
-  } else {
-    gainEl.hidden = true
-  }
-  // LA COLONNE DU VERSEMENT, en grand : la même cuve rendue, ses anneaux
-  // sur les sièges. La fenêtre de paliers est figée au départ de la coulée
-  // (couleeColonne) : l'anneau qu'on brise ne quitte pas son siège
+  // la fenêtre de paliers est figée au départ de la coulée (couleeColonne) :
+  // l'anneau qu'on brise ne quitte pas son siège
   const troncons = couleeColonne(depart, arrivee)
-  const hote = mbEl('mb-etal-colonne')
-  mbPoseCuve(hote, cuveHTML('maitrise', 'mb-etal-fluide'))
-  const anneaux = (col: Colonne, xp: number): void => {
-    const cuve = hote.querySelector('.mb-cuve')
-    cuve?.querySelectorAll('.mb-anneau').forEach((a) => a.remove())
-    // ceux que la coulée va franchir luisent déjà
-    cuve?.insertAdjacentHTML('beforeend', anneauxHTML(col, xp, arrivee))
-  }
-  anneaux(troncons[0]?.colonne ?? colonneMaitrise(depart), depart)
-  mbPeintEtal(depart, troncons[0]?.colonne)
-  // un filet sans palier ne se regarde pas couler ; un filet qui atteint un
-  // palier, si : sinon le tirage s'ouvrait sur un palier jamais montré
-  // (la colonne ne reste pas en grand au-dessus de ce qui suit)
-  if (gain <= 0.005 && !troncons.some((t) => t.palier !== null)) {
-    etal.hidden = true
-    onDone()
-    return
-  }
-  // LE LEVIER a le focus : Entrée, Espace et A le pressent, le clic aussi
-  // — il finit la coulée d'un coup (mbSauteEtalonnage)
-  const levier = mbEl('mb-passer')
-  levier.hidden = false
-  levier.focus({ preventScroll: true })
   mbEtalOuvertA = performance.now()
   let fini = false // la coulée est à son état final
   let parti = false // la suite est partie
-  // LA SUITE : la colonne et son levier se retirent. En grand, la colonne
-  // restait au-dessus du tirage et le poussait sous le bas d'un écran de
-  // 720 px (730 px de scène pour 717 visibles, mesuré au banc) ; la fin
-  // de salle la rappelle repliée (mbJaugeMince)
-  // La POUTRE du palier part avec elle : son minuteur la gardait 1,65 s,
-  // et un palier franchi en fin de coulée la faisait courir au-dessus des
-  // cartes du tirage
   const part = (): void => {
     if (parti || !miseEnBonbonne || mbEtape !== 'etalonnage') return // déjà fait, ou cérémonie fermée
     parti = true
     mbEtalSaute = null
-    levier.hidden = true
-    etal.hidden = true
-    mbEl('mb-palier-eclair').hidden = true
+    vue.arrete()
     onDone()
   }
   const finit = (attente: number): void => {
     fini = true
     mbTimers.push(window.setTimeout(part, attente))
   }
+  // rien ne monte (la réserve a tout pris) : le temps de lire la bonbonne
+  const monte = gain > 0.005 || troncons.some((t) => t.palier !== null)
   // SAUTÉE, la coulée se pose à son état final (les anneaux franchis
-  // brisés, le compte et le tampon à jour) et s'y tient le temps d'une
-  // garde avant le tirage : le second geste d'une rafale tombe sur le
-  // levier, qui ne fait plus rien — pas sur une carte du tirage
+  // brisés, le chiffre, le tampon et le titre à jour) et s'y tient le temps
+  // d'une garde avant le tirage : le second geste d'une rafale tombe sur la
+  // carte, qui ne fait plus rien — pas sur une carte du tirage
   mbEtalSaute = () => {
-    if (!fini) {
+    if (!fini && monte) {
       const fin = troncons[troncons.length - 1]?.colonne ?? colonneMaitrise(arrivee)
-      anneaux(fin, arrivee)
-      mbPeintEtal(arrivee, fin)
-      if (paliersAtteints(arrivee) > paliersAtteints(depart)) {
-        tampon.hidden = false
-        tampon.textContent = `PALIER ${paliersAtteints(arrivee)} — TIRAGE OUVERT`
-      }
+      c.ouvre(depart, arrivee)
+      c.vidange(false)
+      c.fenetre(fin, arrivee, arrivee)
+      c.peint(arrivee, fin)
+      c.conclut(depart, arrivee)
+      if (paliersAtteints(arrivee) > paliersAtteints(depart)) mbTitrePalier(paliersAtteints(arrivee))
     }
     finit(GARDE_GESTE_MS)
   }
-  const liquide = mbEtalLiquide()
+  if (!monte) {
+    finit(sansAnimation() ? 250 : DEVERSE_MS - IMPACT_MS)
+    return
+  }
   // un tronçon : le liquide monte de t.de à t.a, la durée suit la part du
   // gain, bornée pour que ni un filet ni un torrent ne cassent le rythme
   const avance = (i: number): void => {
@@ -18238,45 +18144,47 @@ function mbAnimeEtalonnage(
     const anime = (): void => {
       if (fini || !miseEnBonbonne || mbEtape !== 'etalonnage') return // sautée, ou cérémonie fermée
       const u = Math.min(1, (performance.now() - t0) / duree)
-      mbPeintEtal(t.de + (t.a - t.de) * douce(u), t.colonne)
+      c.peint(t.de + (t.a - t.de) * douce(u), t.colonne)
       if (u < 1) {
         requestAnimationFrame(anime)
         return
       }
       const suite = i + 1 < troncons.length
       if (t.palier === null || t.siege === null) {
-        finit(450)
+        c.conclut(depart, arrivee)
+        finit(700)
         return
       }
       // PALIER FRANCHI : l'anneau de son siège se brise (la case brisée de
-      // la planche, qui s'écarte), le compte saute, le tampon doré, la
-      // ponctuation des records
+      // la planche, qui s'écarte), la carte se tamponne, le titre le dit,
+      // la ponctuation des records
       const no = paliersAtteints(t.palier)
-      const anneau = hote.querySelectorAll<HTMLElement>('.mb-anneau')[t.siege] ?? null
+      const anneau = c.anneau(t.siege)
       anneau?.classList.remove('mb-anneau-franchit')
       anneau?.classList.add('mb-anneau-brise', 'mb-anneau-casse')
-      pg.classList.remove('saute')
-      void pg.offsetWidth // relance l'animation CSS
-      pg.classList.add('saute')
-      tampon.hidden = false
-      tampon.textContent = `PALIER ${no} — TIRAGE OUVERT`
+      const tampon = c.palier(no)
       sonCeremonie('palier')
       bande.ponctuation('sting-record', 0.75)
-      // LE « LEVEL UP » : la poutre traverse l'écran, le feu jaillit de
-      // l'anneau et du compte, l'écran blanchit, la manette tremble
-      mbPalierEclair(no)
+      // LE « LEVEL UP » : le palier prend le titre, le feu jaillit de
+      // l'anneau et du tampon, l'écran blanchit, la manette tremble — rien
+      // ne passe devant la colonne
+      mbTitrePalier(no)
       mbFlash()
       mbSecousse(0.8)
-      mbEclate(anneau ?? hote, { n: 60, teintes: [...MB_MENTHE, ...MB_OR], vitesse: 300, gravite: 600, forme: 'confetti', duree: 1.6, taille: 6 })
-      mbEclate(pg, { n: 90, teintes: MB_OR, vitesse: 520, gravite: 380, forme: 'etincelle', duree: 1.1, taille: 4 })
+      mbEclate(anneau ?? vue.maitrise.vitrine, { n: 60, teintes: [...MB_MENTHE, ...MB_OR], vitesse: 300, gravite: 600, forme: 'confetti', duree: 1.6, taille: 6 })
+      mbEclate(tampon ?? vue.maitrise.vitrine, { n: 90, teintes: MB_OR, vitesse: 520, gravite: 380, forme: 'etincelle', duree: 1.1, taille: 4 })
       if (suite) mbTimers.push(window.setTimeout(() => coule(i + 1), 850))
-      else finit(1000)
+      else {
+        c.conclut(depart, arrivee)
+        finit(1200)
+      }
     }
     requestAnimationFrame(anime)
   }
-  // LA COLONNE SE RÉARME (plus de trois paliers d'une coulée) : la
-  // fenêtre avance, les anneaux se reposent, le liquide se vide d'un trait
-  // jusqu'à son nouveau niveau — puis il remonte
+  // LA COLONNE SE RÉARME (son troisième anneau brisé, il reste à couler) :
+  // la fenêtre passe aux trois paliers suivants, les anneaux se reposent,
+  // le liquide se vide d'un trait jusqu'à son nouveau niveau — puis il
+  // remonte. C'est le SEUL moment où la colonne redescend (colonneMaitrise)
   const coule = (i: number): void => {
     if (fini) return
     const t = troncons[i]
@@ -18284,23 +18192,37 @@ function mbAnimeEtalonnage(
       avance(i)
       return
     }
-    anneaux(t.colonne, t.de)
-    liquide?.classList.add('mb-vidange')
-    mbPeintEtal(t.de, t.colonne)
+    c.vidange(true)
+    c.fenetre(t.colonne, t.de, arrivee)
+    c.peint(t.de, t.colonne)
     mbTimers.push(
       window.setTimeout(() => {
-        liquide?.classList.remove('mb-vidange')
+        c.vidange(false)
         avance(i)
       }, sansAnimation() ? 0 : 420),
     )
   }
-  coule(0)
+  // LE DÉPART : la carte annonce ce qui lui arrive, sa fenêtre se pose. La
+  // maîtrise choisie coule dès l'impact ; l'excédent de la réserve attend
+  // que la bonbonne soit pleine
+  const lance = (): void => {
+    if (fini || !miseEnBonbonne || mbEtape !== 'etalonnage') return
+    mbEl('mb-titre').textContent = 'LA MAÎTRISE MONTE'
+    c.ouvre(depart, arrivee)
+    c.fenetre(troncons[0].colonne, depart, arrivee)
+    c.peint(depart, troncons[0].colonne)
+    coule(0)
+  }
+  if (cote === 'g' && !sansAnimation()) mbTimers.push(window.setTimeout(lance, DEBORDE_MS))
+  else lance()
 }
 
-/** LE SAUT AU PALIER : le levier (qui a le focus), Entrée, Espace, A ou un
- *  toucher de la scène finissent la coulée d'un coup. Une fois : les gestes
- *  suivants d'une rafale ne trouvent plus rien à sauter ; et pas sous le
- *  geste qui vient de finir le versement. */
+/** LE SAUT AU PALIER : un clic sur la carte (qui a le focus : Entrée, Espace
+ *  et A le font aussi) ou un toucher du voile finissent la coulée d'un coup.
+ *  Une fois : les gestes suivants d'une rafale ne trouvent plus rien à
+ *  sauter ; et pas sous le geste qui vient de choisir. Plus de levier
+ *  PASSER : il était l'élément le plus lumineux de l'écran, et sa venue
+ *  aurait décalé la carte en pleine coulée. */
 function mbSauteEtalonnage(): void {
   if (mbEtape !== 'etalonnage' || !mbEtalSaute) return
   if (gesteTropTot(performance.now(), mbEtalOuvertA)) return
@@ -18310,25 +18232,12 @@ function mbSauteEtalonnage(): void {
   saute()
 }
 
-/** LE PALIER TRAVERSE L'ÉCRAN : une poutre « PALIER n — TIRAGE OUVERT »
- *  entre par la gauche, tient au milieu, ressort à droite, par-dessus tout.
- *  Elle se retire d'elle-même ; un second palier dans la même coulée la
- *  relance. */
-function mbPalierEclair(no: number): void {
-  const poutre = mbEl('mb-palier-eclair')
-  mbEl('mb-palier-eclair-no').textContent = `PALIER ${no}`
-  poutre.hidden = true
-  void poutre.offsetWidth // relance l'animation CSS si un palier suit l'autre
-  poutre.hidden = false
-  mbTimers.push(window.setTimeout(() => { poutre.hidden = true }, sansAnimation() ? 900 : 1650))
-}
-
-/** Fait COULER la colonne de maîtrise depuis l'XP d'avant le versement —
- * puis un tirage par palier franchi, sinon la suite de la cérémonie. L'XP
- * est déjà créditée au clic (mbMontreVersement) : la scène ne la touche
- * plus, une cérémonie fermée avant elle ne la perd plus. */
-function mbVerseXp(avantXp: number): void {
-  const litres = run.xp - avantXp
+/** L'IMPACT PASSÉ, la suite se joue DANS LA SCÈNE DU VERSEMENT : la
+ * colonne de maîtrise coule depuis l'XP d'avant le versement — puis un
+ * tirage par palier franchi, sinon la suite de la cérémonie. L'XP est déjà
+ * créditée au clic (mbMontreVersement) : la scène ne la touche plus, une
+ * cérémonie fermée avant elle ne la perd plus. */
+function mbVerseXp(avantXp: number, vue: VueVersement, cote: Cote): void {
   const avant = paliersAtteints(avantXp)
   // LE TIRAGE GARANTI de la salle scellée s'ajoute aux paliers franchis ;
   // la prime est servie, elle s'éteint ici (les portes suivantes en posent
@@ -18337,22 +18246,43 @@ function mbVerseXp(avantXp: number): void {
   mbDraftsRestants = paliersAtteints(run.xp) - avant + (mbTirageGaranti ? 1 : 0)
   run.primeSalle = null
   mbEtape = 'etalonnage'
-  // le bilan est lu : il se replie en bandeau, la colonne prend la scène —
-  // et le tirage qui suit tient dans l'écran du Deck sans ascenseur. Le
-  // versement l'avait caché et avait posé sa question dans la poutre : le
-  // bandeau revient rappeler la salle (et où le surplus est parti)
-  mbScene.classList.add('mb-compact')
-  mbEl('mb-releve').hidden = false
-  mbEl('mb-titre').textContent = 'SALLE FRANCHIE'
-  // les cuves du versement s'effacent : la colonne prend la scène
-  mbEl('mb-choix-titre').textContent =
-    litres > 0.005 ? 'LA MAÎTRISE MONTE' : 'MAÎTRISE'
-  mbCartes().innerHTML = ''
-  mbAnimeEtalonnage(avantXp, run.xp, () => {
-    if (mbDraftsRestants > 0) mbMontreDraft()
-    else mbApresRecompense()
+  // la question est répondue : le titre dit ce qui se passe (la coulée y
+  // posera « LA MAÎTRISE MONTE », puis chaque palier)
+  mbEl('mb-titre').textContent = cote === 'g' ? 'VERSÉ À LA RÉSERVE' : 'LA MAÎTRISE MONTE'
+  mbAnimeEtalonnage(avantXp, run.xp, vue, cote, () => {
+    // LE TIRAGE SORT DE LA COLONNE. La carte de la maîtrise, seule au
+    // centre, vient de dire « TIRAGE OUVERT » : elle s'efface, et les cartes
+    // du tirage sont DONNÉES depuis sa place (mb-donne). L'écran changeait
+    // d'un coup — la colonne disparue, trois cartes tombées du haut, sans
+    // lien avec le palier qui les ouvre. (La réserve qui déborde garde ses
+    // deux cartes : rien n'est au centre, le tirage se pose comme avant.)
+    const donne = mbDraftsRestants > 0 && cote === 'd' && !sansAnimation()
+    const suite = (): void => {
+      // LA SCÈNE DU VERSEMENT S'EN VA : le bandeau revient rappeler la salle
+      // (et où le surplus est parti), pour la suite — le tirage le retire, la
+      // fin de salle le garde
+      mbScene.classList.add('mb-compact')
+      mbEl('mb-releve').hidden = false
+      mbEl('mb-titre').textContent = 'SALLE FRANCHIE'
+      mbCartes().innerHTML = ''
+      if (mbDraftsRestants > 0) mbMontreDraft(donne)
+      else mbApresRecompense()
+    }
+    if (!donne) {
+      suite()
+      return
+    }
+    vue.maitrise.btn.classList.add('mb-dest-sort')
+    // une cérémonie fermée entre-temps (retour au hub) n'a plus de suite
+    mbTimers.push(window.setTimeout(() => {
+      if (miseEnBonbonne && mbEtape === 'etalonnage') suite()
+    }, MB_SORT_MS))
   })
 }
+
+/** Le temps que la carte de la maîtrise met à s'effacer avant que le
+ *  tirage ne sorte de sa place (index.html, mb-dest-sort : 0,22 s). */
+const MB_SORT_MS = 220
 
 /** Le porte-cartes de la cérémonie, remis à neuf. Versement, tirage et
  * choix de salle le réemploient tour à tour : il ne doit rien garder de
@@ -18363,12 +18293,12 @@ function mbCartes(gardeCarte = false): HTMLElement {
   // reste à l'écran (entreModuleRun : la plongée suit)
   if (!gardeCarte) carteNeoCache()
   const h = mbEl('mb-cartes')
-  h.classList.remove('mb-draft', 'mb-isole', 'mb-elu', 'mb-station', 'mb-trio', 'mb-bannir')
+  h.classList.remove('mb-draft', 'mb-donne', 'mb-isole', 'mb-elu', 'mb-station', 'mb-trio', 'mb-bannir')
   h.style.removeProperty('--n')
   // les gestes du tirage (relancer, bannir) n'appartiennent qu'au tirage
   mbEl('mb-outils').hidden = true
   mbModeBannir = false
-  mbScene.classList.remove('mb-question')
+  mbScene.classList.remove('mb-question', 'mb-titre-palier')
   return h
 }
 
@@ -18393,8 +18323,9 @@ function etatsOuverts(): EtatsOuverts {
 }
 
 /** Un TIRAGE d'instruments (palier franchi) : trois cartes, on en emporte
- * une — certaines payantes en condensat, jamais toutes. */
-function mbMontreDraft(): void {
+ * une — certaines payantes en condensat, jamais toutes. `donne` : il suit
+ * la coulée de la maîtrise, ses cartes sortent de la colonne (mbVerseXp). */
+function mbMontreDraft(donne = false): void {
   mbEtape = 'draft'
   // LA COLONNE ET SON TAMPON S'EN VONT : en grand au-dessus des cartes, ils
   // poussaient le tirage sous le bas d'un écran de 720 px, sous un tampon
@@ -18410,7 +18341,7 @@ function mbMontreDraft(): void {
   mbReleveHors()
   // le CARNET DU SEMBLABLE ouvre une quatrième carte ; une carte d'un état
   // pas encore tissé ne se propose pas, une carte bannie de la run non plus
-  mbPoseTirage(tirage(Math.random, mbContexteTirage()))
+  mbPoseTirage(tirage(Math.random, mbContexteTirage()), donne)
 }
 
 /** Ce que le tirage lit de la run : relu à chaque relance et chaque
@@ -18436,7 +18367,7 @@ let mbModeBannir = false
 /** LA TABLE DU TIRAGE : posée à l'ouverture du palier, reposée à chaque
  *  relance et à chaque bannissement — le palier, lui, n'est consommé que
  *  par la carte emportée. */
-function mbPoseTirage(cartes: CarteTirage[]): void {
+function mbPoseTirage(cartes: CarteTirage[], donne = false): void {
   // la garde du geste vaut aussi pour une table reposée : le second clic
   // d'un double clic sur RELANCER ne doit pas emporter une carte neuve
   mbDraftOuvertA = performance.now()
@@ -18466,6 +18397,9 @@ function mbPoseTirage(cartes: CarteTirage[]): void {
   // les colonnes suivent le NOMBRE de cartes : le Carnet du Semblable en
   // ouvre une quatrième, qui passait jusqu'ici seule à la ligne
   host.classList.add('mb-draft')
+  // données depuis le centre, là où la colonne vient de s'effacer — une
+  // table relancée ou rebattue se retourne sur place, comme avant
+  host.classList.toggle('mb-donne', donne)
   host.style.setProperty('--n', String(Math.min(4, cartes.length)))
   // LE TIRAGE SE RETOURNE : chaque carte arrive dos visible et pivote sur
   // sa face, l'une après l'autre — c'est le pli (`.mb-pli`) qui tourne,
@@ -18533,9 +18467,12 @@ function mbPoseTirage(cartes: CarteTirage[]): void {
     const btn = pli.firstElementChild as HTMLButtonElement
     btn.style.setProperty('--i', String(i))
     if (!payable) {
-      // trop chère : grisée, et hors d'atteinte du clic comme du focus
+      // trop chère : grisée, et hors d'atteinte du clic comme du focus ;
+      // son étiquette dit ce qui manque (« 150 cL » grisé ne disait pas
+      // si l'on en était à 5 cL ou à 140)
       btn.classList.add('mb-pauvre')
       btn.disabled = true
+      btn.querySelector('.crt-prix')?.insertAdjacentHTML('afterend', `<i class="crt-manque">il manque ${carte.prix - condensat} cL</i>`)
     }
     // l'eau AVANT les écouteurs de la visée : son pointerenter passe le
     // premier et pose la goutte là où le pointeur franchit le bord ; la visée qui suit
@@ -18550,7 +18487,14 @@ function mbPoseTirage(cartes: CarteTirage[]): void {
     // la carte tombée sur sa face claque, une par une : la voix d'une
     // cartouche qui se pose (le sting reste au choix)
     mbTimers.push(window.setTimeout(() => {
-      if (mbEtape === 'draft' && !elu) sonCeremonie('cartouche', 0.6)
+      if (mbEtape !== 'draft' || elu) return
+      sonCeremonie('cartouche', 0.6)
+      // UNE MAJEURE S'ANNONCE : retournée, sa vitrine jette des étincelles à
+      // la teinte de sa famille — on la remarque avant de l'avoir lue
+      if (calibreInstrument(def) === 'majeur' && !sansAnimation()) {
+        const fam = getComputedStyle(btn).getPropertyValue('--fam').trim() || '#63b7e6'
+        mbEclate(btn.querySelector<HTMLElement>('.crt-ico') ?? btn, { n: 36, teintes: [fam, '#ffffff'], vitesse: 380, gravite: 240, forme: 'etincelle', duree: 0.8, taille: 4 })
+      }
     }, sansAnimation() ? 0 : 500 + i * 200))
     btn.addEventListener('click', () => {
       if (elu) return
@@ -20908,7 +20852,6 @@ function mbMontreFinDescente(issue: IssueDescente, r: ReleveDescente, suite: () 
   mbAvisOuvre(null)
   // la descente est finie : les avis posés en route partent au magasin
   void publieAvisSalles()
-  mbEl('mb-palier-eclair').hidden = true
   mbEl('mb-choix').hidden = false
   // le sceau du module se teinte : l'or de la bouclée, le rouge du figé
   mbVeil.style.setProperty('--mb-rang', rangDeSalle(issue === 'bouclee' ? 1 : 0).teinte)
@@ -21072,11 +21015,7 @@ function montreMiseEnBonbonne(b: BilanSalle): void {
   // grandit pas quand elles claquent
   mbEl('mb-gains').innerHTML = b.gains.map(cartoucheHTML).join('')
   mbEl('mb-etal').hidden = true
-  mbEl('mb-etal').classList.remove('mb-mince')
   mbEtalSaute = null
-  mbEl('mb-etal-tampon').hidden = true
-  mbEl('mb-etal-gain').hidden = true
-  mbEl('mb-palier-eclair').hidden = true
   // LE LEVIER a le focus dès l'ouverture : Entrée, Espace et A le pressent
   // (la manette vise le seul bouton de l'écran), le clic aussi
   mbEl('mb-passer').hidden = false
@@ -21341,8 +21280,6 @@ window.addEventListener('keydown', (e) => {
   const n = avisDeTouche(e.key)
   if (n !== null) mbAvisVote(n)
 })
-// le même levier passe le palier (chacun ne répond qu'à son étape)
-mbEl('mb-passer').addEventListener('click', mbSauteEtalonnage)
 // un toucher sur le bilan — en pleine lecture ou une fois lu — ouvre le
 // versement (jamais l'inverse) ;
 // au palier, il finit la coulée
