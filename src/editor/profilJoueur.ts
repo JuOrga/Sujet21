@@ -79,6 +79,8 @@ export const FAMILLES_JOUEUR: FamilleJoueur[] = [
       o('forme:2', 'Capsule', 'Une pilule aux bouts ronds, même matière.', 'boxes'),
       o('forme:3', 'Rampe', 'Un coin en pente : la moitié d’un rectangle.', 'boxes'),
       o('forme:4', 'Arc', 'Une conduite courbe ; l’ouverture se règle.', 'boxes'),
+      // LE PINCEAU (05/12) : une paroi de forme libre, même matière
+      o('pinceau', 'Pinceau', 'Peignez une paroi de forme libre, même matière.', 'boxes'),
     ],
   },
   {
