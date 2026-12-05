@@ -148,7 +148,17 @@ import {
   type Zone,
   type ZoneGomme,
 } from './gomme'
-import { peindreParoi, redresseTrait, sommetCarre, type PointePinceau } from './pinceauParoi'
+import {
+  accroche,
+  FORCES_REDRESSE,
+  peindreParoi,
+  redresseTrait,
+  sommetCarre,
+  type Accroche,
+  type ForceRedresse,
+  type PointePinceau,
+  type ReglageTrait,
+} from './pinceauParoi'
 import {
   cleFiche,
   ficheElement,
@@ -848,6 +858,15 @@ export class LevelEditor {
    *  originales ») : sa pointe et sa taille, retenues d'un trait à l'autre. */
   private pinceauPointe: PointePinceau = 'ronde'
   private pinceauTaille = 32
+  /** La force du redressement (« décider de la puissance du redressement »,
+   *  JuC137, 05/12) — normal : le réglage livré d'abord. */
+  private pinceauForce: ForceRedresse = 'normal'
+  /** L'ACCROCHE MAGNÉTIQUE : là où le trait a commencé collé (une paroi), la
+   *  cible que propose la souris en ce moment, et si le trait s'est assez
+   *  éloigné de son début pour pouvoir y revenir (refermer une boucle). */
+  private pinceauDebut: Accroche | null = null
+  private pinceauAimant: Accroche | null = null
+  private pinceauParti = false
   // LA BARRE DE L'ATELIER : la famille dont les outils sont montrés
   private familleDock = FAMILLES_JOUEUR[0].id
   // l'outil que la barre a vu au dernier tracé : la famille ne le suit
@@ -3692,7 +3711,14 @@ export class LevelEditor {
         return
       }
       if (this.pinceauEnMain()) {
-        this.drag = { mode: 'pinceau', pts: [{ x: w.x, y: w.y }] }
+        // le pinceau de parois commence COLLÉ à la paroi visée (Alt : libre)
+        if (this.tool.kind === 'pinceau') {
+          this.pinceauDebut = e.altKey ? null : accroche(w, this.level.boxes, this.rayonAccroche())
+          this.pinceauAimant = null
+          this.pinceauParti = false
+        }
+        const p0 = this.tool.kind === 'pinceau' && this.pinceauDebut ? this.pinceauDebut : w
+        this.drag = { mode: 'pinceau', pts: [{ x: p0.x, y: p0.y }] }
         this.draw()
         return
       }
@@ -3758,7 +3784,12 @@ export class LevelEditor {
           this.majBulle(e.clientX, e.clientY, w.x, w.y)
         else this.cacheBulle()
         // la pointe du pinceau suit la souris
-        if (this.pinceauEnMain()) this.draw()
+        if (this.pinceauEnMain()) {
+          // au repos, l'anneau annonce où le trait COMMENCERA collé
+          if (this.tool.kind === 'pinceau')
+            this.pinceauAimant = e.altKey ? null : accroche(w, this.level.boxes, this.rayonAccroche())
+          this.draw()
+        }
         return
       }
       this.cacheBulle()
@@ -3806,6 +3837,16 @@ export class LevelEditor {
         // au relâcher (zonesPinceau)
         const der = d.pts[d.pts.length - 1]
         if (Math.hypot(w.x - der.x, w.y - der.y) * this.zoom >= 2) d.pts.push({ x: w.x, y: w.y })
+        if (this.tool.kind === 'pinceau') {
+          // le début ne devient une cible qu'une fois qu'on s'en est éloigné :
+          // sans quoi le trait s'y recollait dès le premier pixel
+          const r = this.rayonAccroche()
+          const p0 = d.pts[0]
+          if (Math.hypot(w.x - p0.x, w.y - p0.y) > 2 * r) this.pinceauParti = true
+          this.pinceauAimant = e.altKey
+            ? null
+            : accroche(w, this.level.boxes, r, this.pinceauParti && d.pts.length > 3 ? p0 : null)
+        }
       } else if (d.mode === 'lasso') {
         // libre, sans aimant : on entoure, on ne pose rien
         d.x1 = w.x
@@ -4067,7 +4108,10 @@ export class LevelEditor {
       this.cacheBulle()
       this.souris = null
       // la pointe du pinceau quitte la salle avec la souris
-      if (this.pinceauEnMain() && !this.drag) this.draw()
+      if (this.pinceauEnMain() && !this.drag) {
+        this.pinceauAimant = null
+        this.draw()
+      }
     })
     c.addEventListener('pointerup', (e) => {
       const pincait = this.pinceEcart !== null
@@ -4157,7 +4201,11 @@ export class LevelEditor {
         return
       }
       if (d.mode === 'pinceau') {
-        if (this.tool.kind === 'pinceau') this.peindre(d.pts)
+        if (this.tool.kind === 'pinceau') {
+          this.peindre(d.pts, { force: this.pinceauForce, debut: this.pinceauDebut, fin: this.pinceauAimant })
+          this.pinceauDebut = null
+          this.pinceauAimant = null
+        }
         else this.gommeZones(zonesPinceau(d.pts, this.gommeTaille, angleGomme(this.gommeAngle)))
         this.draw()
         return
@@ -6873,7 +6921,14 @@ export class LevelEditor {
   /** PEINDRE UNE PAROI (05/12) : le trait devient de la matière courante,
    *  redressé et dit en peu de blocs (pinceauParoi.ts). Un cran d'historique ;
    *  le pinceau reste en main, on peint en série. */
-  private peindre(pts: { x: number; y: number }[]): void {
+  /** Le rayon (monde) sous lequel le bout du trait s'accroche : une
+   *  demi-pointe, et jamais moins de 14 pixels d'écran (au doigt comme au
+   *  stick, une cible plus fine ne se vise pas). */
+  private rayonAccroche(): number {
+    return Math.max(this.pinceauTaille / 2, 14 / this.zoom)
+  }
+
+  private peindre(pts: { x: number; y: number }[], reglage: ReglageTrait = {}): void {
     const bilan = peindreParoi(
       this.level.boxes,
       pts,
@@ -6881,6 +6936,7 @@ export class LevelEditor {
       this.pinceauPointe,
       { minX: 0, minY: 0, maxX: 0, maxY: 0, material: this.matiereCourante },
       this.level.bounds,
+      reglage,
     )
     if (bilan.apres === bilan.avant && bilan.fondues === 0) {
       this.status('Pinceau : rien à peindre ici (hors de la salle ?).')
@@ -6921,6 +6977,24 @@ export class LevelEditor {
           ? 'Ronde : des formes souples, aux coudes arrondis. Un bloc par segment du trait.'
           : 'Carrée : des murs nets. Peinte contre une paroi de même matière, elle s’y fond au lieu d’ajouter des blocs.'
       }</p>` +
+      `<fieldset class="ed-pal"><legend>Redressement : ${FORCES_REDRESSE[this.pinceauForce].nom}</legend><div class="ed-pal-choix">` +
+      (Object.keys(FORCES_REDRESSE) as ForceRedresse[])
+        .map(
+          (f) =>
+            `<button type="button" class="ed-pal-btn${f === this.pinceauForce ? ' on' : ''}" aria-pressed="${f === this.pinceauForce}" data-pinceau-force="${f}">${FORCES_REDRESSE[f].nom}</button>`,
+        )
+        .join('') +
+      `</div></fieldset>` +
+      `<p class="ed-empty" style="margin:0 0 8px">${
+        this.pinceauForce === 'aucun'
+          ? 'Aucun : le trait suit la main, sans rien redresser. Il coûte plus de blocs.'
+          : this.pinceauForce === 'doux'
+            ? 'Doux : seuls les traits presque parfaitement droits sont redressés.'
+            : this.pinceauForce === 'fort'
+              ? 'Fort : tout ce qui ressemble à une droite le devient, les courbes se tendent. Le moins de blocs.'
+              : 'Normal : ce qui est à peu près droit ressort droit, une courbe reste une courbe.'
+      }</p>` +
+      `<p class="ed-empty" style="margin:0 0 8px">Accroche : en approchant du début du trait ou d’une paroi, un anneau vert apparaît et le bout s’y colle. Alt tenu : sans accroche.</p>` +
       `<fieldset class="ed-pal"><legend>Taille du pinceau : ${this.pinceauTaille}</legend>` +
       `<div class="ed-pal-choix" style="flex-wrap:wrap">` +
       tailles
@@ -6948,6 +7022,14 @@ export class LevelEditor {
         this.status(`Pinceau, pointe ${this.pinceauPointe === 'ronde' ? 'ronde' : 'carrée'} : peignez, bouton tenu.`)
         this.syncProps()
         this.draw()
+      })
+    for (const b of Array.from(host.querySelectorAll<HTMLElement>('[data-pinceau-force]')))
+      b.addEventListener('click', () => {
+        const f = b.dataset.pinceauForce as ForceRedresse
+        if (!(f in FORCES_REDRESSE)) return
+        this.pinceauForce = f
+        this.status(`Pinceau : redressement ${FORCES_REDRESSE[f].nom.toLowerCase()}.`)
+        this.syncProps()
       })
     const taille = (v: number): void => {
       this.pinceauTaille = Math.max(4, Math.min(1024, Math.round(v)))
@@ -10667,7 +10749,11 @@ export class LevelEditor {
       const h = taille / 2
       const pts =
         this.drag?.mode === 'pinceau'
-          ? redresseTrait(this.drag.pts, taille)
+          ? redresseTrait(this.drag.pts, taille, {
+              force: this.pinceauForce,
+              debut: this.pinceauDebut,
+              fin: this.pinceauAimant,
+            })
           : this.souris && !this.drag
             ? [this.souris]
             : []
@@ -10746,6 +10832,27 @@ export class LevelEditor {
           g.setLineDash([])
         }
       }
+    }
+
+    // L'ACCROCHE MAGNÉTIQUE proposée : un anneau vert sur la cible, et un
+    // mot pour dire ce qu'elle fait — on la voit avant de relâcher
+    if (this.tool.kind === 'pinceau' && this.pinceauAimant) {
+      const a = this.pinceauAimant
+      const e = this.toScreen(a.x, a.y)
+      const col = a.sorte === 'debut' ? '#ffd76a' : '#6dffb8'
+      g.beginPath()
+      g.arc(e.sx, e.sy, 8, 0, Math.PI * 2)
+      g.strokeStyle = col
+      g.lineWidth = 2
+      g.stroke()
+      g.beginPath()
+      g.arc(e.sx, e.sy, 2.5, 0, Math.PI * 2)
+      g.fillStyle = col
+      g.fill()
+      const mot = a.sorte === 'debut' ? 'refermer' : a.sorte === 'sommet' ? 'accroche' : 'contre la paroi'
+      g.font = '11px ui-monospace, monospace'
+      g.fillStyle = col
+      g.fillText(mot, e.sx + 12, e.sy - 10)
     }
 
     // le CADRE DE SÉLECTION en cours : un voile clair, liseré pointillé
