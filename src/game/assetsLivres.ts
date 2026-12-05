@@ -109,6 +109,13 @@ const NOMS: Record<string, string> = {
   'porte-blindee.webp': 'Porte blindée — dessus, sabot, face et fente au sol (atlas)',
   'meta-eclat.webp': 'Méta — éclat de mémoire',
   'meta-icones.webp': 'Méta — planche d’icônes (4×2)',
+  // L'ARBRE DES MÉMOIRES (public/assets/arbre) — rendu dans Blender
+  // (tools/images/blender/arbre.py, puis tools/images/arbre_planches.py)
+  'alveoles.webp': 'Arbre des mémoires — planche des alvéoles (6×3)',
+  'plateau.webp': 'Arbre des mémoires — le plateau',
+  'coeur.webp': 'Arbre des mémoires — le cœur dans son berceau',
+  'cadre.webp': 'Arbre des mémoires — cadre de la fiche',
+  'pupitre.webp': 'Arbre des mémoires — tôle du pupitre',
   // LA CÉRÉMONIE STATION — rendue dans Blender (docs/assets-ia.md § 36)
   'ceremonie-icones.webp': 'Cérémonie — planche d’icônes (7×4)',
   'ceremonie-sceaux.webp': 'Cérémonie — sceaux de rang et de module (3×2)',
@@ -166,6 +173,9 @@ export function rubriqueDe(url: string): string {
   // se nomment par la scène, pas « serre-… » : sans cette règle, elles
   // tombaient dans « Autres » le jour de leur livraison
   if (url.includes('/serre-scenes/')) return 'Serre & cultures'
+  // les rendus de l'arbre des mémoires (src/arbre) : « plateau », « cadre »,
+  // « coeur »… aucun préfixe ne les attraperait — le dossier fait foi
+  if (url.includes('/arbre/')) return 'Méta & commerce'
   if (/^(wall|paroi|phile|phobe|conduite|chaudiere|filtres|sponge|legende-surfaces)/.test(f))
     return 'Surfaces & matériaux'
   if (f.startsWith('zone-')) return 'Zones d’état'

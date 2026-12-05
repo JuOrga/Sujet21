@@ -24,7 +24,7 @@
 
 import { BOUTON } from '../game/manette'
 import { PiloteEcran, gesteClavier, legendeHTML, type Geste, type LectureManette } from '../game/padEcran'
-import { CADENAS, iconeSVG, silhouette } from './icones'
+import { iconeSVG, silhouette } from './icones'
 import {
   BRANCHES,
   COEUR,
@@ -53,6 +53,7 @@ import {
   type NoeudArbre,
   type StatutNoeud,
 } from './modele'
+import { CASES_PLANCHE, CASE_PLANCHE, HAUTEUR_PLANCHE, LARGEUR_PLANCHE } from './planche'
 import { STYLE } from './style'
 
 export type SonArbre = 'pas' | 'branche' | 'tisse' | 'refus'
@@ -96,41 +97,77 @@ function arc(r: number, a0: number, a1: number): string {
 
 // ---- LE DESSIN D'UN NŒUD ---------------------------------------------------------
 
+// ---- LES RENDUS ----------------------------------------------------------------------
+// Le plateau, les alvéoles, le cœur et le cadre de la fiche sont des OBJETS rendus
+// (tools/images/blender/arbre.py), pas des tracés : le premier jet, tout en vecteurs,
+// se lisait bien mais avait l'air d'un tableau de bord. L'écran ne dessine plus que
+// ce qui change — les symboles, les conduites, les voyants, le viseur.
+const PLANCHE_URL = '/assets/arbre/alveoles.webp'
+const PLATEAU_URL = '/assets/arbre/plateau.webp'
+const COEUR_URL = '/assets/arbre/coeur.webp'
+
+/** Ce que le rendu d'une alvéole couvre, en rayons du nœud (la caméra de arbre.py). */
+const PORTEE_SPRITE = 1.5
+/** Le bord du verre, en rayons du nœud : c'est entre −VERRE et +VERRE que le niveau monte. */
+const VERRE = 0.8
+
+/** Un sprite de la planche, centré en (0, 0) sur `cote` unités. `prise` est le
+ *  côté du rendu dans sa case : une alvéole ordinaire est rendue à 256 px au
+ *  milieu d'une case de 320, un maître la remplit. */
+function sprite(nom: string, cote: number, prise: number): string {
+  const [col, lig] = CASES_PLANCHE[nom]
+  const marge = (CASE_PLANCHE - prise) / 2
+  return (
+    `<svg class="ab-sprite" x="${f(-cote / 2)}" y="${f(-cote / 2)}" width="${f(cote)}" height="${f(cote)}" ` +
+    `viewBox="${col * CASE_PLANCHE + marge} ${lig * CASE_PLANCHE + marge} ${prise} ${prise}">` +
+    `<image href="${PLANCHE_URL}" width="${LARGEUR_PLANCHE}" height="${HAUTEUR_PLANCHE}"/></svg>`
+  )
+}
+
+/** La part du rendu « plein » à rogner par le haut pour montrer `niveau`
+ *  (0 à 1). Plein, on ne rogne rien : la lueur déborde du verre et doit rester. */
+function coupe(niveau: number): number {
+  if (niveau >= 1) return 0
+  if (niveau <= 0) return 1
+  return (PORTEE_SPRITE - VERRE + (1 - niveau) * 2 * VERRE) / (2 * PORTEE_SPRITE)
+}
+
 /** Le corps d'un nœud, centré en (0, 0) — le disque et le médaillon de la
  *  fiche dessinent le même. */
 function corpsNoeud(n: NoeudArbre): string {
   const b = branche(n.branche)
   const r = rayonNoeud(n)
-  const forme = silhouette(b.forme, r)
-  const cote = r * (n.maitre ? 1.14 : 1.06) // la case de l'icône
+  const cote = r * (n.maitre ? 1.02 : 1.0) // la case de l'icône
   const ico = `transform="translate(${f(-cote / 2)} ${f(-cote / 2)}) scale(${(cote / 24).toFixed(3)})"`
   const icone = iconeSVG(n.icone)
-  const cadre = r * 1.12
+  const etendue = r * PORTEE_SPRITE
+  const nom = n.mystere ? 'alveole-voile' : `alveole-${b.forme}${n.maitre ? '-maitre' : ''}`
+  const prise = n.maitre ? CASE_PLANCHE : 256
+  // l'anneau d'état court autour de la monture : un maître a une couronne crantée, ronde
+  const tour = n.maitre ? silhouette('rond', r * 1.3) : silhouette(n.mystere ? 'rond' : b.forme, r * 1.12)
   const max = rangsDe(n)
   let pips = ''
   if (max > 1) {
-    const large = 13
-    const vide = 7
-    const total = max * large + (max - 1) * vide
+    const pas = 17
     for (let i = 0; i < max; i++) {
       // le premier rang est le plus bas : le nœud se remplit en montant
-      const a1 = 45 + total / 2 - i * (large + vide)
-      pips += `<path class="ab-pip" d="${arc(r + 9, a1 - large, a1)}"/>`
+      const a = 45 + ((max - 1) / 2 - i) * pas
+      const [x, y] = point(a, r * 1.12 + 11).split(' ')
+      pips += `<g class="ab-pip" transform="translate(${x} ${y})"><circle class="ab-pip-monture" r="6.2"/><circle class="ab-pip-feu" r="3.9"/></g>`
     }
   }
-  const bx = r * 0.76
+  const bx = r * 0.8
   return (
-    `<circle class="ab-halo" r="${f(r * 1.95)}" fill="url(#ab-g-halo-${b.id})"/>` +
-    `<path class="ab-coque" d="${forme}"/>` +
-    `<g class="ab-ico ab-ico-clair" ${ico}>${icone}</g>` +
-    `<g class="ab-bain"><rect class="ab-bain-cadre" x="${f(-cadre)}" y="${f(-cadre)}" width="${f(cadre * 2)}" height="${f(cadre * 2)}"/>` +
-    `<path d="${forme}" fill="url(#ab-g-bain-${b.id})"/><g class="ab-ico ab-ico-sombre" ${ico}>${icone}</g></g>` +
-    `<path class="ab-lisere" d="${forme}"/>` +
-    `<path class="ab-reflet" d="${arc(r * 0.74, 205, 250)}"/>` +
+    `<circle class="ab-halo" r="${f(r * 1.75)}" fill="url(#ab-g-halo-${b.id})"/>` +
+    sprite(nom, etendue * 2, prise) +
+    `<g class="ab-ico ab-ico-lueur" ${ico}>${icone}</g><g class="ab-ico ab-ico-clair" ${ico}>${icone}</g>` +
+    `<g class="ab-bain"><rect class="ab-bain-cadre" x="${f(-etendue)}" y="${f(-etendue)}" width="${f(etendue * 2)}" height="${f(etendue * 2)}"/>` +
+    (n.mystere ? '' : sprite(`${nom}-pleine`, etendue * 2, prise)) +
+    `<g class="ab-ico ab-ico-sombre" ${ico}>${icone}</g></g>` +
+    `<path class="ab-tour" d="${tour}"/>` +
     `<g class="ab-pips">${pips}</g>` +
-    `<g class="ab-badge" transform="translate(${f(bx)} ${f(-bx)})"><circle class="ab-badge-fond" r="11"/>` +
-    `<g class="ab-badge-verrou" transform="translate(-6.5 -6.9) scale(0.54)">${CADENAS}</g>` +
-    `<g class="ab-badge-run" transform="translate(-6.5 -6.5) scale(0.54)"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2" fill="currentColor"/></g></g>`
+    `<g class="ab-badge" transform="translate(${f(bx)} ${f(-bx)})"><g class="ab-badge-verrou">${sprite('cadenas', 36, 96)}</g>` +
+    `<g class="ab-badge-run"><circle class="ab-badge-fond" r="11"/><circle class="ab-badge-trait" r="5.4"/><circle class="ab-badge-point" r="1.9"/></g></g>`
   )
 }
 
@@ -147,43 +184,38 @@ const ETOILE = 'M0 -9C1.2 -3 3 -1.2 9 0C3 1.2 1.2 3 0 9C-1.2 3 -3 1.2 -9 0C-3 -1
 
 // ---- LE GABARIT ------------------------------------------------------------------------
 
+/** Le milieu des plaques de la lunette où s'écrivent les noms (0,939 du
+ *  rayon du plateau dans arbre.py), et leur demi-ouverture. */
+const PLAQUE = { rayon: 469.5, demi: 14.2 }
+
 function sceneSVG(noeuds: readonly NoeudArbre[], tousLiens: readonly Lien[]): string {
-  const { bord, dehors } = GEO
-  const milieu = (bord + dehors) / 2
+  const { bord } = GEO
   let defs =
-    '<radialGradient id="ab-g-disque"><stop offset="0" stop-color="#0e2338"/><stop offset="0.5" stop-color="#081526"/><stop offset="1" stop-color="#040a14"/></radialGradient>' +
-    '<radialGradient id="ab-g-coeur" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#d8f3ff"/><stop offset="0.45" stop-color="#63b7e6"/><stop offset="1" stop-color="#1c5f96"/></radialGradient>' +
-    '<radialGradient id="ab-g-coeur-halo"><stop offset="0.45" stop-color="#63b7e6" stop-opacity="0.55"/><stop offset="1" stop-color="#63b7e6" stop-opacity="0"/></radialGradient>'
-  let fond = `<circle r="${bord}" fill="url(#ab-g-disque)"/>`
-  let lunette =
-    `<circle class="ab-lun-bague" r="${milieu}" stroke-width="${dehors - bord}"/>` +
-    `<circle class="ab-lun-bord" r="${bord}"/><circle class="ab-lun-dehors" r="${dehors}"/>`
-  // les graduations : 180 petites, 36 grandes, calées sur les axes
-  const petit = (2 * Math.PI * (bord + 5)) / 180
-  const grand = (2 * Math.PI * (bord + 7)) / 36
-  lunette +=
-    `<circle class="ab-lun-traits" r="${bord + 5}" stroke-width="5" stroke-dasharray="1.1 ${(petit - 1.1).toFixed(3)}" stroke-dashoffset="0.55"/>` +
-    `<circle class="ab-lun-grands" r="${bord + 7}" stroke-width="9" stroke-dasharray="1.8 ${(grand - 1.8).toFixed(3)}" stroke-dashoffset="0.9"/>`
-  for (let i = 1; i <= 4; i++) fond += `<circle class="ab-anneau" r="${GEO.rayons[i]}"/>`
+    '<radialGradient id="ab-g-coeur-halo"><stop offset="0.3" stop-color="#7cc8f2" stop-opacity="0.6"/><stop offset="1" stop-color="#63b7e6" stop-opacity="0"/></radialGradient>'
+  // le rendu couvre ±520 unités : le plateau s'arrête à 498, le reste est sa lueur
+  const plateau = `<image href="${PLATEAU_URL}" x="-520" y="-520" width="1040" height="1040"/>`
+  let fond = ''
+  let lunette = ''
   for (const b of BRANCHES) {
     const a = b.angle
     defs +=
-      `<radialGradient id="ab-g-sect-${b.id}" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="${bord}"><stop offset="0.14" stop-color="${b.teinte}" stop-opacity="0"/><stop offset="1" stop-color="${b.teinte}" stop-opacity="0.2"/></radialGradient>` +
-      `<radialGradient id="ab-g-halo-${b.id}"><stop offset="0.3" stop-color="${b.teinte}" stop-opacity="0.5"/><stop offset="1" stop-color="${b.teinte}" stop-opacity="0"/></radialGradient>` +
-      `<linearGradient id="ab-g-bain-${b.id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color: color-mix(in srgb, ${b.teinte} 62%, #fff)"/><stop offset="1" style="stop-color: color-mix(in srgb, ${b.teinte} 88%, #0a2238)"/></linearGradient>`
+      `<radialGradient id="ab-g-sect-${b.id}" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="${bord}"><stop offset="0.16" stop-color="${b.teinte}" stop-opacity="0"/><stop offset="0.7" stop-color="${b.teinte}" stop-opacity="0.11"/><stop offset="1" stop-color="${b.teinte}" stop-opacity="0.3"/></radialGradient>` +
+      `<radialGradient id="ab-g-halo-${b.id}"><stop offset="0.25" stop-color="${b.teinte}" stop-opacity="0.55"/><stop offset="1" stop-color="${b.teinte}" stop-opacity="0"/></radialGradient>`
     // le nom se lit toujours à l'endroit : en bas, l'arc tourne à rebours
+    const { rayon, demi } = PLAQUE
     defs +=
       a === 90
-        ? `<path id="ab-arc-${b.id}" d="${arc(milieu + 6.5, a + 42, a - 42)}"/>`
-        : `<path id="ab-arc-${b.id}" d="${arc(milieu - 6.5, a - 42, a + 42)}"/>`
-    const r0 = GEO.coeur + 16
+        ? `<path id="ab-arc-${b.id}" d="${arc(rayon + 5.5, a + demi, a - demi)}"/>`
+        : `<path id="ab-arc-${b.id}" d="${arc(rayon - 5.5, a - demi, a + demi)}"/>`
+    const r0 = GEO.coeur + 44
     fond +=
-      `<path class="ab-sect" data-b="${b.id}" fill="url(#ab-g-sect-${b.id})" d="M${point(a - 45, r0)}L${point(a - 45, bord)}A${bord} ${bord} 0 0 1 ${point(a + 45, bord)}L${point(a + 45, r0)}A${r0} ${r0} 0 0 0 ${point(a - 45, r0)}Z"/>` +
-      `<path class="ab-givre" data-b="${b.id}" d="${arc(GEO.rayons[2] + 48, a - 43, a + 43)}${arc(GEO.rayons[3] + 41, a - 43, a + 43)}${arc(GEO.rayons[1] + 48, a - 41, a + 41)}"/>` +
-      `<path class="ab-rayon" d="M${point(a + 45, r0 + 8)}L${point(a + 45, bord - 4)}"/>`
+      `<path class="ab-sect" data-b="${b.id}" fill="url(#ab-g-sect-${b.id})" d="M${point(a - 44.4, r0)}L${point(a - 44.4, bord)}A${bord} ${bord} 0 0 1 ${point(a + 44.4, bord)}L${point(a + 44.4, r0)}A${r0} ${r0} 0 0 0 ${point(a - 44.4, r0)}Z"/>` +
+      `<path class="ab-givre" data-b="${b.id}" d="${arc(GEO.rayons[2] + 48, a - 43, a + 43)}${arc(GEO.rayons[3] + 41, a - 43, a + 43)}${arc(GEO.rayons[1] + 48, a - 41, a + 41)}"/>`
     lunette +=
-      `<path class="ab-lun-arc" data-b="${b.id}" style="--t:${b.teinte}" d="${arc(bord, a - 43.5, a + 43.5)}"/>` +
-      `<text class="ab-lun-nom" data-b="${b.id}" style="--t:${b.teinte}"><textPath href="#ab-arc-${b.id}" startOffset="50%" text-anchor="middle">${esc(b.nom)} <tspan class="ab-lun-n" dx="6"></tspan></textPath></text>`
+      `<g class="ab-lun-arc" data-b="${b.id}" style="--t:${b.teinte}"><path class="ab-lun-arc-lueur" d="${arc(bord - 3, a - 42.6, a + 42.6)}"/><path d="${arc(bord - 3, a - 42.6, a + 42.6)}"/></g>` +
+      `<text class="ab-lun-nom" data-b="${b.id}" style="--t:${b.teinte}"><textPath href="#ab-arc-${b.id}" startOffset="50%" text-anchor="middle">${esc(b.nom)} <tspan class="ab-lun-n" dx="5"></tspan></textPath></text>` +
+      // la plaque entière se touche : un saut de branche d'un geste, à la souris comme au doigt
+      `<path class="ab-lun-touche" data-branche="${b.id}" d="${arc(rayon, a - demi - 1, a + demi + 1)}"/>`
   }
   // des poussières à place fixe (une suite déterminée, pas de hasard : deux
   // ouvertures de l'écran montrent le même disque)
@@ -194,14 +226,17 @@ function sceneSVG(noeuds: readonly NoeudArbre[], tousLiens: readonly Lien[]): st
     const dy = -12 - ((i * 31) % 26)
     fond += `<circle class="ab-poussiere" cx="${point(a, r).split(' ')[0]}" cy="${point(a, r).split(' ')[1]}" r="${i % 3 === 0 ? 2.2 : 1.5}" style="--dx:${dx}px;--dy:${dy}px;--d:${11 + (i % 5) * 2}s;--r:${-(i * 1.7).toFixed(1)}s;--o:${0.3 + (i % 4) * 0.12}"/>`
   }
+  // Une conduite est un tube posé sur le plateau : son ombre, son acier, sa gorge, puis ce
+  // qui y coule. Sept traits pour un lien, c'est le prix d'un tuyau qui a une épaisseur.
   let traits = ''
   const rangDe = new Map(noeuds.map((n) => [n.id, n.rang]))
   for (const l of tousLiens) {
     const vers = noeuds.find((n) => n.id === l.vers)!
     const d = traceLien(noeuds, l)
     traits +=
-      `<g class="ab-l${vers.mystere ? ' mystere' : ''}" data-de="${l.de}" data-vers="${l.vers}" style="--t:${branche(vers.branche).teinte};--rang:${rangDe.get(l.vers)}">` +
-      `<path class="ab-l-tube" d="${d}"/><path class="ab-l-veine" d="${d}"/><path class="ab-l-flux" d="${d}"/>` +
+      `<g class="ab-l${vers.mystere ? ' mystere' : ''}" data-de="${l.de}" data-vers="${l.vers}" style="--t:${vers.mystere ? '#c99aff' : branche(vers.branche).teinte};--rang:${rangDe.get(l.vers)}">` +
+      `<path class="ab-l-ombre" d="${d}"/><path class="ab-l-tube" d="${d}"/><path class="ab-l-arete" d="${d}"/><path class="ab-l-gorge" d="${d}"/>` +
+      `<path class="ab-l-lueur" d="${d}"/><path class="ab-l-veine" d="${d}"/><path class="ab-l-flux" d="${d}"/>` +
       `<path class="ab-l-comete" d="${d}" pathLength="100"/></g>`
   }
   let corps = ''
@@ -213,33 +248,33 @@ function sceneSVG(noeuds: readonly NoeudArbre[], tousLiens: readonly Lien[]): st
       `<g class="ab-n-corps">${corpsNoeud(n)}</g><circle class="ab-cible" r="${f(r + 9)}"/></g>`
   }
   const c = GEO.coeur
+  // le rendu du cœur couvre ±1,6 rayon (son berceau et ses griffes débordent du verre)
   const coeur =
-    `<g class="ab-coeur" data-id="${COEUR}"><circle class="ab-coeur-halo" r="${c * 1.75}" fill="url(#ab-g-coeur-halo)"/>` +
-    `<g class="ab-coeur-corps"><circle r="${c}" fill="url(#ab-g-coeur)"/><circle class="ab-coeur-lisere" r="${c}"/>` +
-    `<path class="ab-coeur-reflet" d="${arc(c * 0.78, 200, 255)}"/>` +
-    `<path class="ab-coeur-etoile" transform="translate(0 -24)" d="${ETOILE}"/>` +
-    `<text class="ab-coeur-n" y="19"></text></g><circle class="ab-cible" r="${c + 8}"/></g>`
+    `<g class="ab-coeur" data-id="${COEUR}"><circle class="ab-coeur-halo" r="${c * 2.3}" fill="url(#ab-g-coeur-halo)"/>` +
+    `<g class="ab-coeur-corps"><image href="${COEUR_URL}" x="${f(-c * 1.6)}" y="${f(-c * 1.6)}" width="${f(c * 3.2)}" height="${f(c * 3.2)}"/>` +
+    `<path class="ab-coeur-etoile" transform="translate(0 -25)" d="${ETOILE}"/>` +
+    `<text class="ab-coeur-n" y="17"></text></g><circle class="ab-cible" r="${c + 8}"/></g>`
   // le viseur est dessiné pour un nœud ordinaire : --s le met à l'échelle
-  const rv = GEO.noeud + 15
+  const rv = GEO.noeud + 19
   let crochets = ''
-  for (const a of [45, 135, 225, 315]) crochets += `<path d="${arc(rv, a - 15, a + 15)}"/>`
+  for (const a of [45, 135, 225, 315]) crochets += `<path d="${arc(rv, a - 17, a + 17)}"/>`
   const viseur = `<g class="ab-viseur"><g class="ab-viseur-tour">${crochets}</g><circle r="${rv}" pathLength="100"/></g>`
   return (
     `<svg viewBox="-500 -500 1000 1000" role="img" aria-label="L'arbre des mémoires"><defs>${defs}</defs>` +
-    `<g class="ab-fond">${fond}</g><g class="ab-lunette">${lunette}</g>` +
+    `<g class="ab-plateau">${plateau}</g><g class="ab-fond">${fond}</g><g class="ab-lunette">${lunette}</g>` +
     `<g class="ab-liens">${traits}</g>${coeur}<g class="ab-noeuds">${corps}</g><g class="ab-fx"></g>${viseur}</svg>`
   )
 }
 
 function gabarit(noeuds: readonly NoeudArbre[], tousLiens: readonly Lien[]): string {
   return (
-    `<style>${STYLE}</style><div class="ab-ecran">` +
-    '<header class="ab-tete"><div class="ab-titres"><small>PROJECTEUR VOLUMÉTRIQUE · SUJET 21</small><h2>LES MÉMOIRES</h2></div>' +
-    '<div class="ab-compte"><span><b data-r="tenus">0</b> / <em data-r="total" style="font-style:normal">0</em> PALIERS TISSÉS</span><i><u></u></i></div>' +
+    `<style>${STYLE}</style><div class="ab-pupitre" aria-hidden="true"></div><div class="ab-ecran">` +
+    '<header class="ab-tete"><div class="ab-titres"><small>PROJECTEUR VOLUMÉTRIQUE · SUJET 21</small><h2>LES MÉMOIRES</h2>' +
+    '<div class="ab-compte"><i><u></u></i><span><b data-r="tenus">0</b> / <em data-r="total">0</em> PALIERS TISSÉS</span></div></div>' +
     `<div class="ab-bourse"><svg viewBox="-10 -10 20 20" aria-hidden="true"><path fill="currentColor" d="${ETOILE}"/></svg><div><span>MÉMOIRE</span><b data-r="memoire">0</b></div></div>` +
     '<button type="button" id="arbre-fermer" aria-label="Fermer">✕</button></header>' +
     `<div class="ab-corps"><div class="ab-scene"><div class="ab-disque">${sceneSVG(noeuds, tousLiens)}</div></div>` +
-    '<aside class="ab-fiche"><div class="ab-f-carte"></div><nav class="ab-f-branches"></nav></aside></div>' +
+    '<aside class="ab-fiche"><div class="ab-f-carte"></div></aside></div>' +
     '<footer class="pe-legende ab-legende"></footer></div>'
   )
 }
@@ -352,7 +387,7 @@ export class EcranArbre {
     for (const g of this.host.querySelectorAll<SVGGElement>('.ab-noeuds .ab-n')) {
       const n = this.parId.get(g.dataset.id ?? '')
       if (!n) continue
-      this.peintNoeud(g, n, statut(n, e, this.noeuds))
+      this.peintNoeud(g, statut(n, e, this.noeuds))
     }
     for (const g of this.host.querySelectorAll<SVGGElement>('.ab-l')) {
       const l = { de: g.dataset.de ?? '', vers: g.dataset.vers ?? '' }
@@ -375,12 +410,11 @@ export class EcranArbre {
     this.peintVise()
   }
 
-  private peintNoeud(g: Element, n: NoeudArbre, s: StatutNoeud): void {
+  private peintNoeud(g: Element, s: StatutNoeud): void {
     const garde = ['vise', 'eveil', 'reveil', 'refus'].filter((c) => g.classList.contains(c))
     g.setAttribute('class', `ab-n ${classesNoeud(s)} ${garde.join(' ')}`.trim())
-    ;(g as SVGGElement).style.setProperty('--niveau', String(s.tenus / s.max))
+    ;(g as SVGGElement).style.setProperty('--coupe', coupe(s.tenus / s.max).toFixed(4))
     g.querySelectorAll('.ab-pip').forEach((p, i) => p.classList.toggle('on', i < s.tenus))
-    void n
   }
 
   /** Le solde, au cœur : il DESCEND quand on tisse — on voit ce qui part. */
@@ -429,7 +463,6 @@ export class EcranArbre {
     viseur.style.setProperty('--y', `${p.y.toFixed(1)}px`)
     viseur.style.setProperty('--s', (((n ? rayonNoeud(n) : GEO.coeur) + 15) / (GEO.noeud + 15)).toFixed(3))
     this.peintFiche(n, e)
-    this.peintBranches(b?.id ?? null, e)
     const s = n ? statut(n, e, this.noeuds) : null
     const cle = `${this.hooks.manette()}|${s?.suite ?? ''}`
     if (cle !== this.legende) {
@@ -454,9 +487,9 @@ export class EcranArbre {
       const tout = avancement(this.noeuds, null, e)
       fiche.style.setProperty('--t', '#63b7e6')
       carte.innerHTML =
-        '<div class="ab-f-tete"><span class="ab-f-famille">LE CŒUR</span><span class="ab-f-etat e-pleine">SUJET 21</span></div>' +
-        '<div class="ab-f-nom"><svg viewBox="-70 -70 140 140" aria-hidden="true"><circle r="50" fill="url(#ab-g-coeur)"/><circle class="ab-coeur-lisere" r="50"/>' +
-        `<path class="ab-coeur-reflet" d="${arc(39, 200, 255)}"/></svg><div><h3>LE VOLUME</h3><p>${e.memoire} DE MÉMOIRE</p></div></div>` +
+        '<div class="ab-f-tete"><span class="ab-f-famille">LE CŒUR</span><span class="ab-f-etat e-pleine"><i></i>SUJET 21</span></div>' +
+        `<div class="ab-f-nom"><svg viewBox="-80 -80 160 160" aria-hidden="true"><image href="${COEUR_URL}" x="-80" y="-80" width="160" height="160"/></svg>` +
+        `<div><h3>LE VOLUME</h3><p>${e.memoire} DE MÉMOIRE</p></div></div>` +
         '<p class="ab-f-desc">Tout part d’ici. La mémoire rapportée des descentes coule du volume vers ce que l’on choisit de tisser — quatre branches, quatre façons d’être.</p>' +
         `<div class="ab-f-action${tout.prets ? ' pleine' : ''}">${
           tout.prets
@@ -552,30 +585,16 @@ export class EcranArbre {
         action = 'RIEN NE S’Y TISSE ENCORE'
         classe = 'mystere'
     }
-    const r = rayonNoeud(n) * 1.5
+    // le médaillon montre le rendu entier, lueur comprise : un peu plus que sa portée
+    const r = rayonNoeud(n) * (PORTEE_SPRITE + 0.05)
     carte.innerHTML =
       `<div class="ab-f-tete"><span class="ab-f-famille">${formeSVG(b)}${esc(b.nom)}</span>` +
-      `<span class="ab-f-etat e-${s.suite}">${etat[s.suite]}</span></div>` +
-      `<div class="ab-f-nom"><svg viewBox="${f(-r)} ${f(-r)} ${f(r * 2)} ${f(r * 2)}" aria-hidden="true"><g class="ab-n ${classesNoeud(s)}" style="--t:${teinte};--niveau:${s.tenus / s.max}">${corpsNoeud(n)}</g></svg>` +
+      `<span class="ab-f-etat e-${s.suite}"><i></i>${etat[s.suite]}</span></div>` +
+      `<div class="ab-f-nom"><svg viewBox="${f(-r)} ${f(-r)} ${f(r * 2)} ${f(r * 2)}" aria-hidden="true"><g class="ab-n ${classesNoeud(s)}" style="--t:${teinte};--coupe:${coupe(s.tenus / s.max).toFixed(4)}">${corpsNoeud(n)}</g></svg>` +
       `<div><h3>${esc(n.nom)}</h3><p>${esc(n.sous ?? (n.maitre ? 'MAÎTRE DE LA BRANCHE' : s.max > 1 ? `PALIER ${s.tenus} / ${s.max}` : n.parents.length === 0 ? 'RACINE DE LA BRANCHE' : n.rang === 2 ? 'GESTE' : 'CAPACITÉ'))}</p></div></div>` +
       `<p class="ab-f-desc">${esc(n.desc)}</p>${rangs}${cond ? `<ul class="ab-f-cond">${cond}</ul>` : ''}` +
       `<div class="ab-f-action ${classe}" ${s.suite === 'pret' ? 'role="button" data-tisse="1"' : ''}>${action}</div>`
     carte.querySelectorAll('.ab-pip').forEach((p, i) => p.classList.toggle('on', i < s.tenus))
-  }
-
-  private peintBranches(active: BrancheId | null, e: EtatArbre): void {
-    this.q('.ab-f-branches').innerHTML =
-      '<h4><span>LES QUATRE BRANCHES</span></h4>' +
-      BRANCHES.map((b) => {
-        const av = avancement(this.noeuds, b.id, e)
-        const gele = brancheGelee(this.noeuds, b.id, e)
-        const note = gele ? 'GELÉE' : av.prets ? `${av.prets} PRÊTE${av.prets > 1 ? 'S' : ''} · ${av.tenus}/${av.total}` : `${av.tenus}/${av.total}`
-        return (
-          `<button type="button" class="ab-br${b.id === active ? ' actif' : ''}${gele ? ' gele' : ''}" data-branche="${b.id}" style="--t:${b.teinte}">` +
-          `${formeSVG(b)}<b>${esc(b.nom)}</b><em class="${av.prets && !gele ? 'prets' : ''}">${note}</em>` +
-          `<i><u style="--p:${av.total ? av.tenus / av.total : 0}"></u></i></button>`
-        )
-      }).join('')
   }
 
   // ---- LES GESTES ------------------------------------------------------------------------
