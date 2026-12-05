@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { dansForme, FORME_DISQUE } from '../game/formes'
 import { MAT_CHAUD, MAT_WALL, type ObstacleBox } from '../game/level'
-import { peindreParoi, redresseTrait, sommetCarre, type PointTrait } from './pinceauParoi'
+import { accroche, peindreParoi, redresseTrait, sommetCarre, type PointTrait } from './pinceauParoi'
 
 const PAROI: ObstacleBox = { minX: 0, minY: 0, maxX: 0, maxY: 0, material: MAT_WALL }
 
@@ -236,5 +236,88 @@ describe('pinceau de parois — peu de blocs (la limite des 159), fidèle au tra
     })
     expect(r.boxes).toHaveLength(1)
     expect(r.boxes[0].minX).toBeGreaterThanOrEqual(0)
+  })
+})
+
+describe('pinceau de parois — la force du redressement (demandée le 05/12)', () => {
+  // 41° à la main, un peu tremblé
+  const a = (41 * Math.PI) / 180
+  const rampe41 = trace((u) => [300 * u * Math.cos(a), 300 * u * Math.sin(a)], 60, 2)
+
+  it('aucun : le trait garde son angle, rien n’est ramené à 45°', () => {
+    const t = redresseTrait(rampe41, 32, { force: 'aucun' })
+    const d = t[t.length - 1]
+    expect(Math.abs(d.x - t[0].x)).not.toBe(Math.abs(d.y - t[0].y))
+  })
+
+  it('doux : 41° reste 41° (l’écart dépasse 4°) ; normal et fort le ramènent à 45°', () => {
+    const doux = redresseTrait(rampe41, 32, { force: 'doux' })
+    const fin = doux[doux.length - 1]
+    expect(Math.abs(fin.x - doux[0].x)).not.toBe(Math.abs(fin.y - doux[0].y))
+    for (const force of ['normal', 'fort'] as const) {
+      const t = redresseTrait(rampe41, 32, { force })
+      expect(t).toHaveLength(2)
+      expect(Math.abs(t[1].x - t[0].x)).toBe(Math.abs(t[1].y - t[0].y))
+    }
+  })
+
+  it('plus la force est grande, moins le trait a de sommets (donc de blocs)', () => {
+    const vague = trace((u) => [600 * u, 120 * Math.sin(u * Math.PI * 2)], 150, 1.5)
+    const n = (['aucun', 'doux', 'normal', 'fort'] as const).map((force) => redresseTrait(vague, 32, { force }).length)
+    for (let i = 1; i < n.length; i++) expect(n[i]).toBeLessThanOrEqual(n[i - 1])
+    expect(n[0]).toBeGreaterThan(n[3])
+  })
+})
+
+describe('pinceau de parois — l’accroche magnétique (demandée le 05/12)', () => {
+  const mur: ObstacleBox = { minX: 0, minY: 0, maxX: 200, maxY: 40, material: MAT_WALL }
+
+  it('près du début du trait, l’accroche referme la boucle', () => {
+    const a = accroche({ x: 105, y: 297 }, [mur], 16, { x: 100, y: 300 })
+    expect(a).toEqual({ x: 100, y: 300, sorte: 'debut' })
+  })
+
+  it('près d’un angle de mur : le sommet passe avant le bord', () => {
+    const a = accroche({ x: 196, y: 48 }, [mur], 16)
+    expect(a).toEqual({ x: 200, y: 40, sorte: 'sommet' })
+  })
+
+  it('le long d’un mur : le bout se pose sur le bord', () => {
+    const a = accroche({ x: 100, y: 50 }, [mur], 16)
+    expect(a).toEqual({ x: 100, y: 40, sorte: 'bord' })
+  })
+
+  it('le bout d’un trait rond déjà peint est une accroche', () => {
+    const r = peindreParoi([], [{ x: 0, y: 300 }, { x: 200, y: 300 }], 32, 'ronde', PAROI)
+    const a = accroche({ x: 206, y: 305 }, r.boxes, 16)
+    expect(a?.sorte).toBe('sommet')
+    expect(a?.x).toBeCloseTo(200, 6)
+    expect(a?.y).toBeCloseTo(300, 6)
+  })
+
+  it('trop loin : aucune accroche', () => {
+    expect(accroche({ x: 100, y: 120 }, [mur], 16)).toBeNull()
+  })
+
+  it('un trait accroché finit EXACTEMENT sur la cible, même redressé', () => {
+    // un trait presque horizontal qui finit sur le bord haut du mur, en biais
+    const pts = trace((u) => [300 - 200 * u, 140 - 98 * u], 40, 1)
+    const fin = { x: 100, y: 40 }
+    const t = redresseTrait(pts, 32, { fin })
+    expect(t[t.length - 1]).toEqual(fin)
+    for (const pointe of ['carree', 'ronde'] as const) {
+      const r = peindreParoi([mur], pts, 32, pointe, PAROI, undefined, { fin })
+      // la paroi peinte TOUCHE le mur : la matière neuve couvre le bord visé
+      const neuves = r.boxes.filter((b) => b !== mur)
+      expect(neuves.some((b) => dansForme(b, 100, 41)), pointe).toBe(true)
+    }
+  })
+
+  it('une boucle accrochée à son début se referme sans interstice', () => {
+    const cercle = trace((u) => [220 * Math.cos(2 * Math.PI * u * 0.97), 220 * Math.sin(2 * Math.PI * u * 0.97)], 120, 1)
+    const debut = { x: Math.round(cercle[0].x), y: Math.round(cercle[0].y) }
+    const t = redresseTrait(cercle, 32, { debut, fin: debut })
+    expect(t[0]).toEqual(debut)
+    expect(t[t.length - 1]).toEqual(debut)
   })
 })
