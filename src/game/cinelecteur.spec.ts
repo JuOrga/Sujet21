@@ -1,25 +1,32 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { LecteurCinematique, type SonsCine } from './cinelecteur'
-import { plancheVierge, type CinematiqueDef } from './cinematique'
+import { LecteurCinematique, poseSousTitres, type SonsCine } from './cinelecteur'
+import { MOTS_RESTE, plancheVierge, TEXTE_DELAI, type CinematiqueDef } from './cinematique'
 
 // Le lecteur vit dans le DOM, les tests tournent sous node : un faux
 // élément suffit — le lecteur n'en lit que des noms de classes, une source
-// d'image et des écouteurs. On suit la planche affichée par la source de
-// son image.
+// d'image, des styles et des écouteurs. On suit la planche affichée par la
+// source de son image.
 class FauxEl {
   className = ''
   textContent = ''
   src = ''
   hidden = true
   offsetWidth = 0
-  style = { setProperty: (): void => {} }
+  style: Record<string, unknown> = { setProperty: (): void => {} }
   classList = { add: (): void => {}, remove: (): void => {}, toggle: (): void => {} }
   readonly enfants = new Map<string, FauxEl>()
+  fils: (FauxEl | string)[] = []
   set innerHTML(_html: string) {}
   querySelector(sel: string): FauxEl {
     let e = this.enfants.get(sel)
     if (!e) this.enfants.set(sel, (e = new FauxEl()))
     return e
+  }
+  replaceChildren(): void {
+    this.fils = []
+  }
+  append(f: FauxEl | string): void {
+    this.fils.push(f)
   }
   addEventListener(): void {}
 }
@@ -45,6 +52,7 @@ beforeEach(() => {
   g.Image = class {
     src = ''
   }
+  g.document = { createElement: () => new FauxEl() }
 })
 afterEach(() => {
   vi.useRealTimers()
@@ -170,5 +178,53 @@ describe('le lecteur monté sur une chanson', () => {
     expect(affichee(root)).toBe('/p0.webp')
     await vi.advanceTimersByTimeAsync(5100)
     expect(appels).toEqual([])
+  })
+})
+
+describe('les sous-titres', () => {
+  const mots = (p: FauxEl): FauxEl[] => p.fils.filter((f): f is FauxEl => typeof f !== 'string')
+  const delai = (m: FauxEl): number => parseFloat(String(m.style.animationDelay))
+
+  it('paraissent mot à mot, dans l’ordre, après que l’image s’installe', () => {
+    const hote = new FauxEl()
+    poseSousTitres(hote as unknown as HTMLElement, 'Il est venu mourir à une année-lumière d’ici.', 5)
+    expect(hote.fils).toHaveLength(1)
+    const ms = mots(hote.fils[0] as FauxEl)
+    expect(ms.map((m) => m.textContent).join(' ')).toBe('Il est venu mourir à une année-lumière d’ici.')
+    expect(delai(ms[0])).toBeCloseTo(TEXTE_DELAI, 2)
+    for (let i = 1; i < ms.length; i++) expect(delai(ms[i])).toBeGreaterThan(delai(ms[i - 1]))
+    // la phrase est entière avant la fin de la planche, avec le temps de la lire
+    expect(delai(ms.at(-1)!)).toBeLessThanOrEqual(5 - MOTS_RESTE)
+  })
+
+  it('une ligne vide fait un sous-titre de plus, qui remplace le premier', () => {
+    const hote = new FauxEl()
+    poseSousTitres(
+      hote as unknown as HTMLElement,
+      'Ce soir-là, le Soleil s’est couché comme il le faisait depuis que le monde est monde.\n\nEt pourtant, il a continué de faire jour.',
+      11,
+    )
+    expect(hote.fils).toHaveLength(2)
+    const [a, b] = hote.fils as FauxEl[]
+    // le premier s'efface ; le second, dernier de la planche, reste
+    expect(String(a.style.animation)).toMatch(/^cn-efface /)
+    expect(b.style.animation).toBeUndefined()
+    const finA = parseFloat(String(a.style.animation).split(' ')[3]) + 0.35
+    expect(delai(mots(b)[0])).toBeGreaterThanOrEqual(finA)
+    expect(mots(b).map((m) => m.textContent).join(' ')).toBe('Et pourtant, il a continué de faire jour.')
+  })
+
+  it('une planche muette n’a pas de sous-titre', () => {
+    const hote = new FauxEl()
+    hote.fils = ['reste de la planche d’avant']
+    poseSousTitres(hote as unknown as HTMLElement, '', 3)
+    expect(hote.fils).toEqual([])
+  })
+
+  it('« : » reste collé au mot qui le précède (insécable)', () => {
+    const hote = new FauxEl()
+    poseSousTitres(hote as unknown as HTMLElement, 'Mais un jour, c’est trop long : il leur fallait la seconde.', 4)
+    const ms = mots(hote.fils[0] as FauxEl).map((m) => m.textContent)
+    expect(ms).toContain('long\u00a0:')
   })
 })

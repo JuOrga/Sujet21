@@ -86,6 +86,64 @@ export function texteAffiche(texte: string): string {
   return texte.replace(/ ([:;!?»])/g, '\u00a0$1').replace(/« /g, '«\u00a0')
 }
 
+// ---- LES SOUS-TITRES d'une planche. Une ligne vide dans le texte en
+// commence un nouveau, qui REMPLACE le précédent à l'écran, dans la même
+// planche (même image, même mouvement). Le concepteur, 05/12 : « Il est
+// venu mourir à une année-lumière d'ici. » noyé au bout d'un long
+// sous-titre perdait son poids ; seul, il le garde.
+
+/** Les sous-titres d'un texte de planche, dans l'ordre. */
+export function blocsTexte(texte: string): string[] {
+  return texte
+    .split(/\n\s*\n/)
+    .map((b) => b.replace(/\s+/g, ' ').trim())
+    .filter((b) => b !== '')
+}
+
+// Le temps de lecture d'un sous-titre : celui sur lequel l'ouverture a été
+// calée sur sa chanson (~15 caractères par seconde, plus 0,9 s).
+export const LECTURE_CPS = 15
+export const LECTURE_PAUSE = 0.9
+
+/** Quand chaque sous-titre commence et finit, en s depuis le début de la
+ *  planche : la durée de la planche partagée au prorata du temps de
+ *  lecture de chacun. */
+export function horaireBlocs(blocs: string[], duree: number): { debut: number; fin: number }[] {
+  const poids = blocs.map((b) => b.length / LECTURE_CPS + LECTURE_PAUSE)
+  const total = poids.reduce((s, x) => s + x, 0)
+  let t = 0
+  return poids.map((x) => {
+    const debut = t
+    t += (duree * x) / total
+    return { debut, fin: t }
+  })
+}
+
+// LES MOTS PARAISSENT AU FUR ET À MESURE (le concepteur, 05/12), deux fois
+// plus vite qu'on ne lit (30 caractères par seconde contre 15) : la phrase
+// finit d'arriver bien avant qu'on ait fini de la lire. À 20, le concepteur
+// la trouvait trop lente à venir. Un sous-titre court en temps accélère
+// pour être entier au moins MOTS_RESTE s avant de s'effacer.
+export const MOTS_CPS = 30
+export const MOTS_RESTE = 1.2
+export const TEXTE_DELAI = 0.35 // le premier sous-titre attend que l'image s'installe
+
+/** L'instant où chaque mot d'un sous-titre paraît, en s depuis le début
+ *  de la planche. Les mots sont ceux du texte AFFICHÉ (texteAffiche : une
+ *  insécable soude « berceuse : » en un seul mot). */
+export function horaireMots(mots: string[], debut: number, fin: number, premier: boolean): number[] {
+  const depart = debut + (premier ? TEXTE_DELAI : 0.1)
+  const longueur = mots.reduce((s, m) => s + m.length + 1, 0)
+  const fenetre = Math.max(0.5, fin - depart - MOTS_RESTE)
+  const cps = Math.max(MOTS_CPS, longueur / fenetre)
+  let n = 0
+  return mots.map((m) => {
+    const t = depart + n / cps
+    n += m.length + 1
+    return t
+  })
+}
+
 export function plancheVierge(): PlancheDef {
   return {
     image: '',
@@ -237,7 +295,7 @@ export function sauveCinematiques(cines: CinematiqueDef[]): void {
 // au volume sa propre naissance, en cinq temps :
 //
 //   prologue  le noir, et l'eau qu'il était ;
-//   I         la nuit où il a fait jour (le flash, la chambre, la radio) ;
+//   I         la nuit où il a fait jour (le flash, les deux soleils) ;
 //   II        ce qui vient derrière (les deux vagues, le premier compteur) ;
 //   III       contre une étoile (un seul peuple, la fusion, le bouclier) ;
 //   IV        l'œil (la station, le télescope, le miroir qui manque).
@@ -270,7 +328,7 @@ export function sauveCinematiques(cines: CinematiqueDef[]): void {
 //     7,34 s   la Terre de nuit, sur le premier temps appuyé après l'intro
 //    24,46 s   le flash, sur la montée du premier sommet (le plus fort à 26 s,
 //             où le blanc s'ouvre sur le second soleil, à 26,49 s)
-//    37,66 s   la chambre, sur la rentrée de la basse après le creux
+//    37,66 s   le dessin aux deux soleils, sur la rentrée de la basse après le creux
 //   140,03 s   la station, au seuil du sommet final
 //   148,74 s   « un miroir », sur le plus fort du sommet
 //   154,53 s   la cuve, sur le dernier coup : la musique retombe derrière
@@ -321,7 +379,7 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
       // la Terre de nuit, ses villes allumées : le monde d'avant
       image: '/assets/cine/premisse-1.webp',
       texte:
-        'Pendant des millions d’années, un soleil a erré entre les étoiles sans que personne le voie passer. Il est venu mourir à une année-lumière d’ici.',
+        'Pendant des millions d’années, un soleil a erré entre les étoiles sans que personne le voie passer.\n\nIl est venu mourir à une année-lumière d’ici.',
       duree: 10.71,
       effet: 'zoom-avant',
       fondu: 'noir',
@@ -356,7 +414,7 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
       // on y entre par le blanc du flash, au plus fort du premier sommet
       image: '/assets/cine/premisse-2.webp',
       texte:
-        'Ce soir-là, le Soleil s’est couché comme il le faisait depuis que le monde est monde. Et pourtant, il a continué de faire jour.',
+        'Ce soir-là, le Soleil s’est couché comme il le faisait depuis que le monde est monde.\n\nEt pourtant, il a continué de faire jour.',
       duree: 11.17,
       effet: 'pan-haut',
       fondu: 'blanc',
@@ -365,11 +423,14 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
       piste: '',
     },
     {
-      // une chambre, la nuit, le drap cloué sur une lumière de plein midi
-      // (37,66 s : la basse rentre)
-      image: '/assets/cine/chambre.webp',
+      // un dessin d'enfant aux deux soleils (37,66 s : la basse rentre). Il
+      // remplace, le 05/12, les draps cloués aux fenêtres et la radio qui
+      // rassurait, que le concepteur n'aimait pas. Les adultes SAVENT (le
+      // concepteur : tout le monde savait que le front arriverait) :
+      // l'astronome ne révèle rien, il dit tout haut ce qu'ils redoutent
+      image: '/assets/cine/dessin.webp',
       texte:
-        'On a cloué des draps aux fenêtres pour pouvoir dormir, et pendant des semaines, la radio a répété, comme une berceuse :',
+        'Pendant des semaines, il n’y a plus eu de nuit. Dans les écoles, les enfants se sont mis à dessiner deux soleils.',
       duree: 8.54,
       effet: 'zoom-avant',
       fondu: 'noir',
@@ -378,8 +439,8 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
       piste: '',
     },
     {
-      image: '/assets/cine/chambre.webp',
-      texte: '« … cette lumière ne présente aucun danger. Nous répétons : aucun danger. »',
+      image: '/assets/cine/dessin.webp',
+      texte: 'Leurs parents, eux, savaient ce que le second annonçait.',
       duree: 5.72,
       effet: 'zoom-arriere',
       fondu: 'aucun',
@@ -413,7 +474,7 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
       // le front, immense ; la Terre, un point
       image: '/assets/cine/premisse-3.webp',
       texte:
-        'Car un soleil qui meurt envoie deux vagues. La première est sa lumière, qui court plus vite que tout : c’est elle qui avait chassé la nuit.',
+        'Car un soleil qui meurt envoie deux vagues. La première est sa lumière, qui court plus vite que tout.\n\nC’est elle qui avait chassé la nuit.',
       duree: 9.92,
       effet: 'zoom-avant',
       fondu: 'noir',
@@ -424,7 +485,7 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
     {
       image: '/assets/cine/premisse-3.webp',
       texte:
-        'La seconde est sa matière, un front mince et dense, plus large que le ciel. Elle avance bien plus lentement : elle mettrait dix ans à venir jusqu’à nous.',
+        'La seconde est sa matière, un front mince et dense, plus large que le ciel. Elle avance bien plus lentement.\n\nElle mettrait dix ans à venir jusqu’à nous.',
       duree: 11.33,
       effet: 'zoom-arriere',
       fondu: 'aucun',
@@ -511,10 +572,12 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
     },
     // ——— IV. L'ŒIL ———
     {
-      // le compteur, seul : les cases de l'heure toujours à « -- »
+      // le compteur, seul : les cases de l'heure toujours à « -- ». Le
+      // 05/12, « l'année, puis le mois, puis le jour » est tombé (le
+      // concepteur n'aimait pas ces « puis » répétés)
       image: '/assets/cine/rebours-3.webp',
       texte:
-        'Ils savaient l’année, puis le mois, puis le jour. Mais pour sauver le monde, il leur fallait la seconde.',
+        'Ils savaient quel jour le front arriverait.\n\nMais un jour, c’est trop long : il leur fallait la seconde.',
       duree: 7.77,
       effet: 'zoom-avant',
       fondu: 'noir',

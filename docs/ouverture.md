@@ -52,17 +52,17 @@ d'une même image alternent zoom avant et zoom arrière : la seconde reprend
 | 1 | 0:00,00 | `noir` | fixe, fondu noir | Vous ne vous en souvenez pas. |
 | 2 | 0:03,76 | `noir` | fixe, une goutte | À l'époque, vous n'étiez que de l'eau. |
 | | | **I. La nuit où il a fait jour** | | |
-| 3 | 0:07,34 | `premisse-1` la Terre de nuit | zoom avant, fondu noir | Pendant des millions d'années, un soleil a erré entre les étoiles sans que personne le voie passer. Il est venu mourir à une année-lumière d'ici. |
+| 3 | 0:07,34 | `premisse-1` la Terre de nuit | zoom avant, fondu noir | Pendant des millions d'années, un soleil a erré entre les étoiles sans que personne le voie passer.<br>Il est venu mourir à une année-lumière d'ici. |
 | 4 | 0:18,05 | `premisse-1` | zoom arrière | Sa lumière a mis un an à nous parvenir. Quand elle est arrivée, il était déjà mort. |
 | 5 | 0:24,46 | `blanc` le flash, 2 s, la montée du premier sommet | fixe, coupe franche | *(muette)* |
-| 6 | 0:26,49 | `premisse-2` les deux soleils | panoramique vers le haut, **fondu blanc** | Ce soir-là, le Soleil s'est couché comme il le faisait depuis que le monde est monde. Et pourtant, il a continué de faire jour. |
-| 7 | 0:37,66 | `chambre` le drap cloué, la basse rentre | zoom avant, fondu noir | On a cloué des draps aux fenêtres pour pouvoir dormir, et pendant des semaines, la radio a répété, comme une berceuse : |
-| 8 | 0:46,20 | `chambre` | zoom arrière | « … cette lumière ne présente aucun danger. Nous répétons : aucun danger. » |
+| 6 | 0:26,49 | `premisse-2` les deux soleils | panoramique vers le haut, **fondu blanc** | Ce soir-là, le Soleil s'est couché comme il le faisait depuis que le monde est monde.<br>Et pourtant, il a continué de faire jour. |
+| 7 | 0:37,66 | `dessin` le dessin d'enfant aux deux soleils, la basse rentre | zoom avant, fondu noir | Pendant des semaines, il n'y a plus eu de nuit. Dans les écoles, les enfants se sont mis à dessiner deux soleils. |
+| 8 | 0:46,20 | `dessin` | zoom arrière | Leurs parents, eux, savaient ce que le second annonçait. |
 | | | **II. Ce qui vient derrière** | | |
 | 9 | 0:51,92 | `noir` | fixe, fondu noir | « Ce n'est pas la lumière qui nous inquiète. » |
 | 10 | 0:56,18 | `noir` | fixe | « C'est ce qui vient derrière. » |
-| 11 | 0:59,03 | `premisse-3` le front | zoom avant, fondu noir | Car un soleil qui meurt envoie deux vagues. La première est sa lumière, qui court plus vite que tout : c'est elle qui avait chassé la nuit. |
-| 12 | 1:08,95 | `premisse-3` | zoom arrière | La seconde est sa matière, un front mince et dense, plus large que le ciel. Elle avance bien plus lentement : elle mettrait dix ans à venir jusqu'à nous. |
+| 11 | 0:59,03 | `premisse-3` le front | zoom avant, fondu noir | Car un soleil qui meurt envoie deux vagues. La première est sa lumière, qui court plus vite que tout.<br>C'est elle qui avait chassé la nuit. |
+| 12 | 1:08,95 | `premisse-3` | zoom arrière | La seconde est sa matière, un front mince et dense, plus large que le ciel. Elle avance bien plus lentement.<br>Elle mettrait dix ans à venir jusqu'à nous. |
 | 13 | 1:20,28 | `premisse-3` | zoom avant, un souffle | En quelques minutes, elle emportera tout l'air du monde : le bleu du ciel, le vent, et le souffle de chaque être vivant. |
 | 14 | 1:28,76 | `rebours-1` 09 ans 11 mois 28 jours | zoom avant, fondu noir | Ce jour-là, l'humanité a appris à compter à rebours. |
 | | | **III. Contre une étoile** | | |
@@ -72,7 +72,7 @@ d'une même image alternent zoom avant et zoom arrière : la seconde reprend
 | 18 | 1:55,98 | `premisse-5` le bouclier | zoom arrière, fondu noir | Autour de la Terre, ils ont tissé un bouclier de plasma, qui ne pourra s'allumer qu'une fois, et quelques instants seulement. |
 | 19 | 2:05,21 | `premisse-5` | zoom avant | Trop tôt, il s'éteindra devant un ciel vide. Trop tard, il n'y aura plus rien à protéger. |
 | | | **IV. L'œil** | | |
-| 20 | 2:12,26 | `rebours-3` 02 ans 01 mois 19 jours | zoom avant, fondu noir | Ils savaient l'année, puis le mois, puis le jour. Mais pour sauver le monde, il leur fallait la seconde. |
+| 20 | 2:12,26 | `rebours-3` 02 ans 01 mois 19 jours | zoom avant, fondu noir | Ils savaient quel jour le front arriverait.<br>Mais un jour, c'est trop long : il leur fallait la seconde. |
 | 21 | 2:20,03 | `approche-5` le module Méduse, le sommet final | zoom avant, fondu noir | Là-haut, ils ont bâti la station, cœur battant du bouclier, et au bout, un télescope qui leur donnera cette seconde. |
 | 22 | 2:28,74 | `approche-6` le hublot | zoom avant, la buée | Il ne lui manque qu'un miroir. Un miroir comme personne n'en a jamais fait. |
 | | | **Le zoom sur le volume** | | |
@@ -80,8 +80,17 @@ d'une même image alternent zoom avant et zoom arrière : la seconde reprend
 | 24 | 2:41,38 | `volume-1` deux fois plus près | zoom avant | *(muette)* |
 | 25 | 2:46,00 | `volume-2` 3,2 fois plus près, dans le silence d'avant la dernière houle | zoom avant, une goutte | *(muette)* |
 
+Un `<br>` marque **un sous-titre de plus dans la même planche** : il
+remplace le précédent à l'écran, sur la même image (§2 bis).
+
 Quelques partis pris :
 
+- **Les adultes savent** (plans 7 et 8). Le concepteur, le 05/12 : « tout
+  le monde savait que le front de matière allait arriver ». Les draps
+  cloués aux fenêtres et la radio qui rassurait (« cette lumière ne
+  présente aucun danger ») sont partis : les enfants dessinent deux
+  soleils, leurs parents savent ce que le second annonce, et l'astronome
+  ne révèle rien, il dit tout haut ce qu'ils redoutent.
 - **La réplique du miroir tombe sur le hublot**, derrière lequel luit la
   cuve : l'image répond avant que le joueur ne comprenne. Le montage
   muet qui suit finit de répondre, sans le dire.
@@ -93,6 +102,30 @@ Quelques partis pris :
   calcul. La station est le module Méduse vu du dehors (`approche-5`).
   Une vraie planche de la station et du télescope pourra revenir au
   plan 21.
+
+## 2 bis. Les sous-titres
+
+Demandé par le concepteur le 05/12, après la mise en ligne :
+
+- **Une ligne vide dans le texte d'une planche commence un sous-titre de
+  plus.** Il prend la place du précédent, qui s'efface juste avant, sur la
+  même image et le même mouvement. La planche se partage entre ses
+  sous-titres au prorata de leur temps de lecture (`horaireBlocs`). Trois
+  phrases noyées au bout d'un long sous-titre y ont gagné leur poids : « Il
+  est venu mourir à une année-lumière d'ici. », « Et pourtant, il a
+  continué de faire jour. », « C'est elle qui avait chassé la nuit. »,
+  « Elle mettrait dix ans à venir jusqu'à nous. »
+- **Les mots paraissent un à un**, au lieu du sous-titre entier d'un
+  coup : 30 caractères par seconde, deux fois plus vite qu'on ne lit (le
+  montage compte 15), pour que la phrase finisse d'arriver bien avant
+  qu'on ait fini de la lire (à 20, elle venait trop lentement). Un sous-titre court en temps accélère pour être entier
+  au moins 1,2 s avant de s'effacer (`horaireMots`). Le premier attend
+  0,35 s que l'image s'installe, comme l'ancien fondu.
+
+Tout est posé d'avance en CSS (un délai d'animation par mot,
+`poseSousTitres` dans `cinelecteur.ts`) : rien à minuter, et un toucher
+qui change de planche remplace le tout. La table de montage le rappelle
+sous le champ TEXTE.
 
 ## 3. La musique : « A Harmonic Minor »
 
@@ -112,8 +145,8 @@ noire (un temps toutes les 0,71 s).
 
 **Le calage.** Les grands moments du récit sont posés sur ces changements
 (la Terre à 7,34 s, le flash à 24,46 s, le blanc qui s'ouvre sur le
-second soleil à 26,49 s, au plus fort du premier sommet, la chambre à
-37,66 s, la station à 140,03 s, « un miroir » à 148,74 s, la cuve sur le
+second soleil à 26,49 s, au plus fort du premier sommet, le dessin aux
+deux soleils à 37,66 s, la station à 140,03 s, « un miroir » à 148,74 s, la cuve sur le
 dernier coup à 154,53 s, le volume au plus près à 166 s). Entre ces
 points, chaque coupe est placée **sur un temps** du morceau, en
 équilibrant le temps de lecture : environ 15 caractères par seconde, plus
@@ -161,7 +194,7 @@ qui est fait pour éblouir).
 | Fichier | D'où elle vient |
 | --- | --- |
 | `premisse-1` à `premisse-5`, `approche-5`, `approche-6`, `ouverture-1` | le concepteur |
-| `chambre` | **Blender**, `tools/cine/chambre.py` : une chambre dans la nuit, un drap cloué sur la fenêtre, derrière, une lumière de plein midi ; une radio allumée sur la table de chevet. Le drap est une vraie simulation de tissu, cloué en trois points, gonflé d'un souffle. |
+| `dessin` | **Blender**, `tools/cine/dessin.py` : un dessin d'enfant aux deux soleils sur un pupitre d'école, en pleine nuit, dans le carré de lumière que le second soleil fait entrer par la fenêtre ; des crayons de cire autour. Le dessin lui-même est tracé par `tools/cine/dessin_enfant.py` : la cire n'accroche que le grain du papier, la main tremble, déborde et repasse. Elle remplace le 05/12 la planche `chambre` (le drap cloué, la radio). |
 | `rebours-1` à `rebours-3` | `tools/cine/rebours.cjs` : le panneau du hub, peint par **sa vraie fonction** (`dessinePanneauRebours`) avec les vraies polices, vu de face. |
 | `noir`, `blanc` | `tools/cine/ouverture-planches.py` : deux aplats légèrement grainés (sans quoi le WebP les découpe en bandes). Le blanc est **celui du fondu blanc du lecteur** (`#eaf6fa`) : le flash et le fondu qui en sort ne font qu'un. |
 | `volume-1`, `volume-2` | le même script : `ouverture-1` recadrée sur le volume, deux puis 3,2 fois. Le zoom du lecteur ne pousse qu'à 1,1 : pour finir sur le volume, il faut des planches déjà rapprochées. |
@@ -169,7 +202,7 @@ qui est fait pour éblouir).
 Pour les refaire :
 
 ```bash
-python3 tools/cine/chambre.py public/assets/cine/chambre.webp 1600 96   # Blender (pip install bpy)
+python3 tools/cine/dessin.py public/assets/cine/dessin.webp 1600 96     # Blender (pip install bpy)
 node tools/cine/rebours.cjs public/assets/cine                            # Playwright
 python3 tools/cine/ouverture-planches.py public/assets/cine
 ```
