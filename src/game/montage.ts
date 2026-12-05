@@ -815,7 +815,7 @@ export class TableMontage {
         <div class="mt-vignette"><img alt="" draggable="false" /><span>${i + 1}</span></div>
         <div class="mt-champs">
           <label class="mt-large">IMAGE <span class="mt-image"><input data-ch="image" placeholder="/assets/cine/… ou URL" ${gel ? 'disabled' : ''} /><button type="button" data-op="biblio" title="Choisir dans la bibliothèque d'images" ${gel || !this.opts.choisirImage ? 'disabled' : ''}>▣</button></span></label>
-          <label class="mt-large">TEXTE <textarea data-ch="texte" rows="2" ${gel ? 'disabled' : ''}></textarea></label>
+          <label class="mt-large">TEXTE <small>(une ligne vide : sous-titre suivant)</small> <textarea data-ch="texte" rows="2" ${gel ? 'disabled' : ''}></textarea></label>
           <label>DURÉE (s) <input data-ch="duree" type="number" min="${DUREE_MIN}" max="${DUREE_MAX}" step="0.5" ${gel ? 'disabled' : ''} /></label>
           <label>EFFET <select data-ch="effet" ${gel ? 'disabled' : ''}>${EFFETS.map((e) => `<option value="${e}">${EFFET_NOMS[e]}</option>`).join('')}</select></label>
           <label>FONDU <select data-ch="fondu" ${gel ? 'disabled' : ''}>${FONDUS.map((f) => `<option value="${f}">${f}</option>`).join('')}</select></label>
