@@ -79,6 +79,28 @@ export const BRUITAGES: Bruitage[] = [
   'vortex-sas',
 ]
 
+// LES CHANSONS : des morceaux ENTIERS, joués une fois du début à la fin,
+// stéréo — pas des lits en boucle. Une cinématique peut en porter une
+// (champ `chanson`) et se monter dessus : ses planches tombent alors sur
+// les temps du morceau (cinelecteur.ts). La première est celle que le
+// concepteur a choisie le 05/12/2026 pour l'ouverture.
+export type Chanson = 'a-harmonic-minor'
+export const CHANSONS: Chanson[] = ['a-harmonic-minor']
+export const CHANSON_NOMS: Record<Chanson, string> = {
+  'a-harmonic-minor': 'A Harmonic Minor (l’ouverture)',
+}
+/** Durée de chaque chanson, en s, mesurée sur le fichier livré : le
+ *  montage ne doit pas la dépasser (au-delà, les planches finiraient en
+ *  silence). */
+export const CHANSON_DUREES: Record<Chanson, number> = {
+  'a-harmonic-minor': 174.0,
+}
+// Le niveau d'une chanson sur le bus musique. Le fichier est calé à la
+// sonie des musiques de l'accueil (tools/audio/prepare.py : -22,6 LUFS
+// contre -22,7) ; le lit de l'accueil joue à 0,85, la chanson à 1 : seule
+// à jouer, elle passe un peu devant.
+const NIVEAU_CHANSON = 1
+
 export type Scene = 'accueil' | 'cuve' | 'muet'
 
 const XFADE = 2 // s de croisement au raccord de boucle et entre deux lits
@@ -182,6 +204,11 @@ export class Soundtrack {
   // null : l'accueil se tait (la touche « arrêt »).
   private litNom: string | null = null
   private litVoix: Voix | null = null
+  // LA CHANSON en cours (une seule à la fois) et le jeton de la dernière
+  // demande : un chargement qui arrive après un arrêt ou une autre demande
+  // est jeté, il ne part jamais en retard par-dessus.
+  private chansonEnCours: { src: AudioBufferSourceNode; gain: GainNode } | null = null
+  private jetonChanson = 0
   /** Appelé quand le lit d'accueil (re)part — dont au réveil du son : une
    * piste demandée son coupé part alors, et le lecteur doit le savoir. */
   onLitAccueil: ((fichier: string | null) => void) | null = null
@@ -287,17 +314,22 @@ export class Soundtrack {
     // disparaître — on reste dans la cuve, on est juste passé sous un accident.
     const attenue = jeu && this.zone ? 0.3 : 1
     const lit: Piste | 'paire' | null = jeu ? (this.ambiance ?? 'paire') : null
+    // Une chanson couvre tout : les lits et le lecteur de l'accueil se
+    // taisent le temps qu'elle joue, et reviennent seuls quand elle finit.
+    // Sans ça, l'ouverture jouerait sa chanson par-dessus la paire de la
+    // cuve (on y entre au premier lancement, la cuve tourne déjà derrière).
+    const place = this.chansonEnCours ? 0 : 1
     // sur l'accueil, la musique est celle du lecteur (litVoix) — aucune des
     // pistes gravées n'y joue, pas même « accueil » : elle n'est qu'une
     // piste de la liste comme les autres
-    this.litVoix?.niveau(this.niveauLit(), XFADE)
+    this.litVoix?.niveau(this.niveauLit() * place, XFADE)
     for (const p of PISTES) {
       let v = 0
       if (lit === 'paire' && p === 'cuve-tiede') v = (1 - this.chill) * attenue
       else if (lit === 'paire' && p === 'cuve-glaciale') v = this.chill * attenue
       else if (lit === p) v = attenue
       if (jeu && p === this.zone) v = Math.max(v, 0.85)
-      this.cibles.set(p, v)
+      this.cibles.set(p, v * place)
     }
     for (const [p, v] of this.cibles) {
       if (v > 0.001) void this.ouvrir(p, v)
@@ -345,6 +377,95 @@ export class Soundtrack {
     this.suspendu = new Voix(this.ctx, this.post, buf)
     // le temps du chargement, la visée a pu se relâcher
     this.suspendu.niveau(this.suspenduVoulu ? 1.5 : 0, 0.35)
+  }
+
+  // ---- La chanson d'une cinématique ----
+
+  /**
+   * Joue la chanson `nom` UNE fois, à partir de `depuis()` secondes (lu au
+   * moment où elle part : le chargement a pu prendre du temps, et le
+   * montage a avancé pendant ce temps). Résout avec son HORLOGE — la
+   * position dans le morceau de ce qu'on entend, en s — ou null si elle ne
+   * peut pas jouer : son coupé, fichier absent, contexte suspendu, ou une
+   * autre demande arrivée entre-temps. null pour `nom` : l'arrêter (fondu).
+   *
+   * L'horloge suit le contexte audio, pas la montre : quand la page passe
+   * en arrière-plan, le contexte se suspend (audio.ts), la chanson s'arrête
+   * et son horloge aussi — le montage l'attend au lieu de filer sans elle.
+   */
+  async chanson(nom: Chanson | null, depuis: () => number = () => 0): Promise<(() => number) | null> {
+    const jeton = ++this.jetonChanson
+    // une reprise (un toucher qui saute à la planche suivante) croise vite ;
+    // un arrêt (fin de la cinématique, ou passée) laisse retomber
+    this.coupeChanson(nom ? 0.25 : 1.2)
+    // les lits ne reviennent que si rien ne repart : une reprise ne doit pas
+    // les rouvrir pour quelques millisecondes
+    if (!nom || !this.eveille) {
+      this.applique()
+      return null
+    }
+    const buf = await this.charge(nom)
+    if (jeton !== this.jetonChanson) return null // une demande plus récente décide
+    const ctx = this.ctx
+    // Le geste qui lance l'ouverture est souvent celui qui réveille le son :
+    // le contexte est encore « suspended » pendant quelques millisecondes,
+    // le temps que sa reprise aboutisse. On l'attend un peu plutôt que de
+    // jouer l'ouverture muette — jamais page cachée (audio.ts l'y suspend
+    // exprès).
+    if (ctx && ctx.state === 'suspended' && !document.hidden) {
+      this.fx.resume()
+      await Promise.race([
+        new Promise((r) => ctx.addEventListener('statechange', r, { once: true })),
+        new Promise((r) => window.setTimeout(r, 400)),
+      ])
+      if (jeton !== this.jetonChanson) return null
+    }
+    // un contexte qui ne tourne pas ne ferait jamais avancer l'horloge : le
+    // montage resterait figé sur sa première planche
+    const depart = Math.max(0, depuis())
+    if (!buf || !ctx || !this.musique || ctx.state !== 'running' || depart >= buf.duration - 0.05) {
+      this.applique()
+      return null
+    }
+    const src = ctx.createBufferSource()
+    src.buffer = buf
+    const gain = ctx.createGain()
+    const t0 = ctx.currentTime + 0.05
+    if (depart > 0.05) {
+      // repris en cours de route : un fondu court, sinon on entend la coupe
+      gain.gain.setValueAtTime(0, t0)
+      gain.gain.linearRampToValueAtTime(NIVEAU_CHANSON, t0 + 0.35)
+    } else {
+      gain.gain.value = NIVEAU_CHANSON
+    }
+    src.connect(gain)
+    gain.connect(this.musique)
+    src.start(t0, depart)
+    const enCours = { src, gain }
+    this.chansonEnCours = enCours
+    src.onended = () => {
+      gain.disconnect()
+      if (this.chansonEnCours !== enCours) return
+      this.chansonEnCours = null
+      this.applique() // les lits reviennent
+    }
+    this.applique()
+    // ce qu'on ENTEND est en retard sur ce que le contexte joue de la
+    // latence de sortie (casque sans fil : jusqu'à 0,2 s) — l'image se cale
+    // sur l'oreille ; Safari ne la donne pas, elle compte alors pour zéro
+    const latence = (ctx as AudioContext & { outputLatency?: number }).outputLatency ?? 0
+    return () => depart + Math.max(0, ctx.currentTime - t0 - latence)
+  }
+
+  private coupeChanson(temps: number): void {
+    const c = this.chansonEnCours
+    if (!c || !this.ctx) return
+    this.chansonEnCours = null
+    const t = this.ctx.currentTime
+    c.gain.gain.cancelScheduledValues(t)
+    c.gain.gain.setValueAtTime(c.gain.gain.value, t)
+    c.gain.gain.linearRampToValueAtTime(0, t + temps)
+    c.src.stop(t + temps + 0.05)
   }
 
   // ---- Ponctuations et bruitages ----

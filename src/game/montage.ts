@@ -18,7 +18,16 @@ import {
   sauveCinematiques,
   serializeCinematique,
 } from './cinematique'
-import { BRUITAGES, PISTE_NOMS, PISTES, PONCTUATIONS } from './soundtrack'
+import {
+  BRUITAGES,
+  CHANSON_DUREES,
+  CHANSON_NOMS,
+  CHANSONS,
+  PISTE_NOMS,
+  PISTES,
+  PONCTUATIONS,
+  type Chanson,
+} from './soundtrack'
 import {
   deleteCine,
   fetchBibliotheque,
@@ -752,8 +761,12 @@ export class TableMontage {
         ? `<em>Cinématique partagée — DUPLIQUER pour la retoucher, puis ⇪ PARTAGER : le même code remplace cette version pour tout le monde.</em>`
         : `<em>Cinématique livrée avec le jeu — en lecture seule. DUPLIQUER pour la retoucher.</em>`
       : `<label>CODE <input data-ch="code" maxlength="24" /></label>
-         <label>TITRE <input data-ch="titre" maxlength="80" /></label>`
+         <label>TITRE <input data-ch="titre" maxlength="80" /></label>
+         <label>CHANSON <select data-ch="chanson">${optionsHTML(CHANSONS, CHANSON_NOMS, '— aucune —')}</select></label>
+         <small data-ch="calage"></small>`
     this.corpsEl.appendChild(tete)
+    // le total des durées face à la chanson ; refait à chaque durée changée
+    let majCalage = (): void => {}
     if (!gel) {
       const code = tete.querySelector('[data-ch=code]') as HTMLInputElement
       const titre = tete.querySelector('[data-ch=titre]') as HTMLInputElement
@@ -771,6 +784,26 @@ export class TableMontage {
         this.edite(() => {
           c.titre = titre.value.trim() || c.code
           this.rafraichitListe()
+        }),
+      )
+      // LA CHANSON : le montage se cale sur elle. Le total des durées
+      // s'affiche à côté de la sienne — au-delà, les dernières planches
+      // tomberaient en silence.
+      const chanson = tete.querySelector('[data-ch=chanson]') as HTMLSelectElement
+      const calage = tete.querySelector('[data-ch=calage]') as HTMLElement
+      majCalage = (): void => {
+        const total = c.planches.reduce((s, p) => s + p.duree, 0)
+        calage.textContent = c.chanson
+          ? `planches ${total.toFixed(1)} s · chanson ${CHANSON_DUREES[c.chanson].toFixed(1)} s`
+          : ''
+      }
+      chanson.value = c.chanson ?? ''
+      majCalage()
+      chanson.addEventListener('change', () =>
+        this.edite(() => {
+          if (chanson.value) c.chanson = chanson.value as Chanson
+          else delete c.chanson
+          majCalage()
         }),
       )
     }
@@ -832,6 +865,7 @@ export class TableMontage {
               ? Math.min(DUREE_MAX, Math.max(DUREE_MIN, v))
               : p.duree
             champ<HTMLInputElement>('duree').value = String(p.duree)
+            majCalage()
           } else if (ch === 'image') {
             p.image = champ<HTMLInputElement>('image').value.trim()
             if (p.image) img.src = p.image

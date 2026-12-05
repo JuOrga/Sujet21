@@ -11,8 +11,9 @@ import {
   parseCinematique,
   plancheVierge,
   serializeCinematique,
+  texteAffiche,
 } from './cinematique'
-import { BRUITAGES, PISTES, PONCTUATIONS } from './soundtrack'
+import { BRUITAGES, CHANSON_DUREES, CHANSONS, PISTES, PONCTUATIONS } from './soundtrack'
 
 describe('cinématiques — le format de données', () => {
   it('sérialise puis relit une cinématique à l’identique', () => {
@@ -87,6 +88,24 @@ describe('cinématiques — le format de données', () => {
     expect(p.image).toBe('i.webp') // la planche elle-même survit
   })
 
+  it('garde une chanson connue, écarte une inconnue en la nommant', () => {
+    const connue = parseCinematique({ code: 'X', chanson: 'a-harmonic-minor', planches: [plancheVierge()] })!
+    expect(connue.cine.chanson).toBe('a-harmonic-minor')
+    expect(connue.rejets).toEqual([])
+    const inconnue = parseCinematique({ code: 'X', chanson: 'la-marseillaise', planches: [plancheVierge()] })!
+    expect(inconnue.cine.chanson).toBeUndefined()
+    expect(inconnue.rejets).toEqual(['chanson « la-marseillaise » inconnue, retirée'])
+    // sans chanson, aucun champ ne s'invente : l'objet relu reste identique
+    expect('chanson' in parseCinematique({ code: 'X', planches: [plancheVierge()] })!.cine).toBe(false)
+  })
+
+  it('chaque chanson a son fichier et sa durée', () => {
+    for (const c of CHANSONS) {
+      expect(existsSync(join('public', 'sound', `${c}.mp3`)), c).toBe(true)
+      expect(CHANSON_DUREES[c], c).toBeGreaterThan(0)
+    }
+  })
+
   it('ignore une planche illisible mais garde les autres', () => {
     const r = parseCinematique({
       code: 'X',
@@ -153,9 +172,6 @@ describe('cinématiques livrées — les répliques tiennent le lore', () => {
     }
   })
 
-  it('l’ouverture nomme l’accident : l’amarrage manqué', () => {
-    expect(CINEMATIQUE_ESSAI.planches.some((p) => /amarrage/i.test(p.texte))).toBe(true)
-  })
 })
 
 // L'ouverture porte la prémisse du lore (docs/lore.md §1 à §4, chantier
@@ -174,12 +190,54 @@ describe('l’ouverture raconte la prémisse du lore', () => {
       }
   })
 
-  it('raconte, dans l’ordre, la supernova, le front, le bouclier, la station et la cuve', () => {
+  it('raconte, dans l’ordre, la supernova, les deux vagues, le compte à rebours, le bouclier, la station et le miroir', () => {
     const rang = (motif: RegExp) => textes.findIndex((t) => motif.test(t))
-    const etapes = [/étoile errante/, /deux soleils/, /front/, /fusion/, /bouclier/, /station/, /miroir/, /cuve/, /mode survie/]
+    const etapes = [
+      /de l’eau/,
+      /soleil a erré/,
+      /continué de faire jour/,
+      /deux vagues/,
+      /front/,
+      /compter à rebours/,
+      /bouclier/,
+      /la seconde/,
+      /station/,
+      /miroir/,
+    ]
     const rangs = etapes.map(rang)
     for (let i = 0; i < etapes.length; i++) expect(rangs[i], String(etapes[i])).toBeGreaterThanOrEqual(0)
     expect([...rangs].sort((a, b) => a - b)).toEqual(rangs)
+  })
+
+  // Le concepteur, 05/12 : l'ouverture s'arrête à la fin de la séquence IV
+  // (« la suite en dit beaucoup trop »), puis un zoom sur le volume. La
+  // cuve, l'éveil, l'amarrage manqué ne se racontent plus ici.
+  it('s’arrête sur le miroir, puis s’approche du volume sans un mot', () => {
+    const planches = CINEMATIQUE_ESSAI.planches
+    const derniere = planches.length - 1 - [...planches].reverse().findIndex((p) => p.texte !== '')
+    expect(planches[derniere].texte).toMatch(/miroir/)
+    const fin = planches.slice(derniere + 1)
+    expect(fin.map((p) => p.image)).toEqual([
+      '/assets/cine/ouverture-1.webp',
+      '/assets/cine/volume-1.webp',
+      '/assets/cine/volume-2.webp',
+    ])
+    for (const p of fin) expect(p.effet).toBe('zoom-avant')
+    for (const motif of [/cuve/i, /amarrage/i, /mode survie/i, /fuite/i])
+      expect(textes.join(' '), String(motif)).not.toMatch(motif)
+  })
+
+  // Lore, 05/12 : au début, on sait l'année, le mois, le jour, pas encore la
+  // seconde — c'est ce que le télescope donnera. Aucune réplique ne doit
+  // afficher une heure, et les trois planches du compteur existent.
+  it('le compte à rebours ne donne ni heure, ni minute, ni seconde', () => {
+    for (const t of textes) expect(t).not.toMatch(/\d{1,2}:\d{2}/)
+    const compteurs = CINEMATIQUE_ESSAI.planches.map((p) => p.image).filter((i) => /rebours-\d/.test(i))
+    expect(compteurs).toEqual([
+      '/assets/cine/rebours-1.webp',
+      '/assets/cine/rebours-2.webp',
+      '/assets/cine/rebours-3.webp',
+    ])
   })
 
   it('le second soleil n’apparaît que dans l’ouverture', () => {
@@ -198,5 +256,53 @@ describe('l’ouverture raconte la prémisse du lore', () => {
     // la planète à anneau a cédé la place à la Terre
     for (const n of [1, 2, 3, 4])
       expect(CINEMATIQUE_ESSAI.planches.some((p) => p.image === `/assets/cine/approche-${n}.webp`)).toBe(false)
+  })
+})
+
+// Le concepteur, 05/12 : « A Harmonic Minor » pour l'ouverture. Le montage
+// est calé sur le morceau (docs/ouverture.md §3) : ces tests gardent le
+// calage, pour qu'une retouche d'une durée ne décale pas tout ce qui suit
+// en silence.
+describe('l’ouverture est montée sur sa chanson', () => {
+  const planches = CINEMATIQUE_ESSAI.planches
+  const debut = (image: string): number => {
+    const i = planches.findIndex((p) => p.image === `/assets/cine/${image}.webp`)
+    return planches.slice(0, i).reduce((s, p) => s + p.duree, 0)
+  }
+
+  it('porte la chanson, et dure exactement le morceau', () => {
+    expect(CINEMATIQUE_ESSAI.chanson).toBe('a-harmonic-minor')
+    const total = planches.reduce((s, p) => s + p.duree, 0)
+    expect(total).toBeCloseTo(CHANSON_DUREES['a-harmonic-minor'], 2)
+  })
+
+  it('pose les grands moments sur les changements du morceau', () => {
+    expect(debut('premisse-1')).toBeCloseTo(7.34, 2) // la Terre, après l'intro
+    expect(debut('blanc')).toBeCloseTo(24.46, 2) // le flash, le premier sommet
+    expect(debut('chambre')).toBeCloseTo(37.66, 2) // la basse rentre
+    expect(debut('approche-5')).toBeCloseTo(140.03, 2) // le sommet final
+    expect(debut('ouverture-1')).toBeCloseTo(154.53, 2) // le dernier coup
+  })
+
+  it('laisse la chanson seule : ni lit, ni ponctuation par-dessus', () => {
+    for (const p of planches) {
+      expect(p.piste, p.image).toBe('')
+      expect(p.ponctuation, p.image).toBe('')
+    }
+  })
+})
+
+// Le lecteur colle la ponctuation haute au mot d'avant : sans quoi « : »
+// tombait seul en tête de ligne dans l'ouverture du 05/12.
+describe('le texte affiché par le lecteur', () => {
+  it('lie la ponctuation haute et les guillemets par une insécable', () => {
+    expect(texteAffiche('comme une berceuse :')).toBe('comme une berceuse\u00a0:')
+    expect(texteAffiche('« Nous répétons : aucun danger. »')).toBe('«\u00a0Nous répétons\u00a0: aucun danger.\u00a0»')
+    expect(texteAffiche('Qui êtes-vous ? Où ; là !')).toBe('Qui êtes-vous\u00a0? Où\u00a0; là\u00a0!')
+  })
+
+  it('laisse le reste tel quel', () => {
+    expect(texteAffiche('')).toBe('')
+    expect(texteAffiche('Il est venu mourir à une année-lumière d’ici.')).toBe('Il est venu mourir à une année-lumière d’ici.')
   })
 })
