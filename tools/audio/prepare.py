@@ -7,7 +7,9 @@ ré-encode léger dans public/sound/ :
 
   · les lits et ambiances deviennent des boucles de 30 à 40 s, mono ;
   · les ponctuations sont coupées autour d'une attaque franche, 5 à 11 s ;
-  · les bruitages courts sont juste normalisés et allégés.
+  · les bruitages courts sont juste normalisés et allégés ;
+  · les chansons (morceaux joués entiers, une fois) restent entières et
+    stéréo : elles sont la seule musique de leur cinématique.
 
 Les bords sont fondus sur 40 ms : le décodeur MP3 ajoute quelques millisecondes
 de silence en tête, autant qu'elles tombent dans le fondu. Le raccord de boucle,
@@ -112,6 +114,23 @@ COURTS = [
 ]
 
 
+# Chansons : le morceau ENTIER, stéréo, joué une fois sous une cinématique
+# montée dessus (soundtrack.ts, CHANSONS). Rien n'est coupé : les planches
+# sont calées sur ses temps, une seconde retirée décalerait tout. Calées à
+# la SONIE des musiques de l'accueil, pas à leur RMS : à -22 dBFS RMS comme
+# elles, la chanson sortait à -19,6 LUFS intégrés contre -22,7 pour Sauve la
+# Terre (ffmpeg ebur128) — ses passages pleins pèsent plus lourd que leurs
+# boucles plates. À -25, elle mesure -22,6 LUFS. Crête sous -1 dBFS.
+# nom master, sortie, cible RMS (dBFS), débit kbps
+CHANSONS = [
+    # « A Harmonic Minor », l'ouverture (05/12/2026). Le master est le
+    # fichier Suno tel quel (Opus dans un M4A), remis dans un conteneur Ogg
+    # sans ré-encodage, pour que soundfile le lise. Elle reste stéréo : le
+    # côté (G-D) n'est qu'à 4,3 dB sous le centre (G+D), le mono l'écraserait.
+    ('a-harmonic-minor.opus', 'a-harmonic-minor.mp3', -25.0, 128),
+]
+
+
 def lire_mono(nom: str) -> tuple[np.ndarray, int]:
     x, sr = sf.read(os.path.join(SRC, nom), dtype='float64')
     return (x.mean(axis=1) if x.ndim > 1 else x), sr
@@ -121,8 +140,10 @@ def fondu(sig: np.ndarray, sr: int, entree: float, sortie: float) -> np.ndarray:
     a = max(1, int(entree * sr))
     b = max(1, int(sortie * sr))
     sig = sig.copy()
-    sig[:a] *= np.linspace(0, 1, a)
-    sig[-b:] *= np.linspace(1, 0, b) ** 1.5
+    # (n,) ou (n, canaux) : la rampe s'applique à chaque canal
+    forme = (-1,) + (1,) * (sig.ndim - 1)
+    sig[:a] *= np.linspace(0, 1, a).reshape(forme)
+    sig[-b:] *= (np.linspace(1, 0, b) ** 1.5).reshape(forme)
     return sig
 
 
@@ -141,12 +162,13 @@ def cale_crete(sig: np.ndarray, cible_db: float) -> np.ndarray:
 
 
 def encode(sig: np.ndarray, sr: int, debit: int, sortie: str) -> None:
+    # (n,) : mono ; (n, 2) : stéréo, entrelacée telle quelle
     pcm = np.clip(sig, -1, 1)
     pcm = (pcm * 32767).astype('<i2')
     enc = lameenc.Encoder()
     enc.set_bit_rate(debit)
     enc.set_in_sample_rate(sr)
-    enc.set_channels(1)
+    enc.set_channels(1 if pcm.ndim == 1 else pcm.shape[1])
     enc.set_quality(2)
     data = enc.encode(pcm.tobytes()) + enc.flush()
     with open(os.path.join(DST, sortie), 'wb') as f:
@@ -202,6 +224,16 @@ def main() -> None:
         taille = os.path.getsize(os.path.join(DST, out))
         total += taille
         print(f'bruitage  {out:30s} {len(x)/sr:5.1f} s  {taille/1024:6.0f} ko')
+    for nom, out, cible, debit in CHANSONS:
+        if not voulu(out):
+            continue
+        x, sr = sf.read(os.path.join(SRC, nom), dtype='float64')
+        # fondus de 10 et 50 ms : ni clic au départ, ni coupe sèche à la fin
+        seg = cale_rms(fondu(x, sr, 0.01, 0.05), cible)
+        encode(seg, sr, debit, out)
+        taille = os.path.getsize(os.path.join(DST, out))
+        total += taille
+        print(f'chanson   {out:30s} {len(x)/sr:5.1f} s  {taille/1024:6.0f} ko')
     print(f'\ntotal embarqué : {total/1024/1024:.2f} Mo')
 
 

@@ -4,7 +4,7 @@
 // caméra, texte, sons — que le lecteur (cinelecteur.ts) enchaîne. Le
 // vocabulaire d'effets est fermé : le montage compose, il ne code pas.
 
-import { BRUITAGES, PISTES, PONCTUATIONS } from './soundtrack'
+import { BRUITAGES, CHANSONS, PISTES, PONCTUATIONS, type Chanson } from './soundtrack'
 
 // Le mouvement de la planche, sur toute sa durée. « battement-rouge »
 // est l'alerte : pulsation rouge par-dessus un zoom discret.
@@ -63,11 +63,28 @@ export interface CinematiqueDef {
   code: string
   titre: string
   planches: PlancheDef[]
+  /** Une chanson jouée une fois, du début (soundtrack, CHANSONS) : le
+   *  montage se cale alors sur ELLE — chaque planche finit à l'instant du
+   *  morceau que donne la somme des durées, même si la page a calé ou si le
+   *  joueur a touché pour avancer. Absente : la cinématique se déroule à la
+   *  montre, planche après planche, comme avant. */
+  chanson?: Chanson
 }
 
 export const DUREE_MIN = 1
 export const DUREE_MAX = 30
 export const DUREE_DEFAUT = 5
+
+/** Le texte tel que le lecteur l'affiche. En français, « : », « ; », « ! »,
+ *  « ? » et le guillemet fermant se collent au mot d'avant, le guillemet
+ *  ouvrant au mot d'après, par une espace insécable : sans elle, la coupure
+ *  de ligne laissait « : » seul en tête de ligne (« comme une berceuse : »,
+ *  dans l'ouverture du 05/12). La donnée garde des espaces ordinaires, que
+ *  la table de montage tape au clavier ; même règle que les cartons de la
+ *  cérémonie (main.ts, sansPonctuationOrpheline). */
+export function texteAffiche(texte: string): string {
+  return texte.replace(/ ([:;!?»])/g, '\u00a0$1').replace(/« /g, '«\u00a0')
+}
 
 export function plancheVierge(): PlancheDef {
   return {
@@ -165,10 +182,13 @@ export function parseCinematique(
     if (p) planches.push(p)
   }
   if (planches.length === 0) return null
-  return {
-    cine: { code, titre: str(o.titre).trim() || code, planches },
-    rejets,
+  const cine: CinematiqueDef = { code, titre: str(o.titre).trim() || code, planches }
+  const chanson = str(o.chanson)
+  if (chanson) {
+    if ((CHANSONS as string[]).includes(chanson)) cine.chanson = chanson as Chanson
+    else rejets.push(`chanson « ${chanson} » inconnue, retirée`)
   }
+  return { cine, rejets }
 }
 
 export function serializeCinematique(cine: CinematiqueDef): string {
@@ -206,74 +226,184 @@ export function sauveCinematiques(cines: CinematiqueDef[]): void {
 }
 
 // ---- L'OUVERTURE : la cinématique livrée, jouée une seule fois, au tout
-// premier lancement. Elle porte la PRÉMISSE du lore (docs/lore.md §1 à §4,
-// chantier M5) avant de couper sur la cuve, en trois mouvements :
+// premier lancement. Elle porte la PRÉMISSE du lore (docs/lore.md §1 à §3,
+// chantier M5).
 //
-// 1. LA SUPERNOVA — la Terre, le flash, le front. C'est le SEUL endroit du
-//    jeu où le second soleil apparaît (bible §1) : le jeu se passe des
-//    années après, son ciel n'en garde rien. D'où « il y a neuf ans » : le
-//    compte à rebours du hub part de 0 an 9 mois 12 jours, et le front
-//    arrive environ dix ans après le flash.
-// 2. LA RÉPONSE — la fusion, le bouclier à tir unique, la station qui en
-//    est le cœur, et le télescope à qui il manque un miroir. La dernière
-//    réplique de ce mouvement (« un miroir ») est la passerelle : la
-//    planche suivante est le module où on le fabrique.
-// 3. LE VOLUME — le module Méduse et son hublot (les deux dernières
-//    planches de l'ancienne approche, §26 d'assets-ia), puis l'intérieur.
-//    L'alerte n'est plus une fuite des Créateurs : c'est l'amarrage raté
-//    qui met la station en mode survie (bible §4), et les alertes qui le
-//    précèdent sont des signes avant-coureurs, pas un complot.
+// RÉÉCRITE LE 05/12/2026 sur le script choisi par le concepteur. L'ancienne
+// énonçait des faits en petites phrases (« Il y a neuf ans, une étoile
+// errante a frôlé le système solaire. ») : il voulait de l'émotion, des
+// phrases amples, et que la menace s'explique — la supernova envoie d'abord
+// sa lumière, puis sa matière, dix ans plus tard. Une voix sans nom raconte
+// au volume sa propre naissance, en cinq temps :
 //
-// Ce qui est parti, et pourquoi (bible, préséance du 28/11) :
-// - la planète à anneau (approche-1 à 4) : la station orbite la Terre ;
-// - « Vingt tentatives. Vingt échecs. Puis vous. » : le volume est le même
-//   soi d'une fuite à l'autre, jamais le suivant d'une série ;
-// - « Personne ne reviendra chercher l'expérience ratée » : les fuites sont
-//   pompées et rendues à la cuve, on revient toujours chercher le liquide.
+//   prologue  le noir, et l'eau qu'il était ;
+//   I         la nuit où il a fait jour (le flash, la chambre, la radio) ;
+//   II        ce qui vient derrière (les deux vagues, le premier compteur) ;
+//   III       contre une étoile (un seul peuple, la fusion, le bouclier) ;
+//   IV        l'œil (la station, le télescope, le miroir qui manque).
 //
-// Les planches premisse-1 à 5 sont celles du concepteur (29/11) ; seule
-// premisse-6 (la station et le télescope) est encore PROVISOIRE, dessinée
-// au calcul (tools/cine/premisse-provisoire.py). docs/ouverture.md dit ce
-// qui manque. Déposer la vraie sous le même nom suffit. La même planche sert souvent DEUX battements
-// (nouveau cadrage, nouvelle réplique) : c'est du montage, pas du
-// gaspillage d'images.
-// Côté son : le lit glacial dès la Terre (la bande-son n'a aucun son
-// d'espace, et le silence y est juste), la condensation sur la vitre du
-// hublot, le lit tiède avec la cuve, puis le glacial quand le module se
-// vide — le module s'est refroidi.
+// ELLE S'ARRÊTE À LA FIN DE IV (le concepteur, 05/12 : la suite « en dit
+// beaucoup trop »). La cuve, l'éveil, l'amarrage manqué ne sont plus
+// racontés : la dernière réplique demande un miroir, et le montage répond
+// sans un mot, en s'approchant du volume dans sa cuve, jusqu'à lui. Le
+// joueur arrive ensuite au hub : c'est lui, ce volume.
+//
+// LE COMPTE À REBOURS NE DONNE NI HEURE, NI MINUTE, NI SECONDE. Au début,
+// on sait l'année, le mois, le jour ; la seconde, c'est le télescope qui la
+// donnera (« il leur fallait la seconde »). Les trois planches rebours-N
+// sont le panneau du hub, peint par sa vraie fonction, cases de l'heure à
+// « -- » (tools/cine/rebours.cjs).
+//
+// LES PLANCHES. premisse-1 à 5 et approche-5, approche-6, ouverture-1 sont
+// celles du concepteur ; chambre, noir, blanc, rebours-1 à 3 et volume-1, 2
+// ont été fabriquées pour ce montage (tools/cine, docs/ouverture.md).
+// premisse-6, le brouillon dessiné au calcul, n'est plus montrée : la
+// station est le module Méduse vu du dehors, et la réplique du miroir tombe
+// sur son hublot, derrière lequel luit la cuve — l'image répond déjà.
+//
+// LA MUSIQUE : « A Harmonic Minor », le morceau que le concepteur a choisi
+// le 05/12 (Suno, 2 min 54). Le montage se cale sur lui (champ `chanson`,
+// cinelecteur.ts) : la somme des durées fait 174 s, sa longueur. Chaque
+// coupe tombe sur un temps du morceau (~85 à la noire, temps relevés avec
+// librosa), et les grands moments sur ses changements mesurés :
+//
+//     7,34 s   la Terre de nuit, sur le premier temps appuyé après l'intro
+//    24,46 s   le flash, sur la montée du premier sommet (le plus fort à 26 s,
+//             où le blanc s'ouvre sur le second soleil, à 26,49 s)
+//    37,66 s   la chambre, sur la rentrée de la basse après le creux
+//   140,03 s   la station, au seuil du sommet final
+//   148,74 s   « un miroir », sur le plus fort du sommet
+//   154,53 s   la cuve, sur le dernier coup : la musique retombe derrière
+//   166,00 s   le volume au plus près, dans le quasi-silence, avant la
+//             dernière houle, qui s'éteint à 174 s avec la dernière image
+//
+// Le texte passe donc au rythme que la chanson laisse : ~15 caractères par
+// seconde, plus 0,9 s pour qu'il paraisse (l'ancienne ouverture : 12, plus
+// une seconde). Les deux planches d'un même plan alternent zoom avant et
+// zoom arrière : l'une finit à l'échelle où l'autre commence (index.html,
+// cn-zoom-*), la coupe ne saute pas.
+//
+// LE SON : la chanson seule porte la musique. Les lits de la cuve et la
+// ponctuation du flash, montés avant elle, sont retirés : ils auraient
+// joué par-dessus. Restent les bruitages, discrets : une goutte sur « de
+// l'eau », le souffle sur « tout l'air du monde », la buée sur la vitre du
+// hublot, et la goutte encore, sur le volume, dans le silence d'avant la
+// dernière houle : la boucle se ferme sur l'eau.
 
 export const CINEMATIQUE_ESSAI: CinematiqueDef = {
   code: 'ESSAI',
-  titre: "L'ouverture — la supernova, le bouclier, la station, la cuve, l'amarrage manqué",
+  titre: "L'ouverture — la nuit où il a fait jour, les deux vagues, le bouclier, le miroir",
+  chanson: 'a-harmonic-minor',
   planches: [
-    // ——— 1. LA SUPERNOVA ———
+    // ——— PROLOGUE : le noir ———
     {
-      // la Terre, calme : le monde d'avant, une seule fois
+      image: '/assets/cine/noir.webp',
+      texte: 'Vous ne vous en souvenez pas.',
+      duree: 3.76,
+      effet: 'fixe',
+      fondu: 'noir',
+      bruitage: '',
+      ponctuation: '',
+      piste: '',
+    },
+    {
+      image: '/assets/cine/noir.webp',
+      texte: 'À l’époque, vous n’étiez que de l’eau.',
+      duree: 3.58,
+      effet: 'fixe',
+      fondu: 'aucun',
+      bruitage: 'goutte-rosee',
+      ponctuation: '',
+      piste: '',
+    },
+    // ——— I. LA NUIT OÙ IL A FAIT JOUR ———
+    {
+      // la Terre de nuit, ses villes allumées : le monde d'avant
       image: '/assets/cine/premisse-1.webp',
-      texte: 'Il y a neuf ans, une étoile errante a frôlé le système solaire.',
-      duree: 6,
+      texte:
+        'Pendant des millions d’années, un soleil a erré entre les étoiles sans que personne le voie passer. Il est venu mourir à une année-lumière d’ici.',
+      duree: 10.71,
       effet: 'zoom-avant',
       fondu: 'noir',
       bruitage: '',
       ponctuation: '',
-      piste: 'cuve-glaciale',
-    },
-    {
-      // le flash : on y entre par le blanc — le second soleil
-      image: '/assets/cine/premisse-2.webp',
-      texte: 'À une année-lumière d’ici, elle a explosé.',
-      duree: 4.5,
-      effet: 'tremblement',
-      fondu: 'blanc',
-      bruitage: '',
-      ponctuation: 'sting-derniere-impulsion',
       piste: '',
     },
     {
+      image: '/assets/cine/premisse-1.webp',
+      texte: 'Sa lumière a mis un an à nous parvenir. Quand elle est arrivée, il était déjà mort.',
+      duree: 6.41,
+      effet: 'zoom-arriere',
+      fondu: 'aucun',
+      bruitage: '',
+      ponctuation: '',
+      piste: '',
+    },
+    {
+      // le flash : du blanc, d'un coup, sans un mot (24,46 s, la montée du
+      // premier sommet de la chanson)
+      image: '/assets/cine/blanc.webp',
+      texte: '',
+      duree: 2.03,
+      effet: 'fixe',
+      fondu: 'aucun',
+      bruitage: '',
+      ponctuation: '',
+      piste: '',
+    },
+    {
+      // le second soleil : le SEUL endroit du jeu où il apparaît (bible §1),
+      // on y entre par le blanc du flash, au plus fort du premier sommet
       image: '/assets/cine/premisse-2.webp',
-      texte: 'Pendant un temps, le ciel a eu deux soleils.',
-      duree: 5,
+      texte:
+        'Ce soir-là, le Soleil s’est couché comme il le faisait depuis que le monde est monde. Et pourtant, il a continué de faire jour.',
+      duree: 11.17,
       effet: 'pan-haut',
+      fondu: 'blanc',
+      bruitage: '',
+      ponctuation: '',
+      piste: '',
+    },
+    {
+      // une chambre, la nuit, le drap cloué sur une lumière de plein midi
+      // (37,66 s : la basse rentre)
+      image: '/assets/cine/chambre.webp',
+      texte:
+        'On a cloué des draps aux fenêtres pour pouvoir dormir, et pendant des semaines, la radio a répété, comme une berceuse :',
+      duree: 8.54,
+      effet: 'zoom-avant',
+      fondu: 'noir',
+      bruitage: '',
+      ponctuation: '',
+      piste: '',
+    },
+    {
+      image: '/assets/cine/chambre.webp',
+      texte: '« … cette lumière ne présente aucun danger. Nous répétons : aucun danger. »',
+      duree: 5.72,
+      effet: 'zoom-arriere',
+      fondu: 'aucun',
+      bruitage: '',
+      ponctuation: '',
+      piste: '',
+    },
+    // ——— II. CE QUI VIENT DERRIÈRE ———
+    {
+      // l'astronome, sur le noir : on ne voit pas qui parle
+      image: '/assets/cine/noir.webp',
+      texte: '« Ce n’est pas la lumière qui nous inquiète. »',
+      duree: 4.26,
+      effet: 'fixe',
+      fondu: 'noir',
+      bruitage: '',
+      ponctuation: '',
+      piste: '',
+    },
+    {
+      image: '/assets/cine/noir.webp',
+      texte: '« C’est ce qui vient derrière. »',
+      duree: 2.85,
+      effet: 'fixe',
       fondu: 'aucun',
       bruitage: '',
       ponctuation: '',
@@ -282,9 +412,10 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
     {
       // le front, immense ; la Terre, un point
       image: '/assets/cine/premisse-3.webp',
-      texte: 'La lumière arrive la première. La matière suit.',
-      duree: 5,
-      effet: 'pan-droite',
+      texte:
+        'Car un soleil qui meurt envoie deux vagues. La première est sa lumière, qui court plus vite que tout : c’est elle qui avait chassé la nuit.',
+      duree: 9.92,
+      effet: 'zoom-avant',
       fondu: 'noir',
       bruitage: '',
       ponctuation: '',
@@ -292,9 +423,10 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
     },
     {
       image: '/assets/cine/premisse-3.webp',
-      texte: 'Dix ans après le flash, un front mince et dense passera en quelques minutes.',
-      duree: 5.5,
-      effet: 'zoom-avant',
+      texte:
+        'La seconde est sa matière, un front mince et dense, plus large que le ciel. Elle avance bien plus lentement : elle mettrait dix ans à venir jusqu’à nous.',
+      duree: 11.33,
+      effet: 'zoom-arriere',
       fondu: 'aucun',
       bruitage: '',
       ponctuation: '',
@@ -302,19 +434,54 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
     },
     {
       image: '/assets/cine/premisse-3.webp',
-      texte: 'Il arrachera l’atmosphère.',
-      duree: 4,
+      texte:
+        'En quelques minutes, elle emportera tout l’air du monde : le bleu du ciel, le vent, et le souffle de chaque être vivant.',
+      duree: 8.48,
       effet: 'zoom-avant',
       fondu: 'aucun',
       bruitage: 'souffle-vapeur',
       ponctuation: '',
       piste: '',
     },
-    // ——— 2. LA RÉPONSE ———
+    {
+      // le compteur s'allume : une seconde de plus, le temps de le lire
+      image: '/assets/cine/rebours-1.webp',
+      texte: 'Ce jour-là, l’humanité a appris à compter à rebours.',
+      duree: 4.96,
+      effet: 'zoom-avant',
+      fondu: 'noir',
+      bruitage: '',
+      ponctuation: '',
+      piste: '',
+    },
+    // ——— III. CONTRE UNE ÉTOILE ———
+    {
+      // le compteur, un instant : le temps a passé
+      image: '/assets/cine/rebours-2.webp',
+      texte: '',
+      duree: 2.72,
+      effet: 'fixe',
+      fondu: 'noir',
+      bruitage: '',
+      ponctuation: '',
+      piste: '',
+    },
+    {
+      image: '/assets/cine/premisse-1.webp',
+      texte:
+        'Alors, pour la première fois de leur histoire, les humains n’ont plus formé qu’un seul peuple, sous un seul ciel. Et c’était ce ciel qu’il fallait sauver.',
+      duree: 11.08,
+      effet: 'zoom-arriere',
+      fondu: 'noir',
+      bruitage: '',
+      ponctuation: '',
+      piste: '',
+    },
     {
       image: '/assets/cine/premisse-4.webp',
-      texte: 'L’humanité s’est unie. Un budget sans limite, et tout sur la fusion.',
-      duree: 5.5,
+      texte:
+        'Ils ont tout mis en commun, jusqu’à leurs rêves d’enfants. Et contre une étoile, ils ont allumé des étoiles.',
+      duree: 8.46,
       effet: 'zoom-avant',
       fondu: 'noir',
       bruitage: '',
@@ -323,8 +490,9 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
     },
     {
       image: '/assets/cine/premisse-5.webp',
-      texte: 'Autour de la Terre, un bouclier de plasma.',
-      duree: 4.5,
+      texte:
+        'Autour de la Terre, ils ont tissé un bouclier de plasma, qui ne pourra s’allumer qu’une fois, et quelques instants seulement.',
+      duree: 9.23,
       effet: 'zoom-arriere',
       fondu: 'noir',
       bruitage: '',
@@ -333,42 +501,33 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
     },
     {
       image: '/assets/cine/premisse-5.webp',
-      texte: 'Il ne tirera qu’une fois, et ne tiendra que quelques instants.',
-      duree: 5,
+      texte: 'Trop tôt, il s’éteindra devant un ciel vide. Trop tard, il n’y aura plus rien à protéger.',
+      duree: 7.05,
       effet: 'zoom-avant',
       fondu: 'aucun',
       bruitage: '',
       ponctuation: '',
       piste: '',
     },
+    // ——— IV. L'ŒIL ———
     {
-      // la station, cœur du bouclier — et le télescope, à l'écart
-      image: '/assets/cine/premisse-6.webp',
-      texte: 'Son cœur est en orbite : la station.',
-      duree: 4.5,
-      effet: 'pan-droite',
+      // le compteur, seul : les cases de l'heure toujours à « -- »
+      image: '/assets/cine/rebours-3.webp',
+      texte:
+        'Ils savaient l’année, puis le mois, puis le jour. Mais pour sauver le monde, il leur fallait la seconde.',
+      duree: 7.77,
+      effet: 'zoom-avant',
       fondu: 'noir',
       bruitage: '',
       ponctuation: '',
       piste: '',
     },
     {
-      image: '/assets/cine/premisse-6.webp',
-      texte: 'Pour savoir quand tirer, il lui faut un télescope. Et au télescope, un miroir.',
-      duree: 6,
-      effet: 'zoom-avant',
-      fondu: 'aucun',
-      bruitage: '',
-      ponctuation: '',
-      piste: '',
-    },
-    // ——— 3. LE VOLUME ———
-    {
-      // le module Méduse seul, son hublot allumé — muet : la réplique
-      // suivante doit tomber sur la cuve
+      // 140,03 s : le sommet final commence
       image: '/assets/cine/approche-5.webp',
-      texte: '',
-      duree: 4.5,
+      texte:
+        'Là-haut, ils ont bâti la station, cœur battant du bouclier, et au bout, un télescope qui leur donnera cette seconde.',
+      duree: 8.71,
       effet: 'zoom-avant',
       fondu: 'noir',
       bruitage: '',
@@ -376,134 +535,50 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
       piste: '',
     },
     {
-      // le hublot plein cadre, la lueur de la cuve derrière la vitre
+      // le hublot plein cadre : derrière la buée, la lueur de la cuve
+      // (148,74 s, le plus fort du sommet)
       image: '/assets/cine/approche-6.webp',
-      texte: '',
-      duree: 4,
+      texte: 'Il ne lui manque qu’un miroir. Un miroir comme personne n’en a jamais fait.',
+      duree: 5.79,
       effet: 'zoom-avant',
-      fondu: 'aucun',
-      bruitage: 'condensation', // la buée sur la vitre, le seul son du dehors
-      ponctuation: '',
-      piste: '',
-    },
-    {
-      // la coupe du hublot à la cuve passe par le noir
-      image: '/assets/cine/ouverture-1.webp',
-      texte: 'Module Méduse. Dans la cuve, le miroir.',
-      duree: 5,
-      effet: 'zoom-avant',
-      fondu: 'noir',
-      bruitage: '',
-      ponctuation: '',
-      piste: 'cuve-tiede',
-    },
-    {
-      // l'origine de la conscience : la vague de lumière, puis les
-      // expériences — le détail reste flou exprès (bible §3)
-      image: '/assets/cine/ouverture-1.webp',
-      texte: 'La lumière de l’étoile a traversé ce liquide. Les expériences ont fait le reste.',
-      duree: 5.5,
-      effet: 'pan-haut',
-      fondu: 'aucun',
-      bruitage: 'goutte-rosee',
-      ponctuation: '',
-      piste: '',
-    },
-    {
-      image: '/assets/cine/ouverture-2.webp',
-      texte: 'Qui êtes-vous ? Où êtes-vous ?',
-      duree: 5,
-      effet: 'pan-droite',
       fondu: 'aucun',
       bruitage: 'condensation',
       ponctuation: '',
       piste: '',
     },
+    // ——— LE ZOOM SUR LE VOLUME, sans un mot ———
     {
-      // les scientifiques ne savent pas : ils mesurent un produit (bible §3)
-      image: '/assets/cine/ouverture-2.webp',
-      texte: 'Ils ne vous regardent pas. Ils vous relèvent.',
-      duree: 4,
+      // 154,53 s : le dernier coup du sommet, la musique retombe
+      image: '/assets/cine/ouverture-1.webp',
+      texte: '',
+      duree: 6.85,
       effet: 'zoom-avant',
-      fondu: 'aucun',
-      bruitage: '',
-      ponctuation: '',
-      piste: '',
-    },
-    {
-      // l'alerte : l'amarrage du télescope tourne mal
-      image: '/assets/cine/ouverture-3.webp',
-      texte: 'Les alertes se succèdent. Le télescope n’est pas amarré.',
-      duree: 4.5,
-      effet: 'battement-rouge',
-      fondu: 'aucun',
-      bruitage: 'souffle-vapeur',
-      ponctuation: 'sting-derniere-impulsion',
-      piste: '',
-    },
-    {
-      image: '/assets/cine/ouverture-3.webp',
-      texte: 'L’amarrage a manqué. La station passe en mode survie.',
-      duree: 4.5,
-      effet: 'pan-gauche',
-      fondu: 'aucun',
-      bruitage: '',
-      ponctuation: '',
-      piste: '',
-    },
-    {
-      image: '/assets/cine/ouverture-4.webp',
-      texte: 'Le confinement cède.',
-      duree: 4.5,
-      effet: 'tremblement',
-      fondu: 'aucun',
-      bruitage: 'impact-glace',
-      ponctuation: '',
-      piste: '',
-    },
-    {
-      // le module après l'alerte : la coupure au noir sépare les deux
-      // moitiés, et la piste bascule du tiède au glacial
-      image: '/assets/cine/depart-1.webp',
-      texte: 'Le module est vide. Le télescope attend son miroir, au bout de la station.',
-      duree: 5.5,
-      effet: 'zoom-arriere',
       fondu: 'noir',
       bruitage: '',
       ponctuation: '',
-      piste: 'cuve-glaciale',
-    },
-    {
-      // le miroir ne peut plus être acheminé : le volume traverse lui-même
-      // (bible §4)
-      image: '/assets/cine/depart-1.webp',
-      texte: 'Personne ne peut plus l’y porter. Il faudra y aller vous-même.',
-      duree: 4.5,
-      effet: 'pan-droite',
-      fondu: 'aucun',
-      bruitage: 'goutte-rosee',
-      ponctuation: '',
       piste: '',
     },
     {
-      image: '/assets/cine/depart-2.webp',
-      texte: 'Une seule ouverture, au bout du couloir. Elle aspire.',
-      duree: 5.5,
-      effet: 'zoom-avant',
-      fondu: 'aucun',
-      bruitage: 'vortex-sas',
-      ponctuation: '',
-      piste: '',
-    },
-    {
-      // le seuil : la dernière planche pose la règle du jeu entier
-      image: '/assets/cine/depart-3.webp',
-      texte: 'Rien ne se perd. Tout ce qui passe compte.',
-      duree: 5,
+      // deux fois plus près, puis 3,2 : le zoom du lecteur ne pousse qu'à
+      // 1,1, les planches sont déjà resserrées
+      image: '/assets/cine/volume-1.webp',
+      texte: '',
+      duree: 4.62,
       effet: 'zoom-avant',
       fondu: 'aucun',
       bruitage: '',
-      ponctuation: 'sting-collecte',
+      ponctuation: '',
+      piste: '',
+    },
+    {
+      // 166 s : le quasi-silence, la goutte, puis la dernière houle
+      image: '/assets/cine/volume-2.webp',
+      texte: '',
+      duree: 8,
+      effet: 'zoom-avant',
+      fondu: 'aucun',
+      bruitage: 'goutte-rosee',
+      ponctuation: '',
       piste: '',
     },
   ],
@@ -511,9 +586,9 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
 
 // ---- LE DÉPART : la reprise courte, pour le moment « lancement-run » du
 // scénario — celui qui se rejoue à CHAQUE run, quand l'ouverture, elle, ne
-// passe qu'une fois. Ce sont les quatre derniers battements de l'ouverture,
-// sur les mêmes trois planches : le joueur qui repart reconnaît le couloir
-// sans se retaper la naissance.
+// passe qu'une fois. C'étaient les quatre derniers battements de l'ancienne
+// ouverture ; depuis le 05/12, l'ouverture s'arrête sur le volume, et le
+// couloir et le sas ne se voient plus qu'ici.
 
 export const CINEMATIQUE_DEPART: CinematiqueDef = {
   code: 'DEPART',

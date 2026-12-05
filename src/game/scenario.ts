@@ -264,7 +264,7 @@ export const SCENARIO_LIVRE: ScenarioDef = {
       condition: 'toujours',
       valeur: 0,
       trophee: '',
-      cine: 'ESSAI', // la cuve, l'alerte, la brèche, le sas — l'acte 0
+      cine: 'ESSAI', // la nuit où il a fait jour, le front, le bouclier, le miroir, puis le volume
       uneFois: true,
       actif: true,
     },

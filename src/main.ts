@@ -557,6 +557,7 @@ import type { VoixCeremonie } from './game/sonsCeremonie'
 import {
   Soundtrack,
   type Bruitage,
+  type Chanson,
   type Piste,
   type Ponctuation,
 } from './game/soundtrack'
@@ -6819,6 +6820,9 @@ const lecteurCine = new LecteurCinematique(el('cine'), {
         ? ((level.ambiance as Piste | undefined) ?? null)
         : (n as Piste),
     ),
+  // la chanson d'une cinématique montée sur un morceau (l'ouverture) : son
+  // horloge mène les planches
+  chanson: (n, depuis) => bande.chanson(n as Chanson | null, depuis),
 })
 function lireCine(cine: CinematiqueDef): Promise<void> {
   const pause = input.paused
