@@ -86,6 +86,7 @@ import {
 import { dessineMiniCarte } from './game/carte'
 import { indexNonVu, piocheEcrite, propositionsSalles } from './game/poule'
 import { accordAPaire, disponiblesDe, placeDe, salleEligible, tirePlan, type PlanMecaniques } from './game/carteNeoRegles'
+import { lieuMusical, morceauDuLieu } from './game/musiquesLieux'
 import {
   genereNiveauAtelier,
   OPTIONS_DEFAUT,
@@ -25494,6 +25495,11 @@ function corpsImage(now: number): boolean {
   bande.setScene(enJeu ? 'cuve' : 'accueil')
   bande.setChill(chillNow())
   bande.setZone(zoneActive)
+  // LE MORCEAU DU LIEU : le hub, ou la rangée du biome en cours. Le tableau
+  // d'essai de l'éditeur n'a pas de lieu — la carte de la run, restée posée
+  // en dessous, dirait un biome qui n'est pas celui qu'on teste.
+  const moduleIci = testLevel ? undefined : moduleEnCours()
+  bande.setMorceau(morceauDuLieu(testLevel ? null : lieuMusical(auHub, moduleIci ? placeDe(moduleIci.id) : null)))
   // Le geste d'impulsion : une bouffée à l'amorce, pas un souffle continu —
   // la boucle procédurale tient déjà la durée.
   // L'éjection d'eau est une goutte qui tombe dans l'eau — et elle GOUTTE :

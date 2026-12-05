@@ -82,6 +82,9 @@ export const BRUITAGES: Bruitage[] = [
 export type Scene = 'accueil' | 'cuve' | 'muet'
 
 const XFADE = 2 // s de croisement au raccord de boucle et entre deux lits
+// Le raccord d'un MORCEAU (game/musiquesLieux.ts) est plus long : c'est la
+// fin d'une musique qui se fond dans son propre début, pas une couture.
+const XFADE_MORCEAU = 4
 
 /** Une piste en boucle. Le MP3 décodé porte quelques millisecondes de silence
  * en tête ; plutôt que de compter sur un bouclage exact, on fait tourner deux
@@ -155,6 +158,124 @@ class Voix {
   }
 }
 
+/** Un MORCEAU de lieu, lu EN FLUX : un <audio> branché sur le bus par
+ * createMediaElementSource, jamais décodé d'un bloc — trois minutes stéréo
+ * décodées pèseraient ~70 Mo, le flux quelques centaines de ko de tampon.
+ * Deux lecteurs se relaient : quand l'un approche de la fin, l'autre repart
+ * du début et ils se croisent sur XFADE_MORCEAU (puissance constante).
+ * Même bus que tout le reste : coupure, volume et passe-bas s'appliquent. */
+class VoixFlux {
+  readonly gain: GainNode
+  private readonly lecteurs: { el: HTMLAudioElement; g: GainNode }[] = []
+  private actif = 0
+  private timer: number | null = null
+  private pause: number | null = null
+  private muet = false
+  private stopped = false
+
+  constructor(
+    private readonly ctx: AudioContext,
+    dest: AudioNode,
+    readonly fichier: string,
+  ) {
+    this.gain = ctx.createGain()
+    this.gain.gain.value = 0
+    this.gain.connect(dest)
+    for (let i = 0; i < 2; i++) {
+      const el = new Audio()
+      // le second lecteur ne télécharge rien avant son tour : `none`, puis
+      // le src posé ne charge qu'au play()
+      el.preload = i === 0 ? 'auto' : 'none'
+      el.src = `/sound/${fichier}.mp3`
+      const g = ctx.createGain()
+      g.gain.value = i === 0 ? 1 : 0
+      ctx.createMediaElementSource(el).connect(g)
+      g.connect(this.gain)
+      // filet : un lecteur arrivé au bout sans relais (onglet gelé pendant
+      // la fenêtre de croisement) passe la main tout de suite
+      el.addEventListener('ended', () => {
+        if (!this.stopped && this.lecteurs[this.actif]?.el === el) this.relais(0.3)
+      })
+      this.lecteurs.push({ el, g })
+    }
+    // un play() refusé (politique de lecture) ne doit rien casser : le
+    // morceau se taira, le jeu non
+    void this.lecteurs[0].el.play().catch(() => {})
+    this.timer = window.setInterval(() => this.tick(), 250)
+  }
+
+  niveau(v: number, temps = 1.2): void {
+    if (this.stopped) return
+    this.gain.gain.setTargetAtTime(v, this.ctx.currentTime, temps / 3)
+    // À ZÉRO, le morceau se MET EN PAUSE (le menu, la pause de partie) au
+    // lieu de tourner muet : il reprend là où on l'a laissé, et ne
+    // télécharge rien pendant qu'on n'écoute pas.
+    const muet = v <= 0.001
+    if (muet === this.muet) return
+    this.muet = muet
+    if (this.pause !== null) window.clearTimeout(this.pause)
+    this.pause = null
+    if (muet) {
+      this.pause = window.setTimeout(() => {
+        this.pause = null
+        for (const { el } of this.lecteurs) el.pause()
+      }, temps * 1000 + 300)
+    } else {
+      void this.lecteurs[this.actif].el.play().catch(() => {})
+    }
+  }
+
+  stop(): void {
+    this.stopped = true
+    if (this.pause !== null) window.clearTimeout(this.pause)
+    if (this.timer !== null) window.clearInterval(this.timer)
+    this.timer = null
+    this.gain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.6)
+    window.setTimeout(() => {
+      // le flux est LÂCHÉ, pas seulement mis en pause : sans src vidé, le
+      // navigateur garde la connexion et son tampon
+      for (const { el } of this.lecteurs) {
+        el.pause()
+        el.removeAttribute('src')
+        el.load()
+      }
+      this.gain.disconnect()
+    }, 3000)
+  }
+
+  private tick(): void {
+    if (this.stopped) return
+    const { el } = this.lecteurs[this.actif]
+    const d = el.duration
+    if (!Number.isFinite(d) || d <= XFADE_MORCEAU * 3) return
+    if (!this.muet && !el.paused && d - el.currentTime <= XFADE_MORCEAU) this.relais(XFADE_MORCEAU)
+  }
+
+  private relais(xf: number): void {
+    const sortant = this.lecteurs[this.actif]
+    this.actif = 1 - this.actif
+    const entrant = this.lecteurs[this.actif]
+    const now = this.ctx.currentTime
+    const n = 48
+    const monte = new Float32Array(n)
+    const descend = new Float32Array(n)
+    for (let i = 0; i < n; i++) {
+      const t = i / (n - 1)
+      monte[i] = Math.sin((t * Math.PI) / 2)
+      descend[i] = Math.cos((t * Math.PI) / 2)
+    }
+    entrant.g.gain.cancelScheduledValues(now)
+    entrant.g.gain.setValueCurveAtTime(monte, now, xf)
+    sortant.g.gain.cancelScheduledValues(now)
+    sortant.g.gain.setValueCurveAtTime(descend, now, xf)
+    entrant.el.currentTime = 0
+    void entrant.el.play().catch(() => {})
+    window.setTimeout(() => {
+      if (!this.stopped && this.lecteurs[this.actif] !== sortant) sortant.el.pause()
+    }, (xf + 0.3) * 1000)
+  }
+}
+
 export class Soundtrack {
   private ctx: AudioContext | null = null
   private musique: GainNode | null = null
@@ -173,6 +294,11 @@ export class Soundtrack {
   private chill = 0
   private zone: Piste | null = null
   private ambiance: Piste | null = null
+  // LE MORCEAU DU LIEU (game/musiquesLieux.ts) : le fichier voulu pour le
+  // hub ou la rangée du biome, et la voix en flux qui le joue. Un seul à la
+  // fois : changer de lieu fond l'ancien et lâche son flux.
+  private morceau: string | null = null
+  private morceauVoix: VoixFlux | null = null
   private eveille = false
   // LE LIT DE L'ACCUEIL n'est pas gravé : c'est la piste que le lecteur
   // (game/jukebox.ts) a chargée — tirée au sort à l'ouverture, changée par
@@ -280,13 +406,27 @@ export class Soundtrack {
     this.applique()
   }
 
+  /** Le morceau du lieu (public/sound/<fichier>.mp3), ou null : la paire
+   * de cuves reprend. Un tableau qui impose son `ambiance` passe devant —
+   * c'est un choix du concepteur pour CE tableau. */
+  setMorceau(fichier: string | null): void {
+    if (fichier === this.morceau) return
+    this.morceau = fichier
+    this.applique()
+  }
+
   private applique(): void {
     if (!this.eveille) return
     const jeu = this.scene === 'cuve'
     // Une zone imposée prend le dessus : le lit s'efface derrière elle sans
     // disparaître — on reste dans la cuve, on est juste passé sous un accident.
     const attenue = jeu && this.zone ? 0.3 : 1
-    const lit: Piste | 'paire' | null = jeu ? (this.ambiance ?? 'paire') : null
+    // le morceau reste chargé hors jeu (à zéro, donc en pause) : revenir du
+    // menu le reprend où il en était. Seul un AUTRE lieu, ou un tableau qui
+    // impose son ambiance, le lâche.
+    const morceau = this.ambiance ? null : this.morceau
+    this.appliqueMorceau(morceau, jeu ? attenue : 0)
+    const lit: Piste | 'paire' | null = jeu ? (this.ambiance ?? (morceau ? null : 'paire')) : null
     // sur l'accueil, la musique est celle du lecteur (litVoix) — aucune des
     // pistes gravées n'y joue, pas même « accueil » : elle n'est qu'une
     // piste de la liste comme les autres
@@ -303,6 +443,30 @@ export class Soundtrack {
       if (v > 0.001) void this.ouvrir(p, v)
       else this.voix.get(p)?.niveau(0, XFADE)
     }
+  }
+
+  /** Changer de lieu fond l'ancien morceau et LÂCHE son flux ; le nouveau
+   * part du début. Hors jeu, le niveau tombe à zéro et VoixFlux se met en
+   * pause d'elle-même. */
+  private appliqueMorceau(fichier: string | null, niveau: number): void {
+    if (this.morceauVoix && this.morceauVoix.fichier !== fichier) {
+      this.morceauVoix.stop()
+      this.morceauVoix = null
+    }
+    if (!fichier || !this.ctx || !this.musique) return
+    if (!this.morceauVoix) {
+      // pas la peine d'ouvrir un flux pour le mettre aussitôt en pause : il
+      // s'ouvrira quand on entrera dans le lieu
+      if (niveau <= 0.001) return
+      try {
+        this.morceauVoix = new VoixFlux(this.ctx, this.musique, fichier)
+      } catch {
+        // pas d'élément audio (environnement sans DOM) : la paire ne revient
+        // pas pour autant — on se tait plutôt que de jouer le mauvais lieu
+        return
+      }
+    }
+    this.morceauVoix.niveau(niveau, XFADE)
   }
 
   private async ouvrir(p: Piste, v: number): Promise<void> {
