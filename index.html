@@ -4231,6 +4231,16 @@
         height: 100%;
         object-fit: cover;
       }
+      /* le compte à rebours peint en direct : même format que l'image, même
+         cadrage (object-fit), il zoome avec elle sans glisser dessus */
+      #cine .cn-compteur {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        pointer-events: none;
+      }
       #cine .cn-scene { --cn-duree: 5s; }
       .cn-effet-zoom-avant { animation: cn-zoom-avant var(--cn-duree) ease-out forwards; }
       .cn-effet-zoom-arriere { animation: cn-zoom-arriere var(--cn-duree) ease-out forwards; }

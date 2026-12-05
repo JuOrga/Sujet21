@@ -27,7 +27,9 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageFilter
 
-W, H = 1600, 900
+# le format des planches depuis le 05/12 (tools/images/prepare.py : la
+# famille « planche de cinématique »)
+W, H = 2560, 1440
 
 
 def grain(rgb, force=2.5, graine=21):
@@ -46,7 +48,10 @@ def recadre(source, zoom):
     # le volume : la tache la plus cyan au centre de la cuve (le socle, plus
     # bas, est plus lumineux mais plus blanc)
     cyan = a[..., 1] + a[..., 2] - a[..., 0]
-    y0, y1, x0, x1 = 400, 560, 700, 900
+    # la zone où chercher, en fractions de l'image : la source passe de
+    # 1600 à 2560 de large sans que rien ne bouge dedans
+    y0, y1 = round(im.height * 0.444), round(im.height * 0.622)
+    x0, x1 = round(im.width * 0.4375), round(im.width * 0.5625)
     zone = cyan[y0:y1, x0:x1]
     ys, xs = np.where(zone > np.percentile(zone, 97))
     cx, cy = xs.mean() + x0, ys.mean() + y0

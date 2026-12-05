@@ -20,6 +20,7 @@ import {
   texteAffiche,
 } from './cinematique'
 import { BRUITAGES, CHANSON_DUREES, CHANSONS, PISTES, PONCTUATIONS } from './soundtrack'
+import { parseCompteur } from './compteurCine'
 
 describe('cinématiques — le format de données', () => {
   it('sérialise puis relit une cinématique à l’identique', () => {
@@ -196,12 +197,14 @@ describe('l’ouverture raconte la prémisse du lore', () => {
       }
   })
 
-  it('raconte, dans l’ordre, la supernova, les deux vagues, le compte à rebours, le bouclier, la station et le miroir', () => {
+  it('raconte, dans l’ordre, l’étoile, sa mort, les deux vagues, le compte à rebours, le bouclier, la station et le miroir', () => {
     const rang = (motif: RegExp) => textes.findIndex((t) => motif.test(t))
     const etapes = [
       /de l’eau/,
-      /soleil a erré/,
-      /continué de faire jour/,
+      /étoile errante/,
+      /venue mourir/,
+      /son explosion/,
+      /l’obscurité n’est pas venue/,
       /deux vagues/,
       /front/,
       /compter à rebours/,
@@ -235,15 +238,20 @@ describe('l’ouverture raconte la prémisse du lore', () => {
 
   // Lore, 05/12 : au début, on sait l'année, le mois, le jour, pas encore la
   // seconde — c'est ce que le télescope donnera. Aucune réplique ne doit
-  // afficher une heure, et les trois planches du compteur existent.
-  it('le compte à rebours ne donne ni heure, ni minute, ni seconde', () => {
+  // afficher une heure. Le soir du 05/12, le compteur est peint en direct, et
+  // le deuxième défile d'une année (le concepteur : « avec une animation sur
+  // le passage d'un chiffre à l'autre »).
+  it('le compte à rebours ne donne ni heure, ni minute, ni seconde, et défile d’une année', () => {
     for (const t of textes) expect(t).not.toMatch(/\d{1,2}:\d{2}/)
-    const compteurs = CINEMATIQUE_ESSAI.planches.map((p) => p.image).filter((i) => /rebours-\d/.test(i))
-    expect(compteurs).toEqual([
-      '/assets/cine/rebours-1.webp',
-      '/assets/cine/rebours-2.webp',
-      '/assets/cine/rebours-3.webp',
-    ])
+    const avecCompteur = CINEMATIQUE_ESSAI.planches.filter((p) => p.compteur)
+    expect(avecCompteur.map((p) => p.compteur)).toEqual(['09 11 28', '09 11 28 > 08 11 28', '02 01 19'])
+    for (const p of avecCompteur) {
+      expect(p.image).toBe('/assets/cine/rebours-fond.webp')
+      expect(parseCompteur(p.compteur!), p.compteur).not.toBeNull()
+    }
+    // le défilement d'une année se joue sur la planche muette : rien ne
+    // distrait l'œil des chiffres
+    expect(avecCompteur[1].texte).toBe('')
   })
 
   it('le second soleil n’apparaît que dans l’ouverture', () => {
@@ -275,8 +283,8 @@ describe('l’ouverture, retouchée le 05/12', () => {
 
   it('quatre phrases sont des sous-titres à elles seules', () => {
     for (const phrase of [
-      'Il est venu mourir à une année-lumière d’ici.',
-      'Et pourtant, il a continué de faire jour.',
+      'À une différence près,',
+      'Et pourtant, l’obscurité n’est pas venue.',
       'C’est elle qui avait chassé la nuit.',
       'Elle mettrait dix ans à venir jusqu’à nous.',
     ])
@@ -288,7 +296,30 @@ describe('l’ouverture, retouchée le 05/12', () => {
     expect(tout).not.toMatch(/clou|radio|aucun danger/)
     expect(tout).not.toMatch(/puis .*puis /)
     expect(tout).toMatch(/deux soleils/)
-    expect(tout).toMatch(/savaient ce que le second annonçait/)
+    expect(tout).toMatch(/savaient ce que le second soleil annonçait/)
+  })
+
+  // Le soir du 05/12 : l'ouverture présente l'étoile avant sa mort, par son
+  // nom (un nom de catalogue, choisi par le concepteur), juste après « vous
+  // n'étiez que de l'eau » ; puis la lumière de l'explosion arrive sur la
+  // Terre de nuit, et « Ce soir-là » reprend.
+  it('commence par l’étoile errante, puis sa lumière sur la Terre', () => {
+    const planches = CINEMATIQUE_ESSAI.planches
+    const i = planches.findIndex((p) => /de l’eau/.test(p.texte))
+    const suite = planches.slice(i + 1, i + 5)
+    expect(suite.map((p) => p.image)).toEqual([
+      '/assets/cine/etoile.webp',
+      '/assets/cine/etoile.webp',
+      '/assets/cine/premisse-1.webp',
+      '/assets/cine/blanc.webp',
+    ])
+    expect(suite.slice(0, 3).flatMap((p) => blocsTexte(p.texte))).toEqual([
+      'Voici HD 7521, une étoile errante comme il en existe partout dans l’univers.',
+      'À une différence près,',
+      'elle est venue mourir à une année-lumière de notre berceau.',
+      'La lumière de son explosion nous est parvenue un an après sa mort.',
+    ])
+    expect(planches[i + 5].texte).toMatch(/^Ce soir-là/)
   })
 })
 
@@ -340,7 +371,8 @@ describe('l’ouverture est montée sur sa chanson', () => {
   })
 
   it('pose les grands moments sur les changements du morceau', () => {
-    expect(debut('premisse-1')).toBeCloseTo(7.34, 2) // la Terre, après l'intro
+    expect(debut('etoile')).toBeCloseTo(7.34, 2) // l'étoile, après l'intro
+    expect(debut('premisse-1')).toBeCloseTo(19.48, 2) // la Terre, qui ne sait pas encore
     expect(debut('blanc')).toBeCloseTo(24.46, 2) // le flash, le premier sommet
     expect(debut('dessin')).toBeCloseTo(37.66, 2) // la basse rentre
     expect(debut('approche-5')).toBeCloseTo(140.03, 2) // le sommet final

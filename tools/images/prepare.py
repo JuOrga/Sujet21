@@ -55,7 +55,7 @@ from dataclasses import dataclass, field
 from typing import IO, Iterable
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SRC = os.path.join(ROOT, 'masters', 'images')
@@ -97,6 +97,10 @@ class Famille:
     chaud_max: float | None = None  # part de pixels chauds tolérée ; None = CHAUD_MAX
     qualite: int = 82
     poids_max_ko: int = 350
+    # Un master plus petit que la sortie est agrandi (Lanczos), puis
+    # rendu un peu plus net (masque flou) : sans cela, l'agrandissement
+    # amollit l'image autant que celui du navigateur qu'il remplace
+    nettete: bool = False
     note: str = ''
     # rempli à l'usage
     _regex: list[re.Pattern[str]] = field(default_factory=list)
@@ -168,9 +172,16 @@ FAMILLES: list[Famille] = [
         chaud_max=0.25, poids_max_ko=380, note='répété en miroir : pas de raccord à mesurer — la chaufferie est ambre',
     ),
     Famille(
-        'planche de cinématique', ('cine/*',), taille=(1600, 900), luma_max=0.50, chaud_max=1.0,
-        qualite=84, poids_max_ko=260,
-        note='1600×900 paysage, marge sur les bords (docs/assets-ia.md §11) ; l’alerte rouge y a droit',
+        # 2560 × 1440 depuis le 05/12 (le concepteur trouvait les planches de
+        # l'ouverture floues). En 1600, le lecteur les agrandissait lui-même
+        # d'environ 1,5 fois sur un écran 1920 (marge de 12 %, zoom de 1,1).
+        # Mesuré sur le hublot (approche-6, master 1672 px), à la taille
+        # affichée : variance du laplacien 330 en 1600 qualité 84, 774 en
+        # 2560 agrandi et affûté qualité 88. Un master de 1672 px n'a pas
+        # plus de DÉTAIL pour autant : il faut pour cela un master plus grand
+        'planche de cinématique', ('cine/*',), taille=(2560, 1440), luma_max=0.50, chaud_max=1.0,
+        qualite=88, poids_max_ko=900, nettete=True,
+        note='2560×1440 paysage, marge sur les bords (docs/assets-ia.md §11) ; l’alerte rouge y a droit',
     ),
     # Les planches et objets de la cérémonie « station » (rendus Blender). Elles
     # passent AVANT « planche de vues » et « décalque » : sans cela, `fin-*`
@@ -491,7 +502,10 @@ def fabrique(nom: str, chemin_master: str, dst: str, fam: Famille, recadre: bool
             img = recadre_centre(img, rapport)
     cible = taille_de_sortie(img, fam)
     if cible != img.size:
+        agrandie = cible[0] > img.width
         img = img.resize(cible, Image.LANCZOS)
+        if agrandie and fam.nettete:
+            img = img.filter(ImageFilter.UnsharpMask(radius=1.2, percent=60, threshold=2))
     sortie = os.path.join(dst, nom + '.webp')
     os.makedirs(os.path.dirname(sortie), exist_ok=True)
     if not ecrit:
