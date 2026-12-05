@@ -66,7 +66,8 @@ Les deux finales (`finale-pure`, `finale-souillee`) ne sont pas générées.
 ## Les morceaux de lieu
 
 `orbital-silence.m4a` (hub), `cryogenic-silence.m4a` (biomes de la rangée
-du haut, glace) et `pressure-build.m4a` (rangée du bas, gaz) sont gardés tels
+du haut, glace), `pressure-build.m4a` (rangée du bas, gaz) et `ahhh.m4a`
+(Observatoire) sont gardés tels
 que livrés (Opus). Ils ne passent PAS par `prepare.py` : le jeu les joue
 ENTIERS, en flux, et non en boucle de 40 s. Les fabriquer :
 
@@ -75,5 +76,5 @@ python3 tools/audio/morceaux.py
 ```
 
 Le lieu de chaque morceau se règle dans `src/game/musiquesLieux.ts`. Un lieu
-sans morceau (liquide, nœuds, antichambre, observatoire) garde la paire de
+sans morceau (liquide, nœuds, antichambre) garde la paire de
 cuves.

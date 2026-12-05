@@ -44,7 +44,7 @@ MORCEAUX = [
     # prompt « Biome gaz » (rangée du bas) : drones, vapeur, violoncelle
     ('pressure-build.m4a', 'pressure-build', -22.0, 96),
     # « Ahhh » (05/12), très épique, proche de la chanson de l'ouverture —
-    # lieu pas encore choisi par le concepteur
+    # joué à l'Observatoire (choix du concepteur, 05/12)
     ('ahhh.m4a', 'ahhh', -22.0, 96),
 ]
 

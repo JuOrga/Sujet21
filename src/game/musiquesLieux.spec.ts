@@ -16,8 +16,13 @@ describe('les morceaux de lieu', () => {
     expect(lieuMusical(false, placeDe('P3'))).toBe('gaz')
   })
 
-  it('nœuds, antichambre, observatoire et tableau hors carte : pas de lieu', () => {
-    for (const id of ['N1', 'ANTI', 'OBS', 'ZZZ']) expect(lieuMusical(false, placeDe(id))).toBeNull()
+  it('l’Observatoire a son morceau', () => {
+    expect(lieuMusical(false, placeDe('OBS'))).toBe('observatoire')
+    expect(morceauDuLieu('observatoire')).toBe('ahhh')
+  })
+
+  it('nœuds, antichambre et tableau hors carte : pas de lieu', () => {
+    for (const id of ['N1', 'ANTI', 'ZZZ']) expect(lieuMusical(false, placeDe(id))).toBeNull()
     expect(lieuMusical(false, null)).toBeNull()
   })
 
