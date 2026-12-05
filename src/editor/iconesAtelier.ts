@@ -60,6 +60,8 @@ export const ICONES_ATELIER: Readonly<Record<string, string>> = {
   'forme:2': svg(`<rect x="3" y="10" width="26" height="12" rx="6" fill="${ACIER}"/>`),
   'forme:3': svg(`<path d="M4 27h24V5z" fill="${ACIER}"/>`),
   'forme:4': svg(`<path d="M6 24a11 11 0 0 1 20 0" stroke="${ACIER}" stroke-width="6"/>`),
+  // le pinceau : un trait souple de paroi, et le manche qui l'a peint
+  pinceau: svg(`<path d="M5 25c4-8 9 2 14-6" stroke="${ACIER}" stroke-width="5"/><path d="M21 15l6-9" stroke="${TRAIT}" stroke-width="2"/><path d="M19 18l2.5-3.5" stroke="${AMBRE}" stroke-width="3"/>`),
   // ---- Zones d'effet ----
   'zone:eau': svg(`<rect x="3" y="5" width="26" height="22" rx="2" fill="${EAU}" fill-opacity=".18" stroke="${EAU}" stroke-width="1.4" stroke-dasharray="3 2"/>${goutte(16, 17, 5)}`),
   'zone:glace': svg(`<rect x="3" y="5" width="26" height="22" rx="2" fill="#8fc8ee" fill-opacity=".18" stroke="#8fc8ee" stroke-width="1.4" stroke-dasharray="3 2"/><path d="M16 9v14M10 12l12 8M22 12l-12 8" stroke="#8fc8ee" stroke-width="1.8"/>`),
