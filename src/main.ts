@@ -667,6 +667,7 @@ import {
   chargeScenario,
   chargeVues,
   choisitRegle,
+  cineOuverture,
   noteVue,
   sauveScenario,
 } from './game/scenario'
@@ -6827,6 +6828,7 @@ const lecteurCine = new LecteurCinematique(el('cine'), {
 function lireCine(cine: CinematiqueDef): Promise<void> {
   const pause = input.paused
   input.paused = true // aucun geste de jeu ne traverse l'écran de cinématique
+  lecteurCine.indiceManette(manette.connectee)
   return lecteurCine.joue(cine).then(() => {
     input.paused = pause
   })
@@ -9940,6 +9942,14 @@ const ouvreMulti = (code?: string): void => {
   })
 }
 document.getElementById('home-multi')?.addEventListener('click', () => ouvreMulti())
+// REVOIR LA CINÉMATIQUE (le concepteur, 05/12) : l'ouverture ne se joue
+// d'elle-même qu'au tout premier lancement. La revoir ne la marque pas vue
+// une seconde fois et ne touche pas à la partie : elle passe au-dessus de
+// la fiche, avec sa chanson, et la fiche reprend où on l'a laissée.
+document.getElementById('home-ouverture')?.addEventListener('click', () => {
+  const code = cineOuverture(scenario)
+  if (code) void lireCineParCode(code)
+})
 // APPLICATION : la page des zips, dans un nouvel onglet — le jeu reste
 // ouvert derrière. Dans l'application elle-même, la porte disparaît.
 {
@@ -23231,7 +23241,7 @@ function corpsImage(now: number): boolean {
     // une couche LÉGÈRE (légende, états, instruments, dossier — ouvertes en
     // pleine partie) : B la referme et se consume, le jeu garde tout le reste
     let bConsomme = false
-    if (couche?.legere) {
+    if (couche?.legere && !lecteurCine.actif) {
       // le stick droit défile le panneau (la caméra lui cède le geste)
       defileCouche(couche, dtReal)
       if (manette.edge(BOUTON.B)) {
@@ -23239,7 +23249,15 @@ function corpsImage(now: number): boolean {
         bConsomme = true
       }
     }
-    if (!onboardEl.hidden) {
+    if (lecteurCine.actif) {
+      // une CINÉMATIQUE au premier plan (l'ouverture, revue depuis la fiche
+      // ou au premier lancement) : A la planche suivante, B ou ☰ passe tout.
+      // Rien d'autre ne passe — la fiche restée dessous ouvrait un écran
+      // sous la cinématique
+      if (manette.edge(BOUTON.A)) lecteurCine.suite()
+      else if (manette.edge(BOUTON.B) || manette.edge(BOUTON.START)) lecteurCine.passe()
+      bConsomme = true
+    } else if (!onboardEl.hidden) {
       // prise en main à l'écran : A avance les cartes, rien d'autre ne passe
       if (manette.edge(BOUTON.A)) avanceOnboard()
     } else if (!eveil1El.hidden || !eveil2El.hidden) {
