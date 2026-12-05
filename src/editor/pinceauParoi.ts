@@ -16,8 +16,8 @@
 
 import { couverture, decoupe, polyPiece, type P2 } from './decoupe'
 import { cleRecolle, coinsBoite, enveloppe, repere, serecouvrent, simplifie, type Pt } from './gomme'
-import { FORME_CAPSULE, FORME_DISQUE, FORME_RECT } from '../game/formes'
-import type { ObstacleBox } from '../game/level'
+import { coinSommets, FORME_CAPSULE, FORME_COIN, FORME_DISQUE, FORME_RECT } from '../game/formes'
+import { versMondeBoite, type ObstacleBox } from '../game/level'
 
 export interface PointTrait {
   x: number
@@ -27,9 +27,34 @@ export interface PointTrait {
 /** Les directions vers lesquelles un segment presque droit est redressé :
  *  l'horizontale, la verticale et les deux diagonales. */
 const PAS_REDRESSE = 45
-/** L'écart d'angle (degrés) sous lequel un segment est redressé, quelle
- *  que soit sa longueur. */
-const ECART_REDRESSE = 8
+
+/** LA FORCE DU REDRESSEMENT (demandée par JuC137 le 05/12, après la
+ *  livraison : « il faudrait pouvoir décider de la puissance du
+ *  redressement »). Une force règle trois choses : la tolérance de la
+ *  simplification (en fraction de la taille de pointe), l'écart d'angle
+ *  sous lequel un segment est ramené à 0/45/90°, et l'écart sous lequel un
+ *  coude presque plat est tendu. « Normal » est le réglage livré le 05/12. */
+export type ForceRedresse = 'aucun' | 'doux' | 'normal' | 'fort'
+
+export const FORCES_REDRESSE: Readonly<
+  Record<ForceRedresse, { nom: string; simplifie: number; angle: number; tend: number }>
+> = {
+  // aucun : la main telle quelle, à peine allégée (sans quoi un trait
+  // coûterait un bloc par pixel parcouru)
+  aucun: { nom: 'Aucun', simplifie: 1 / 10, angle: 0, tend: 0 },
+  doux: { nom: 'Doux', simplifie: 1 / 6, angle: 4, tend: 1 / 4 },
+  normal: { nom: 'Normal', simplifie: 1 / 4, angle: 8, tend: 1 / 2 },
+  fort: { nom: 'Fort', simplifie: 1 / 3, angle: 15, tend: 1 },
+}
+
+/** Les réglages d'un trait : la force du redressement, et les ANCRES —
+ *  les points où le trait doit commencer et finir exactement (l'accroche
+ *  magnétique) ; le redressement ne les déplace pas. */
+export interface ReglageTrait {
+  force?: ForceRedresse
+  debut?: PointTrait | null
+  fin?: PointTrait | null
+}
 
 /** Le trait REDRESSÉ : simplifié (Douglas–Peucker), chaque segment presque
  *  droit ramené sur l'horizontale, la verticale ou une diagonale, les
@@ -40,11 +65,20 @@ const ECART_REDRESSE = 8
  *  sortait à 41° ou 47° ; à 45° pile, les coins qui la disent sont tous
  *  semblables et se recollent. Pourquoi l'unité entière : des sommets à
  *  0,37 près laissaient des liserés que la découpe devait ensuite dire. */
-export function redresseTrait(pts: readonly PointTrait[], taille: number): PointTrait[] {
+export function redresseTrait(pts: readonly PointTrait[], taille: number, reglage: ReglageTrait = {}): PointTrait[] {
   if (pts.length === 0) return []
-  const tol = Math.max(1, taille / 4)
-  const s = tend(simplifie([...pts], tol), taille / 2)
-  const out: PointTrait[] = [{ x: Math.round(s[0].x), y: Math.round(s[0].y) }]
+  const F = FORCES_REDRESSE[reglage.force ?? 'normal']
+  const brut = [...pts]
+  // les ancres remplacent les bouts du trait AVANT la simplification : le
+  // trait est lu comme s'il y avait commencé ou fini
+  if (reglage.debut) brut[0] = { ...reglage.debut }
+  if (reglage.fin) brut[brut.length - 1] = { ...reglage.fin }
+  const tol = Math.max(1, taille * F.simplifie)
+  const s = tend(simplifie(brut, tol), taille / 2, F.tend > 0 ? taille * F.tend : 0)
+  const ECART_REDRESSE = F.angle
+  const out: PointTrait[] = [
+    reglage.debut ? { ...reglage.debut } : { x: Math.round(s[0].x), y: Math.round(s[0].y) },
+  ]
   let dirPrec: number | null = null
   for (let i = 1; i < s.length; i++) {
     const der = out[out.length - 1]
@@ -58,7 +92,7 @@ export function redresseTrait(pts: readonly PointTrait[], taille: number): Point
     const ecart = Math.abs(a - cible)
     // presque droit : l'écart d'angle est petit, ou le bout ne s'écarte de
     // la droite que de l'épaisseur d'un tremblement
-    const droit = ecart <= ECART_REDRESSE || L * Math.sin((ecart * Math.PI) / 180) <= tol / 2
+    const droit = ECART_REDRESSE > 0 && (ecart <= ECART_REDRESSE || L * Math.sin((ecart * Math.PI) / 180) <= tol / 2)
     let p: PointTrait
     let dir: number | null
     if (droit) {
@@ -81,6 +115,13 @@ export function redresseTrait(pts: readonly PointTrait[], taille: number): Point
     else out.push(p)
     dirPrec = dir
   }
+  // l'ancre de fin est tenue au point près : le dernier segment s'y
+  // raccorde, quitte à perdre son redressement (un trait accroché à une
+  // paroi doit la toucher, pas s'arrêter à côté)
+  if (reglage.fin) {
+    if (out.length >= 2) out[out.length - 1] = { ...reglage.fin }
+    else out.push({ ...reglage.fin })
+  }
   return out
 }
 
@@ -90,15 +131,15 @@ export function redresseTrait(pts: readonly PointTrait[], taille: number): Point
  *  Une rampe tracée d'une main qui tremble se lisait en trois planches
  *  coudées (vu à la première capture) ; c'est une seule droite. Une vraie
  *  courbe tourne davantage à chaque coude et garde ses sommets. */
-function tend(pts: PointTrait[], ecartMax: number): PointTrait[] {
+function tend(pts: PointTrait[], crochet: number, ecartMax: number): PointTrait[] {
   const t = [...pts]
   // les CROCHETS aux bouts : la souris bouge un peu au moment où l'on
   // appuie ou relâche, et un segment plus court qu'une demi-pointe
   // tordait le départ de la droite (vu au banc)
-  const court = (a: PointTrait, b: PointTrait): boolean => Math.hypot(b.x - a.x, b.y - a.y) < ecartMax
+  const court = (a: PointTrait, b: PointTrait): boolean => Math.hypot(b.x - a.x, b.y - a.y) < crochet
   while (t.length > 2 && court(t[0], t[1])) t.splice(1, 1)
   while (t.length > 2 && court(t[t.length - 2], t[t.length - 1])) t.splice(t.length - 2, 1)
-  let change = true
+  let change = ecartMax > 0
   while (change && t.length > 2) {
     change = false
     let meilleur = -1
@@ -166,8 +207,8 @@ export function sommetCarre(t: readonly PointTrait[], i: number): boolean {
  *  segment droit (le rectangle qui joint les carrés de ses bouts), et le
  *  carré des sommets qui en portent un. Les segments obliques sont dits à
  *  part (planches). */
-export function convexesDuTrait(pts: readonly PointTrait[], taille: number): Pt[][] {
-  const t = redresseTrait(pts, taille)
+export function convexesDuTrait(pts: readonly PointTrait[], taille: number, reglage: ReglageTrait = {}): Pt[][] {
+  const t = redresseTrait(pts, taille, reglage)
   if (t.length === 0 || taille <= 0) return []
   const out: Pt[][] = t.filter((_, i) => sommetCarre(t, i)).map((p) => carre(p.x, p.y, taille))
   for (let i = 0; i + 1 < t.length; i++)
@@ -259,10 +300,11 @@ export function peindreParoi(
   pointe: PointePinceau,
   modele: ObstacleBox,
   bornes?: Bornes,
+  reglage: ReglageTrait = {},
 ): BilanPeinture {
   const avant = boxes.length
   const rien = { boxes: [...boxes], avant, apres: avant, fondues: 0 }
-  const t = redresseTrait(pts, taille)
+  const t = redresseTrait(pts, taille, reglage)
   if (t.length === 0 || taille <= 0) return rien
   // la matière posée à plat : l'angle et la forme viennent du trait
   const m: ObstacleBox = { ...modele }
@@ -299,7 +341,7 @@ export function peindreParoi(
       planches.push(
         piece(t[i], t[i + 1], taille, m, FORME_RECT, sommetCarre(t, i) ? 0 : taille / 2, sommetCarre(t, i + 1) ? 0 : taille / 2),
       )
-  const trait = convexesDuTrait(pts, taille)
+  const trait = convexesDuTrait(pts, taille, reglage)
   const cle = cleRecolle(m)
   const groupe: ObstacleBox[] = []
   const restent: ObstacleBox[] = []
@@ -342,4 +384,112 @@ function gonfle(p: Pt[], d: number): Pt[] {
 function arrondit(b: ObstacleBox): ObstacleBox {
   const r = (v: number): number => Math.round(v * 1000) / 1000
   return { ...b, minX: r(b.minX), minY: r(b.minY), maxX: r(b.maxX), maxY: r(b.maxY) }
+}
+
+
+// ——— L'ACCROCHE MAGNÉTIQUE ———————————————————————————————————————————
+// Demandée par JuC137 le 05/12 : « quand on trace et qu'on va terminer sur
+// le début ou une paroi, il faudrait proposer ergonomiquement l'accroche
+// magnétique ». Sans elle, une boucle se refermait à quelques unités près
+// (un interstice où le liquide fuit) et un trait arrêté « contre » un mur
+// s'arrêtait à côté. Près d'une cible, le bout du trait s'y colle ; l'éditeur
+// montre la cible AVANT le relâcher, et Alt tenu la coupe.
+
+export type SorteAccroche = 'debut' | 'sommet' | 'bord'
+
+export interface Accroche {
+  x: number
+  y: number
+  sorte: SorteAccroche
+}
+
+/** Le contour d'une pièce en monde, s'il sert d'accroche : rectangle (même
+ *  incliné) ou coin. null pour les autres formes. */
+function contourMonde(b: ObstacleBox): PointTrait[] | null {
+  const f = b.forme ?? FORME_RECT
+  if (f !== FORME_RECT && f !== FORME_COIN) return null
+  const bcx = (b.minX + b.maxX) / 2
+  const bcy = (b.minY + b.maxY) / 2
+  let loc: [number, number][]
+  if (f === FORME_COIN) {
+    const [ax, ay, bx, by, cx, cy] = coinSommets(b)
+    loc = [
+      [ax, ay],
+      [bx, by],
+      [cx, cy],
+    ]
+  } else
+    loc = [
+      [b.minX, b.minY],
+      [b.maxX, b.minY],
+      [b.maxX, b.maxY],
+      [b.minX, b.maxY],
+    ]
+  return loc.map(([x, y]) => versMondeBoite(b, x - bcx, y - bcy))
+}
+
+/** Les bouts de l'axe d'une capsule (là où un trait rond s'est arrêté), ou
+ *  le centre d'un disque : un nouveau trait rond s'y raccorde sans couture. */
+function boutsDAxe(b: ObstacleBox): PointTrait[] {
+  const f = b.forme ?? FORME_RECT
+  const cx = (b.minX + b.maxX) / 2
+  const cy = (b.minY + b.maxY) / 2
+  if (f === FORME_DISQUE) return [{ x: cx, y: cy }]
+  if (f !== FORME_CAPSULE) return []
+  const hx = (b.maxX - b.minX) / 2
+  const hy = (b.maxY - b.minY) / 2
+  const d = Math.abs(hx - hy)
+  return hx >= hy
+    ? [versMondeBoite(b, -d, 0), versMondeBoite(b, d, 0)]
+    : [versMondeBoite(b, 0, -d), versMondeBoite(b, 0, d)]
+}
+
+/** L'ACCROCHE la plus utile près de `p`, à moins de `rayon` : le début du
+ *  trait en cours (refermer une boucle) d'abord, puis un sommet de paroi
+ *  (angle d'un mur, bout d'un trait rond déjà peint), puis le bord d'une
+ *  paroi. Entre deux accroches de même sorte, la plus proche. */
+export function accroche(
+  p: PointTrait,
+  boxes: readonly ObstacleBox[],
+  rayon: number,
+  debut?: PointTrait | null,
+): Accroche | null {
+  if (debut && Math.hypot(p.x - debut.x, p.y - debut.y) <= rayon) return { x: debut.x, y: debut.y, sorte: 'debut' }
+  let sommet: Accroche | null = null
+  let dS = rayon
+  let bord: Accroche | null = null
+  let dB = rayon
+  for (const b of boxes) {
+    // la boîte, gonflée du rayon, doit contenir le point (sinon rien à voir)
+    const r = Math.max(b.maxX - b.minX, b.maxY - b.minY)
+    const cx = (b.minX + b.maxX) / 2
+    const cy = (b.minY + b.maxY) / 2
+    if (Math.abs(p.x - cx) > r + rayon || Math.abs(p.y - cy) > r + rayon) continue
+    const c = contourMonde(b)
+    const sommets = c ?? boutsDAxe(b)
+    for (const q of sommets) {
+      const d = Math.hypot(p.x - q.x, p.y - q.y)
+      if (d <= dS) {
+        dS = d
+        sommet = { x: q.x, y: q.y, sorte: 'sommet' }
+      }
+    }
+    if (!c) continue
+    for (let i = 0; i < c.length; i++) {
+      const a = c[i]
+      const e = c[(i + 1) % c.length]
+      const dx = e.x - a.x
+      const dy = e.y - a.y
+      const L2 = dx * dx + dy * dy
+      if (L2 < 1e-9) continue
+      const k = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / L2))
+      const q = { x: a.x + k * dx, y: a.y + k * dy }
+      const d = Math.hypot(p.x - q.x, p.y - q.y)
+      if (d <= dB) {
+        dB = d
+        bord = { x: q.x, y: q.y, sorte: 'bord' }
+      }
+    }
+  }
+  return sommet ?? bord
 }
