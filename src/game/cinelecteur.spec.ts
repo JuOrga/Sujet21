@@ -201,7 +201,7 @@ describe('les sous-titres', () => {
     const hote = new FauxEl()
     poseSousTitres(
       hote as unknown as HTMLElement,
-      'Ce soir-là, le Soleil s’est couché comme il le faisait depuis que le monde est monde.\n\nEt pourtant, il a continué de faire jour.',
+      'Ce soir-là, le Soleil s’est couché comme il le faisait depuis que le monde est monde.\n\nEt pourtant, l’obscurité n’est pas venue.',
       11,
     )
     expect(hote.fils).toHaveLength(2)
@@ -211,7 +211,7 @@ describe('les sous-titres', () => {
     expect(b.style.animation).toBeUndefined()
     const finA = parseFloat(String(a.style.animation).split(' ')[3]) + 0.35
     expect(delai(mots(b)[0])).toBeGreaterThanOrEqual(finA)
-    expect(mots(b).map((m) => m.textContent).join(' ')).toBe('Et pourtant, il a continué de faire jour.')
+    expect(mots(b).map((m) => m.textContent).join(' ')).toBe('Et pourtant, l’obscurité n’est pas venue.')
   })
 
   it('une planche muette n’a pas de sous-titre', () => {

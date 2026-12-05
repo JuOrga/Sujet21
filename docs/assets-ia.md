@@ -215,11 +215,13 @@ Négatif : `text, letters, numbers, flag, rocket, bright red, white background`
 
 ## 11. Planches de cinématique — format imposé
 
-**1600×900 · 16:9 PAYSAGE · WebP** (`--ar 16:9` chez Midjourney). Le jeu force le
+**2560×1440 · 16:9 PAYSAGE · WebP** (`--ar 16:9` chez Midjourney ; 1600×900 jusqu'au
+05/12 au soir, trop flou une fois agrandi par le lecteur, voir `docs/ouverture.md` §4 :
+générez au moins en 2560 de large, ou prenez l'« upscale » de l'outil). Le jeu force le
 mode paysage sur mobile : une planche portrait serait rognée de moitié. Le lecteur
 étire la planche en `cover` et lui applique un lent mouvement (zoom, panoramique) —
 prévoyez donc **un peu de marge sur les bords**, rien d'essentiel dans les 5 % du
-cadre. Les images sont recompressées à l'intégration (qualité 84, ~160-250 Ko).
+cadre. Les images sont recompressées à l'intégration (qualité 88, ~300-750 Ko).
 
 Aucun texte dans l'image : les répliques sont posées par le lecteur, réglables à la
 table de montage. Une même planche sert souvent DEUX battements (autre cadrage,

@@ -28,6 +28,11 @@ export interface PanneauEcran {
 export interface CaseRebours {
   valeur: string
   legende: string
+  /** La valeur que la case quitte, quand elle roule vers `valeur` (le
+   *  compteur de l'ouverture, compteurCine.ts) ; absente : immobile. */
+  avant?: string
+  /** Où en est le roulement, de 0 (`avant` en place) à 1 (`valeur`). */
+  bascule?: number
 }
 
 /** OÙ SE DRESSE LE PANNEAU : le milieu de sa base (l'arête de la paroi,
@@ -151,7 +156,39 @@ export function dessinePanneauRebours(
       g.shadowBlur = 0
       g.fillStyle = 'rgba(150, 60, 40, 0.75)'
     }
-    g.fillText(cases[i].valeur, x, yChiffres)
+    const c = cases[i]
+    if (c.avant !== undefined && c.bascule !== undefined && c.bascule > 0 && c.bascule < 1) {
+      // LE ROULEMENT (l'ouverture, 05/12 : « une animation sur le passage
+      // d'un chiffre à l'autre ») : chiffre par chiffre, celui qui change
+      // descend hors de la case et le suivant arrive d'en haut, comme sur
+      // un rouleau qui décompte. Ceux qui ne changent pas restent posés
+      const b = c.bascule * c.bascule * (3 - 2 * c.bascule)
+      const n = Math.max(c.valeur.length, c.avant.length)
+      const w = g.measureText('0').width
+      const course = tailleChiffres * 1.05
+      g.save()
+      g.beginPath()
+      g.rect(x - pas * 0.42, yChiffres - tailleChiffres * 0.62, pas * 0.84, tailleChiffres * 1.24)
+      g.clip()
+      for (let k = 0; k < n; k++) {
+        const cx = x + (k - (n - 1) / 2) * w
+        const nouveau = c.valeur[k] ?? ''
+        const ancien = c.avant[k] ?? ''
+        if (nouveau === ancien) {
+          g.fillText(nouveau, cx, yChiffres)
+          continue
+        }
+        const alpha = g.globalAlpha
+        g.globalAlpha = alpha * (1 - b)
+        g.fillText(ancien, cx, yChiffres + b * course)
+        g.globalAlpha = alpha * b
+        g.fillText(nouveau, cx, yChiffres - (1 - b) * course)
+        g.globalAlpha = alpha
+      }
+      g.restore()
+    } else {
+      g.fillText(c.valeur, x, yChiffres)
+    }
     g.shadowBlur = 0
     g.font = `${(6.5 * echelle).toFixed(2)}px ${POLICE_TITRE}`
     g.fillStyle = allume ? 'rgba(150, 190, 210, 0.75)' : 'rgba(150, 110, 100, 0.6)'

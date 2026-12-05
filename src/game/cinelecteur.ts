@@ -22,6 +22,8 @@ import {
   type CinematiqueDef,
   type PlancheDef,
 } from './cinematique'
+import { dessinePanneauRebours } from './compteAReboursVue'
+import { casesCompteur, panneauCompteur, parseCompteur } from './compteurCine'
 
 // Le son passe par des rappels : le lecteur ne connaît ni AudioFx ni la
 // bande-son — main.ts branche, et la table de montage peut prévisualiser
@@ -79,9 +81,31 @@ export function poseSousTitres(hote: HTMLElement, texte: string, duree: number):
   })
 }
 
+// La toile du compte à rebours : le format des planches, assez grand pour
+// rester net sur un écran 4K (le panneau était flou, peint d'avance en 1600).
+const COMPTEUR_L = 2560
+const COMPTEUR_H = 1440
+
+/** Peint le compte à rebours d'une planche sur sa toile, à l'instant `t`
+ *  (s depuis l'entrée de la planche). Exportée pour le film. */
+export function peintCompteur(toile: HTMLCanvasElement, compteur: string, t: number, duree: number): void {
+  const g = toile.getContext('2d')
+  if (!g) return
+  g.clearRect(0, 0, toile.width, toile.height)
+  const c = parseCompteur(compteur)
+  if (!c) return
+  dessinePanneauRebours(g, panneauCompteur(toile.width, toile.height), casesCompteur(c, t, duree), {
+    arrete: false,
+    temps: 0,
+    opacite: 1,
+    titre: 'ARRIVÉE DU FRONT',
+  })
+}
+
 export class LecteurCinematique {
   private readonly sceneEl: HTMLDivElement
   private readonly imgEl: HTMLImageElement
+  private readonly compteurEl: HTMLCanvasElement
   private readonly rougeEl: HTMLDivElement
   private readonly voileEl: HTMLDivElement
   private readonly sousTitresEl: HTMLDivElement
@@ -93,6 +117,8 @@ export class LecteurCinematique {
   private maintien = 0
   private appui = 0
   private fin: (() => void) | null = null
+  private debutPlanche = 0 // performance.now() de l'entrée de la planche
+  private trame = 0
 
   // Le montage sur une chanson. bornes[i] : l'instant du morceau où la
   // planche i finit. La position vient de la chanson quand elle joue, de la
@@ -111,6 +137,7 @@ export class LecteurCinematique {
   ) {
     root.innerHTML = `
       <div class="cn-scene"><img class="cn-img" alt="" draggable="false" />
+        <canvas class="cn-compteur" width="${COMPTEUR_L}" height="${COMPTEUR_H}" hidden></canvas>
         <div class="cn-rouge"></div></div>
       <div class="cn-voile"></div>
       <div class="cn-sous-titres"></div>
@@ -118,6 +145,7 @@ export class LecteurCinematique {
       <div class="cn-jauge"><i></i></div>`
     this.sceneEl = root.querySelector('.cn-scene') as HTMLDivElement
     this.imgEl = root.querySelector('.cn-img') as HTMLImageElement
+    this.compteurEl = root.querySelector('.cn-compteur') as HTMLCanvasElement
     this.rougeEl = root.querySelector('.cn-rouge') as HTMLDivElement
     this.voileEl = root.querySelector('.cn-voile') as HTMLDivElement
     this.sousTitresEl = root.querySelector('.cn-sous-titres') as HTMLDivElement
@@ -238,6 +266,11 @@ export class LecteurCinematique {
     }
     // le texte : des éléments neufs, leurs animations repartent de zéro
     poseSousTitres(this.sousTitresEl, p.texte, p.duree)
+    // le compte à rebours, peint à chaque image tant que la planche dure
+    this.debutPlanche = performance.now()
+    this.arreteTrame()
+    this.compteurEl.hidden = !p.compteur
+    if (p.compteur) this.peint()
     // les sons de la planche
     if (p.piste) this.sons.piste(p.piste)
     if (p.bruitage) this.sons.bruitage(p.bruitage)
@@ -248,8 +281,28 @@ export class LecteurCinematique {
     this.programme()
   }
 
+  /** Une image du compte à rebours. Sur une chanson, l'instant vient du
+   *  morceau (le compteur roule avec la musique, même si la page a calé) ;
+   *  sinon de la montre. */
+  private peint = (): void => {
+    const p = this.planches[this.index]
+    if (!p?.compteur || !this.fin) return
+    const t = this.chanson && this.parti
+      ? this.position() - ((this.bornes[this.index] ?? 0) - p.duree)
+      : (performance.now() - this.debutPlanche) / 1000
+    peintCompteur(this.compteurEl, p.compteur, t, p.duree)
+    this.trame = window.requestAnimationFrame(this.peint)
+  }
+
+  private arreteTrame(): void {
+    if (this.trame) window.cancelAnimationFrame(this.trame)
+    this.trame = 0
+  }
+
   private termine(): void {
     clearTimeout(this.minuteur)
+    this.arreteTrame()
+    this.compteurEl.hidden = true
     clearTimeout(this.maintien)
     clearTimeout(this.attente)
     if (this.chanson) {
