@@ -34,14 +34,8 @@ import {
   FORME_RECT,
   coinSommets,
 } from '../game/formes'
-import { aireTrapezes, decoupe, trapezes, type PieceLocale } from './decoupe'
+import { aireTrapezes, couverture, decoupe, polyPiece, trapezes, type PieceLocale } from './decoupe'
 import {
-  MAT_BAIE,
-  MAT_CHAUD,
-  MAT_FROID,
-  MAT_MIROIR,
-  MAT_RIDEAU,
-  MAT_SURCHAUFFEUR,
   subtractBox,
   subtractBoxOblique,
   subtractSponge,
@@ -355,7 +349,7 @@ export function gommerBoite(b: ObstacleBox, zone: Zone | readonly Zone[]): Resul
     )
     const ts = trapezes([P], Z)
     if (aireTrapezes(ts) >= Math.abs(aire(P)) - 0.5) return intacte
-    const pieces = decoupe([P], Z)
+    const pieces = couverture([P], Z)
     if (pieces.length === 0) return { verdict: 'effacee', morceaux: [] }
     const bcx = (b.minX + b.maxX) / 2
     const bcy = (b.minY + b.maxY) / 2
@@ -718,30 +712,69 @@ export function gommerPieces(boxes: readonly ObstacleBox[], zones: readonly Zone
   let rognees = 0
   let epargnees = 0
   const restantes: ObstacleBox[] = []
-  // les morceaux des pièces entamées, recollés ensemble à la fin du geste
-  const entames: ObstacleBox[] = []
+  const cz = zones.map(coinsZone)
+  // LES PIÈCES DROITES ET LES COINS touchés se gomment ENSEMBLE, par
+  // nature : la matière qui reste se redit d'un coup (couverture). Gommer
+  // pièce par pièce puis recoller laissait chaque pièce se redécouper sans
+  // pouvoir déborder sur sa voisine : deux traits en zigzag sur des barres
+  // de surchauffeur faisaient 148 blocs (mesuré), le même trait sur la
+  // même matière d'un seul tenant, 29.
+  const groupes = new Map<string, ObstacleBox[]>()
   for (const b of boxes) {
+    const k = cleRecolle(b)
+    if (k !== null) {
+      const cb = coinsBoite(b)
+      if (cz.some((z) => serecouvrent(cb, z))) {
+        const g = groupes.get(k)
+        if (g) g.push(b)
+        else groupes.set(k, [b])
+        continue
+      }
+    }
     const r = gommerBoite(b, zones)
     if (r.verdict === 'effacee') effacees++
-    else if (r.verdict === 'rognee') {
-      rognees++
-      entames.push(...r.morceaux)
-      continue
-    } else if (r.verdict === 'epargnee') epargnees++
+    else if (r.verdict === 'rognee') rognees++
+    else if (r.verdict === 'epargnee') epargnees++
     restantes.push(...r.morceaux)
   }
-  // les morceaux voisins de même nature se recollent : sans quoi chaque
-  // geste ajoutait ses pièces à celles du précédent (575 / 159 blocs, 05/12)
-  restantes.push(...recoller(entames))
+  for (const g of groupes.values()) {
+    const R = repere(g)
+    const Z = cz.map((z) => z.map(R.versLocal))
+    let touchees = 0
+    R.polys.forEach((P) => {
+      const reste = aireTrapezes(trapezes([P], Z))
+      const a = Math.abs(aire(P))
+      if (reste <= 0.5) {
+        effacees++
+        touchees++
+      } else if (reste < a - 0.5) {
+        rognees++
+        touchees++
+      }
+    })
+    // les zones n'ont fait que frôler : rien ne bouge
+    if (touchees === 0) {
+      restantes.push(...g)
+      continue
+    }
+    // deux départs : la matière entière privée du trait, ou ses morceaux
+    // exacts recollés — le glouton ne tombe pas toujours mieux du même côté
+    // (zigzag : 130 ou 126 blocs selon le départ, mesuré) ; on garde le moins
+    const a = couverture(R.polys, Z)
+    const b = couverture(decoupe(R.polys, Z).map(polyPiece))
+    restantes.push(...(b.length < a.length ? b : a).map(R.pose))
+  }
   return { restantes, effacees, rognees, epargnees }
 }
 
 // ——— Recoller les morceaux ————————————————————————————————————————
 
-/** Les matières qu'on ne recolle jamais : leur dessin dépend de leur taille
- *  (tuyau, chaudière, surchauffeur, rideau à lamelles, baie, miroir) — deux
- *  chaudières recollées n'en font pas une plus longue. */
-const NON_RECOLLABLES = new Set([MAT_FROID, MAT_CHAUD, MAT_SURCHAUFFEUR, MAT_RIDEAU, MAT_BAIE, MAT_MIROIR])
+// Toutes les matières se recollent. Le 05/12 on épargnait le surchauffeur,
+// la chaudière, le tuyau, le rideau, la baie et le miroir (« leur dessin
+// dépend de leur taille ») : JuC137 a gommé un tableau EN SURCHAUFFEUR et
+// « Recoller » répondait « rien à recoller » devant 214 / 159 blocs. Un
+// morceau gommé n'est pas une pièce posée à la main : le recoller rend la
+// pièce d'avant la gomme, ce qui vaut mieux qu'un escalier de bornes.
 
 /** La clé de ce qui doit être identique pour recoller deux pièces : tout
  *  sauf la géométrie (et l'orientation du coin). L'angle compte, au
@@ -749,12 +782,40 @@ const NON_RECOLLABLES = new Set([MAT_FROID, MAT_CHAUD, MAT_SURCHAUFFEUR, MAT_RID
 function cleRecolle(b: ObstacleBox): string | null {
   const f = b.forme ?? FORME_RECT
   if (f !== FORME_RECT && f !== FORME_COIN) return null
-  if (NON_RECOLLABLES.has(b.material)) return null
   const { minX: _a, minY: _b, maxX: _c, maxY: _d, forme: _f, p0: _p, angle, ...reste } = b
   const champs = Object.keys(reste)
     .sort()
     .map((k) => [k, (reste as Record<string, unknown>)[k]])
   return JSON.stringify([normAngle(angle ?? 0), champs])
+}
+
+/** Le repère d'un groupe de pièces de même nature : celui de la plus
+ *  grande (le monde dépivoté de son angle, autour de l'origine), où l'on
+ *  lit les contours, et d'où l'on repose les pièces locales. */
+function repere(g: readonly ObstacleBox[]): {
+  versLocal: (p: Pt) => Pt
+  polys: Pt[][]
+  pose: (q: PieceLocale) => ObstacleBox
+} {
+  const grande = g.reduce((m, b) => ((b.maxX - b.minX) * (b.maxY - b.minY) > (m.maxX - m.minX) * (m.maxY - m.minY) ? b : m))
+  const angle = normAngle(grande.angle ?? 0)
+  const co = Math.cos(angle * RAD)
+  const si = Math.sin(angle * RAD)
+  const versLocal = ([x, y]: Pt): Pt => [co * x + si * y, -si * x + co * y]
+  const polys = g.map((b) => {
+    const bcx = (b.minX + b.maxX) / 2
+    const bcy = (b.minY + b.maxY) / 2
+    return polyLocal(b).map(([x, y]) => {
+      const w = versMondeBoite(b, x - bcx, y - bcy)
+      return versLocal([w.x, w.y])
+    })
+  })
+  const pose = (q: PieceLocale): ObstacleBox => {
+    const lx = (q.minX + q.maxX) / 2
+    const ly = (q.minY + q.maxY) / 2
+    return pieceMonde(grande, q, co * lx - si * ly, si * lx + co * ly, angle)
+  }
+  return { versLocal, polys, pose }
 }
 
 /** RECOLLER LES MORCEAUX : les pièces droites et les coins de même nature
@@ -790,30 +851,14 @@ export function recoller(boxes: readonly ObstacleBox[]): ObstacleBox[] {
       out.push(...g)
       continue
     }
-    const angle = normAngle(g[0].angle ?? 0)
-    const co = Math.cos(angle * RAD)
-    const si = Math.sin(angle * RAD)
-    // le repère du groupe : le monde dépivoté de son angle, autour de l'origine
-    const versLocal = ([x, y]: Pt): Pt => [co * x + si * y, -si * x + co * y]
-    const polys = g.map((b) => {
-      const bcx = (b.minX + b.maxX) / 2
-      const bcy = (b.minY + b.maxY) / 2
-      return polyLocal(b).map(([x, y]) => {
-        const w = versMondeBoite(b, x - bcx, y - bcy)
-        return versLocal([w.x, w.y])
-      })
-    })
-    const pieces = decoupe(polys)
+    const R = repere(g)
+    const pieces = couverture(R.polys)
     // rien gagné : on garde les pièces d'origine (leur découpe, choisie à la main)
     if (pieces.length >= g.length) {
       out.push(...g)
       continue
     }
-    for (const q of pieces) {
-      const lx = (q.minX + q.maxX) / 2
-      const ly = (q.minY + q.maxY) / 2
-      out.push(pieceMonde(g[0], q, co * lx - si * ly, si * lx + co * ly, angle))
-    }
+    out.push(...pieces.map(R.pose))
   }
   return out
 }

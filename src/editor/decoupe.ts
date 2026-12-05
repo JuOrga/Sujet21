@@ -147,7 +147,7 @@ interface Trapeze {
 const MINCE = 0.5 // un liseré plus fin qu'une demi-unité est balayé
 
 /** La région (∪ plus) \ (∪ moins) en trapèzes empilés recollés. */
-export function trapezes(plus: P2[][], moinsPolys: P2[][] = []): Trapeze[] {
+export function trapezes(plus: P2[][], moinsPolys: P2[][] = [], mince = MINCE): Trapeze[] {
   const P = plus.map(prepare).filter((p): p is Poly => !!p)
   const N = moinsPolys.map(prepare).filter((p): p is Poly => !!p)
   if (P.length === 0) return []
@@ -223,7 +223,7 @@ export function trapezes(plus: P2[][], moinsPolys: P2[][] = []): Trapeze[] {
   }
   fermes.push(...ouverts)
   return fermes
-    .filter((t) => t.yb - t.ya >= MINCE && Math.max(t.da - t.ga, t.db - t.gb) >= MINCE)
+    .filter((t) => t.yb - t.ya >= mince && Math.max(t.da - t.ga, t.db - t.gb) >= mince)
     .map(({ ya, yb, ga, gb, da, db }) => ({ ya, yb, ga, gb, da, db }))
 }
 
@@ -290,3 +290,305 @@ export function decoupe(plus: P2[][], moinsPolys: P2[][] = []): PieceLocale[] {
   return v.length < h.length ? v : h
 }
 
+
+// ——— LA COUVERTURE (05/12, deuxième retour) ————————————————————————
+//
+// La découpe exacte dit chaque bord oblique en coins, tranche par tranche.
+// Après la livraison de la PR 716, JuC137 a gommé quelques traits en
+// diagonale dans un tableau en surchauffeur : 214 / 159 blocs. Notre
+// reproduction (barres de surchauffeur empilées, six traits en zigzag ou
+// cinq ondulés, pinceau 32) : 324 et 307 blocs. Or rien n'oblige les
+// pièces à se PARTAGER la matière : des pièces de même nature qui se
+// chevauchent dessinent la même salle. D'où une couverture :
+//   1. le long de chaque bord oblique, un COIN AGRANDI : l'hypoténuse sur
+//      le bord, prolongée le long de la même droite tant que le coin reste
+//      dans la matière — sous un zigzag, un seul coin couvre toute la
+//      colonne au-dessus de son bord, là où la découpe empilait des
+//      tranches ;
+//   2. les pièces de la découpe exacte s'y ajoutent ; chaque rectangle
+//      grandit tant qu'il tient, et deux rectangles dont la boîte commune
+//      tient n'en font plus qu'un ;
+//   3. toute pièce que les autres couvrent déjà s'en va.
+// Chaque pièce ajoutée ou agrandie est vérifiée : elle ne sort pas de la
+// matière et n'entre dans aucune zone gommée. On garde la couverture
+// seulement si elle compte moins de pièces que la découpe exacte.
+// (Des planches PENCHÉES le long des bords ont été essayées : deux blocs
+// de moins sur le zigzag, pas de quoi poser des pièces tournées.)
+
+const aireBoite = (q: PieceLocale): number => (q.maxX - q.minX) * (q.maxY - q.minY)
+
+/** L'aire signée d'un polygone. */
+function aireP(p: P2[]): number {
+  let s = 0
+  for (let i = 0; i < p.length; i++) {
+    const [x0, y0] = p[i]
+    const [x1, y1] = p[(i + 1) % p.length]
+    s += x0 * y1 - x1 * y0
+  }
+  return s / 2
+}
+
+interface Boite {
+  x0: number
+  y0: number
+  x1: number
+  y1: number
+}
+function boiteP(p: P2[]): Boite {
+  let x0 = Infinity
+  let y0 = Infinity
+  let x1 = -Infinity
+  let y1 = -Infinity
+  for (const [x, y] of p) {
+    if (x < x0) x0 = x
+    if (y < y0) y0 = y
+    if (x > x1) x1 = x
+    if (y > y1) y1 = y
+  }
+  return { x0, y0, x1, y1 }
+}
+const touche = (a: Boite, b: Boite, m = 0): boolean =>
+  a.x0 <= b.x1 + m && b.x0 <= a.x1 + m && a.y0 <= b.y1 + m && b.y0 <= a.y1 + m
+
+/** Le point est-il dans le polygone convexe (à `m` près vers l'extérieur) ? */
+function dansConvexe(p: P2[], x: number, y: number, m = 1e-9): boolean {
+  const s = Math.sign(aireP(p)) || 1
+  for (let i = 0; i < p.length; i++) {
+    const [ax, ay] = p[i]
+    const [bx, by] = p[(i + 1) % p.length]
+    const L = Math.hypot(bx - ax, by - ay) || 1
+    if ((s * ((bx - ax) * (y - ay) - (by - ay) * (x - ax))) / L < -m) return false
+  }
+  return true
+}
+
+/** De combien deux convexes s'interpénètrent : le plus petit recouvrement
+ *  de leurs ombres sur les axes séparateurs (0 ou moins : ils se touchent
+ *  au plus). */
+function penetration(A: P2[], B: P2[]): number {
+  let min = Infinity
+  for (const P of [A, B]) {
+    for (let i = 0; i < P.length; i++) {
+      const [ax, ay] = P[i]
+      const [bx, by] = P[(i + 1) % P.length]
+      const L = Math.hypot(bx - ax, by - ay)
+      if (L < 1e-12) continue
+      const nx = -(by - ay) / L
+      const ny = (bx - ax) / L
+      let a0 = Infinity
+      let a1 = -Infinity
+      for (const [x, y] of A) {
+        const v = x * nx + y * ny
+        if (v < a0) a0 = v
+        if (v > a1) a1 = v
+      }
+      let b0 = Infinity
+      let b1 = -Infinity
+      for (const [x, y] of B) {
+        const v = x * nx + y * ny
+        if (v < b0) b0 = v
+        if (v > b1) b1 = v
+      }
+      const o = Math.min(a1, b1) - Math.max(a0, b0)
+      if (o < min) min = o
+      if (min <= 0) return min
+    }
+  }
+  return min
+}
+
+/** Le contour d'une pièce locale (rectangle, ou coin). */
+export function polyPiece(q: PieceLocale): P2[] {
+  const { minX: a, minY: b, maxX: c, maxY: d } = q
+  // dans l'ordre des coins : 0 bas-gauche (minX, minY), 1 bas-droit,
+  // 2 haut-droit, 3 haut-gauche
+  const sommets: P2[] = [
+    [a, b],
+    [c, b],
+    [c, d],
+    [a, d],
+  ]
+  if (q.coin === undefined) return sommets
+  const k = q.coin
+  return [sommets[k], sommets[(k + 1) % 4], sommets[(k + 3) % 4]]
+}
+
+/** Le coin dont l'hypoténuse va de P à Q, l'angle droit du côté (nx, ny). */
+function coinHypotenuse(P: P2, Q: P2, nx: number, ny: number): PieceLocale {
+  let C: P2 = [P[0], Q[1]]
+  if ((C[0] - (P[0] + Q[0]) / 2) * nx + (C[1] - (P[1] + Q[1]) / 2) * ny < 0) C = [Q[0], P[1]]
+  const minX = Math.min(P[0], Q[0])
+  const minY = Math.min(P[1], Q[1])
+  const gauche = Math.abs(C[0] - minX) < 1e-9
+  const bas = Math.abs(C[1] - minY) < 1e-9
+  return {
+    minX,
+    minY,
+    maxX: Math.max(P[0], Q[0]),
+    maxY: Math.max(P[1], Q[1]),
+    coin: bas ? (gauche ? 0 : 1) : gauche ? 3 : 2,
+  }
+}
+
+/** Couvrir (∪ plus) \ (∪ moins) de pièces qui peuvent se chevaucher. */
+export function couverture(plus: P2[][], moinsPolys: P2[][] = []): PieceLocale[] {
+  const exacte = decoupe(plus, moinsPolys)
+  if (exacte.length <= 2) return exacte
+  const bP = plus.map(boiteP)
+  const bN = moinsPolys.map(boiteP)
+  const tout = boiteP(plus.flat())
+  const diag = Math.hypot(tout.x1 - tout.x0, tout.y1 - tout.y0)
+
+  // la pièce tient-elle dans la matière ? Sans tolérance : un coin qui
+  // débordait de 0,13 sur un trait gommé laissait un fil de matière que le
+  // test voyait (mesuré). Ses sommets doivent être dans une pièce, et ce
+  // qui en dépasse ne doit pas compter plus qu'un cheveu.
+  const tient = (q: P2[]): boolean => {
+    const b = boiteP(q)
+    for (let i = 0; i < moinsPolys.length; i++)
+      if (touche(bN[i], b) && penetration(q, moinsPolys[i]) > 1e-3) return false
+    const pl = plus.filter((_, i) => touche(bP[i], b))
+    if (!q.every(([x, y]) => pl.some((p) => dansConvexe(p, x, y, 1e-3)))) return false
+    // sans balayer les liserés : un fil de 0,08 sur 88 unités passait
+    return aireTrapezes(trapezes([q], pl, 0)) <= 0.05 + Math.abs(aireP(q)) * 1e-6
+  }
+  const dansMatiere = (x: number, y: number): boolean =>
+    plus.some((p, i) => x >= bP[i].x0 && x <= bP[i].x1 && y >= bP[i].y0 && y <= bP[i].y1 && dansConvexe(p, x, y)) &&
+    !moinsPolys.some((p, i) => x > bN[i].x0 && x < bN[i].x1 && y > bN[i].y0 && y < bN[i].y1 && dansConvexe(p, x, y, -1e-9))
+
+  // 1. LES COINS AGRANDIS, un par tronçon de bord oblique qui borde la
+  // matière. Les bords des pièces, des zones, et ceux de la découpe
+  // exacte : ces derniers donnent des appuis que les grandes pièces n'ont
+  // pas (un tableau déjà émietté se recollait mieux qu'un tableau entier
+  // fraîchement gommé : 109 blocs contre 139, mesuré)
+  const coinsA: PieceLocale[] = []
+  for (const [polys, dedans] of [
+    [plus, true],
+    [moinsPolys, false],
+    [exacte.map(polyPiece), true],
+  ] as const) {
+    for (const p of polys) {
+      const c: P2 = [p.reduce((s, q) => s + q[0], 0) / p.length, p.reduce((s, q) => s + q[1], 0) / p.length]
+      for (let i = 0; i < p.length; i++) {
+        const a = p[i]
+        const b = p[(i + 1) % p.length]
+        const L = Math.hypot(b[0] - a[0], b[1] - a[1])
+        if (L < 3) continue
+        const tx = (b[0] - a[0]) / L
+        const ty = (b[1] - a[1]) / L
+        // un bord droit n'a pas besoin de coin
+        if (Math.abs(tx) < 0.01 || Math.abs(ty) < 0.01) continue
+        // la normale du côté de la matière : vers le centre d'une pièce,
+        // à l'opposé du centre d'une zone
+        let nx = -ty
+        let ny = tx
+        if ((c[0] - (a[0] + b[0]) / 2) * nx + (c[1] - (a[1] + b[1]) / 2) * ny > 0 !== dedans) {
+          nx = -nx
+          ny = -ny
+        }
+        const sur = (u: number): P2 => [a[0] + tx * u, a[1] + ty * u]
+        const coin = (s0: number, s1: number): PieceLocale => coinHypotenuse(sur(s0), sur(s1), nx, ny)
+        // les tronçons du bord le long desquels il y a bien de la matière
+        const pas = Math.max(1, L / 200)
+        const troncons: [number, number][] = []
+        let debut = -1
+        for (let u = 0; u <= L + 1e-9; u += pas) {
+          const ok = dansMatiere(a[0] + tx * u + nx * 0.75, a[1] + ty * u + ny * 0.75)
+          if (ok && debut < 0) debut = u
+          if (!ok && debut >= 0) {
+            troncons.push([debut, u - pas])
+            debut = -1
+          }
+        }
+        if (debut >= 0) troncons.push([debut, L])
+        for (let [s0, s1] of troncons) {
+          if (s1 - s0 < 3) continue
+          // aux bouts du tronçon le bord tourne : on rogne jusqu'à tenir
+          let ok = tient(polyPiece(coin(s0, s1)))
+          for (let k = 0; k < 6 && !ok; k++) {
+            const r = (s1 - s0) * 0.05
+            s0 += r
+            s1 -= r
+            ok = tient(polyPiece(coin(s0, s1)))
+          }
+          if (!ok) continue
+          // puis on prolonge, d'un bout puis de l'autre, tant qu'il tient
+          for (const bout of [0, 1]) {
+            let lo = 0
+            let hi = diag
+            for (let k = 0; k < 14 && hi - lo > 0.5; k++) {
+              const m = (lo + hi) / 2
+              if (tient(polyPiece(bout === 0 ? coin(s0 - m, s1) : coin(s0, s1 + m)))) lo = m
+              else hi = m
+            }
+            if (bout === 0) s0 -= lo
+            else s1 += lo
+          }
+          coinsA.push(coin(s0, s1))
+        }
+      }
+    }
+  }
+
+  // 2. les pièces de la découpe exacte s'y ajoutent (l'élagage retirera
+  // celles que les coins couvrent) ; chaque rectangle grandit tant qu'il
+  // tient, les plus grands d'abord : grands et chevauchants, ils rendent
+  // les petits inutiles
+  let pieces = [...coinsA, ...exacte.map((q) => ({ ...q }))]
+  const ordreG = pieces.map((_, i) => i).sort((i, j) => aireBoite(pieces[j]) - aireBoite(pieces[i]))
+  for (const i of ordreG) {
+    const p = pieces[i]
+    if (p.coin !== undefined) continue
+    for (const cote of ['minX', 'maxX', 'minY', 'maxY'] as const) {
+      const signe = cote.startsWith('min') ? -1 : 1
+      let lo = 0
+      let hi = diag
+      for (let k = 0; k < 14 && hi - lo > 0.25; k++) {
+        const m = (lo + hi) / 2
+        if (tient(polyPiece({ ...p, [cote]: p[cote] + signe * m }))) lo = m
+        else hi = m
+      }
+      if (lo > 0.25) p[cote] += signe * lo
+    }
+  }
+  // deux rectangles qui se touchent et dont la boîte commune tient n'en
+  // font qu'un
+  let change = true
+  while (change) {
+    change = false
+    for (let i = 0; i < pieces.length && !change; i++) {
+      const p = pieces[i]
+      if (p.coin !== undefined) continue
+      for (let j = i + 1; j < pieces.length; j++) {
+        const q = pieces[j]
+        if (q.coin !== undefined) continue
+        if (!touche({ x0: p.minX, y0: p.minY, x1: p.maxX, y1: p.maxY }, { x0: q.minX, y0: q.minY, x1: q.maxX, y1: q.maxY }, 1e-3))
+          continue
+        const u: PieceLocale = {
+          minX: Math.min(p.minX, q.minX),
+          minY: Math.min(p.minY, q.minY),
+          maxX: Math.max(p.maxX, q.maxX),
+          maxY: Math.max(p.maxY, q.maxY),
+        }
+        if (!tient(polyPiece(u))) continue
+        pieces[i] = u
+        pieces.splice(j, 1)
+        change = true
+        break
+      }
+    }
+  }
+
+  // 3. toute pièce que les autres couvrent déjà s'en va, les plus petites
+  // d'abord
+  const polys = pieces.map(polyPiece)
+  const ordre = pieces.map((_, i) => i).sort((i, j) => Math.abs(aireP(polys[i])) - Math.abs(aireP(polys[j])))
+  const garde = new Set(pieces.map((_, i) => i))
+  for (const i of ordre) {
+    const b = boiteP(polys[i])
+    const autres = [...garde].filter((j) => j !== i && touche(boiteP(polys[j]), b)).map((j) => polys[j])
+    if (aireTrapezes(trapezes([polys[i]], autres)) <= 0.5 + Math.abs(aireP(polys[i])) * 1e-4) garde.delete(i)
+  }
+  pieces = pieces.filter((_, i) => garde.has(i))
+  return pieces.length < exacte.length ? pieces : exacte
+}
