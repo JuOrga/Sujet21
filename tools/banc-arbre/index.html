@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Banc — l'arbre des mémoires</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --font-display: 'Michroma', 'Arial Black', sans-serif;
+        --font-mono: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
+        --ink: #d9ecf7;
+        --dim: #7f9cb0;
+        --ui: 1;
+      }
+      html, body { margin: 0; height: 100%; background: #02040b; color: var(--ink); font-family: var(--font-mono); overflow: hidden; }
+      /* la légende manette vit dans index.html (padEcran.ts) : le banc la recopie */
+      .pe-legende { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; padding: 9px 22px; border-top: 1px solid rgba(150, 200, 235, 0.14); background: rgba(3, 7, 16, 0.6); }
+      .pe-touche { display: flex; align-items: center; gap: 7px; }
+      .pe-b { min-width: 22px; height: 22px; padding: 0 6px; display: grid; place-items: center; border-radius: 5px; font-family: var(--font-display); font-size: calc(9px * var(--ui)); letter-spacing: 0.04em; background: rgba(150, 200, 235, 0.16); color: var(--ink); border: 1px solid rgba(255, 255, 255, 0.18); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.5); }
+      .pe-b.pe-ronde { border-radius: 11px; }
+      .pe-b--A { background: #6dffb8; color: #06101a; }
+      .pe-b--B { background: #e0685c; color: #06101a; }
+      .pe-b--X { background: #63b7e6; color: #06101a; }
+      .pe-b--Y { background: #ffd977; color: #06101a; }
+      .pe-touche i { font-style: normal; font-size: calc(10px * var(--ui)); letter-spacing: 0.14em; color: #a7ddf5; }
+      .pe-muette .pe-b { opacity: 0.45; }
+      .pe-muette i { color: var(--dim); }
+      .pe-source { margin-left: auto; font-style: normal; font-size: calc(9.5px * var(--ui)); letter-spacing: 0.16em; color: var(--dim); }
+    </style>
+  </head>
+  <body>
+    <div id="arbre" hidden aria-label="Les mémoires"></div>
+    <script type="module" src="/tools/banc-arbre/banc.ts"></script>
+  </body>
+</html>
