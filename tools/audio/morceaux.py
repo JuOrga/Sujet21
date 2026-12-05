@@ -43,6 +43,9 @@ MORCEAUX = [
     ('cryogenic-silence.m4a', 'cryogenic-silence', -22.0, 96),
     # prompt « Biome gaz » (rangée du bas) : drones, vapeur, violoncelle
     ('pressure-build.m4a', 'pressure-build', -22.0, 96),
+    # « Ahhh » (05/12), très épique, proche de la chanson de l'ouverture —
+    # lieu pas encore choisi par le concepteur
+    ('ahhh.m4a', 'ahhh', -22.0, 96),
 ]
 
 
