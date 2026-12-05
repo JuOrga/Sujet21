@@ -557,12 +557,13 @@ def plateau(sortie, px=2048, echantillons=64):
     prisme(sc, 'plancher', cercle(0.884, 256), 0.0, 0.004, plancher)
 
     # les anneaux gravés : là où se posent les rangs de l'arbre
-    for r, l in ((0.228, 0.0022), (0.45, 0.0022), (0.63, 0.0022), (0.772, 0.0022)):
+    # (GEO.rayons de src/arbre/modele.ts, divisés par 500 : à tenir d'accord avec lui)
+    for r, l in ((0.256, 0.0022), (0.472, 0.0022), (0.652, 0.0022), (0.776, 0.0022)):
         prisme(sc, f'anneau{r}', cercle(r + l, 256), 0.004, 0.0065, acier, trou=cercle(r - l, 256))
     # le tour du cœur : des tirets qui luisent
     for i in range(48):
         a = 2 * math.pi * i / 48
-        pave_polaire(sc, f'tiret{i}', 0.182, 0.19, a, a + math.radians(4.2), 0.004, 0.007, email)
+        pave_polaire(sc, f'tiret{i}', 0.158, 0.166, a, a + math.radians(4.2), 0.004, 0.007, email)
 
     # les quatre secteurs : une nervure sur chaque diagonale, boulonnée
     for i in range(4):

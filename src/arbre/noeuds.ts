@@ -66,10 +66,11 @@ function racine(
 }
 
 /** Les places des gestes d'entrée sur le deuxième anneau, en crans (négatif :
- *  à rebours des aiguilles). À quatre, l'éventail se resserre : au pas de
- *  trois, le premier et le dernier toucheraient ceux de la branche voisine. */
+ *  à rebours des aiguilles). À quatre, l'éventail se décale d'un demi-cran :
+ *  les seize places font alors le tour du plateau à égale distance, et le
+ *  dernier geste d'une branche n'est pas plus près de la voisine que de son frère. */
 const TROIS = [-1, 0, 1] as const
-const QUATRE = [-1.2, -0.4, 0.4, 1.2] as const
+const QUATRE = [-1.5, -0.5, 0.5, 1.5] as const
 
 /** Un geste d'entrée, sur le deuxième anneau, à la place `cote` de son
  *  éventail. Deux textes de palier = deux paliers, au barème. */
@@ -351,7 +352,8 @@ export const NOEUDS_ARBRE: readonly NoeudArbre[] = [
     id: 'plasma',
     branche: 'vapeur',
     rang: 5,
-    cran: 0.85,
+    // 23° après l'axe : entre le voyant de la plaque « VAPEUR » et le premier glyphe de la rigole
+    cran: 1.02,
     parents: ['condensation'],
     nom: '???',
     sous: 'SECTEUR SCELLÉ',

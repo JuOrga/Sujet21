@@ -137,7 +137,9 @@ function coupe(niveau: number): number {
 function corpsNoeud(n: NoeudArbre): string {
   const b = branche(n.branche)
   const r = rayonNoeud(n)
-  const cote = r * (n.maitre ? 1.02 : 1.0) // la case de l'icône
+  // la case de l'icône : presque tout le verre. Les alvéoles ont rétréci pour aérer le
+  // plateau ; le symbole, lui, doit rester aussi lisible qu'avant sur un Steam Deck.
+  const cote = r * (n.maitre ? 1.08 : 1.14)
   const ico = `transform="translate(${f(-cote / 2)} ${f(-cote / 2)}) scale(${(cote / 24).toFixed(3)})"`
   const icone = iconeSVG(n.icone)
   const etendue = r * PORTEE_SPRITE
@@ -156,7 +158,7 @@ function corpsNoeud(n: NoeudArbre): string {
       pips += `<g class="ab-pip" transform="translate(${x} ${y})"><circle class="ab-pip-monture" r="6.2"/><circle class="ab-pip-feu" r="3.9"/></g>`
     }
   }
-  const bx = r * 0.8
+  const bx = r * 0.76
   return (
     `<circle class="ab-halo" r="${f(r * 1.75)}" fill="url(#ab-g-halo-${b.id})"/>` +
     sprite(nom, etendue * 2, prise) +
@@ -166,7 +168,7 @@ function corpsNoeud(n: NoeudArbre): string {
     `<g class="ab-ico ab-ico-sombre" ${ico}>${icone}</g></g>` +
     `<path class="ab-tour" d="${tour}"/>` +
     `<g class="ab-pips">${pips}</g>` +
-    `<g class="ab-badge" transform="translate(${f(bx)} ${f(-bx)})"><g class="ab-badge-verrou">${sprite('cadenas', 36, 96)}</g>` +
+    `<g class="ab-badge" transform="translate(${f(bx)} ${f(-bx)})"><g class="ab-badge-verrou">${sprite('cadenas', 32, 96)}</g>` +
     `<g class="ab-badge-run"><circle class="ab-badge-fond" r="11"/><circle class="ab-badge-trait" r="5.4"/><circle class="ab-badge-point" r="1.9"/></g></g>`
   )
 }

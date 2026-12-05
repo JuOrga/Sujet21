@@ -102,15 +102,15 @@ export const STYLE = `
 
 /* les conduites : un tube d'acier posé sur le plateau, une gorge, et ce qui y coule */
 #arbre .ab-l path { fill: none; stroke-linecap: round; }
-#arbre .ab-l-ombre { stroke: rgba(0, 0, 0, 0.45); stroke-width: 13; transform: translate(3px, 4.5px); }
-#arbre .ab-l-tube { stroke: #4b596d; stroke-width: 10.5; }
+#arbre .ab-l-ombre { stroke: rgba(0, 0, 0, 0.45); stroke-width: 11.5; transform: translate(3px, 4.5px); }
+#arbre .ab-l-tube { stroke: #4b596d; stroke-width: 9; }
 /* l'arête éclairée : la lumière vient d'en haut à gauche, comme dans les rendus */
-#arbre .ab-l-arete { stroke: rgba(214, 228, 242, 0.55); stroke-width: 1.4; transform: translate(-2.6px, -2.6px); }
-#arbre .ab-l-gorge { stroke: #05080d; stroke-width: 5.4; }
+#arbre .ab-l-arete { stroke: rgba(214, 228, 242, 0.55); stroke-width: 1.3; transform: translate(-2.2px, -2.2px); }
+#arbre .ab-l-gorge { stroke: #05080d; stroke-width: 4.6; }
 #arbre .ab-l-lueur { stroke: var(--t); stroke-width: 16; opacity: 0; transition: opacity 0.4s; }
-#arbre .ab-l-veine { stroke: #0e151f; stroke-width: 3; transition: stroke 0.4s, stroke-width 0.4s; }
+#arbre .ab-l-veine { stroke: #0e151f; stroke-width: 2.6; transition: stroke 0.4s, stroke-width 0.4s; }
 #arbre .ab-l.amorce .ab-l-veine { stroke: color-mix(in srgb, var(--t) 62%, #121a25); stroke-dasharray: 5 7; animation: ab-file-12 1.5s linear infinite; }
-#arbre .ab-l.coule .ab-l-veine { stroke: color-mix(in srgb, var(--t) 80%, #fff); stroke-width: 3.8; }
+#arbre .ab-l.coule .ab-l-veine { stroke: color-mix(in srgb, var(--t) 80%, #fff); stroke-width: 3.3; }
 #arbre .ab-l.coule .ab-l-lueur { opacity: 0.2; }
 #arbre .ab-l-flux { stroke: #fff; stroke-width: 2.4; stroke-dasharray: 2 22; opacity: 0; }
 #arbre .ab-l.coule .ab-l-flux { opacity: 0.9; animation: ab-file-24 1.5s linear infinite; }
@@ -141,7 +141,7 @@ export const STYLE = `
 #arbre .ab-cible { fill: transparent; }
 #arbre .ab-halo { opacity: 0; transition: opacity 0.45s; }
 #arbre .ab-ico { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
-#arbre .ab-ico-clair { color: #5f6f82; stroke-width: 2; transition: color 0.35s; }
+#arbre .ab-ico-clair { color: #5f6f82; stroke-width: 1.9; transition: color 0.35s; }
 #arbre .ab-ico-lueur { color: var(--t); stroke-width: 6; opacity: 0; transition: opacity 0.35s; }
 #arbre .ab-ico-sombre { color: #06243d; stroke-width: 2.4; }
 /* la mémoire MONTE dans le verre, rang après rang, et le symbole s'inverse là où il trempe */
@@ -170,11 +170,10 @@ export const STYLE = `
 #arbre .ab-n.s-run .ab-badge-verrou { display: none; }
 #arbre .ab-n.s-ferme .ab-ico-clair { color: #56647a; }
 /* « à venir » : le geste n'est pas construit. Il porte un CADENAS comme toute voie fermée (c'est
-   la consigne : présent, sous clé, lisible), et un tour en pointillé fin le distingue de ce
-   qu'un achat ouvrirait : ici, rien ne l'ouvre encore. Le symbole garde sa couleur, on doit voir
-   ce que le geste promet. */
+   la consigne : présent, sous clé, lisible) et son symbole garde sa couleur, on doit voir ce que
+   le geste promet. Il portait aussi un tour en pointillé : dix-sept tours de plus sur le plateau,
+   c'était du bruit entre les alvéoles — la fiche dit « À VENIR », cela suffit. */
 #arbre .ab-n.s-avenir .ab-ico-clair { color: color-mix(in srgb, var(--t) 58%, #3a4656); }
-#arbre .ab-n.s-avenir .ab-tour { opacity: 0.75; stroke-width: 1.7; stroke-dasharray: 1.5 6; stroke-linecap: round; }
 #arbre .ab-n.entame .ab-halo { opacity: 0.4; }
 #arbre .ab-n.s-pleine .ab-halo { opacity: 0.6; animation: none; }
 #arbre .ab-n.s-mystere .ab-ico-clair { color: #ecd9ff; animation: ab-voile 3.6s ease-in-out infinite; }

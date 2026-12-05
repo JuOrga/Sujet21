@@ -206,6 +206,6 @@ describe("l'arbre des mémoires — le garde-fou du contenu", () => {
     expect(err).toContain('« travers » part de « eau », qui est d\'une autre branche')
     expect(err).toContain('« large » sort de son secteur')
     expect(err).toContain('« gratuit » n\'a ni prix, ni lieu où se gagner')
-    expect(err).toContain('« patins » et « colle » se chevauchent')
+    expect(err).toContain('« patins » et « colle » sont trop serrés (moins de 30 entre eux)')
   })
 })

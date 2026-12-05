@@ -142,15 +142,20 @@ export function rangsDe(n: NoeudArbre): number {
 // cœur en (0, 0). L'écran n'a qu'à poser le viewBox.
 
 export const GEO = {
-  /** le rayon de chaque anneau (l'indice 0 est le cœur ; le 5 est la lunette) */
-  rayons: [0, 114, 225, 315, 386, 468] as readonly number[],
-  /** un cran, en degrés */
-  cran: 27,
+  // LA DISPOSITION EST AÉRÉE EXPRÈS. Le premier jet serrait : 14 unités entre deux gestes
+  // voisins, 3 entre le cœur et une racine (une dizaine de pixels sur un Steam Deck), et
+  // l'arbre se lisait comme un bloc. Les alvéoles ont rétréci, les anneaux se sont écartés,
+  // et `ECART_MIN` (plus bas) empêche la table de resserrer tout ça sans qu'on le décide.
+  /** le rayon de chaque anneau (l'indice 0 est le cœur ; le 5 est la lunette) —
+   *  à tenir d'accord avec les anneaux gravés du plateau (tools/images/blender/arbre.py) */
+  rayons: [0, 128, 236, 326, 388, 468] as readonly number[],
+  /** un cran, en degrés : seize gestes d'entrée font le tour, à égale distance */
+  cran: 22.5,
   /** le rayon d'un nœud, d'un maître, du cœur */
-  noeud: 35,
-  maitre: 44,
+  noeud: 29,
+  maitre: 34,
   hublot: 25,
-  coeur: 56,
+  coeur: 48,
   /** les bords de la lunette graduée */
   bord: 441,
   dehors: 496,
@@ -159,6 +164,10 @@ export const GEO = {
 } as const
 
 export const COEUR = 'coeur'
+
+/** Le vide à garder entre deux alvéoles, bord à bord, en unités du dessin
+ *  (~22 px sur un Steam Deck) : en dessous, l'arbre redevient un bloc. */
+export const ECART_MIN = 30
 
 export interface Point {
   x: number
@@ -466,8 +475,8 @@ export function verifieArbre(noeuds: readonly NoeudArbre[]): string[] {
     for (let j = i + 1; j < noeuds.length; j++) {
       const a = position(noeuds[i])
       const b = position(noeuds[j])
-      if (Math.hypot(a.x - b.x, a.y - b.y) < rayonNoeud(noeuds[i]) + rayonNoeud(noeuds[j]) + 12)
-        err.push(`« ${noeuds[i].id} » et « ${noeuds[j].id} » se chevauchent`)
+      if (Math.hypot(a.x - b.x, a.y - b.y) < rayonNoeud(noeuds[i]) + rayonNoeud(noeuds[j]) + ECART_MIN)
+        err.push(`« ${noeuds[i].id} » et « ${noeuds[j].id} » sont trop serrés (moins de ${ECART_MIN} entre eux)`)
     }
   return err
 }
