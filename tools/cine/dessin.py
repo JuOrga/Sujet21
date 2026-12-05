@@ -28,7 +28,7 @@ import bpy
 from mathutils import Euler, Vector
 
 SORTIE = Path(sys.argv[1] if len(sys.argv) > 1 else 'dessin.webp')
-LARGEUR = int(sys.argv[2]) if len(sys.argv) > 2 else 1600
+LARGEUR = int(sys.argv[2]) if len(sys.argv) > 2 else 2560  # le format des planches depuis le soir du 05/12
 ECHANTILLONS = int(sys.argv[3]) if len(sys.argv) > 3 else 96
 
 TMP = Path(tempfile.mkdtemp())
