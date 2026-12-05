@@ -14,7 +14,14 @@
 // suivante ET reprend la chanson à l'instant où elle commence : l'image et
 // le son restent un seul film.
 
-import { texteAffiche, type CinematiqueDef, type PlancheDef } from './cinematique'
+import {
+  blocsTexte,
+  horaireBlocs,
+  horaireMots,
+  texteAffiche,
+  type CinematiqueDef,
+  type PlancheDef,
+} from './cinematique'
 
 // Le son passe par des rappels : le lecteur ne connaît ni AudioFx ni la
 // bande-son — main.ts branche, et la table de montage peut prévisualiser
@@ -39,12 +46,45 @@ const CLIC_MS = 350 // en deçà : c'est un toucher (planche suivante)
 // rejoint en route, à l'instant où il en est.
 const ATTENTE_CHANSON_MS = 2500
 
+// La durée du fondu qui efface un sous-titre quand le suivant arrive.
+const EFFACE_S = 0.35
+
+/** Pose les sous-titres d'une planche dans `hote` : un paragraphe par
+ *  sous-titre (ligne vide du texte), un élément par mot, chacun avec
+ *  l'instant où il paraît. Tout est réglé d'avance en CSS (délais
+ *  d'animation) : rien à minuter, et un toucher qui change de planche
+ *  remplace le tout. Exportée pour la table de montage et le film. */
+export function poseSousTitres(hote: HTMLElement, texte: string, duree: number): void {
+  hote.replaceChildren()
+  const blocs = blocsTexte(texte)
+  const horaire = horaireBlocs(blocs, duree)
+  blocs.forEach((bloc, i) => {
+    const { debut, fin } = horaire[i]
+    const p = document.createElement('p')
+    p.className = 'cn-texte'
+    // un sous-titre qui n'est pas le dernier s'efface juste avant le suivant
+    if (i < blocs.length - 1)
+      p.style.animation = `cn-efface ${EFFACE_S}s ease-in ${(fin - EFFACE_S).toFixed(2)}s forwards`
+    const mots = texteAffiche(bloc).split(' ')
+    const instants = horaireMots(mots, debut, fin, i === 0)
+    mots.forEach((m, j) => {
+      if (j > 0) p.append(' ')
+      const s = document.createElement('span')
+      s.className = 'cn-mot'
+      s.textContent = m
+      s.style.animationDelay = `${instants[j].toFixed(2)}s`
+      p.append(s)
+    })
+    hote.append(p)
+  })
+}
+
 export class LecteurCinematique {
   private readonly sceneEl: HTMLDivElement
   private readonly imgEl: HTMLImageElement
   private readonly rougeEl: HTMLDivElement
   private readonly voileEl: HTMLDivElement
-  private readonly texteEl: HTMLParagraphElement
+  private readonly sousTitresEl: HTMLDivElement
   private readonly jaugeEl: HTMLDivElement
 
   private planches: PlancheDef[] = []
@@ -73,14 +113,14 @@ export class LecteurCinematique {
       <div class="cn-scene"><img class="cn-img" alt="" draggable="false" />
         <div class="cn-rouge"></div></div>
       <div class="cn-voile"></div>
-      <p class="cn-texte"></p>
+      <div class="cn-sous-titres"></div>
       <div class="cn-pied"><span>TOUCHER — SUITE</span><b>MAINTENIR — PASSER</b></div>
       <div class="cn-jauge"><i></i></div>`
     this.sceneEl = root.querySelector('.cn-scene') as HTMLDivElement
     this.imgEl = root.querySelector('.cn-img') as HTMLImageElement
     this.rougeEl = root.querySelector('.cn-rouge') as HTMLDivElement
     this.voileEl = root.querySelector('.cn-voile') as HTMLDivElement
-    this.texteEl = root.querySelector('.cn-texte') as HTMLParagraphElement
+    this.sousTitresEl = root.querySelector('.cn-sous-titres') as HTMLDivElement
     this.jaugeEl = root.querySelector('.cn-jauge') as HTMLDivElement
 
     root.addEventListener('pointerdown', this.surAppui)
@@ -196,13 +236,8 @@ export class LecteurCinematique {
       void this.voileEl.offsetWidth
       this.voileEl.classList.add(`cn-fondu-${p.fondu}`)
     }
-    // le texte
-    this.texteEl.textContent = texteAffiche(p.texte)
-    this.texteEl.classList.remove('cn-parait')
-    if (p.texte) {
-      void this.texteEl.offsetWidth
-      this.texteEl.classList.add('cn-parait')
-    }
+    // le texte : des éléments neufs, leurs animations repartent de zéro
+    poseSousTitres(this.sousTitresEl, p.texte, p.duree)
     // les sons de la planche
     if (p.piste) this.sons.piste(p.piste)
     if (p.bruitage) this.sons.bruitage(p.bruitage)

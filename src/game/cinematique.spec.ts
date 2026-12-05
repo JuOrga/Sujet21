@@ -2,15 +2,21 @@ import { describe, expect, it } from 'vitest'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import {
+  blocsTexte,
   CINEMATIQUES_LIVREES,
   CINEMATIQUE_ESSAI,
   DUREE_MAX,
   DUREE_MIN,
   EFFETS,
   FONDUS,
+  horaireBlocs,
+  horaireMots,
+  MOTS_CPS,
+  MOTS_RESTE,
   parseCinematique,
   plancheVierge,
   serializeCinematique,
+  TEXTE_DELAI,
   texteAffiche,
 } from './cinematique'
 import { BRUITAGES, CHANSON_DUREES, CHANSONS, PISTES, PONCTUATIONS } from './soundtrack'
@@ -259,6 +265,63 @@ describe('l’ouverture raconte la prémisse du lore', () => {
   })
 })
 
+// Le concepteur, 05/12, après la mise en ligne : quatre phrases noyées au
+// bout d'un long sous-titre « perdaient leur émotion », elles paraissent
+// seules, après ; les draps cloués et la radio sont partis (« tout le monde
+// savait que le front de matière allait arriver »), et « l'année, puis le
+// mois, puis le jour » aussi.
+describe('l’ouverture, retouchée le 05/12', () => {
+  const blocs = CINEMATIQUE_ESSAI.planches.flatMap((p) => blocsTexte(p.texte))
+
+  it('quatre phrases sont des sous-titres à elles seules', () => {
+    for (const phrase of [
+      'Il est venu mourir à une année-lumière d’ici.',
+      'Et pourtant, il a continué de faire jour.',
+      'C’est elle qui avait chassé la nuit.',
+      'Elle mettrait dix ans à venir jusqu’à nous.',
+    ])
+      expect(blocs, phrase).toContain(phrase)
+  })
+
+  it('ni draps cloués, ni radio, ni « puis » en série', () => {
+    const tout = blocs.join(' ')
+    expect(tout).not.toMatch(/clou|radio|aucun danger/)
+    expect(tout).not.toMatch(/puis .*puis /)
+    expect(tout).toMatch(/deux soleils/)
+    expect(tout).toMatch(/savaient ce que le second annonçait/)
+  })
+})
+
+describe('les sous-titres d’une planche', () => {
+  it('une ligne vide sépare deux sous-titres ; un retour simple n’en fait pas', () => {
+    expect(blocsTexte('Un.\n\nDeux.')).toEqual(['Un.', 'Deux.'])
+    expect(blocsTexte('Un\ndeux.\n \n\nTrois.')).toEqual(['Un deux.', 'Trois.'])
+    expect(blocsTexte('')).toEqual([])
+    expect(blocsTexte('  \n\n ')).toEqual([])
+  })
+
+  it('se partagent la planche au prorata de leur temps de lecture', () => {
+    const h = horaireBlocs(['Une phrase assez longue, qui prend son temps à se lire.', 'Courte.'], 8)
+    expect(h[0].debut).toBe(0)
+    expect(h[0].fin).toBeCloseTo(h[1].debut, 9)
+    expect(h[1].fin).toBeCloseTo(8, 9)
+    expect(h[0].fin - h[0].debut).toBeGreaterThan(h[1].fin - h[1].debut)
+  })
+
+  it('font paraître leurs mots plus vite qu’on ne les lit, et finissent à temps', () => {
+    const mots = 'Ils savaient quel jour le front arriverait.'.split(' ')
+    const t = horaireMots(mots, 0, 10, true)
+    expect(t[0]).toBeCloseTo(TEXTE_DELAI, 9)
+    // assez de temps : la cadence de base
+    expect(t[1] - t[0]).toBeCloseTo((mots[0].length + 1) / MOTS_CPS, 9)
+    // trop peu de temps : la cadence monte pour que le dernier mot soit là
+    // MOTS_RESTE s avant la fin
+    const serre = horaireMots(mots, 2, 4.5, false)
+    expect(serre[0]).toBeCloseTo(2.1, 9)
+    expect(serre.at(-1)!).toBeLessThanOrEqual(4.5 - MOTS_RESTE)
+  })
+})
+
 // Le concepteur, 05/12 : « A Harmonic Minor » pour l'ouverture. Le montage
 // est calé sur le morceau (docs/ouverture.md §3) : ces tests gardent le
 // calage, pour qu'une retouche d'une durée ne décale pas tout ce qui suit
@@ -279,7 +342,7 @@ describe('l’ouverture est montée sur sa chanson', () => {
   it('pose les grands moments sur les changements du morceau', () => {
     expect(debut('premisse-1')).toBeCloseTo(7.34, 2) // la Terre, après l'intro
     expect(debut('blanc')).toBeCloseTo(24.46, 2) // le flash, le premier sommet
-    expect(debut('chambre')).toBeCloseTo(37.66, 2) // la basse rentre
+    expect(debut('dessin')).toBeCloseTo(37.66, 2) // la basse rentre
     expect(debut('approche-5')).toBeCloseTo(140.03, 2) // le sommet final
     expect(debut('ouverture-1')).toBeCloseTo(154.53, 2) // le dernier coup
   })

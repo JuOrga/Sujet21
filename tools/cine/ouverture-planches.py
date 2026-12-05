@@ -6,7 +6,7 @@ sur le volume.
 Pourquoi ce script, le 05/12 : l'ouverture s'arrête désormais à la fin de
 la séquence IV (le concepteur : « on s'arrête à la fin de 4 avec zoom sur
 le volume »), et elle se monte sans attendre de nouvelles images de lui.
-Les autres planches neuves ont leur outil : la chambre (chambre.py, dans
+Les autres planches neuves ont leur outil : le dessin (dessin.py, dans
 Blender) et les comptes à rebours (rebours.cjs, la vraie fonction du hub).
 
   noir      le prologue et le silence avant l'astronome : texte sur noir.
