@@ -309,7 +309,7 @@ describe('l’ouverture, retouchée le 05/12', () => {
     const suite = planches.slice(i + 1, i + 5)
     expect(suite.map((p) => p.image)).toEqual([
       '/assets/cine/etoile.webp',
-      '/assets/cine/etoile.webp',
+      '/assets/cine/etoile-mourante.webp',
       '/assets/cine/premisse-1.webp',
       '/assets/cine/blanc.webp',
     ])
