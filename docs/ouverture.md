@@ -62,7 +62,7 @@ d'une même image alternent zoom avant et zoom arrière : la seconde reprend
 | 9 | 0:51,92 | `noir` | fixe, fondu noir | « Ce n'est pas la lumière qui nous inquiète. » |
 | 10 | 0:56,18 | `noir` | fixe | « C'est ce qui vient derrière. » |
 | 11 | 0:59,03 | `premisse-3` le front | zoom avant, fondu noir | Car un soleil qui meurt envoie deux vagues. La première est sa lumière, qui court plus vite que tout.<br>C'est elle qui avait chassé la nuit. |
-| 12 | 1:08,95 | `premisse-3` | zoom arrière | La seconde est sa matière, un front mince et dense, plus large que le ciel. Elle avance bien plus lentement : elle mettrait dix ans à venir jusqu'à nous. |
+| 12 | 1:08,95 | `premisse-3` | zoom arrière | La seconde est sa matière, un front mince et dense, plus large que le ciel. Elle avance bien plus lentement.<br>Elle mettrait dix ans à venir jusqu'à nous. |
 | 13 | 1:20,28 | `premisse-3` | zoom avant, un souffle | En quelques minutes, elle emportera tout l'air du monde : le bleu du ciel, le vent, et le souffle de chaque être vivant. |
 | 14 | 1:28,76 | `rebours-1` 09 ans 11 mois 28 jours | zoom avant, fondu noir | Ce jour-là, l'humanité a appris à compter à rebours. |
 | | | **III. Contre une étoile** | | |
@@ -113,11 +113,12 @@ Demandé par le concepteur le 05/12, après la mise en ligne :
   sous-titres au prorata de leur temps de lecture (`horaireBlocs`). Trois
   phrases noyées au bout d'un long sous-titre y ont gagné leur poids : « Il
   est venu mourir à une année-lumière d'ici. », « Et pourtant, il a
-  continué de faire jour. », « C'est elle qui avait chassé la nuit. »
+  continué de faire jour. », « C'est elle qui avait chassé la nuit. »,
+  « Elle mettrait dix ans à venir jusqu'à nous. »
 - **Les mots paraissent un à un**, au lieu du sous-titre entier d'un
-  coup : 20 caractères par seconde, un peu plus vite qu'on ne lit (le
-  montage compte 15), pour que la phrase finisse d'arriver avant qu'on ait
-  fini de la lire. Un sous-titre court en temps accélère pour être entier
+  coup : 30 caractères par seconde, deux fois plus vite qu'on ne lit (le
+  montage compte 15), pour que la phrase finisse d'arriver bien avant
+  qu'on ait fini de la lire (à 20, elle venait trop lentement). Un sous-titre court en temps accélère pour être entier
   au moins 1,2 s avant de s'effacer (`horaireMots`). Le premier attend
   0,35 s que l'image s'installe, comme l'ancien fondu.
 

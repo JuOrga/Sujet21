@@ -265,7 +265,7 @@ describe('l’ouverture raconte la prémisse du lore', () => {
   })
 })
 
-// Le concepteur, 05/12, après la mise en ligne : trois phrases noyées au
+// Le concepteur, 05/12, après la mise en ligne : quatre phrases noyées au
 // bout d'un long sous-titre « perdaient leur émotion », elles paraissent
 // seules, après ; les draps cloués et la radio sont partis (« tout le monde
 // savait que le front de matière allait arriver »), et « l'année, puis le
@@ -273,11 +273,12 @@ describe('l’ouverture raconte la prémisse du lore', () => {
 describe('l’ouverture, retouchée le 05/12', () => {
   const blocs = CINEMATIQUE_ESSAI.planches.flatMap((p) => blocsTexte(p.texte))
 
-  it('trois phrases sont des sous-titres à elles seules', () => {
+  it('quatre phrases sont des sous-titres à elles seules', () => {
     for (const phrase of [
       'Il est venu mourir à une année-lumière d’ici.',
       'Et pourtant, il a continué de faire jour.',
       'C’est elle qui avait chassé la nuit.',
+      'Elle mettrait dix ans à venir jusqu’à nous.',
     ])
       expect(blocs, phrase).toContain(phrase)
   })

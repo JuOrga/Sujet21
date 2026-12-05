@@ -119,11 +119,12 @@ export function horaireBlocs(blocs: string[], duree: number): { debut: number; f
   })
 }
 
-// LES MOTS PARAISSENT AU FUR ET À MESURE (le concepteur, 05/12), plus vite
-// qu'on ne lit (20 caractères par seconde contre 15) : la phrase finit
-// d'arriver avant qu'on ait fini de la lire. Un sous-titre court en temps
-// accélère pour être entier au moins MOTS_RESTE s avant de s'effacer.
-export const MOTS_CPS = 20
+// LES MOTS PARAISSENT AU FUR ET À MESURE (le concepteur, 05/12), deux fois
+// plus vite qu'on ne lit (30 caractères par seconde contre 15) : la phrase
+// finit d'arriver bien avant qu'on ait fini de la lire. À 20, le concepteur
+// la trouvait trop lente à venir. Un sous-titre court en temps accélère
+// pour être entier au moins MOTS_RESTE s avant de s'effacer.
+export const MOTS_CPS = 30
 export const MOTS_RESTE = 1.2
 export const TEXTE_DELAI = 0.35 // le premier sous-titre attend que l'image s'installe
 
@@ -484,7 +485,7 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
     {
       image: '/assets/cine/premisse-3.webp',
       texte:
-        'La seconde est sa matière, un front mince et dense, plus large que le ciel. Elle avance bien plus lentement : elle mettrait dix ans à venir jusqu’à nous.',
+        'La seconde est sa matière, un front mince et dense, plus large que le ciel. Elle avance bien plus lentement.\n\nElle mettrait dix ans à venir jusqu’à nous.',
       duree: 11.33,
       effet: 'zoom-arriere',
       fondu: 'aucun',
