@@ -6,7 +6,7 @@ import {
   FORME_COIN,
   FORME_DISQUE,
 } from '../game/formes'
-import { MAT_WALL, subtractBox, type ObstacleBox, type SpongeDef } from '../game/level'
+import { MAT_CHAUD, MAT_WALL, subtractBox, type ObstacleBox, type SpongeDef } from '../game/level'
 import {
   coinsZone,
   dansZone,
@@ -15,6 +15,8 @@ import {
   zoneDroite,
   zoneDuTrace,
   zonesPinceau,
+  gommerPieces,
+  recoller,
   type Zone,
   type ZoneGomme,
 } from './gomme'
@@ -305,5 +307,104 @@ describe('gomme — le pinceau (demandé le 05/12 : « une gomme en genre de pin
     const r = zs.reduce((bs, z) => bs.flatMap((b) => gommerBoite(b, z).morceaux), [arc])
     expect(r.length).toBe(2)
     for (const m of r) expect(m.forme).toBe(FORME_ARC)
+  })
+})
+
+describe('gomme — la découpe économe (05/12 : « 575 / 159 blocs » après quelques coups de pinceau)', () => {
+  // un tableau plein, creusé de dix traits de pinceau en courbe
+  function scenario(): { boxes: ObstacleBox[]; traits: { x: number; y: number }[][] } {
+    const boxes: ObstacleBox[] = [
+      { minX: 0, minY: 0, maxX: 1300, maxY: 100, material: 0 },
+      { minX: 0, minY: 100, maxX: 600, maxY: 450, material: 0 },
+      { minX: 600, minY: 100, maxX: 1300, maxY: 450, material: 0 },
+      { minX: 0, minY: 500, maxX: 1300, maxY: 900, material: 0 },
+    ]
+    let s = 7
+    const r = (): number => ((s = (s * 16807) % 2147483647) / 2147483647)
+    const traits: { x: number; y: number }[][] = []
+    for (let k = 0; k < 10; k++) {
+      const x0 = r() * 1300, y0 = r() * 900, x1 = r() * 1300, y1 = r() * 900, b = (r() - 0.5) * 400
+      const pts = []
+      for (let i = 0; i <= 120; i++) {
+        const t = i / 120
+        pts.push({ x: x0 + (x1 - x0) * t + Math.sin(t * Math.PI) * b + r() * 2, y: y0 + (y1 - y0) * t + Math.cos(t * Math.PI * 2) * b * 0.3 + r() * 2 })
+      }
+      traits.push(pts)
+    }
+    return { boxes, traits }
+  }
+
+  it('dix traits dans un tableau plein restent sous 200 blocs (1 620 avec la découpe trait par trait)', () => {
+    const { boxes, traits } = scenario()
+    let bs = boxes
+    const toutes = traits.map((t) => zonesPinceau(t, 48, 0))
+    for (const zs of toutes) bs = gommerPieces(bs, zs).restantes
+    expect(bs.length).toBeLessThan(200)
+    // et la matière est la bonne : rien n'apparaît, presque rien ne se perd
+    // (les liserés de moins d'une demi-unité sont balayés)
+    let perdus = 0
+    let apparus = 0
+    let total = 0
+    for (let x = 1; x < 1300; x += 6.1) {
+      for (let y = 1; y < 900; y += 5.3) {
+        const attendu = boxes.some((b) => dansForme(b, x, y)) && !toutes.some((zs) => zs.some((z) => dansZone(z, x, y)))
+        const obtenu = bs.some((b) => dansForme(b, x, y))
+        total++
+        if (attendu && !obtenu) perdus++
+        if (!attendu && obtenu) apparus++
+      }
+    }
+    expect(apparus).toBe(0)
+    expect(perdus / total).toBeLessThan(0.005)
+  })
+
+  it('recoller : un mur émietté en 65 morceaux redevient quelques pièces, à l’identique', () => {
+    // un rectangle 600 × 200 découpé en grille 12 × 5, dont la dernière
+    // colonne est elle-même coupée en deux coins sur sa diagonale
+    const morceaux: ObstacleBox[] = []
+    for (let i = 0; i < 12; i++)
+      for (let j = 0; j < 5; j++) {
+        const r = { minX: i * 50, minY: j * 40, maxX: (i + 1) * 50, maxY: (j + 1) * 40 }
+        if (i === 11) {
+          morceaux.push(paroi({ ...r, forme: FORME_COIN, p0: 0, skin: 1 }), paroi({ ...r, forme: FORME_COIN, p0: 2, skin: 1 }))
+        } else morceaux.push(paroi({ ...r, skin: 1 }))
+      }
+    // une pièce d'une autre matière ne se mêle pas au mur
+    morceaux.push({ minX: 100, minY: 300, maxX: 200, maxY: 340, material: 1 })
+    const r = recoller(morceaux)
+    expect(morceaux.length).toBe(66)
+    expect(r.length).toBeLessThanOrEqual(3)
+    expect(r.filter((b) => b.material === 1)).toHaveLength(1)
+    for (const b of r) if (b.material === MAT_WALL) expect(b.skin).toBe(1)
+    for (let x = -10; x < 620; x += 4.7)
+      for (let y = -10; y < 360; y += 4.3)
+        expect(r.some((b) => dansForme(b, x, y)), `${x},${y}`).toBe(morceaux.some((b) => dansForme(b, x, y)))
+  })
+
+  it('recoller : des pièces penchées au même angle se recollent, à angles différents non', () => {
+    const a = paroi({ minX: 0, minY: 0, maxX: 100, maxY: 40, angle: 30 })
+    // la voisine exacte, le long de l'axe penché
+    const dx = 100 * Math.cos(Math.PI / 6)
+    const dy = 100 * Math.sin(Math.PI / 6)
+    const b = paroi({ minX: dx, minY: dy, maxX: 100 + dx, maxY: 40 + dy, angle: 30 })
+    const r = recoller([a, b])
+    expect(r).toHaveLength(1)
+    expect(r[0].angle).toBeCloseTo(30)
+    expect(r[0].maxX - r[0].minX).toBeCloseTo(200)
+    const c = paroi({ minX: dx, minY: dy, maxX: 100 + dx, maxY: 40 + dy, angle: 31 })
+    expect(recoller([a, c])).toHaveLength(2)
+  })
+
+  it('recoller ne touche ni aux formes ni aux matières qui se dessinent à leur taille', () => {
+    const disques = [
+      paroi({ minX: 0, minY: 0, maxX: 50, maxY: 50, forme: FORME_DISQUE }),
+      paroi({ minX: 50, minY: 0, maxX: 100, maxY: 50, forme: FORME_DISQUE }),
+    ]
+    expect(recoller(disques)).toEqual(disques)
+    const chaudieres = [
+      { minX: 0, minY: 0, maxX: 50, maxY: 20, material: MAT_CHAUD },
+      { minX: 50, minY: 0, maxX: 100, maxY: 20, material: MAT_CHAUD },
+    ]
+    expect(recoller(chaudieres)).toEqual(chaudieres)
   })
 })

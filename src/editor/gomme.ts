@@ -34,7 +34,14 @@ import {
   FORME_RECT,
   coinSommets,
 } from '../game/formes'
+import { aireTrapezes, decoupe, trapezes, type PieceLocale } from './decoupe'
 import {
+  MAT_BAIE,
+  MAT_CHAUD,
+  MAT_FROID,
+  MAT_MIROIR,
+  MAT_RIDEAU,
+  MAT_SURCHAUFFEUR,
   subtractBox,
   subtractBoxOblique,
   subtractSponge,
@@ -194,41 +201,6 @@ function aire(p: Pt[]): number {
   return s / 2
 }
 
-/** Coupe de Sutherland–Hodgman : garde la part où f(p) ≥ 0, f affine. */
-function garde(p: Pt[], f: (q: Pt) => number): Pt[] {
-  const out: Pt[] = []
-  for (let i = 0; i < p.length; i++) {
-    const a = p[i]
-    const b = p[(i + 1) % p.length]
-    const fa = f(a)
-    const fb = f(b)
-    if (fa >= 0) out.push(a)
-    if ((fa >= 0) !== (fb >= 0)) {
-      const t = fa / (fa - fb)
-      out.push([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])])
-    }
-  }
-  return out
-}
-
-/** Le polygone P privé du convexe Z (sens trigonométrique) : une liste de
- *  convexes disjoints — la part hors du 1er côté de Z, puis celle dans le
- *  1er mais hors du 2e, etc. */
-function moinsConvexe(P: Pt[], Z: Pt[]): Pt[][] {
-  const res: Pt[][] = []
-  let reste = P
-  for (let i = 0; i < Z.length && reste.length >= 3; i++) {
-    const a = Z[i]
-    const b = Z[(i + 1) % Z.length]
-    const cote = (q: Pt): number =>
-      (b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0])
-    const dehors = garde(reste, (q) => -cote(q))
-    if (dehors.length >= 3 && Math.abs(aire(dehors)) > 0.25) res.push(dehors)
-    reste = garde(reste, cote)
-  }
-  return recolle(res)
-}
-
 /** L'enveloppe convexe (chaîne monotone), sens trigonométrique, sans
  *  sommets alignés. */
 function enveloppe(pts: Pt[]): Pt[] {
@@ -248,153 +220,6 @@ function enveloppe(pts: Pt[]): Pt[] {
     haut.push(q)
   }
   return [...bas.slice(0, -1), ...haut.slice(0, -1)]
-}
-
-/** Le découpage côté par côté coupe le reste plus que nécessaire : une
- *  bande oblique en travers d'une paroi laissait, de chaque côté, deux
- *  convexes là où un seul suffit (12 pièces pour une coupe, mesuré). Deux
- *  convexes dont la réunion est encore convexe — l'enveloppe n'ajoute pas
- *  d'aire — se recollent. */
-function recolle(polys: Pt[][]): Pt[][] {
-  const res = polys.map((q) => enveloppe(q))
-  let fait = true
-  while (fait) {
-    fait = false
-    for (let i = 0; i < res.length && !fait; i++) {
-      for (let j = i + 1; j < res.length && !fait; j++) {
-        const env = enveloppe([...res[i], ...res[j]])
-        const somme = Math.abs(aire(res[i])) + Math.abs(aire(res[j]))
-        if (Math.abs(aire(env)) <= somme + 1e-6 * Math.max(1, somme)) {
-          res[i] = env
-          res.splice(j, 1)
-          fait = true
-        }
-      }
-    }
-  }
-  return res
-}
-
-/** Une pièce en repère LOCAL d'une boîte : rectangle (coin absent) ou coin
- *  (triangle rectangle, p0 = l'angle droit : 0 bas-gauche … 3 haut-gauche). */
-interface PieceLocale {
-  minX: number
-  minY: number
-  maxX: number
-  maxY: number
-  coin?: number
-}
-
-/** L'étendue en x d'un convexe à la hauteur y. */
-function etendue(p: Pt[], y: number): [number, number] {
-  let lo = Infinity
-  let hi = -Infinity
-  for (let i = 0; i < p.length; i++) {
-    const a = p[i]
-    const b = p[(i + 1) % p.length]
-    const ya = a[1]
-    const yb = b[1]
-    if ((ya - y) * (yb - y) > 0) continue
-    if (Math.abs(yb - ya) < 1e-9) {
-      lo = Math.min(lo, a[0], b[0])
-      hi = Math.max(hi, a[0], b[0])
-      continue
-    }
-    const x = a[0] + ((y - ya) / (yb - ya)) * (b[0] - a[0])
-    lo = Math.min(lo, x)
-    hi = Math.max(hi, x)
-  }
-  return [lo, hi]
-}
-
-const COTE_MIN = 1 // les éclats de moins d'une unité sont balayés (subtractBox)
-
-/** Un convexe dont les côtés ne sont pas tous droits se dit en TRANCHES
- *  horizontales (une par sommet) : chaque tranche est un trapèze — un
- *  rectangle au milieu, un coin de chaque côté penché. Une tranche trop
- *  penchée pour ce découpage (bande fine et oblique) se recoupe en deux,
- *  jusqu'à ce que le milieu existe. */
-function enPieces(p: Pt[]): PieceLocale[] {
-  const ys = [...new Set(p.map((q) => q[1]))].sort((a, b) => a - b)
-  const out: PieceLocale[] = []
-  for (let k = 0; k + 1 < ys.length; k++) {
-    const y0 = ys[k]
-    const y1 = ys[k + 1]
-    if (y1 - y0 < 1e-3) continue
-    // l'étendue juste à l'intérieur de la tranche : aux sommets mêmes, un
-    // côté horizontal fausserait la lecture
-    const e = (y1 - y0) * 1e-6
-    const [l0, r0] = etendue(p, y0 + e)
-    const [l1, r1] = etendue(p, y1 - e)
-    let n = 1
-    while (n < 64) {
-      let ok = true
-      for (let i = 0; i < n && ok; i++) {
-        const la = l0 + ((l1 - l0) * i) / n
-        const lb = l0 + ((l1 - l0) * (i + 1)) / n
-        const ra = r0 + ((r1 - r0) * i) / n
-        const rb = r0 + ((r1 - r0) * (i + 1)) / n
-        if (Math.max(la, lb) > Math.min(ra, rb) + 1e-6) ok = false
-      }
-      if (ok) break
-      n *= 2
-    }
-    for (let i = 0; i < n; i++) {
-      const ya = y0 + ((y1 - y0) * i) / n
-      const yb = y0 + ((y1 - y0) * (i + 1)) / n
-      const la = l0 + ((l1 - l0) * i) / n
-      const lb = l0 + ((l1 - l0) * (i + 1)) / n
-      const ra = r0 + ((r1 - r0) * i) / n
-      const rb = r0 + ((r1 - r0) * (i + 1)) / n
-      const gx = Math.max(la, lb)
-      const dx = Math.min(ra, rb)
-      // le milieu, même plus fin qu'une unité : entre deux coins, l'ôter
-      // ouvrirait une fente d'un cheveu (les éclats isolés sont balayés
-      // plus bas, sous COTE_MIN de surface)
-      if (dx - gx > 1e-6) out.push({ minX: gx, minY: ya, maxX: dx, maxY: yb })
-      if (Math.abs(la - lb) >= 0.5)
-        out.push({
-          minX: Math.min(la, lb),
-          minY: ya,
-          maxX: gx,
-          maxY: yb,
-          coin: la < lb ? 1 : 2,
-        })
-      if (Math.abs(ra - rb) >= 0.5)
-        out.push({
-          minX: dx,
-          minY: ya,
-          maxX: Math.max(ra, rb),
-          maxY: yb,
-          coin: ra > rb ? 0 : 3,
-        })
-    }
-  }
-  const pieces = fusionne(out)
-  // un convexe qui ne garde qu'un éclat (moins d'une unité de côté partout)
-  // est balayé, comme subtractBox balaie les siens
-  // (« partout » : les deux côtés — un liseré long et fin n'est pas un
-  // éclat, l'ôter ouvrait une fente le long de la coupe)
-  if (pieces.every((q) => q.maxX - q.minX < COTE_MIN && q.maxY - q.minY < COTE_MIN)) return []
-  return pieces.filter((q) => q.maxX - q.minX > 0.05 && q.maxY - q.minY > 0.05)
-}
-
-/** Les rectangles empilés de même largeur se recollent en un seul. */
-function fusionne(ps: PieceLocale[]): PieceLocale[] {
-  const rects = ps.filter((q) => q.coin === undefined).sort((a, b) => a.minY - b.minY)
-  const coins = ps.filter((q) => q.coin !== undefined)
-  const res: PieceLocale[] = []
-  for (const r of rects) {
-    const prec = res.find(
-      (q) =>
-        Math.abs(q.minX - r.minX) < 1e-6 &&
-        Math.abs(q.maxX - r.maxX) < 1e-6 &&
-        Math.abs(q.maxY - r.minY) < 1e-6,
-    )
-    if (prec) prec.maxY = r.maxY
-    else res.push({ ...r })
-  }
-  return [...res, ...coins]
 }
 
 // ——— Le verdict, pièce par pièce ————————————————————————————————————
@@ -478,15 +303,21 @@ export function partCouverte(
 }
 
 /** Retire la zone d'une pièce. */
-export function gommerBoite(b: ObstacleBox, z: Zone): ResultatGomme {
+export function gommerBoite(b: ObstacleBox, zone: Zone | readonly Zone[]): ResultatGomme {
   const intacte: ResultatGomme = { verdict: 'intacte', morceaux: [b] }
-  if (!serecouvrent(coinsBoite(b), coinsZone(z))) return intacte
+  const coinsB = coinsBoite(b)
+  // seules comptent les zones qui touchent la pièce
+  const zs = (Array.isArray(zone) ? zone : [zone as Zone]).filter((z) => serecouvrent(coinsB, coinsZone(z)))
+  if (zs.length === 0) return intacte
+  const dedans = (x: number, y: number): boolean => zs.some((z) => dansZone(z, x, y))
   const f = b.forme ?? FORME_RECT
   const angle = b.angle ?? 0
 
-  // RECTANGLE à angles égaux (au quart de tour près) : la découpe d'avant,
-  // exacte et en rectangles seulement
-  if (!estPoly(z) && f === FORME_RECT && ecartA90(angle, z.angle) < 0.01) {
+  // RECTANGLE et UNE zone rectangulaire à angles égaux (au quart de tour
+  // près) : la découpe d'avant, exacte et en rectangles seulement
+  const z0 = zs[0]
+  if (zs.length === 1 && !estPoly(z0) && f === FORME_RECT && ecartA90(angle, z0.angle) < 0.01) {
+    const z = z0
     const quart = Math.round(((((z.angle - angle) % 180) + 180) % 180) / 90) % 2 === 1
     const hx = quart ? z.hy : z.hx
     const hy = quart ? z.hx : z.hy
@@ -511,73 +342,80 @@ export function gommerBoite(b: ObstacleBox, z: Zone): ResultatGomme {
     return { verdict: 'rognee', morceaux: morceaux.map((m) => habille(b, m)) }
   }
 
-  // RECTANGLE oblique à la zone, ou COIN : polygones convexes
+  // RECTANGLE ou COIN : la région qui reste, calculée D'UN COUP pour toutes
+  // les zones du geste (decoupe.ts) — plus de recoupes en cascade
   if (f === FORME_RECT || f === FORME_COIN) {
-    const P: Pt[] =
-      f === FORME_RECT
-        ? [
-            [b.minX, b.minY],
-            [b.maxX, b.minY],
-            [b.maxX, b.maxY],
-            [b.minX, b.maxY],
-          ]
-        : ((): Pt[] => {
-            const [ax, ay, bx, by, cx, cy] = coinSommets(b)
-            return [
-              [ax, ay],
-              [bx, by],
-              [cx, cy],
-            ]
-          })()
-    // la zone, lue dans le repère de la pièce (où la pièce est droite)
-    const Z = coinsZone(z).map(([x, y]) => {
-      const l = versLocalBoite(b, x, y)
-      return [l.x, l.y] as Pt
-    })
-    const restes = moinsConvexe(P, Z)
-    const aireAvant = Math.abs(aire(P))
-    const aireApres = restes.reduce((s, q) => s + Math.abs(aire(q)), 0)
-    if (aireApres >= aireAvant - 0.5) return intacte
-    const pieces = restes.flatMap(enPieces)
+    const P = polyLocal(b)
+    // les zones, lues dans le repère de la pièce (où la pièce est droite)
+    const Z = zs.map((z) =>
+      coinsZone(z).map(([x, y]) => {
+        const l = versLocalBoite(b, x, y)
+        return [l.x, l.y] as Pt
+      }),
+    )
+    const ts = trapezes([P], Z)
+    if (aireTrapezes(ts) >= Math.abs(aire(P)) - 0.5) return intacte
+    const pieces = decoupe([P], Z)
     if (pieces.length === 0) return { verdict: 'effacee', morceaux: [] }
     const bcx = (b.minX + b.maxX) / 2
     const bcy = (b.minY + b.maxY) / 2
-    const morceaux = pieces.map((q): ObstacleBox => {
-      const w = versMondeBoite(b, (q.minX + q.maxX) / 2 - bcx, (q.minY + q.maxY) / 2 - bcy)
-      const hx = (q.maxX - q.minX) / 2
-      const hy = (q.maxY - q.minY) / 2
-      const m: ObstacleBox = {
-        ...b,
-        minX: w.x - hx,
-        minY: w.y - hy,
-        maxX: w.x + hx,
-        maxY: w.y + hy,
-      }
-      if (!angle) delete m.angle
-      if (q.coin !== undefined) {
-        m.forme = FORME_COIN
-        m.p0 = q.coin
-      } else {
-        delete m.forme
-        delete m.p0
-      }
-      delete m.p1
-      delete m.p2
-      return m
-    })
-    return { verdict: 'rognee', morceaux }
+    return {
+      verdict: 'rognee',
+      morceaux: pieces.map((q) => {
+        const w = versMondeBoite(b, (q.minX + q.maxX) / 2 - bcx, (q.minY + q.maxY) / 2 - bcy)
+        return pieceMonde(b, q, w.x, w.y, angle)
+      }),
+    }
   }
 
   // ARC circulaire : on suit la courbe
   if (f === FORME_ARC) {
-    const r = gommerArc(b, z)
+    const r = gommerArc(b, dedans)
     if (r) return r
   }
 
   // le reste ne se découpe pas : tout ou rien, selon la matière couverte
-  const part = partCouverte(b, z)
+  const part = partCouverte(b, dedans)
   if (part >= 0.5) return { verdict: 'effacee', morceaux: [] }
   return part > 0 ? { verdict: 'epargnee', morceaux: [b] } : intacte
+}
+
+/** Le contour d'une pièce droite ou en coin, dans son repère (non tourné). */
+function polyLocal(b: ObstacleBox): Pt[] {
+  if ((b.forme ?? FORME_RECT) === FORME_COIN) {
+    const [ax, ay, bx, by, cx, cy] = coinSommets(b)
+    return [
+      [ax, ay],
+      [bx, by],
+      [cx, cy],
+    ]
+  }
+  return [
+    [b.minX, b.minY],
+    [b.maxX, b.minY],
+    [b.maxX, b.maxY],
+    [b.minX, b.maxY],
+  ]
+}
+
+/** Une pièce locale (rectangle ou coin) reposée dans le monde, centrée en
+ *  (wx, wy), tournée de `angle`, avec l'habillage de `b`. */
+function pieceMonde(b: ObstacleBox, q: PieceLocale, wx: number, wy: number, angle: number): ObstacleBox {
+  const hx = (q.maxX - q.minX) / 2
+  const hy = (q.maxY - q.minY) / 2
+  const m: ObstacleBox = { ...b, minX: wx - hx, minY: wy - hy, maxX: wx + hx, maxY: wy + hy }
+  if (angle) m.angle = angle
+  else delete m.angle
+  if (q.coin !== undefined) {
+    m.forme = FORME_COIN
+    m.p0 = q.coin
+  } else {
+    delete m.forme
+    delete m.p0
+  }
+  delete m.p1
+  delete m.p2
+  return m
 }
 
 /** Un morceau garde tout l'habillage de la pièce d'origine. */
@@ -595,7 +433,7 @@ const OUVERTURE_MIN = 15
 /** Un ARC circulaire privé de la zone : chaque tronçon resté hors de la
  *  zone redevient un arc. null : l'arc est étiré en ellipse — un tronçon
  *  d'ellipse tourné n'est plus la même ellipse, on renonce à le couper. */
-function gommerArc(b: ObstacleBox, z: Zone): ResultatGomme | null {
+function gommerArc(b: ObstacleBox, dedans: (x: number, y: number) => boolean): ResultatGomme | null {
   const g = arcRayons(b)
   if (Math.abs(g.sx - g.sy) > 0.01 * Math.max(g.sx, g.sy)) return null
   const s = (g.sx + g.sy) / 2
@@ -613,13 +451,13 @@ function gommerArc(b: ObstacleBox, z: Zone): ResultatGomme | null {
     let k = 0
     for (const t of fr) {
       const rr = (g.rm + t * g.ht) * s
-      if (dansZone(z, c.x + rr * Math.cos(th), c.y + rr * Math.sin(th))) k++
+      if (dedans(c.x + rr * Math.cos(th), c.y + rr * Math.sin(th))) k++
     }
     pris.push(k >= 3)
   }
   if (!pris.some(Boolean)) {
     // la courbe est libre : la zone n'a mordu, au plus, qu'une calotte
-    return partCouverte(b, z) > 0 ? { verdict: 'epargnee', morceaux: [b] } : { verdict: 'intacte', morceaux: [b] }
+    return partCouverte(b, dedans) > 0 ? { verdict: 'epargnee', morceaux: [b] } : { verdict: 'intacte', morceaux: [b] }
   }
   if (pris.every(Boolean)) return { verdict: 'effacee', morceaux: [] }
   // les tronçons restants [i0, i1[ (un anneau complet se lit en boucle,
@@ -876,38 +714,108 @@ export interface BilanGomme {
  *  pas se juge sur la matière que couvre le trait ENTIER : chaque segment
  *  n'en mordait qu'un bout, et elle survivait au passage. */
 export function gommerPieces(boxes: readonly ObstacleBox[], zones: readonly Zone[]): BilanGomme {
-  let cour = boxes.map((b, orig) => ({ b, orig }))
-  const touchee = new Set<number>()
-  const mordue = new Set<number>()
-  for (const z of zones) {
-    const suivant: { b: ObstacleBox; orig: number }[] = []
-    for (const { b, orig } of cour) {
-      const r = gommerBoite(b, z)
-      if (r.verdict === 'effacee' || r.verdict === 'rognee') touchee.add(orig)
-      else if (r.verdict === 'epargnee') mordue.add(orig)
-      for (const m of r.morceaux) suivant.push({ b: m, orig })
-    }
-    cour = suivant
-  }
-  if (zones.length > 1) {
-    const dedans = (x: number, y: number): boolean => zones.some((z) => dansZone(z, x, y))
-    cour = cour.filter(({ b, orig }) => {
-      if (!mordue.has(orig) || touchee.has(orig) || b !== boxes[orig]) return true
-      if (partCouverte(b, dedans) < 0.5) return true
-      touchee.add(orig)
-      return false
-    })
-  }
-  const restent = new Set(cour.map((c) => c.orig))
   let effacees = 0
   let rognees = 0
-  for (const o of touchee) {
-    if (restent.has(o)) rognees++
-    else effacees++
-  }
   let epargnees = 0
-  for (const o of mordue) if (!touchee.has(o)) epargnees++
-  return { restantes: cour.map((c) => c.b), effacees, rognees, epargnees }
+  const restantes: ObstacleBox[] = []
+  // les morceaux des pièces entamées, recollés ensemble à la fin du geste
+  const entames: ObstacleBox[] = []
+  for (const b of boxes) {
+    const r = gommerBoite(b, zones)
+    if (r.verdict === 'effacee') effacees++
+    else if (r.verdict === 'rognee') {
+      rognees++
+      entames.push(...r.morceaux)
+      continue
+    } else if (r.verdict === 'epargnee') epargnees++
+    restantes.push(...r.morceaux)
+  }
+  // les morceaux voisins de même nature se recollent : sans quoi chaque
+  // geste ajoutait ses pièces à celles du précédent (575 / 159 blocs, 05/12)
+  restantes.push(...recoller(entames))
+  return { restantes, effacees, rognees, epargnees }
+}
+
+// ——— Recoller les morceaux ————————————————————————————————————————
+
+/** Les matières qu'on ne recolle jamais : leur dessin dépend de leur taille
+ *  (tuyau, chaudière, surchauffeur, rideau à lamelles, baie, miroir) — deux
+ *  chaudières recollées n'en font pas une plus longue. */
+const NON_RECOLLABLES = new Set([MAT_FROID, MAT_CHAUD, MAT_SURCHAUFFEUR, MAT_RIDEAU, MAT_BAIE, MAT_MIROIR])
+
+/** La clé de ce qui doit être identique pour recoller deux pièces : tout
+ *  sauf la géométrie (et l'orientation du coin). L'angle compte, au
+ *  centième de degré. */
+function cleRecolle(b: ObstacleBox): string | null {
+  const f = b.forme ?? FORME_RECT
+  if (f !== FORME_RECT && f !== FORME_COIN) return null
+  if (NON_RECOLLABLES.has(b.material)) return null
+  const { minX: _a, minY: _b, maxX: _c, maxY: _d, forme: _f, p0: _p, angle, ...reste } = b
+  const champs = Object.keys(reste)
+    .sort()
+    .map((k) => [k, (reste as Record<string, unknown>)[k]])
+  return JSON.stringify([normAngle(angle ?? 0), champs])
+}
+
+/** RECOLLER LES MORCEAUX : les pièces droites et les coins de même nature
+ *  (matière, habillage, angle…) se fondent en une région, redite en aussi
+ *  peu de pièces que possible (decoupe.ts). Ce qu'on voit et ce qui
+ *  arrête le liquide ne changent pas ; seul le nombre de blocs baisse. Les
+ *  pièces qui ne se recollent pas (formes, matières à dessin) passent
+ *  telles quelles, à leur place. */
+export function recoller(boxes: readonly ObstacleBox[]): ObstacleBox[] {
+  const groupes = new Map<string, ObstacleBox[]>()
+  const ordre: (ObstacleBox | string)[] = []
+  for (const b of boxes) {
+    const k = cleRecolle(b)
+    if (k === null) {
+      ordre.push(b)
+      continue
+    }
+    const g = groupes.get(k)
+    if (g) g.push(b)
+    else {
+      groupes.set(k, [b])
+      ordre.push(k)
+    }
+  }
+  const out: ObstacleBox[] = []
+  for (const o of ordre) {
+    if (typeof o !== 'string') {
+      out.push(o)
+      continue
+    }
+    const g = groupes.get(o)!
+    if (g.length < 2) {
+      out.push(...g)
+      continue
+    }
+    const angle = normAngle(g[0].angle ?? 0)
+    const co = Math.cos(angle * RAD)
+    const si = Math.sin(angle * RAD)
+    // le repère du groupe : le monde dépivoté de son angle, autour de l'origine
+    const versLocal = ([x, y]: Pt): Pt => [co * x + si * y, -si * x + co * y]
+    const polys = g.map((b) => {
+      const bcx = (b.minX + b.maxX) / 2
+      const bcy = (b.minY + b.maxY) / 2
+      return polyLocal(b).map(([x, y]) => {
+        const w = versMondeBoite(b, x - bcx, y - bcy)
+        return versLocal([w.x, w.y])
+      })
+    })
+    const pieces = decoupe(polys)
+    // rien gagné : on garde les pièces d'origine (leur découpe, choisie à la main)
+    if (pieces.length >= g.length) {
+      out.push(...g)
+      continue
+    }
+    for (const q of pieces) {
+      const lx = (q.minX + q.maxX) / 2
+      const ly = (q.minY + q.maxY) / 2
+      out.push(pieceMonde(g[0], q, co * lx - si * ly, si * lx + co * ly, angle))
+    }
+  }
+  return out
 }
 
 /** Les éponges privées de toutes les zones d'un geste. */

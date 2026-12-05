@@ -140,6 +140,7 @@ import {
   dansZone,
   gommerEponges,
   gommerPieces,
+  recoller,
   zoneDroite,
   zonesPinceau,
   zoneDuTrace,
@@ -6774,7 +6775,9 @@ export class LevelEditor {
       (degre
         ? `<label class="ed-f"><span>Angle (°)</span><input type="number" step="1" min="-90" max="90" id="p-gomme-angle" value="${a}" /></label>`
         : '') +
-      `<button type="button" class="ed-btn" id="p-gomme-prend">${this.gommePrendAngle ? 'Cliquez une pièce…' : 'Prendre l’angle d’une pièce'}</button>`
+      `<button type="button" class="ed-btn" id="p-gomme-prend">${this.gommePrendAngle ? 'Cliquez une pièce…' : 'Prendre l’angle d’une pièce'}</button>` +
+      `<p class="ed-empty" style="margin-top:12px">Trop de blocs après avoir beaucoup gommé ? Les morceaux voisins de même matière peuvent être recollés : la salle reste identique, avec moins de pièces.</p>` +
+      `<button type="button" class="ed-btn" id="p-gomme-recolle">Recoller les morceaux (${this.level.boxes.length} blocs)</button>`
     )
   }
 
@@ -6822,6 +6825,7 @@ export class LevelEditor {
       const v = Number((e.target as HTMLInputElement).value)
       if (Number.isFinite(v)) regle(v)
     })
+    host.querySelector('#p-gomme-recolle')?.addEventListener('click', () => this.recollerTableau())
     host.querySelector('#p-gomme-prend')?.addEventListener('click', () => {
       this.gommePrendAngle = !this.gommePrendAngle
       this.status(
@@ -6831,6 +6835,23 @@ export class LevelEditor {
       )
       this.syncProps()
     })
+  }
+
+  /** RECOLLER LES MORCEAUX (05/12) : un tableau émietté par la gomme —
+   *  « 575 / 159 blocs » chez JuC137 — retrouve des pièces d'un seul
+   *  tenant. Même matière, même habillage, même angle : les voisins se
+   *  fondent (gomme.ts, recoller). Un cran d'historique : Annuler le défait. */
+  private recollerTableau(): void {
+    const avant = this.level.boxes.length
+    const apres = recoller(this.level.boxes)
+    if (apres.length >= avant) {
+      this.status('Recoller : rien à recoller — aucune pièce n’a de voisine de même nature.')
+      return
+    }
+    this.level.boxes = apres
+    this.sel = null
+    this.multi = []
+    this.commit(`Morceaux recollés : ${avant} → ${apres.length} blocs.`)
   }
 
   private peintPaliers(host: HTMLElement, s: Sel): void {
