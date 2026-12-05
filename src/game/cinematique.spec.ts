@@ -299,6 +299,15 @@ describe('l’ouverture, retouchée le 05/12', () => {
     expect(tout).toMatch(/savaient ce que le second soleil annonçait/)
   })
 
+  // Le bouclier tire une seule fois (docs/lore.md) : tiré trop tôt, il
+  // S'ACTIVE devant un ciel encore vide et le front passe après lui. « Il
+  // s'éteindra » disait l'inverse de l'enjeu (le concepteur, 05/12).
+  it('le bouclier tiré trop tôt s’active devant un ciel vide', () => {
+    const tout = blocs.join(' ')
+    expect(tout).toMatch(/Trop tôt, il s’activera devant un ciel vide\./)
+    expect(tout).not.toMatch(/s’éteindra/)
+  })
+
   // Le soir du 05/12 : l'ouverture présente l'étoile avant sa mort, par son
   // nom (un nom de catalogue, choisi par le concepteur), juste après « vous
   // n'étiez que de l'eau » ; puis la lumière de l'explosion arrive sur la

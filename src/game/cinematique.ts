@@ -600,7 +600,7 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
     },
     {
       image: '/assets/cine/premisse-5.webp',
-      texte: 'Trop tôt, il s’éteindra devant un ciel vide. Trop tard, il n’y aura plus rien à protéger.',
+      texte: 'Trop tôt, il s’activera devant un ciel vide. Trop tard, il n’y aura plus rien à protéger.',
       duree: 7.05,
       effet: 'zoom-avant',
       fondu: 'aucun',

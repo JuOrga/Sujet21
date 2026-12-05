@@ -83,7 +83,7 @@ d'une même image alternent zoom avant et zoom arrière : la seconde reprend
 | 17 | 1:36,44 | `premisse-1` | zoom arrière, fondu noir | Alors, pour la première fois de leur histoire, les humains n'ont plus formé qu'un seul peuple, sous un seul ciel. Et c'était ce ciel qu'il fallait sauver. |
 | 18 | 1:47,52 | `premisse-4` le tokamak | zoom avant, fondu noir | Ils ont tout mis en commun, jusqu'à leurs rêves d'enfants. Et contre une étoile, ils ont allumé des étoiles. |
 | 19 | 1:55,98 | `premisse-5` le bouclier | zoom arrière, fondu noir | Autour de la Terre, ils ont tissé un bouclier de plasma, qui ne pourra s'allumer qu'une fois, et quelques instants seulement. |
-| 20 | 2:05,21 | `premisse-5` | zoom avant | Trop tôt, il s'éteindra devant un ciel vide. Trop tard, il n'y aura plus rien à protéger. |
+| 20 | 2:05,21 | `premisse-5` | zoom avant | Trop tôt, il s'activera devant un ciel vide. Trop tard, il n'y aura plus rien à protéger. |
 | | | **IV. L'œil** | | |
 | 21 | 2:12,26 | `rebours-fond`, compteur **02 01 19** | zoom avant, fondu noir | Ils savaient quel jour le front arriverait.<br>Mais un jour, c'est trop long : il leur fallait la seconde. |
 | 22 | 2:20,03 | `approche-5` le module Méduse, son télescope au loin, le sommet final | zoom avant, fondu noir | Là-haut, ils ont bâti la station, cœur battant du bouclier, et au bout, un télescope qui leur donnera cette seconde. |
