@@ -5,7 +5,7 @@
 // run), Échap = sauter aussi. Les effets sont des classes CSS — le lecteur
 // ne connaît que leur nom et leur durée.
 
-import type { CinematiqueDef, PlancheDef } from './cinematique'
+import { texteAffiche, type CinematiqueDef, type PlancheDef } from './cinematique'
 
 // Le son passe par des rappels : le lecteur ne connaît ni AudioFx ni la
 // bande-son — main.ts branche, et la table de montage peut prévisualiser
@@ -100,7 +100,7 @@ export class LecteurCinematique {
       this.voileEl.classList.add(`cn-fondu-${p.fondu}`)
     }
     // le texte
-    this.texteEl.textContent = p.texte
+    this.texteEl.textContent = texteAffiche(p.texte)
     this.texteEl.classList.remove('cn-parait')
     if (p.texte) {
       void this.texteEl.offsetWidth
