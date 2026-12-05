@@ -5,6 +5,7 @@
 // vocabulaire d'effets est fermé : le montage compose, il ne code pas.
 
 import { BRUITAGES, CHANSONS, PISTES, PONCTUATIONS, type Chanson } from './soundtrack'
+import { parseCompteur } from './compteurCine'
 
 // Le mouvement de la planche, sur toute sa durée. « battement-rouge »
 // est l'alerte : pulsation rouge par-dessus un zoom discret.
@@ -57,6 +58,9 @@ export interface PlancheDef {
   bruitage: string // '' : aucun — sinon un nom de Bruitage (soundtrack)
   ponctuation: string // '' : aucune — sinon un nom de Ponctuation
   piste: string // '' : la musique en cours continue — sinon un nom de Piste
+  /** Le compte à rebours du hub, peint en direct sur l'image (compteurCine.ts) :
+   *  « 09 11 28 » arrêté, « 09 11 28 > 08 11 28 » qui roule. Absent : rien. */
+  compteur?: string
 }
 
 export interface CinematiqueDef {
@@ -222,6 +226,11 @@ function parsePlanche(
     else
       rejets.push(`planche ${idx + 1} : piste « ${piste} » inconnue, retirée`)
   }
+  const compteur = str(o.compteur)
+  if (compteur) {
+    if (parseCompteur(compteur)) p.compteur = compteur
+    else rejets.push(`planche ${idx + 1} : compteur « ${compteur} » illisible, retiré`)
+  }
   return p
 }
 
@@ -308,12 +317,14 @@ export function sauveCinematiques(cines: CinematiqueDef[]): void {
 //
 // LE COMPTE À REBOURS NE DONNE NI HEURE, NI MINUTE, NI SECONDE. Au début,
 // on sait l'année, le mois, le jour ; la seconde, c'est le télescope qui la
-// donnera (« il leur fallait la seconde »). Les trois planches rebours-N
-// sont le panneau du hub, peint par sa vraie fonction, cases de l'heure à
-// « -- » (tools/cine/rebours.cjs).
+// donnera (« il leur fallait la seconde »). Les trois planches du compteur
+// montrent le panneau du hub, peint EN DIRECT par sa vraie fonction sur le
+// fond rebours-fond (champ `compteur`, compteurCine.ts), cases de l'heure à
+// « -- » ; la deuxième le fait défiler d'une année.
 //
 // LES PLANCHES. premisse-1 à 5 et approche-5, approche-6, ouverture-1 sont
-// celles du concepteur ; chambre, noir, blanc, rebours-1 à 3 et volume-1, 2
+// celles du concepteur ; étoile, dessin, noir, blanc, rebours-fond et
+// volume-1, 2
 // ont été fabriquées pour ce montage (tools/cine, docs/ouverture.md).
 // premisse-6, le brouillon dessiné au calcul, n'est plus montrée : la
 // station est le module Méduse vu du dehors, et la réplique du miroir tombe
@@ -325,7 +336,8 @@ export function sauveCinematiques(cines: CinematiqueDef[]): void {
 // coupe tombe sur un temps du morceau (~85 à la noire, temps relevés avec
 // librosa), et les grands moments sur ses changements mesurés :
 //
-//     7,34 s   la Terre de nuit, sur le premier temps appuyé après l'intro
+//     7,34 s   l'étoile errante, sur le premier temps appuyé après l'intro
+//    19,48 s   la Terre de nuit, qui ne sait pas encore
 //    24,46 s   le flash, sur la montée du premier sommet (le plus fort à 26 s,
 //             où le blanc s'ouvre sur le second soleil, à 26,49 s)
 //    37,66 s   le dessin aux deux soleils, sur la rentrée de la basse après le creux
@@ -376,11 +388,15 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
     },
     // ——— I. LA NUIT OÙ IL A FAIT JOUR ———
     {
-      // la Terre de nuit, ses villes allumées : le monde d'avant
-      image: '/assets/cine/premisse-1.webp',
+      // l'étoile errante, avant sa mort (le concepteur, 05/12 : l'ouverture
+      // la présente d'abord, par son nom). Un nom de catalogue, comme en
+      // portent les étoiles qu'on n'a jamais regardées de près ; il cache le
+      // 21. L'arc rouge devant elle dit « errante » sans un mot
+      // (tools/cine/etoile.py)
+      image: '/assets/cine/etoile.webp',
       texte:
-        'Pendant des millions d’années, un soleil a erré entre les étoiles sans que personne le voie passer.\n\nIl est venu mourir à une année-lumière d’ici.',
-      duree: 10.71,
+        'Voici HD 7521, une étoile errante comme il en existe partout dans l’univers.\n\nÀ une différence près,',
+      duree: 7.52,
       effet: 'zoom-avant',
       fondu: 'noir',
       bruitage: '',
@@ -388,11 +404,23 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
       piste: '',
     },
     {
-      image: '/assets/cine/premisse-1.webp',
-      texte: 'Sa lumière a mis un an à nous parvenir. Quand elle est arrivée, il était déjà mort.',
-      duree: 6.41,
+      image: '/assets/cine/etoile.webp',
+      texte: 'elle est venue mourir à une année-lumière de notre berceau.',
+      duree: 4.62,
       effet: 'zoom-arriere',
       fondu: 'aucun',
+      bruitage: '',
+      ponctuation: '',
+      piste: '',
+    },
+    {
+      // la Terre de nuit, ses villes allumées : le monde d'avant, qui ne sait
+      // pas encore (19,48 s)
+      image: '/assets/cine/premisse-1.webp',
+      texte: 'La lumière de son explosion nous est parvenue un an après sa mort.',
+      duree: 4.98,
+      effet: 'zoom-avant',
+      fondu: 'noir',
       bruitage: '',
       ponctuation: '',
       piste: '',
@@ -414,7 +442,7 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
       // on y entre par le blanc du flash, au plus fort du premier sommet
       image: '/assets/cine/premisse-2.webp',
       texte:
-        'Ce soir-là, le Soleil s’est couché comme il le faisait depuis que le monde est monde.\n\nEt pourtant, il a continué de faire jour.',
+        'Ce soir-là, le Soleil s’est couché comme il le faisait depuis que le monde est monde.\n\nEt pourtant, l’obscurité n’est pas venue.',
       duree: 11.17,
       effet: 'pan-haut',
       fondu: 'blanc',
@@ -440,7 +468,7 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
     },
     {
       image: '/assets/cine/dessin.webp',
-      texte: 'Leurs parents, eux, savaient ce que le second annonçait.',
+      texte: 'Leurs parents, eux, savaient ce que le second soleil annonçait.',
       duree: 5.72,
       effet: 'zoom-arriere',
       fondu: 'aucun',
@@ -505,8 +533,11 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
       piste: '',
     },
     {
-      // le compteur s'allume : une seconde de plus, le temps de le lire
-      image: '/assets/cine/rebours-1.webp',
+      // le compteur s'allume : une seconde de plus, le temps de le lire. Le
+      // panneau est peint en direct sur son fond (compteurCine.ts), net à
+      // toute taille d'écran
+      image: '/assets/cine/rebours-fond.webp',
+      compteur: '09 11 28',
       texte: 'Ce jour-là, l’humanité a appris à compter à rebours.',
       duree: 4.96,
       effet: 'zoom-avant',
@@ -517,8 +548,12 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
     },
     // ——— III. CONTRE UNE ÉTOILE ———
     {
-      // le compteur, un instant : le temps a passé
-      image: '/assets/cine/rebours-2.webp',
+      // le compteur, un instant : il défile d'une année sous nos yeux, les
+      // jours tournent, les mois tombent, l'année bascule (le concepteur,
+      // 05/12 : « défiler d'une année de plus avec une animation sur le
+      // passage d'un chiffre à l'autre »)
+      image: '/assets/cine/rebours-fond.webp',
+      compteur: '09 11 28 > 08 11 28',
       texte: '',
       duree: 2.72,
       effet: 'fixe',
@@ -575,7 +610,8 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
       // le compteur, seul : les cases de l'heure toujours à « -- ». Le
       // 05/12, « l'année, puis le mois, puis le jour » est tombé (le
       // concepteur n'aimait pas ces « puis » répétés)
-      image: '/assets/cine/rebours-3.webp',
+      image: '/assets/cine/rebours-fond.webp',
+      compteur: '02 01 19',
       texte:
         'Ils savaient quel jour le front arriverait.\n\nMais un jour, c’est trop long : il leur fallait la seconde.',
       duree: 7.77,
