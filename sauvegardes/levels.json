@@ -9117,6 +9117,161 @@
       }
     },
     {
+      "id": "le-rebond-3",
+      "auteur": "EXPÉDITION L",
+      "majAt": "2026-12-04T08:44:37.263Z",
+      "codeAuteur": "EXPÉDITION L",
+      "codeAt": "2026-12-04T08:44:37.263Z",
+      "level": {
+        "name": "Le rebond",
+        "code": "21-02",
+        "journal": "Cellule 2, revêtement [hydrophobe]. Le fluide touche la paroi et repart sans perte mesurable. Au troisième passage, les trajectoires enchaînent les rebonds comme une bille sur un billard. Le revêtement s’use plus vite que l’échantillon : [commander des plaques]. — Maintenance",
+        "bounds": {
+          "minX": -1200,
+          "minY": -750,
+          "maxX": 1200,
+          "maxY": 750
+        },
+        "spawn": {
+          "x": -950,
+          "y": 0,
+          "n": 900
+        },
+        "exit": {
+          "minX": 1040,
+          "minY": 260,
+          "maxX": 1180,
+          "maxY": 500
+        },
+        "par": 6,
+        "boxes": [
+          {
+            "minX": -700,
+            "minY": -420,
+            "maxX": -560,
+            "maxY": -280,
+            "material": 2
+          },
+          {
+            "minX": -180,
+            "minY": -750,
+            "maxX": -100,
+            "maxY": 120,
+            "material": 2
+          },
+          {
+            "minX": 220,
+            "minY": -120,
+            "maxX": 300,
+            "maxY": 750,
+            "material": 2
+          },
+          {
+            "minX": 640,
+            "minY": 420,
+            "maxX": 860,
+            "maxY": 540,
+            "material": 2
+          },
+          {
+            "minX": 880,
+            "minY": -750,
+            "maxX": 960,
+            "maxY": 60,
+            "material": 0
+          }
+        ],
+        "sponges": [],
+        "labels": [
+          {
+            "x": -630,
+            "y": -200,
+            "text": "HYDROPHOBE — REPOUSSE",
+            "tone": "phobe",
+            "picto": {
+              "couleur": "#9e6bc7",
+              "eau": 2,
+              "glace": 1,
+              "vapeur": 1
+            }
+          },
+          {
+            "x": 60,
+            "y": 400,
+            "text": "LA CHICANE",
+            "tone": "phobe",
+            "rang": "secteur"
+          },
+          {
+            "x": 750,
+            "y": 600,
+            "text": "BANDE DE BILLARD",
+            "tone": "phobe"
+          },
+          {
+            "x": 1110,
+            "y": 560,
+            "text": "SAS",
+            "tone": "sas"
+          }
+        ],
+        "decals": [
+          {
+            "x": -1080,
+            "y": -500,
+            "w": 150,
+            "h": 150,
+            "kind": "tuyaux",
+            "fade": 0.4
+          }
+        ],
+        "lumieres": [
+          {
+            "x": -100,
+            "y": -680,
+            "forme": "bandeau",
+            "longueur": 1200,
+            "angle": 0,
+            "h": 180,
+            "portee": 820,
+            "intensite": 1.15,
+            "taille": 1
+          },
+          {
+            "x": -740,
+            "y": -350,
+            "forme": "bandeau",
+            "longueur": 380,
+            "angle": 90,
+            "h": 140,
+            "portee": 520,
+            "intensite": 0.95,
+            "couleur": "#9e6bc7",
+            "taille": 1
+          },
+          {
+            "x": 750,
+            "y": 600,
+            "h": 240,
+            "portee": 460,
+            "intensite": 0.95,
+            "couleur": "#cfd8e6",
+            "taille": 1
+          },
+          {
+            "x": 1110,
+            "y": 380,
+            "h": 300,
+            "portee": 500,
+            "intensite": 1,
+            "couleur": "#3fd69b",
+            "taille": 1
+          }
+        ],
+        "ambiante": 0
+      }
+    },
+    {
       "id": "l-ancrage-3",
       "auteur": "EXPÉDITION L",
       "majAt": "2026-11-29T13:24:02.049Z",
@@ -9278,13 +9433,13 @@
     {
       "id": "le-premier-gel-3",
       "auteur": "EXPÉDITION L",
-      "majAt": "2026-11-18T16:39:12.464Z",
+      "majAt": "2026-12-04T08:44:25.599Z",
       "codeAuteur": "EXPÉDITION L",
       "codeAt": "2026-11-18T16:39:12.464Z",
       "level": {
         "name": "Le premier gel",
         "code": "21-04",
-        "journal": "Cellule 4, plaques cryogéniques. Le froid devait être une punition : tout ce qui s’attarde se fige, et tout ce qui se fige s’amarre. Il a foncé sur la plaque à pleine vitesse — arrêt net, pas une goutte perdue — a visé la fenêtre depuis son amarre, s’est dégelé, et l’a passée d’une seule impulsion. Le châtiment est devenu son frein de précision. — Dr N. Véga",
+        "journal": "Cellule 4, plaques [cryogéniques]. Prévue comme zone de pénalité : ce qui s’attarde gèle, ce qui gèle s’amarre. Relevé inverse : l’échantillon arrive à pleine vitesse, se fige net [sans perte], repart dégelé vers la fenêtre. Le froid lui sert de frein. Reclasser la cellule en [poste d’arrêt]. — Contrôle de production",
         "bounds": {
           "minX": -1200,
           "minY": -750,
@@ -9607,6 +9762,174 @@
       }
     },
     {
+      "id": "la-buveuse-2",
+      "auteur": "EXPÉDITION L",
+      "majAt": "2026-12-04T08:44:37.944Z",
+      "codeAuteur": "EXPÉDITION L",
+      "codeAt": "2026-12-04T08:44:37.944Z",
+      "level": {
+        "name": "La buveuse",
+        "code": "21-06",
+        "journal": "Cellule 6, mousse [absorbante]. L’éponge boit le fluide jusqu’à saturation, puis durcit. Relevé : une seule paroi saturée, la plus mince, et le passage reste ouvert pour la suite. Coût en volume minimal. [Hasard] ou géométrie favorable : l’essai sera [répété]. — Quart d’observation",
+        "bounds": {
+          "minX": -1200,
+          "minY": -750,
+          "maxX": 1200,
+          "maxY": 750
+        },
+        "spawn": {
+          "x": -950,
+          "y": 0,
+          "n": 900
+        },
+        "exit": {
+          "minX": 1040,
+          "minY": -120,
+          "maxX": 1180,
+          "maxY": 120
+        },
+        "par": 6,
+        "boxes": [
+          {
+            "minX": -20,
+            "minY": 240,
+            "maxX": 28,
+            "maxY": 750,
+            "material": 0
+          },
+          {
+            "minX": 680,
+            "minY": -750,
+            "maxX": 750,
+            "maxY": -180,
+            "material": 0
+          },
+          {
+            "minX": 680,
+            "minY": 156,
+            "maxX": 750,
+            "maxY": 750,
+            "material": 0
+          }
+        ],
+        "sponges": [
+          {
+            "minX": -660,
+            "minY": 320,
+            "cols": 3,
+            "rows": 3,
+            "cellSize": 24,
+            "capacityPerCell": 4
+          },
+          {
+            "minX": -20,
+            "minY": -750,
+            "cols": 2,
+            "rows": 33,
+            "cellSize": 24,
+            "capacityPerCell": 5
+          },
+          {
+            "minX": 700,
+            "minY": -180,
+            "cols": 1,
+            "rows": 14,
+            "cellSize": 24,
+            "capacityPerCell": 2
+          }
+        ],
+        "labels": [
+          {
+            "x": -600,
+            "y": 240,
+            "text": "ÉPONGE — BOIT",
+            "tone": "eponge",
+            "picto": {
+              "couleur": "#d9a441",
+              "eau": 3,
+              "glace": 1,
+              "vapeur": 1
+            }
+          },
+          {
+            "x": 4,
+            "y": -60,
+            "text": "LE PÉAGE",
+            "tone": "eponge",
+            "rang": "secteur"
+          },
+          {
+            "x": 715,
+            "y": 240,
+            "text": "LA FINE — SATURER, PASSER",
+            "tone": "eponge"
+          },
+          {
+            "x": 1110,
+            "y": 180,
+            "text": "SAS",
+            "tone": "sas"
+          }
+        ],
+        "decals": [
+          {
+            "x": -1080,
+            "y": -520,
+            "w": 160,
+            "h": 160,
+            "kind": "tuyaux",
+            "fade": 0.42
+          }
+        ],
+        "lumieres": [
+          {
+            "x": -120,
+            "y": 140,
+            "forme": "bandeau",
+            "longueur": 700,
+            "angle": 90,
+            "h": 170,
+            "portee": 900,
+            "intensite": 1.15,
+            "taille": 1
+          },
+          {
+            "x": -624,
+            "y": 470,
+            "forme": "bandeau",
+            "longueur": 300,
+            "angle": 0,
+            "h": 200,
+            "portee": 420,
+            "intensite": 0.7,
+            "couleur": "#e6c08a",
+            "taille": 1
+          },
+          {
+            "x": 660,
+            "y": -12,
+            "forme": "bandeau",
+            "longueur": 420,
+            "angle": 90,
+            "h": 150,
+            "portee": 560,
+            "intensite": 1,
+            "taille": 1
+          },
+          {
+            "x": 1110,
+            "y": 0,
+            "h": 300,
+            "portee": 480,
+            "intensite": 1,
+            "couleur": "#3fd69b",
+            "taille": 1
+          }
+        ],
+        "ambiante": 0
+      }
+    },
+    {
       "id": "le-sas-2",
       "auteur": "EXPÉDITION L",
       "majAt": "2026-11-29T13:24:03.493Z",
@@ -9924,13 +10247,13 @@
     {
       "id": "le-rideau-3",
       "auteur": "EXPÉDITION L",
-      "majAt": "2026-11-18T16:39:15.437Z",
+      "majAt": "2026-12-04T08:44:26.333Z",
       "codeAuteur": "EXPÉDITION L",
       "codeAt": "2026-11-18T16:39:15.437Z",
       "level": {
         "name": "Le rideau",
         "code": "21-08",
-        "journal": "Cellule 8, rideau lamellaire. L’eau s’y écrase, la vapeur s’y émiette — mais un bloc lancé l’écarte comme une épaule ouvre une porte battante. Il s’est gelé, s’est jeté, et le rideau a claqué derrière lui. Nous avons entendu le claquement depuis la salle d’observation. — Dr N. Véga",
+        "journal": "Cellule 8, [rideau lamellaire]. L’eau s’y écrase, la vapeur s’y émiette ; seul un bloc de [glace] lancé écarte les lames. Le claquement s’entend jusqu’à la salle d’observation. Prévoir des [bouchons d’oreille] pour le quart de nuit. — Quart d’observation",
         "bounds": {
           "minX": -1200,
           "minY": -750,
@@ -10250,13 +10573,13 @@
     {
       "id": "la-serre-2",
       "auteur": "EXPÉDITION L",
-      "majAt": "2026-11-18T16:39:17.355Z",
+      "majAt": "2026-12-04T08:44:26.975Z",
       "codeAuteur": "EXPÉDITION L",
       "codeAt": "2026-11-18T16:39:17.355Z",
       "level": {
         "name": "La serre",
         "code": "21-E",
-        "journal": "Les parois mouillantes devaient l’immobiliser. Il s’en sert comme de prises d’escalade : il se colle, il vise, il s’arrache. Le protocole lui a appris la patience. — Dr N. Véga",
+        "journal": "Les parois [mouillantes] devaient immobiliser le fluide. Il s’y colle, s’en détache, s’y recolle plus loin : la progression ressemble à une [escalade]. Image de quart, sans valeur au rapport. Temps de traversée [en baisse] à chaque essai. — Quart d’observation",
         "bounds": {
           "minX": -1200,
           "minY": -750,
@@ -11032,11 +11355,13 @@
     {
       "id": "le-prisme",
       "auteur": "EXPÉDITION L",
-      "majAt": "2026-08-14T22:36:31.246Z",
+      "majAt": "2026-12-04T08:44:27.517Z",
+      "codeAuteur": "EXPÉDITION L",
+      "codeAt": "2026-08-14T22:36:31.246Z",
       "level": {
         "name": "Le prisme",
         "code": "21-I",
-        "journal": "À l’état liquide, il ne renvoie pas la lumière : il la PLIE. Le faisceau ressort de son corps dévié exactement où il le faut. L’optique appellerait ça un prisme vivant. Je ne sais plus lequel de nous deux conçoit les essais. — Dr N. Véga",
+        "journal": "À l’état liquide, le fluide ne renvoie pas la lumière : il la [plie]. Le faisceau ressort dévié vers le récepteur, à un degré près. L’optique parlerait de prisme. Rendement si régulier qu’on vérifie deux fois les capteurs. [Capteurs conformes]. — Contrôle optique",
         "bounds": {
           "minX": -1200,
           "minY": -750,
@@ -11151,7 +11476,7 @@
             "minY": -160,
             "maxX": 940,
             "maxY": 160,
-            "cible": 0
+            "canal": 1
           }
         ]
       }
@@ -11312,13 +11637,13 @@
     {
       "id": "les-deux-verrous",
       "auteur": "EXPÉDITION L",
-      "majAt": "2026-11-18T16:39:20.766Z",
+      "majAt": "2026-12-04T08:44:28.145Z",
       "codeAuteur": "EXPÉDITION L",
       "codeAt": "2026-11-18T16:39:20.766Z",
       "level": {
         "name": "Les deux verrous",
         "code": "21-K",
-        "journal": "Deux verrous, deux états. Il s’est figé pour renvoyer le premier faisceau, puis répandu pour plier le second — sans une hésitation entre les deux. Nous pensions tester sa mémoire. C’est lui qui teste notre imagination. — Dr N. Véga",
+        "journal": "Deux verrous, [deux états]. Figé pour renvoyer le premier faisceau, répandu pour plier le second, sans pause entre les deux. Le banc devait mesurer la [mémoire de forme] du fluide. Résultat hors grille ; le banc est [à recalibrer]. — Contrôle optique",
         "bounds": {
           "minX": -1200,
           "minY": -750,
@@ -24819,6 +25144,245 @@
             "repos": "ouverte"
           }
         ]
+      }
+    },
+    {
+      "id": "la-gouttiere",
+      "auteur": "JU",
+      "majAt": "2026-12-04T12:09:18.676Z",
+      "codeAuteur": "JU",
+      "codeAt": "2026-12-04T12:09:18.676Z",
+      "level": {
+        "name": "La gouttière",
+        "code": "21-GOUT",
+        "journal": "La rigole de la serre ramène l’échantillon à son point de départ, par le haut. Une seule impulsion relevée. — Quart d’observation",
+        "bounds": {
+          "minX": -1200,
+          "minY": -750,
+          "maxX": 1200,
+          "maxY": 750
+        },
+        "spawn": {
+          "x": -1000,
+          "y": -400,
+          "n": 900
+        },
+        "exit": {
+          "minX": -1180,
+          "minY": 551,
+          "maxX": -1021,
+          "maxY": 700
+        },
+        "boxes": [
+          {
+            "minX": 450,
+            "minY": -750,
+            "maxX": 1200,
+            "maxY": 750,
+            "forme": 4,
+            "p0": 0.1,
+            "p2": 1,
+            "material": 0
+          },
+          {
+            "minX": 340,
+            "minY": -490,
+            "maxX": 1051,
+            "maxY": 490,
+            "forme": 1,
+            "material": 2
+          },
+          {
+            "minX": -948,
+            "minY": 677,
+            "maxX": 450,
+            "maxY": 750,
+            "material": 0
+          },
+          {
+            "minX": -1200,
+            "minY": 0,
+            "maxX": 340,
+            "maxY": 31,
+            "material": 0
+          },
+          {
+            "minX": -1170,
+            "minY": -134,
+            "maxX": -1090,
+            "maxY": -89,
+            "material": 0
+          },
+          {
+            "minX": -1033,
+            "minY": -134,
+            "maxX": -941,
+            "maxY": -89,
+            "material": 0
+          },
+          {
+            "minX": -863,
+            "minY": -134,
+            "maxX": -778,
+            "maxY": -89,
+            "material": 0
+          },
+          {
+            "minX": -663,
+            "minY": -134,
+            "maxX": -564,
+            "maxY": -89,
+            "material": 0
+          },
+          {
+            "minX": -467,
+            "minY": -134,
+            "maxX": -375,
+            "maxY": -89,
+            "material": 0
+          },
+          {
+            "minX": -285,
+            "minY": -134,
+            "maxX": -203,
+            "maxY": -89,
+            "material": 0
+          },
+          {
+            "minX": -111,
+            "minY": -134,
+            "maxX": -20,
+            "maxY": -89,
+            "material": 0
+          },
+          {
+            "minX": 63,
+            "minY": -134,
+            "maxX": 165,
+            "maxY": -89,
+            "material": 0
+          },
+          {
+            "minX": 212.5,
+            "minY": -134,
+            "maxX": 292.5,
+            "maxY": -89,
+            "material": 0
+          },
+          {
+            "minX": -1175,
+            "minY": 84,
+            "maxX": -1095,
+            "maxY": 129,
+            "material": 0
+          },
+          {
+            "minX": -1038,
+            "minY": 84,
+            "maxX": -946,
+            "maxY": 129,
+            "material": 0
+          },
+          {
+            "minX": -868,
+            "minY": 84,
+            "maxX": -783,
+            "maxY": 129,
+            "material": 0
+          },
+          {
+            "minX": -668,
+            "minY": 84,
+            "maxX": -569,
+            "maxY": 129,
+            "material": 0
+          },
+          {
+            "minX": -472,
+            "minY": 84,
+            "maxX": -380,
+            "maxY": 129,
+            "material": 0
+          },
+          {
+            "minX": -290,
+            "minY": 84,
+            "maxX": -208,
+            "maxY": 129,
+            "material": 0
+          },
+          {
+            "minX": -116,
+            "minY": 84,
+            "maxX": -25,
+            "maxY": 129,
+            "material": 0
+          },
+          {
+            "minX": 58,
+            "minY": 84,
+            "maxX": 160,
+            "maxY": 129,
+            "material": 0
+          },
+          {
+            "minX": 207.5,
+            "minY": 84,
+            "maxX": 287.5,
+            "maxY": 129,
+            "material": 0
+          },
+          {
+            "minX": -1195,
+            "minY": -750,
+            "maxX": 450,
+            "maxY": -676,
+            "material": 0
+          }
+        ],
+        "sponges": [],
+        "labels": [
+          {
+            "x": -1110,
+            "y": 380,
+            "text": "SAS",
+            "tone": "sas"
+          }
+        ],
+        "par": 2,
+        "ambiante": 0,
+        "decals": [],
+        "puits": [],
+        "condensats": [],
+        "lumieres": [
+          {
+            "x": -435,
+            "y": -47,
+            "h": 130,
+            "portee": 600,
+            "forme": "bandeau",
+            "longueur": 1480,
+            "intensite": 2
+          },
+          {
+            "x": -442,
+            "y": 48,
+            "h": 130,
+            "couleur": "#ebebeb",
+            "portee": 600,
+            "forme": "bandeau",
+            "longueur": 1480,
+            "intensite": 1.6
+          },
+          {
+            "x": 1107,
+            "y": 15,
+            "h": 160,
+            "portee": 600,
+            "intensite": 1.95
+          }
+        ],
+        "chasses": []
       }
     }
   ]
