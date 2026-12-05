@@ -163,6 +163,14 @@ export const AIDES_ATELIER: Readonly<Record<string, AideAtelier>> = {
       'Elle prend la matière de la dernière paroi choisie.',
     ],
   },
+  pinceau: {
+    geste: 'Peignez, bouton tenu : le trait devient une paroi.',
+    aSavoir: [
+      'Ce qui est tracé à peu près droit ressort droit.',
+      'Pointe ronde pour les formes souples, carrée pour les murs nets.',
+      'Il prend la matière de la dernière paroi choisie.',
+    ],
+  },
 
   // ---- zones d'effet ----
   'zone:eau': {

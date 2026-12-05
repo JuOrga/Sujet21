@@ -148,6 +148,7 @@ import {
   type Zone,
   type ZoneGomme,
 } from './gomme'
+import { peindreParoi, redresseTrait, type PointePinceau } from './pinceauParoi'
 import {
   cleFiche,
   ficheElement,
@@ -461,6 +462,9 @@ const MATIERES_PORTE = [
 type Tool =
   | { kind: 'select' }
   | { kind: 'box'; material: number; forme?: number }
+  // LE PINCEAU DE PAROIS (05/12) : un trait libre peint dans la matière
+  // courante (comme les moules)
+  | { kind: 'pinceau' }
   | { kind: 'sponge' }
   | { kind: 'zone'; force: ZoneForce }
   | { kind: 'cache' }
@@ -840,6 +844,10 @@ export class LevelEditor {
    *  comme la gomme. */
   private gommeMode: 'zone' | 'pinceau' = 'zone'
   private gommeTaille = 48
+  /** LE PINCEAU DE PAROIS (05/12, « surtout pour faire des formes
+   *  originales ») : sa pointe et sa taille, retenues d'un trait à l'autre. */
+  private pinceauPointe: PointePinceau = 'ronde'
+  private pinceauTaille = 32
   // LA BARRE DE L'ATELIER : la famille dont les outils sont montrés
   private familleDock = FAMILLES_JOUEUR[0].id
   // l'outil que la barre a vu au dernier tracé : la famille ne le suit
@@ -3683,7 +3691,7 @@ export class LevelEditor {
         this.commit('Étiquette posée.')
         return
       }
-      if (this.tool.kind === 'gomme' && this.gommeMode === 'pinceau') {
+      if (this.pinceauEnMain()) {
         this.drag = { mode: 'pinceau', pts: [{ x: w.x, y: w.y }] }
         this.draw()
         return
@@ -3750,7 +3758,7 @@ export class LevelEditor {
           this.majBulle(e.clientX, e.clientY, w.x, w.y)
         else this.cacheBulle()
         // la pointe du pinceau suit la souris
-        if (this.tool.kind === 'gomme' && this.gommeMode === 'pinceau') this.draw()
+        if (this.pinceauEnMain()) this.draw()
         return
       }
       this.cacheBulle()
@@ -4059,7 +4067,7 @@ export class LevelEditor {
       this.cacheBulle()
       this.souris = null
       // la pointe du pinceau quitte la salle avec la souris
-      if (this.tool.kind === 'gomme' && this.gommeMode === 'pinceau' && !this.drag) this.draw()
+      if (this.pinceauEnMain() && !this.drag) this.draw()
     })
     c.addEventListener('pointerup', (e) => {
       const pincait = this.pinceEcart !== null
@@ -4149,7 +4157,8 @@ export class LevelEditor {
         return
       }
       if (d.mode === 'pinceau') {
-        this.gommeZones(zonesPinceau(d.pts, this.gommeTaille, angleGomme(this.gommeAngle)))
+        if (this.tool.kind === 'pinceau') this.peindre(d.pts)
+        else this.gommeZones(zonesPinceau(d.pts, this.gommeTaille, angleGomme(this.gommeAngle)))
         this.draw()
         return
       }
@@ -5323,6 +5332,7 @@ export class LevelEditor {
         else if (key === 'applique') this.setTool({ kind: 'applique' })
         else if (key === 'cut') this.setTool({ kind: 'cut' })
         else if (key === 'gomme') this.setTool({ kind: 'gomme' })
+        else if (key === 'pinceau') this.setTool({ kind: 'pinceau' })
         else this.setTool({ kind: 'select' })
       })
     }
@@ -6854,6 +6864,107 @@ export class LevelEditor {
     this.commit(`Morceaux recollés : ${avant} → ${apres.length} blocs.`)
   }
 
+  /** Un pinceau est-il en main (gomme en pinceau, ou pinceau de parois) ?
+   *  Sa pointe suit alors la souris. */
+  private pinceauEnMain(): boolean {
+    return (this.tool.kind === 'gomme' && this.gommeMode === 'pinceau') || this.tool.kind === 'pinceau'
+  }
+
+  /** PEINDRE UNE PAROI (05/12) : le trait devient de la matière courante,
+   *  redressé et dit en peu de blocs (pinceauParoi.ts). Un cran d'historique ;
+   *  le pinceau reste en main, on peint en série. */
+  private peindre(pts: { x: number; y: number }[]): void {
+    const bilan = peindreParoi(
+      this.level.boxes,
+      pts,
+      this.pinceauTaille,
+      this.pinceauPointe,
+      { minX: 0, minY: 0, maxX: 0, maxY: 0, material: this.matiereCourante },
+      this.level.bounds,
+    )
+    if (bilan.apres === bilan.avant && bilan.fondues === 0) {
+      this.status('Pinceau : rien à peindre ici (hors de la salle ?).')
+      return
+    }
+    this.level.boxes = bilan.boxes
+    this.sel = null
+    this.multi = []
+    const delta = bilan.apres - bilan.avant
+    const max = MAX_BOXES - 1
+    const nom = MATERIAL_NAMES[this.matiereCourante] ?? 'Paroi'
+    this.commit(
+      `${nom} peinte : ${delta >= 0 ? '+' : ''}${delta} bloc${Math.abs(delta) > 1 ? 's' : ''}` +
+        (bilan.fondues > 0 ? `, fondue avec ${bilan.fondues} paroi${bilan.fondues > 1 ? 's' : ''} voisine${bilan.fondues > 1 ? 's' : ''}` : '') +
+        ` — ${bilan.apres} / ${max} blocs.` +
+        (bilan.apres > max ? ' Au-delà du budget : Ctrl+Z, ou un pinceau plus large et des traits plus simples.' : ''),
+    )
+  }
+
+  /** LE PINCEAU DE PAROIS EN MAIN, dans la colonne de droite : sa pointe et
+   *  sa taille. La matière est celle de la dernière surface choisie, comme
+   *  pour les moules. */
+  private blocPinceau(degre: boolean): string {
+    const ronde = this.pinceauPointe === 'ronde'
+    const tailles = [16, 32, 48, 96, 192]
+    const nom = MATERIAL_NAMES[this.matiereCourante] ?? 'Paroi'
+    const col = MAT_COLORS[this.matiereCourante] ?? '#4a6b80'
+    return (
+      `<div class="ed-pal-tete"><small>Outil</small><b>Pinceau de parois</b>` +
+      `<p>Peignez une paroi de forme libre, bouton tenu. Ce que vous tracez à peu près droit ressort droit (à l’horizontale, à la verticale ou à 45°) ; une courbe reste une courbe.</p></div>` +
+      `<p class="ed-empty" style="margin:0 0 8px"><i style="display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-1px;margin-right:6px;background:${col}"></i>Matière : <b>${nom}</b> — choisissez une autre surface pour en changer.</p>` +
+      `<fieldset class="ed-pal"><legend>Pointe</legend><div class="ed-pal-choix">` +
+      `<button type="button" class="ed-pal-btn${ronde ? ' on' : ''}" aria-pressed="${ronde}" data-pinceau-pointe="ronde">Ronde</button>` +
+      `<button type="button" class="ed-pal-btn${ronde ? '' : ' on'}" aria-pressed="${!ronde}" data-pinceau-pointe="carree">Carrée</button>` +
+      `</div></fieldset>` +
+      `<p class="ed-empty" style="margin:0 0 8px">${
+        ronde
+          ? 'Ronde : des formes souples, aux coudes arrondis. Un bloc par segment du trait.'
+          : 'Carrée : des murs nets. Peinte contre une paroi de même matière, elle s’y fond au lieu d’ajouter des blocs.'
+      }</p>` +
+      `<fieldset class="ed-pal"><legend>Taille du pinceau : ${this.pinceauTaille}</legend>` +
+      `<div class="ed-pal-choix" style="flex-wrap:wrap">` +
+      tailles
+        .map(
+          (v) =>
+            `<button type="button" class="ed-pal-btn${v === this.pinceauTaille ? ' on' : ''}" style="flex:1 0 18%" aria-pressed="${v === this.pinceauTaille}" data-pinceau-taille="${v}">${v}</button>`,
+        )
+        .join('') +
+      `</div>` +
+      `<div class="ed-pal-choix" style="margin-top:6px">` +
+      `<button type="button" class="ed-pal-btn" data-pinceau-fois="0.5">Plus fin</button>` +
+      `<button type="button" class="ed-pal-btn" data-pinceau-fois="2">Plus large</button>` +
+      `</div></fieldset>` +
+      (degre
+        ? `<label class="ed-f"><span>Taille (u)</span><input type="number" step="4" min="4" max="1024" id="p-pinceau-taille" value="${this.pinceauTaille}" /></label>`
+        : '') +
+      `<p class="ed-empty" style="margin-top:12px">Blocs du tableau : ${this.level.boxes.length} / ${MAX_BOXES - 1}. Un trait simple et un pinceau large coûtent moins de blocs.</p>`
+    )
+  }
+
+  private bindPinceau(host: HTMLElement): void {
+    for (const b of Array.from(host.querySelectorAll<HTMLElement>('[data-pinceau-pointe]')))
+      b.addEventListener('click', () => {
+        this.pinceauPointe = b.dataset.pinceauPointe === 'carree' ? 'carree' : 'ronde'
+        this.status(`Pinceau, pointe ${this.pinceauPointe === 'ronde' ? 'ronde' : 'carrée'} : peignez, bouton tenu.`)
+        this.syncProps()
+        this.draw()
+      })
+    const taille = (v: number): void => {
+      this.pinceauTaille = Math.max(4, Math.min(1024, Math.round(v)))
+      this.status(`Pinceau : ${this.pinceauTaille} unités.`)
+      this.syncProps()
+      this.draw()
+    }
+    for (const b of Array.from(host.querySelectorAll<HTMLElement>('[data-pinceau-taille]')))
+      b.addEventListener('click', () => taille(Number(b.dataset.pinceauTaille)))
+    for (const b of Array.from(host.querySelectorAll<HTMLElement>('[data-pinceau-fois]')))
+      b.addEventListener('click', () => taille(this.pinceauTaille * Number(b.dataset.pinceauFois)))
+    host.querySelector<HTMLInputElement>('#p-pinceau-taille')?.addEventListener('change', (e) => {
+      const v = Number((e.target as HTMLInputElement).value)
+      if (Number.isFinite(v) && v > 0) taille(v)
+    })
+  }
+
   private peintPaliers(host: HTMLElement, s: Sel): void {
     const esc = (t: string): string =>
       t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -6861,6 +6972,11 @@ export class LevelEditor {
       if (this.tool.kind === 'gomme') {
         host.innerHTML = this.blocGomme(false)
         this.bindGomme(host)
+        return
+      }
+      if (this.tool.kind === 'pinceau') {
+        host.innerHTML = this.blocPinceau(false)
+        this.bindPinceau(host)
         return
       }
       host.innerHTML =
@@ -7023,6 +7139,11 @@ export class LevelEditor {
     if (!s && this.tool.kind === 'gomme') {
       host.innerHTML = this.blocGomme(true)
       this.bindGomme(host)
+      return
+    }
+    if (!s && this.tool.kind === 'pinceau') {
+      host.innerHTML = this.blocPinceau(true)
+      this.bindPinceau(host)
       return
     }
     if (!s) {
@@ -10534,6 +10655,88 @@ export class LevelEditor {
         peint(zonesPinceau(this.drag.pts, this.gommeTaille, angleGomme(this.gommeAngle)), true)
       else if (this.souris && !this.drag)
         peint(zonesPinceau([this.souris], this.gommeTaille, angleGomme(this.gommeAngle)), false)
+    }
+
+    // le PINCEAU DE PAROIS : le trait en cours se peint REDRESSÉ, tel qu'il
+    // sera posé (on voit la courbe se tendre en droite) ; au repos, la
+    // pointe suit la souris
+    if (this.tool.kind === 'pinceau') {
+      const col = MAT_COLORS[this.matiereCourante] ?? '#4a6b80'
+      const taille = this.pinceauTaille
+      const ronde = this.pinceauPointe === 'ronde'
+      const h = taille / 2
+      const pts =
+        this.drag?.mode === 'pinceau'
+          ? redresseTrait(this.drag.pts, taille)
+          : this.souris && !this.drag
+            ? [this.souris]
+            : []
+      const enCours = this.drag?.mode === 'pinceau'
+      if (pts.length > 0) {
+        g.beginPath()
+        const carre = (x: number, y: number): void => {
+          const p = this.toScreen(x - h, y + h)
+          g.rect(p.sx, p.sy, taille * this.zoom, taille * this.zoom)
+        }
+        if (ronde) {
+          if (pts.length === 1) {
+            const c = this.toScreen(pts[0].x, pts[0].y)
+            g.moveTo(c.sx + h * this.zoom, c.sy)
+            g.arc(c.sx, c.sy, h * this.zoom, 0, Math.PI * 2)
+          } else
+            for (let i = 0; i + 1 < pts.length; i++) {
+              // une capsule par segment : deux demi-disques et la bande
+              const a = this.toScreen(pts[i].x, pts[i].y)
+              const b = this.toScreen(pts[i + 1].x, pts[i + 1].y)
+              const ang = Math.atan2(b.sy - a.sy, b.sx - a.sx)
+              const r = h * this.zoom
+              g.moveTo(a.sx + r * Math.cos(ang + Math.PI / 2), a.sy + r * Math.sin(ang + Math.PI / 2))
+              g.arc(a.sx, a.sy, r, ang + Math.PI / 2, ang + (3 * Math.PI) / 2)
+              g.arc(b.sx, b.sy, r, ang - Math.PI / 2, ang + Math.PI / 2)
+              g.closePath()
+            }
+        } else {
+          for (const p of pts) carre(p.x, p.y)
+          for (let i = 0; i + 1 < pts.length; i++) {
+            const a = pts[i]
+            const b = pts[i + 1]
+            const L = Math.hypot(b.x - a.x, b.y - a.y)
+            if (L < 1e-9) continue
+            // la planche (oblique) ou la bande (droite) entre deux sommets
+            const nx = (-(b.y - a.y) / L) * h
+            const ny = ((b.x - a.x) / L) * h
+            const coins = [
+              [a.x + nx, a.y + ny],
+              [b.x + nx, b.y + ny],
+              [b.x - nx, b.y - ny],
+              [a.x - nx, a.y - ny],
+            ].map(([x, y]) => this.toScreen(x, y))
+            // même sens de parcours que les carrés : sans quoi « nonzero »
+            // creusait la planche là où elle chevauche un carré
+            let aire = 0
+            coins.forEach((e, k) => {
+              const f = coins[(k + 1) % 4]
+              aire += e.sx * f.sy - f.sx * e.sy
+            })
+            if (aire < 0) coins.reverse()
+            coins.forEach((e, k) => {
+              if (k === 0) g.moveTo(e.sx, e.sy)
+              else g.lineTo(e.sx, e.sy)
+            })
+            g.closePath()
+          }
+        }
+        if (enCours) {
+          g.fillStyle = col + 'aa'
+          g.fill('nonzero')
+        } else {
+          g.setLineDash([4, 3])
+          g.strokeStyle = col
+          g.lineWidth = 1.5
+          g.stroke()
+          g.setLineDash([])
+        }
+      }
     }
 
     // le CADRE DE SÉLECTION en cours : un voile clair, liseré pointillé

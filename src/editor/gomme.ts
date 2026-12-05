@@ -197,7 +197,7 @@ function aire(p: Pt[]): number {
 
 /** L'enveloppe convexe (chaîne monotone), sens trigonométrique, sans
  *  sommets alignés. */
-function enveloppe(pts: Pt[]): Pt[] {
+export function enveloppe(pts: Pt[]): Pt[] {
   const p = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1])
   if (p.length < 3) return p
   const cross = (o: Pt, a: Pt, b: Pt): number =>
@@ -227,7 +227,7 @@ export interface ResultatGomme {
 }
 
 /** Deux convexes se recouvrent-ils (axes séparateurs) ? */
-function serecouvrent(A: Pt[], B: Pt[]): boolean {
+export function serecouvrent(A: Pt[], B: Pt[]): boolean {
   for (const P of [A, B]) {
     for (let i = 0; i < P.length; i++) {
       const a = P[i]
@@ -255,7 +255,7 @@ function serecouvrent(A: Pt[], B: Pt[]): boolean {
 }
 
 /** Les coins de la boîte englobante d'une pièce, en MONDE (rotation comprise). */
-function coinsBoite(b: ObstacleBox): Pt[] {
+export function coinsBoite(b: ObstacleBox): Pt[] {
   const hx = (b.maxX - b.minX) / 2
   const hy = (b.maxY - b.minY) / 2
   return (
@@ -633,7 +633,7 @@ function pointe(x: number, y: number, taille: number, angle: number): Pt[] {
 /** Douglas–Peucker : on garde les points qui s'écartent de plus de `tol`
  *  de la corde — un trait tremblé à la main ne se découpe pas en cent
  *  segments. */
-function simplifie(pts: { x: number; y: number }[], tol: number): { x: number; y: number }[] {
+export function simplifie(pts: { x: number; y: number }[], tol: number): { x: number; y: number }[] {
   if (pts.length <= 2) return pts
   const a = pts[0]
   const b = pts[pts.length - 1]
@@ -779,7 +779,7 @@ export function gommerPieces(boxes: readonly ObstacleBox[], zones: readonly Zone
 /** La clé de ce qui doit être identique pour recoller deux pièces : tout
  *  sauf la géométrie (et l'orientation du coin). L'angle compte, au
  *  centième de degré. */
-function cleRecolle(b: ObstacleBox): string | null {
+export function cleRecolle(b: ObstacleBox): string | null {
   const f = b.forme ?? FORME_RECT
   if (f !== FORME_RECT && f !== FORME_COIN) return null
   const { minX: _a, minY: _b, maxX: _c, maxY: _d, forme: _f, p0: _p, angle, ...reste } = b
@@ -792,7 +792,7 @@ function cleRecolle(b: ObstacleBox): string | null {
 /** Le repère d'un groupe de pièces de même nature : celui de la plus
  *  grande (le monde dépivoté de son angle, autour de l'origine), où l'on
  *  lit les contours, et d'où l'on repose les pièces locales. */
-function repere(g: readonly ObstacleBox[]): {
+export function repere(g: readonly ObstacleBox[]): {
   versLocal: (p: Pt) => Pt
   polys: Pt[][]
   pose: (q: PieceLocale) => ObstacleBox
