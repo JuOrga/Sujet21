@@ -65,7 +65,7 @@ d'une même image alternent zoom avant et zoom arrière : la seconde reprend
 | 2 | 0:03,76 | `noir` | fixe, une goutte | À l'époque, vous n'étiez que de l'eau. |
 | | | **I. La nuit où il a fait jour** | | |
 | 3 | 0:07,34 | `etoile` HD 7521, l'étoile errante, son arc de choc devant elle | zoom avant, fondu noir | Voici HD 7521, une étoile errante comme il en existe partout dans l'univers.<br>À une différence près, |
-| 4 | 0:14,86 | `etoile` | zoom arrière | elle est venue mourir à une année-lumière de notre berceau. |
+| 4 | 0:14,86 | `etoile-mourante` la même étoile qui se dérègle, gonflée, coupe franche | zoom arrière | elle est venue mourir à une année-lumière de notre berceau. |
 | 5 | 0:19,48 | `premisse-1` la Terre de nuit, qui ne sait pas encore | zoom avant, fondu noir | La lumière de son explosion nous est parvenue un an après sa mort. |
 | 6 | 0:24,46 | `blanc` le flash, 2 s, la montée du premier sommet | fixe, coupe franche | *(muette)* |
 | 7 | 0:26,49 | `premisse-2` les deux soleils | panoramique vers le haut, **fondu blanc** | Ce soir-là, le Soleil s'est couché comme il le faisait depuis que le monde est monde.<br>Et pourtant, l'obscurité n'est pas venue. |
@@ -83,10 +83,10 @@ d'une même image alternent zoom avant et zoom arrière : la seconde reprend
 | 17 | 1:36,44 | `premisse-1` | zoom arrière, fondu noir | Alors, pour la première fois de leur histoire, les humains n'ont plus formé qu'un seul peuple, sous un seul ciel. Et c'était ce ciel qu'il fallait sauver. |
 | 18 | 1:47,52 | `premisse-4` le tokamak | zoom avant, fondu noir | Ils ont tout mis en commun, jusqu'à leurs rêves d'enfants. Et contre une étoile, ils ont allumé des étoiles. |
 | 19 | 1:55,98 | `premisse-5` le bouclier | zoom arrière, fondu noir | Autour de la Terre, ils ont tissé un bouclier de plasma, qui ne pourra s'allumer qu'une fois, et quelques instants seulement. |
-| 20 | 2:05,21 | `premisse-5` | zoom avant | Trop tôt, il s'éteindra devant un ciel vide. Trop tard, il n'y aura plus rien à protéger. |
+| 20 | 2:05,21 | `premisse-5` | zoom avant | Trop tôt, il s'activera devant un ciel vide. Trop tard, il n'y aura plus rien à protéger. |
 | | | **IV. L'œil** | | |
 | 21 | 2:12,26 | `rebours-fond`, compteur **02 01 19** | zoom avant, fondu noir | Ils savaient quel jour le front arriverait.<br>Mais un jour, c'est trop long : il leur fallait la seconde. |
-| 22 | 2:20,03 | `approche-5` le module Méduse, le sommet final | zoom avant, fondu noir | Là-haut, ils ont bâti la station, cœur battant du bouclier, et au bout, un télescope qui leur donnera cette seconde. |
+| 22 | 2:20,03 | `approche-5` le module Méduse, son télescope au loin, le sommet final | zoom avant, fondu noir | Là-haut, ils ont bâti la station, cœur battant du bouclier, et au bout, un télescope qui leur donnera cette seconde. |
 | 23 | 2:28,74 | `approche-6` le hublot, le volume derrière la buée | zoom avant, la buée | Il ne lui manque qu'un miroir. Un miroir comme personne n'en a jamais fait. |
 | | | **Le zoom sur le volume** | | |
 | 24 | 2:34,53 | `ouverture-1` la cuve, le dernier coup : la musique retombe | zoom avant, fondu noir | *(muette)* |
@@ -100,8 +100,9 @@ Quelques partis pris :
 
 - **L'étoile d'abord, sa lumière ensuite** (plans 3 à 5). On la voit
   vivante, seule, filer entre les étoiles ; on apprend qu'elle est venue
-  mourir près de nous ; puis on est sur la Terre de nuit, qui ne sait pas
-  encore, quand sa lumière arrive. L'explosion ne se montre pas : elle se
+  mourir près de nous, et d'une coupe franche elle se dérègle sous nos
+  yeux ; puis on est sur la Terre de nuit, qui ne sait pas encore, quand
+  sa lumière arrive. L'explosion ne se montre pas : elle se
   devine au flash. L'arc rouge devant l'étoile (un arc de choc, le gaz
   qu'elle comprime en filant) dit « errante » sans un mot.
 - **Les adultes savent** (plans 8 et 9). Le concepteur, le 05/12 : « tout
@@ -119,9 +120,9 @@ Quelques partis pris :
   sur la paroi en arrivant, avec les cases de l'heure à « -- ». Ils sont
   peints en direct, et le deuxième défile d'une année (§2 ter).
 - **`premisse-6` n'est plus montrée** : c'était un brouillon dessiné au
-  calcul. La station est le module Méduse vu du dehors (`approche-5`).
-  Une vraie planche de la station et du télescope pourra revenir au
-  plan 21.
+  calcul. La station est le module Méduse vu du dehors (`approche-5`) ;
+  depuis le 05/12 au soir, on y voit aussi le télescope, au loin, que la
+  réplique annonce.
 
 ## 2 bis. Les sous-titres
 
@@ -244,13 +245,13 @@ taille où il s'affiche sur un écran 1920 : variance du laplacien **330**
 en 1600 qualité 84, **774** en 2560 affûté qualité 88 ; 282 Ko contre
 735 Ko. C'est plus net, ce n'est pas plus de **détail** : pour cela, il
 faut des masters plus grands (2560 × 1440 au moins, ou l'« upscale » de
-l'outil qui les génère). `approche-5` et `ouverture-1` n'ont pas de master
-plus grand que leur WebP de 1600 : elles sont agrandies depuis lui.
+l'outil qui les génère). `ouverture-1` n'a pas de master plus grand que
+son WebP de 1600 : elle est agrandie depuis lui.
 
 | Fichier | D'où elle vient |
 | --- | --- |
-| `premisse-1` à `premisse-5`, `approche-5`, `approche-6`, `ouverture-1` | le concepteur ; `approche-6` refaite par lui le 05/12 au soir, le volume à la place de la méduse. Livrées par `python3 tools/images/prepare.py cine/<nom>` depuis `masters/images/cine/`. |
-| `etoile` | `tools/cine/etoile.py` (numpy, graine fixe) : HD 7521, bleue et écrasante, seule dans un champ d'étoiles, devant elle un arc de choc rouge (le gaz entre les étoiles qu'elle comprime en filant, comme celui de Zeta Ophiuchi), derrière elle un sillage pâle. |
+| `premisse-1` à `premisse-5`, `approche-5`, `approche-6`, `ouverture-1` | le concepteur ; refaites par lui le 05/12 au soir : `approche-6` (le volume à la place de la méduse), `approche-5` (le télescope au loin), `premisse-3` (le front). Livrées par `python3 tools/images/prepare.py cine/<nom>` depuis `masters/images/cine/`. |
+| `etoile`, `etoile-mourante` | le concepteur, le 05/12 au soir (générées sur des prompts écrits pour lui) : HD 7521, bleue et seule, devant elle un arc de choc rouge (le gaz entre les étoiles qu'elle comprime en filant, comme celui de Zeta Ophiuchi) ; puis la même, gonflée, qui se dérègle. Elles remplacent une première étoile faite au calcul (`tools/cine/etoile.py`, retiré). |
 | `dessin` | **Blender**, `tools/cine/dessin.py` : un dessin d'enfant aux deux soleils sur un pupitre d'école, en pleine nuit, dans le carré de lumière que le second soleil fait entrer par la fenêtre ; des crayons de cire autour. Le dessin lui-même est tracé par `tools/cine/dessin_enfant.py` : la cire n'accroche que le grain du papier, la main tremble, déborde et repasse. Elle remplace le 05/12 la planche `chambre` (le drap cloué, la radio). |
 | `rebours-fond` | `tools/cine/rebours.cjs` : la paroi sombre et le halo ambré du panneau, sans le panneau, que le lecteur peint en direct (§2 ter). Il remplace `rebours-1` à `rebours-3`. |
 | `noir`, `blanc` | `tools/cine/ouverture-planches.py` : deux aplats légèrement grainés (sans quoi le WebP les découpe en bandes). Le blanc est **celui du fondu blanc du lecteur** (`#eaf6fa`) : le flash et le fondu qui en sort ne font qu'un. |
@@ -260,10 +261,9 @@ Pour les refaire :
 
 ```bash
 python3 tools/cine/dessin.py public/assets/cine/dessin.webp 2560 96     # Blender (pip install bpy)
-python3 tools/cine/etoile.py public/assets/cine/etoile.webp
 node tools/cine/rebours.cjs public/assets/cine                            # Playwright
 python3 tools/cine/ouverture-planches.py public/assets/cine
-python3 tools/images/prepare.py cine/premisse-1 cine/approche-6 …       # celles du concepteur
+python3 tools/images/prepare.py cine/premisse-1 cine/etoile …           # celles du concepteur
 ```
 
 ## 5. Ce qui reste ouvert
@@ -274,8 +274,6 @@ python3 tools/images/prepare.py cine/premisse-1 cine/approche-6 …       # cell
 - **Le hub affiche encore les heures, minutes et secondes** du compte à
   rebours. Si elles sont inconnues au début du jeu aussi, le panneau du
   hub devra les masquer jusqu'au moment où le télescope les donne.
-- **Une vraie planche de la station et du télescope**, si l'on veut les
-  montrer au plan 21.
 - **La cuve** (`ouverture-1`, et donc `volume-1`, `volume-2`) : le
   concepteur la refait pour qu'on y voie le volume, plus une méduse.
 - **Des planches animées.** Le concepteur teste un générateur de vidéo

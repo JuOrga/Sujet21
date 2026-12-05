@@ -323,8 +323,8 @@ export function sauveCinematiques(cines: CinematiqueDef[]): void {
 // « -- » ; la deuxième le fait défiler d'une année.
 //
 // LES PLANCHES. premisse-1 à 5 et approche-5, approche-6, ouverture-1 sont
-// celles du concepteur ; étoile, dessin, noir, blanc, rebours-fond et
-// volume-1, 2
+// celles du concepteur, comme étoile et étoile-mourante ; dessin, noir,
+// blanc, rebours-fond et volume-1, 2
 // ont été fabriquées pour ce montage (tools/cine, docs/ouverture.md).
 // premisse-6, le brouillon dessiné au calcul, n'est plus montrée : la
 // station est le module Méduse vu du dehors, et la réplique du miroir tombe
@@ -392,7 +392,6 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
       // la présente d'abord, par son nom). Un nom de catalogue, comme en
       // portent les étoiles qu'on n'a jamais regardées de près ; il cache le
       // 21. L'arc rouge devant elle dit « errante » sans un mot
-      // (tools/cine/etoile.py)
       image: '/assets/cine/etoile.webp',
       texte:
         'Voici HD 7521, une étoile errante comme il en existe partout dans l’univers.\n\nÀ une différence près,',
@@ -404,7 +403,11 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
       piste: '',
     },
     {
-      image: '/assets/cine/etoile.webp',
+      // la même étoile, au même endroit, qui se dérègle : gonflée, sa
+      // lumière déborde. La coupe est franche, sur le temps : elle change
+      // d'un coup, sous nos yeux. L'explosion ne se montre pas, elle se
+      // devine au flash, vue de la Terre
+      image: '/assets/cine/etoile-mourante.webp',
       texte: 'elle est venue mourir à une année-lumière de notre berceau.',
       duree: 4.62,
       effet: 'zoom-arriere',
@@ -597,7 +600,7 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
     },
     {
       image: '/assets/cine/premisse-5.webp',
-      texte: 'Trop tôt, il s’éteindra devant un ciel vide. Trop tard, il n’y aura plus rien à protéger.',
+      texte: 'Trop tôt, il s’activera devant un ciel vide. Trop tard, il n’y aura plus rien à protéger.',
       duree: 7.05,
       effet: 'zoom-avant',
       fondu: 'aucun',
