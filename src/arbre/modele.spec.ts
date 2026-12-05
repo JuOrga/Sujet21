@@ -91,6 +91,20 @@ describe("l'arbre des mémoires — où en est un nœud", () => {
     expect(statut(bout, etat({}, 999), arbre).suite).toBe('ferme')
   })
 
+  it('l’orbe en poche tisse tout de suite : ni mémoire, ni voie, ni exigence ne le retiennent', () => {
+    // « bout » pend sous « jet », que personne ne tient, et la bourse est vide
+    const bout = ARBRE[2]
+    const fauche = etat({}, 0)
+    expect(statut(bout, fauche, ARBRE).suite).toBe('ferme')
+    expect(statut(bout, { ...fauche, orbes: ['bout'] }, ARBRE)).toMatchObject({ suite: 'pret', prix: 0 })
+    // l'orbe d'un AUTRE nœud ne change rien à celui-ci
+    expect(statut(bout, { ...fauche, orbes: ['patins'] }, ARBRE).suite).toBe('ferme')
+  })
+
+  it('un orbe en poche ne rouvre pas ce qui est déjà plein', () => {
+    expect(statut(ARBRE[2], { ...etat({ eau: 1, jet: 1, bout: 1 }, 0), orbes: ['bout'] }, ARBRE).suite).toBe('pleine')
+  })
+
   it('un rang rangé au-delà du maximum ne déborde pas', () => {
     expect(statut(ARBRE[1], etat({ eau: 1, jet: 7 }), ARBRE)).toMatchObject({ tenus: 3, suite: 'pleine' })
   })

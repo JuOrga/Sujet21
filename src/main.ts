@@ -457,6 +457,9 @@ import type { EditeurCarte } from './editor/editeurCarte'
 import { porteAvance, porteBoite } from './game/porte'
 import { EcranCodex } from './game/ecranCodex'
 import { EcranMarchand } from './game/ecranMarchand'
+import { EcranArbre } from './arbre/ecran'
+import { NOEUDS_ARBRE } from './arbre/noeuds'
+import { etatEnJeu, noeudsEnJeu, tisseEnJeu, transfoSurLArbre } from './arbre/pont'
 import { EcranAvaries } from './game/ecranAvaries'
 import {
   absorbe as absorbeLumiere,
@@ -4395,8 +4398,7 @@ cycleEcran.addEventListener('click', (e) => {
   renderCycleVoile()
 })
 document.getElementById('home-cycle')?.addEventListener('click', () => {
-  cycleEl.hidden = false
-  renderCycleVoile()
+  ouvreMemoires()
 })
 document.getElementById('cycle-fermer')?.addEventListener('click', () => {
   cycleEl.hidden = true
@@ -4414,6 +4416,53 @@ document.getElementById('cycle-reset')?.addEventListener('click', () => {
 cycleEl.addEventListener('pointerdown', (e) => {
   if (e.target === cycleEl) cycleEl.hidden = true
 })
+
+// ---- L'ARBRE DES MÉMOIRES : il prend la place de l'écran du cycle --------
+// Mêmes portes (la fiche d'accueil, le banc du hub, un pupitre, la régie),
+// même caisse : l'arbre ne tient aucun registre, arbre/pont.ts traduit
+// chaque nœud en ce que le jeu sait déjà faire — une transformation se
+// tisse avec son orbe (celui qu'on a, sinon celui qu'on achète au prix de
+// l'étal dans le même geste), une amélioration s'achète au prix de l'Aîné,
+// ce qui est donné aujourd'hui reste tenu, et les gestes pas encore
+// construits restent sous cadenas. L'écran du cycle ci-dessus ne s'ouvre
+// plus que sous verrou de régie (ouvreMemoires) : il reste le temps de
+// valider l'arbre en jeu, et un retour arrière tient dans cette fonction.
+const arbreEl = document.getElementById('arbre') as HTMLDivElement
+const NOEUDS_EN_JEU = noeudsEnJeu(NOEUDS_ARBRE)
+const ecranArbre = new EcranArbre(arbreEl, NOEUDS_EN_JEU, {
+  etat: () => etatEnJeu(records, NOEUDS_EN_JEU),
+  tisse: (n) => {
+    if (!tisseEnJeu(records, n)) return false
+    majMemoireUI() // la bourse du HUD et la fiche d'accueil suivent
+    return true
+  },
+  fermer: () => ecranArbre.close(),
+  manette: () => manette.connectee,
+  // le tissage sonne comme à l'ancien écran ; viser fait le tic des menus
+  son: (quoi) => (quoi === 'tisse' ? audio.collect() : audio.tic()),
+  detisse: () => {
+    records.reinitialiseCycle() // les orbes reviennent en poche
+    majMemoireUI()
+    audio.collect()
+  },
+})
+/** Les mémoires sont-elles ouvertes, sous l'une ou l'autre forme ? */
+function memoiresOuvertes(): boolean {
+  return ecranArbre.visible || !cycleEl.hidden
+}
+function ouvreMemoires(): void {
+  // L'ACTE 0 EN ESSAI (régie « verrous ») referme fusion et liquéfaction, et ces deux-là
+  // n'ont pas de nœud sur l'arbre : sous ce verrou, l'ancien écran reste le seul endroit où
+  // les retisser — on l'ouvre lui, sinon l'arbre aurait retiré un chemin qui existait.
+  const acquis = records.eveilAcquis()
+  const verrous = records.verrousCycle()
+  if (verrous.some((id) => !transfoSurLArbre(id) && !transfoTenue(id, acquis, verrous))) {
+    cycleEl.hidden = false
+    renderCycleVoile()
+    return
+  }
+  ecranArbre.open()
+}
 
 // ---- LE MARCHAND DU HUB : l'Aîné (Sujet 1) vend ce qui DURE -----------
 // Les ORBES d'essence de conscience (contre de la mémoire ; l'écran des
@@ -4716,8 +4765,7 @@ function ouvrePupitre(ecran: EcranPupitre): void {
       ecranAvaries.open()
       break
     case 'cycle':
-      cycleEl.hidden = false
-      renderCycleVoile()
+      ouvreMemoires()
       break
     case 'codex':
       ecranCodex.open()
@@ -4749,7 +4797,7 @@ function pupitreOuvert(ecran: EcranPupitre): boolean {
     case 'reparations':
       return !reparEl.hidden
     case 'cycle':
-      return !cycleEl.hidden
+      return memoiresOuvertes()
     case 'codex':
       return !codexEl.hidden
     case 'fioles':
@@ -10054,6 +10102,7 @@ window.addEventListener('keydown', (e) => {
         openHome()
       }
     } else if (!marchandEl.hidden) marchandEl.hidden = true
+    else if (ecranArbre.visible) ecranArbre.close() // l'arbre capte Échap lui-même ; ceci tient si son écouteur est sauté
     else if (!recsEl.hidden)
       fermerRecs() // les voiles d'abord
     else if (!cmdsEl.hidden) cmdsEl.hidden = true
@@ -10230,7 +10279,8 @@ const COUCHES_MENU: CoucheMenu[] = [
   { id: 'regles', retour: 'regles-fermer' },
   { id: 'journal-atelier', retour: 'aj-fermer' }, // l'atelier du journal (récit & fins)
   { id: 'regie', retour: 'regie-fermer' }, // la console du concepteur — sous les outils, donc après eux
-  { id: 'cycle', retour: 'cycle-fermer' }, // les mémoires — ouvertes au banc du hub aussi
+  { id: 'arbre', retour: 'arbre-fermer', pilote: () => ecranArbre.manette(manette, manettePollNow) }, // les mémoires (l'arbre) — ouvertes au banc du hub aussi
+  { id: 'cycle', retour: 'cycle-fermer' }, // l'ancien écran des mémoires : ne s'ouvre plus que sous verrou de régie (ouvreMemoires)
   { id: 'marchand', retour: 'marchand-fermer', pilote: () => ecranMarchand.manette(manette, manettePollNow) }, // le marchand — ouvert à l'étal du hub aussi
   { id: 'salles', retour: 'salles-fermer' },
   { id: 'records', retour: 'records-fermer' },
@@ -16403,8 +16453,7 @@ function lanceManoeuvre(quoi: string): void {
       case 'cycle':
         // l'écran des mémoires s'ouvre PAR-DESSUS le pupitre : on tisse,
         // on referme, le pupitre est toujours là
-        cycleEl.hidden = false
-        renderCycleVoile()
+        ouvreMemoires()
         pupDit(
           `L’écran des mémoires est ouvert — mémoire disponible : ${records.memoire()}.`,
         )
@@ -23919,9 +23968,8 @@ function corpsImage(now: number): boolean {
       sim.stats.centroidY,
       bancRect,
     )
-    if (surBanc && !bancMemoiresDedans && cycleEl.hidden) {
-      cycleEl.hidden = false
-      renderCycleVoile()
+    if (surBanc && !bancMemoiresDedans && !memoiresOuvertes()) {
+      ouvreMemoires()
       audio.collect()
     }
     bancMemoiresDedans = surBanc
@@ -23981,6 +24029,7 @@ function corpsImage(now: number): boolean {
     recordsEl.hidden &&
     reparEl.hidden &&
     cycleEl.hidden &&
+    !ecranArbre.visible &&
     codexEl.hidden &&
     fiolesEl.hidden &&
     marchandEl.hidden

@@ -67,6 +67,10 @@ export interface HooksArbre {
   /** une manette est branchée : la légende parle ses boutons */
   manette(): boolean
   son?(quoi: SonArbre): void
+  /** OUTIL CONCEPTEUR : tout détisser, pour rejouer la progression. L'écran d'avant portait
+   *  ce bouton ; le remplacer sans lui aurait retiré son outil au concepteur. Absent : pas
+   *  de bouton (le banc s'en passe). */
+  detisse?(): void
 }
 
 /** Ce que l'écran lit d'une manette : les fronts, le stick, et si un bouton
@@ -274,6 +278,7 @@ function gabarit(noeuds: readonly NoeudArbre[], tousLiens: readonly Lien[]): str
     '<header class="ab-tete"><div class="ab-titres"><small>PROJECTEUR VOLUMÉTRIQUE · SUJET 21</small><h2>LES MÉMOIRES</h2>' +
     '<div class="ab-compte"><i><u></u></i><span><b data-r="tenus">0</b> / <em data-r="total">0</em> PALIERS TISSÉS</span></div></div>' +
     `<div class="ab-bourse"><svg viewBox="-10 -10 20 20" aria-hidden="true"><path fill="currentColor" d="${ETOILE}"/></svg><div><span>MÉMOIRE</span><b data-r="memoire">0</b></div></div>` +
+    '<button type="button" id="arbre-detisser" hidden title="Outil concepteur : détisse les transformations et rend les orbes dépensés">⟲ DÉTISSER</button>' +
     '<button type="button" id="arbre-fermer" aria-label="Fermer">✕</button></header>' +
     `<div class="ab-corps"><div class="ab-scene"><div class="ab-disque">${sceneSVG(noeuds, tousLiens)}</div></div>` +
     '<aside class="ab-fiche"><div class="ab-f-carte"></div></aside></div>' +
@@ -303,6 +308,7 @@ export class EcranArbre {
     this.parId = new Map(noeuds.map((n) => [n.id, n]))
     this.tousLiens = liens(noeuds)
     host.innerHTML = gabarit(noeuds, this.tousLiens)
+    if (hooks.detisse) host.querySelector('#arbre-detisser')?.removeAttribute('hidden')
     host.addEventListener('pointerover', (e) => this.survol(e))
     host.addEventListener('pointerdown', (e) => this.appui(e))
     host.addEventListener('click', (e) => this.clic(e))
@@ -340,6 +346,11 @@ export class EcranArbre {
 
   open(): void {
     this.host.hidden = false
+    // Un champ de saisie gardait le curseur SOUS le voile (le nom de l'opérateur, sur la fiche
+    // d'accueil) : les flèches et Entrée lui allaient, et l'arbre, qui laisse les champs
+    // tranquilles, restait sourd au clavier. Vu en branchant l'écran dans le jeu.
+    const actif = document.activeElement
+    if (actif instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(actif.tagName) && !this.host.contains(actif)) actif.blur()
     const e = this.hooks.etat()
     // on arrive sur ce qui peut se tisser : c'est pour ça qu'on est venu
     this.vise = this.noeuds.find((n) => statut(n, e, this.noeuds).suite === 'pret')?.id ?? COEUR
@@ -507,7 +518,7 @@ export class EcranArbre {
     fiche.style.setProperty('--t', teinte)
     const etat: Record<StatutNoeud['suite'], string> = {
       pleine: n.origine ? 'TENUE D’ORIGINE' : s.max > 1 ? 'PLEINE' : 'TISSÉE',
-      pret: s.tenus > 0 ? 'PALIER SUIVANT PRÊT' : 'PRÊTE À TISSER',
+      pret: e.orbes?.includes(n.id) ? 'ORBE EN POCHE' : s.tenus > 0 ? 'PALIER SUIVANT PRÊT' : 'PRÊTE À TISSER',
       cher: 'MÉMOIRE INSUFFISANTE',
       run: 'SE GAGNE EN RUN',
       ferme: gele ? 'BRANCHE GELÉE' : 'VOIE FERMÉE',
@@ -516,8 +527,13 @@ export class EcranArbre {
     }
     const nom = (id: string): string => this.parId.get(id)?.nom ?? id
     const tient = (id: string): boolean => (e.rangs[id] ?? 0) > 0
+    // L'ORBE EN POCHE passe devant tout : il tisse sans voie, sans exigence et sans mémoire.
+    // La fiche ne liste donc que lui — afficher la voie fermée au-dessus d'un bouton qui
+    // marche serait le même mensonge que la croix rouge du parent « à venir ».
+    const orbe = !!e.orbes?.includes(n.id) && s.suite === 'pret'
     let cond = ''
-    if (!n.mystere && s.suite !== 'pleine' && s.suite !== 'avenir') {
+    if (orbe) cond = '<li class="ok"><i>✓</i><span>ORBE EN POCHE — <b>rien à payer</b></span></li>'
+    else if (!n.mystere && s.suite !== 'pleine' && s.suite !== 'avenir') {
       if (n.parents.length > 0) {
         // La voie traverse un parent « à venir » (personne ne peut le tisser) : la fiche le dit,
         // sinon elle affichait une croix rouge au-dessus d'un bouton « tisser » qui marchait.
@@ -559,7 +575,7 @@ export class EcranArbre {
     let classe: string = s.suite
     switch (s.suite) {
       case 'pret':
-        action = `<u></u><span>${touche}</span><span class="ab-f-geste"><small>MAINTENIR POUR</small>TISSER${s.max > 1 ? ` LE PALIER ${ROMAINS[s.tenus]}` : ''} · <b>${s.prix}</b></span>`
+        action = `<u></u><span>${touche}</span><span class="ab-f-geste"><small>MAINTENIR POUR</small>TISSER${s.max > 1 ? ` LE PALIER ${ROMAINS[s.tenus]}` : ''} · <b>${orbe ? 'ORBE' : s.prix}</b></span>`
         break
       case 'cher':
         action = `IL MANQUE ${(s.prix ?? 0) - e.memoire} DE MÉMOIRE`
@@ -674,7 +690,9 @@ export class EcranArbre {
     const g = gesteClavier(e.key)
     if (!g) return
     e.preventDefault()
-    e.stopPropagation()
+    // les autres écouteurs sont posés sur window eux aussi : sans « Immediate », Échap fermait
+    // l'arbre PUIS ouvrait la fiche du jeu, et les flèches promenaient le volume derrière
+    e.stopImmediatePropagation()
     this.geste(g, 'clavier')
   }
 
@@ -707,6 +725,11 @@ export class EcranArbre {
     const cible = e.target as Element
     if (cible.closest('#arbre-fermer')) {
       this.hooks.fermer()
+      return
+    }
+    if (cible.closest('#arbre-detisser')) {
+      this.hooks.detisse?.()
+      this.render()
       return
     }
     const br = cible.closest<HTMLElement>('[data-branche]')

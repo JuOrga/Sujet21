@@ -247,6 +247,10 @@ export interface EtatArbre {
   /** les rangs tenus de chaque nœud (id → rangs ; absent : aucun) */
   rangs: Readonly<Record<string, number>>
   memoire: number
+  /** les nœuds dont on a L'ORBE EN POCHE (le jeu d'aujourd'hui : une transformation se tisse
+   *  avec son orbe, trouvé en cache ou acheté chez l'Aîné). Un tel nœud se tisse tout de
+   *  suite, sans mémoire et sans condition de voie : l'orbe en main, rien ne le retient. */
+  orbes?: readonly string[]
 }
 
 /** Ce qui attend le joueur sur un nœud. */
@@ -294,6 +298,7 @@ export function statut(n: NoeudArbre, e: EtatArbre, noeuds: readonly NoeudArbre[
   // ce qu'on tient, on le tient — même si la voie qui y mène ne l'est pas
   // (la glace se gagne en pleine run, quoi que dise l'arbre)
   if (t >= max) return { tenus: t, max, suite: 'pleine', prix: null }
+  if (e.orbes?.includes(n.id)) return { tenus: t, max, suite: 'pret', prix: 0 }
   const prix = n.couts?.[t] ?? null
   if (n.aVenir) return { tenus: t, max, suite: 'avenir', prix }
   if (!voieOuverte(n, e, noeuds)) return { tenus: t, max, suite: 'ferme', prix }

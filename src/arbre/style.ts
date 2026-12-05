@@ -63,6 +63,12 @@ export const STYLE = `
 #arbre #arbre-fermer:hover { color: #fff; background: linear-gradient(180deg, #4a586b, #2a3442); }
 #arbre #arbre-fermer:active { transform: translateY(3px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 1px 0 #080b10; }
 
+/* l'outil du concepteur : une étiquette en pointillé, pas une touche — il ne fait pas partie du jeu */
+#arbre #arbre-detisser { display: none; flex: none; padding: 7px 10px; border-radius: 6px; border: 1px dashed rgba(255, 201, 142, 0.45); background: none; color: #d9b98a;
+  font: inherit; font-size: calc(9px * var(--ab-u, 1)); letter-spacing: 0.16em; cursor: pointer; }
+body.concepteur #arbre #arbre-detisser:not([hidden]) { display: inline-block; }
+#arbre #arbre-detisser:hover { border-style: solid; color: #ffd9a8; }
+
 /* ---- le corps : le plateau, puis la fiche ---- */
 #arbre .ab-corps { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, calc(372px * var(--ab-k, 1))); min-height: 0; }
 #arbre .ab-scene { min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: flex-end; padding: 8px 4px 8px 12px; container-type: size; }
