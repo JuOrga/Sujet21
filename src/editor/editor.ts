@@ -37,7 +37,6 @@ import {
   zoneName,
   zoneOutline,
   type LevelDef,
-  type ObstacleBox,
   type DecalDef,
   type SpongeDef,
   type StructureDef,
@@ -136,11 +135,13 @@ import {
   boiteZone,
   coinsZone,
   dansZone,
-  gommerBoite,
-  gommerEponge,
+  gommerEponges,
+  gommerPieces,
   zoneDroite,
+  zonesPinceau,
   zoneDuTrace,
   zoneEstDroite,
+  type Zone,
   type ZoneGomme,
 } from './gomme'
 import {
@@ -696,6 +697,8 @@ export class LevelEditor {
     | null
     | { mode: 'pan'; sx: number; sy: number; camX: number; camY: number }
     | { mode: 'create'; x0: number; y0: number; x1: number; y1: number }
+    // le trait du PINCEAU de la gomme, point par point (monde, sans aimant)
+    | { mode: 'pinceau'; pts: { x: number; y: number }[] }
     // LE CADRE DE SÉLECTION : tracé dans le vide à l'outil Sélection, il
     // retient tout ce qu'il entoure entièrement. `ajout` (Maj tenue) :
     // le cadre s'ajoute à la sélection en cours au lieu de la remplacer.
@@ -803,6 +806,11 @@ export class LevelEditor {
   /** « Prendre l'angle d'une pièce » : le prochain clic, gomme en main,
    *  copie l'inclinaison de la pièce visée au lieu de gommer. */
   private gommePrendAngle = false
+  /** LE PINCEAU (demandé le 05/12) : la gomme se promène au lieu de tracer
+   *  un rectangle — sa pointe est un carré de `gommeTaille` unités, tourné
+   *  comme la gomme. */
+  private gommeMode: 'zone' | 'pinceau' = 'zone'
+  private gommeTaille = 48
   // LA BARRE DE L'ATELIER : la famille dont les outils sont montrés
   private familleDock = FAMILLES_JOUEUR[0].id
   // l'outil que la barre a vu au dernier tracé : la famille ne le suit
@@ -3600,6 +3608,11 @@ export class LevelEditor {
         this.commit('Étiquette posée.')
         return
       }
+      if (this.tool.kind === 'gomme' && this.gommeMode === 'pinceau') {
+        this.drag = { mode: 'pinceau', pts: [{ x: w.x, y: w.y }] }
+        this.draw()
+        return
+      }
       const x = this.snapped(w.x)
       const y = this.snapped(w.y)
       this.drag = { mode: 'create', x0: x, y0: y, x1: x, y1: y }
@@ -3661,6 +3674,8 @@ export class LevelEditor {
         if (this.tool.kind === 'select' && this.pointeur === 'mouse')
           this.majBulle(e.clientX, e.clientY, w.x, w.y)
         else this.cacheBulle()
+        // la pointe du pinceau suit la souris
+        if (this.tool.kind === 'gomme' && this.gommeMode === 'pinceau') this.draw()
         return
       }
       this.cacheBulle()
@@ -3703,6 +3718,11 @@ export class LevelEditor {
       } else if (d.mode === 'create') {
         d.x1 = this.snapped(w.x)
         d.y1 = this.snapped(w.y)
+      } else if (d.mode === 'pinceau') {
+        // un point par pixel d'écran parcouru suffit : le trait est lissé
+        // au relâcher (zonesPinceau)
+        const der = d.pts[d.pts.length - 1]
+        if (Math.hypot(w.x - der.x, w.y - der.y) * this.zoom >= 2) d.pts.push({ x: w.x, y: w.y })
       } else if (d.mode === 'lasso') {
         // libre, sans aimant : on entoure, on ne pose rien
         d.x1 = w.x
@@ -3954,6 +3974,8 @@ export class LevelEditor {
         return // la souris va cliquer le ✎ : la bulle reste
       this.cacheBulle()
       this.souris = null
+      // la pointe du pinceau quitte la salle avec la souris
+      if (this.tool.kind === 'gomme' && this.gommeMode === 'pinceau' && !this.drag) this.draw()
     })
     c.addEventListener('pointerup', (e) => {
       const pincait = this.pinceEcart !== null
@@ -4030,6 +4052,11 @@ export class LevelEditor {
       }
       if (d.mode === 'lasso') {
         this.finLasso(d)
+        return
+      }
+      if (d.mode === 'pinceau') {
+        this.gommeZones(zonesPinceau(d.pts, this.gommeTaille, angleGomme(this.gommeAngle)))
+        this.draw()
         return
       }
       if (d.mode === 'create') {
@@ -4187,54 +4214,55 @@ export class LevelEditor {
       )
       return
     }
-    const restantes: ObstacleBox[] = []
-    let effacees = 0
-    let rognees = 0
-    let formesEpargnees = 0
-    for (const b of this.level.boxes) {
-      const res = gommerBoite(b, z)
-      if (res.verdict === 'effacee') effacees++
-      else if (res.verdict === 'rognee') rognees++
-      else if (res.verdict === 'epargnee') formesEpargnees++
-      restantes.push(...res.morceaux)
-    }
+    this.gommeZones([z])
+  }
+
+  /** Un geste de gomme : une zone (le rectangle tracé) ou plusieurs (les
+   *  segments d'un trait de PINCEAU), appliquées d'un seul cran d'historique. */
+  private gommeZones(zones: Zone[]): void {
+    if (zones.length === 0) return
+    const bilan = gommerPieces(this.level.boxes, zones)
+    const restantes = bilan.restantes
+    const effacees = bilan.effacees
+    const rognees = bilan.rognees
+    const formesEpargnees = bilan.epargnees
     // les ÉPONGES sont de la matière comme le reste : la gomme leur retire
     // les cellules couvertes (la grille se redit en morceaux calés sur la
     // même trame), et celles qui ne gardent plus rien disparaissent. Rien
     // n'est écrit avant le verdict : sans quoi un gommage « sans effet »
     // laissait quand même les éponges entamées, hors historique.
-    let epEffacees = 0
-    let epRognees = 0
-    const spRestantes: SpongeDef[] = []
-    for (const sp of this.level.sponges) {
-      const morceaux = gommerEponge(sp, z)
-      if (morceaux.length === 1 && morceaux[0] === sp) {
-        spRestantes.push(sp)
-        continue
-      }
-      if (morceaux.length === 0) epEffacees++
-      else epRognees++
-      spRestantes.push(...morceaux)
-    }
+    const ep = gommerEponges(this.level.sponges, zones)
+    const spRestantes = ep.restantes
+    const epEffacees = ep.effacees
+    const epRognees = ep.rognees
     // LES COQUES (chambres et couloirs) sont de la matière, elles aussi.
     // Une coque ne se ROGNE pas — un anneau de parois coupé en deux n'est
     // plus une coque — alors la gomme la prend entière dès que le geste est
     // franc : mordre ses murs ET atteindre son cœur, c'est-à-dire traverser
     // la pièce et ressortir. Une zone tracée DANS le vide d'une chambre ne
     // la concerne pas (c'est là qu'on gomme le mobilier) ; arrêtée avant le
-    // cœur, la coque survit et on le dit (gommeStructure tranche).
+    // cœur, la coque survit et on le dit (gommeStructure tranche). Sous un
+    // trait de pinceau, un seul segment franc suffit.
     const structures = this.level.structures ?? []
     const stRestantes: StructureDef[] = []
     let stChambres = 0
     let stCouloirs = 0
     let stEpargnees = 0
     for (const st of structures) {
-      const verdict = gommeStructure(
-        st,
-        structures,
-        boiteZone(z),
-        zoneEstDroite(z) ? undefined : { coins: coinsZone(z), dedans: (x, y) => dansZone(z, x, y) },
-      )
+      let verdict: 'intacte' | 'effacee' | 'epargnee' = 'intacte'
+      for (const z of zones) {
+        const v = gommeStructure(
+          st,
+          structures,
+          boiteZone(z),
+          zoneEstDroite(z) ? undefined : { coins: coinsZone(z), dedans: (x, y) => dansZone(z, x, y) },
+        )
+        if (v === 'effacee') {
+          verdict = 'effacee'
+          break
+        }
+        if (v === 'epargnee') verdict = 'epargnee'
+      }
       if (verdict === 'effacee') {
         if (st.type === STRUCT_COULOIR) stCouloirs++
         else stChambres++
@@ -6607,9 +6635,35 @@ export class LevelEditor {
   private blocGomme(degre: boolean): string {
     const a = angleGomme(this.gommeAngle)
     const presets = [-60, -45, -30, -15, 0, 15, 30, 45, 60]
+    const pinceau = this.gommeMode === 'pinceau'
+    const tailles = [16, 32, 48, 96, 192]
     return (
       `<div class="ed-pal-tete"><small>Outil</small><b>Gomme</b>` +
-      `<p>Glissez sur la salle : tout ce que la zone couvre est effacé. Pour gommer en OBLIQUE, inclinez la gomme ci-dessous, ou prenez l'angle d'une pièce penchée pour la raccourcir proprement.</p></div>` +
+      (pinceau
+        ? `<p>Promenez le pinceau sur la salle, bouton tenu : tout ce qu'il touche est effacé. Le carré en pointillé sous la souris montre sa taille.</p></div>`
+        : `<p>Glissez sur la salle : tout ce que la zone couvre est effacé. Pour gommer en OBLIQUE, inclinez la gomme ci-dessous, ou prenez l'angle d'une pièce penchée pour la raccourcir proprement.</p></div>`) +
+      `<fieldset class="ed-pal"><legend>Geste</legend><div class="ed-pal-choix">` +
+      `<button type="button" class="ed-pal-btn${pinceau ? '' : ' on'}" aria-pressed="${!pinceau}" data-gomme-mode="zone">Zone</button>` +
+      `<button type="button" class="ed-pal-btn${pinceau ? ' on' : ''}" aria-pressed="${pinceau}" data-gomme-mode="pinceau">Pinceau</button>` +
+      `</div></fieldset>` +
+      (pinceau
+        ? `<fieldset class="ed-pal"><legend>Taille du pinceau : ${this.gommeTaille}</legend>` +
+          `<div class="ed-pal-choix" style="flex-wrap:wrap">` +
+          tailles
+            .map(
+              (v) =>
+                `<button type="button" class="ed-pal-btn${v === this.gommeTaille ? ' on' : ''}" style="flex:1 0 18%" aria-pressed="${v === this.gommeTaille}" data-gomme-taille="${v}">${v}</button>`,
+            )
+            .join('') +
+          `</div>` +
+          `<div class="ed-pal-choix" style="margin-top:6px">` +
+          `<button type="button" class="ed-pal-btn" data-gomme-fois="0.5">Plus fin</button>` +
+          `<button type="button" class="ed-pal-btn" data-gomme-fois="2">Plus large</button>` +
+          `</div></fieldset>` +
+          (degre
+            ? `<label class="ed-f"><span>Taille (u)</span><input type="number" step="4" min="4" max="1024" id="p-gomme-taille" value="${this.gommeTaille}" /></label>`
+            : '')
+        : '') +
       `<fieldset class="ed-pal"><legend>Inclinaison : ${a}°</legend>` +
       `<div class="ed-pal-choix" style="flex-wrap:wrap">` +
       presets
@@ -6641,6 +6695,31 @@ export class LevelEditor {
       )
       this.syncProps()
     }
+    for (const b of Array.from(host.querySelectorAll<HTMLElement>('[data-gomme-mode]')))
+      b.addEventListener('click', () => {
+        this.gommeMode = b.dataset.gommeMode === 'pinceau' ? 'pinceau' : 'zone'
+        this.status(
+          this.gommeMode === 'pinceau'
+            ? `Gomme en pinceau (${this.gommeTaille}) : promenez-la, bouton tenu.`
+            : 'Gomme en zone : glissez pour tracer la zone.',
+        )
+        this.syncProps()
+        this.draw()
+      })
+    const taille = (v: number): void => {
+      this.gommeTaille = Math.max(4, Math.min(1024, Math.round(v)))
+      this.status(`Pinceau : ${this.gommeTaille} unités.`)
+      this.syncProps()
+      this.draw()
+    }
+    for (const b of Array.from(host.querySelectorAll<HTMLElement>('[data-gomme-taille]')))
+      b.addEventListener('click', () => taille(Number(b.dataset.gommeTaille)))
+    for (const b of Array.from(host.querySelectorAll<HTMLElement>('[data-gomme-fois]')))
+      b.addEventListener('click', () => taille(this.gommeTaille * Number(b.dataset.gommeFois)))
+    host.querySelector<HTMLInputElement>('#p-gomme-taille')?.addEventListener('change', (e) => {
+      const v = Number((e.target as HTMLInputElement).value)
+      if (Number.isFinite(v) && v > 0) taille(v)
+    })
     for (const b of Array.from(host.querySelectorAll<HTMLElement>('[data-gomme-angle]')))
       b.addEventListener('click', () => regle(Number(b.dataset.gommeAngle)))
     for (const b of Array.from(host.querySelectorAll<HTMLElement>('[data-gomme-pas]')))
@@ -10164,6 +10243,38 @@ export class LevelEditor {
         g.strokeRect(p.sx, p.sy, q.sx - p.sx, q.sy - p.sy)
         g.setLineDash([])
       }
+    }
+
+    // le PINCEAU de la gomme : le trait en cours se peint tel qu'il
+    // effacera, et, au repos, la pointe suit la souris
+    if (this.tool.kind === 'gomme' && this.gommeMode === 'pinceau') {
+      const peint = (zones: Zone[], plein: boolean): void => {
+        g.beginPath()
+        for (const z of zones) {
+          coinsZone(z).forEach(([x, y], i) => {
+            const e = this.toScreen(x, y)
+            if (i === 0) g.moveTo(e.sx, e.sy)
+            else g.lineTo(e.sx, e.sy)
+          })
+          g.closePath()
+        }
+        // le trait : un aplat seul (les contours des segments, qui se
+        // chevauchent, quadrillaient le trait) ; la pointe : un pointillé
+        if (plein) {
+          g.fillStyle = 'rgba(255,210,74,0.3)'
+          g.fill('nonzero')
+          return
+        }
+        g.setLineDash([4, 3])
+        g.strokeStyle = '#ffd24a'
+        g.lineWidth = 1
+        g.stroke()
+        g.setLineDash([])
+      }
+      if (this.drag?.mode === 'pinceau')
+        peint(zonesPinceau(this.drag.pts, this.gommeTaille, angleGomme(this.gommeAngle)), true)
+      else if (this.souris && !this.drag)
+        peint(zonesPinceau([this.souris], this.gommeTaille, angleGomme(this.gommeAngle)), false)
     }
 
     // le CADRE DE SÉLECTION en cours : un voile clair, liseré pointillé

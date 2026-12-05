@@ -14,6 +14,8 @@ import {
   gommerEponge,
   zoneDroite,
   zoneDuTrace,
+  zonesPinceau,
+  type Zone,
   type ZoneGomme,
 } from './gomme'
 
@@ -218,5 +220,90 @@ describe('gomme — la zone oblique', () => {
       }
     expect(cellules.size).toBe(attendu)
     expect(attendu).toBeLessThan(60)
+  })
+})
+
+describe('gomme — le pinceau (demandé le 05/12 : « une gomme en genre de pinceau avec taille adaptable »)', () => {
+  /** Applique un trait à des pièces, zone après zone, comme l'éditeur. */
+  const passe = (boxes: ObstacleBox[], zones: Zone[]): ObstacleBox[] =>
+    zones.reduce((bs, z) => bs.flatMap((b) => gommerBoite(b, z).morceaux), boxes)
+
+  /** Ce qui est sous le trait disparaît, le reste de la matière demeure. */
+  function verifieTrait(avant: ObstacleBox[], zones: Zone[], apres: ObstacleBox[]): void {
+    const dans = (x: number, y: number): boolean => zones.some((z) => dansZone(z, x, y))
+    const matiere = (bs: ObstacleBox[], x: number, y: number): boolean => bs.some((b) => dansForme(b, x, y))
+    const fautes: string[] = []
+    for (let x = -60; x <= 560; x += 3.7) {
+      for (let y = -60; y <= 360; y += 3.3) {
+        // loin des bords (zone et pièces) : le verdict doit être franc
+        let net = true
+        const ici = [dans(x, y), matiere(avant, x, y)]
+        for (let k = 0; k < 8 && net; k++) {
+          const a = (k * Math.PI) / 4
+          const px = x + 2 * Math.cos(a)
+          const py = y + 2 * Math.sin(a)
+          if (dans(px, py) !== ici[0] || matiere(avant, px, py) !== ici[1]) net = false
+        }
+        if (!net) continue
+        const reste = matiere(apres, x, y)
+        if (ici[0] && reste) fautes.push(`(${x.toFixed(1)}, ${y.toFixed(1)}) sous le trait mais resté`)
+        if (!ici[0] && ici[1] && !reste) fautes.push(`(${x.toFixed(1)}, ${y.toFixed(1)}) perdu hors du trait`)
+        if (!ici[1] && reste) fautes.push(`(${x.toFixed(1)}, ${y.toFixed(1)}) apparu`)
+      }
+    }
+    expect(fautes.slice(0, 5)).toEqual([])
+  }
+
+  it('un simple clic retire un carré de la taille du pinceau', () => {
+    const zs = zonesPinceau([{ x: 100, y: 30 }], 40, 0)
+    expect(zs.length).toBe(1)
+    const b = paroi({ minX: 0, minY: 0, maxX: 300, maxY: 60 })
+    const apres = passe([b], zs)
+    verifieTrait([b], zs, apres)
+    // un carré droit dans une paroi droite : des rectangles, aucun coin
+    for (const m of apres) expect(m.forme ?? 0).toBe(0)
+  })
+
+  it('un trait horizontal à travers une paroi droite ne laisse que des rectangles', () => {
+    const pts = Array.from({ length: 30 }, (_, i) => ({ x: 40 + i * 5, y: 30 + (i % 2) * 0.4 }))
+    const zs = zonesPinceau(pts, 24, 0)
+    // le tremblé de la main est lissé : un seul segment
+    expect(zs.length).toBe(1)
+    const b = paroi({ minX: 0, minY: 0, maxX: 300, maxY: 60 })
+    const apres = passe([b], zs)
+    verifieTrait([b], zs, apres)
+    for (const m of apres) expect(m.forme ?? 0).toBe(0)
+  })
+
+  it('un trait courbe, à main levée, à travers plusieurs pièces et un arc', () => {
+    const pts = Array.from({ length: 80 }, (_, i) => {
+      const t = i / 79
+      return { x: -20 + t * 520, y: 150 + 110 * Math.sin(t * Math.PI * 1.5) }
+    })
+    const zs = zonesPinceau(pts, 30, 0)
+    expect(zs.length).toBeGreaterThan(2)
+    expect(zs.length).toBeLessThan(40)
+    const avant = [
+      paroi({ minX: 0, minY: 100, maxX: 200, maxY: 160 }),
+      paroi({ minX: 250, minY: 0, maxX: 310, maxY: 340, angle: 15 }),
+      paroi({ minX: 380, minY: 120, maxX: 520, maxY: 220, forme: FORME_COIN, p0: 2 }),
+    ]
+    const apres = passe(avant, zs)
+    verifieTrait(avant, zs, apres)
+  })
+
+  it('la pointe suit l’inclinaison de la gomme', () => {
+    const [z] = zonesPinceau([{ x: 0, y: 0 }], 20, 45)
+    // un carré de 20 tourné de 45° : ses sommets sont sur les axes
+    expect(dansZone(z, 13.5, 0)).toBe(true)
+    expect(dansZone(z, 9, 9)).toBe(false)
+  })
+
+  it('le pinceau coupe un arc le long de sa courbe', () => {
+    const arc = paroi({ minX: 0, minY: -200, maxX: 200, maxY: 200, forme: FORME_ARC, p0: 0.3, p1: 90, p2: ARC_BOUT_DROIT })
+    const zs = zonesPinceau([{ x: 120, y: 160 }, { x: 175, y: 70 }], 40, 0)
+    const r = zs.reduce((bs, z) => bs.flatMap((b) => gommerBoite(b, z).morceaux), [arc])
+    expect(r.length).toBe(2)
+    for (const m of r) expect(m.forme).toBe(FORME_ARC)
   })
 })

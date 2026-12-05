@@ -54,7 +54,18 @@ export interface ZoneGomme {
   angle: number
 }
 
-type Pt = [number, number]
+export type Pt = [number, number]
+
+/** UNE ZONE CONVEXE quelconque (sommets en sens trigonométrique) : c'est ce
+ *  que balaie le PINCEAU d'un point au suivant. */
+export interface ZonePoly {
+  poly: Pt[]
+}
+
+/** Ce que la gomme retire : un rectangle (droit ou incliné), ou un convexe. */
+export type Zone = ZoneGomme | ZonePoly
+
+const estPoly = (z: Zone): z is ZonePoly => 'poly' in z
 
 const RAD = Math.PI / 180
 
@@ -108,7 +119,8 @@ export function zoneDroite(r: {
 }
 
 /** Les quatre coins de la zone, en MONDE, sens trigonométrique. */
-export function coinsZone(z: ZoneGomme): Pt[] {
+export function coinsZone(z: Zone): Pt[] {
+  if (estPoly(z)) return z.poly
   const co = Math.cos(z.angle * RAD)
   const si = Math.sin(z.angle * RAD)
   return (
@@ -121,7 +133,16 @@ export function coinsZone(z: ZoneGomme): Pt[] {
   ).map(([u, v]) => [z.cx + co * u - si * v, z.cy + si * u + co * v])
 }
 
-export function dansZone(z: ZoneGomme, x: number, y: number): boolean {
+export function dansZone(z: Zone, x: number, y: number): boolean {
+  if (estPoly(z)) {
+    const p = z.poly
+    for (let i = 0; i < p.length; i++) {
+      const a = p[i]
+      const b = p[(i + 1) % p.length]
+      if ((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]) < -1e-9) return false
+    }
+    return p.length >= 3
+  }
   const co = Math.cos(z.angle * RAD)
   const si = Math.sin(z.angle * RAD)
   const dx = x - z.cx
@@ -132,7 +153,7 @@ export function dansZone(z: ZoneGomme, x: number, y: number): boolean {
 }
 
 /** La boîte englobante (droite) de la zone. */
-export function boiteZone(z: ZoneGomme): {
+export function boiteZone(z: Zone): {
   minX: number
   minY: number
   maxX: number
@@ -150,7 +171,8 @@ export function boiteZone(z: ZoneGomme): {
 }
 
 /** La zone est-elle droite (à 90° près, un rectangle droit) ? */
-export function zoneEstDroite(z: ZoneGomme): boolean {
+export function zoneEstDroite(z: Zone): boolean {
+  if (estPoly(z)) return false
   return ecartA90(z.angle, 0) < 0.01
 }
 
@@ -298,7 +320,7 @@ function enPieces(p: Pt[]): PieceLocale[] {
   for (let k = 0; k + 1 < ys.length; k++) {
     const y0 = ys[k]
     const y1 = ys[k + 1]
-    if (y1 - y0 < 0.25) continue
+    if (y1 - y0 < 1e-3) continue
     // l'étendue juste à l'intérieur de la tranche : aux sommets mêmes, un
     // côté horizontal fausserait la lecture
     const e = (y1 - y0) * 1e-6
@@ -351,7 +373,9 @@ function enPieces(p: Pt[]): PieceLocale[] {
   const pieces = fusionne(out)
   // un convexe qui ne garde qu'un éclat (moins d'une unité de côté partout)
   // est balayé, comme subtractBox balaie les siens
-  if (pieces.every((q) => q.maxX - q.minX < COTE_MIN || q.maxY - q.minY < COTE_MIN)) return []
+  // (« partout » : les deux côtés — un liseré long et fin n'est pas un
+  // éclat, l'ôter ouvrait une fente le long de la coupe)
+  if (pieces.every((q) => q.maxX - q.minX < COTE_MIN && q.maxY - q.minY < COTE_MIN)) return []
   return pieces.filter((q) => q.maxX - q.minX > 0.05 && q.maxY - q.minY > 0.05)
 }
 
@@ -430,7 +454,12 @@ function coinsBoite(b: ObstacleBox): Pt[] {
 
 /** La part de la MATIÈRE d'une forme que la zone couvre (0..1), lue sur une
  *  grille de points dans sa boîte. */
-export function partCouverte(b: ObstacleBox, z: ZoneGomme, n = 24): number {
+export function partCouverte(
+  b: ObstacleBox,
+  z: Zone | ((x: number, y: number) => boolean),
+  n = 24,
+): number {
+  const dedansZ = typeof z === 'function' ? z : (x: number, y: number): boolean => dansZone(z, x, y)
   let dedans = 0
   let pris = 0
   const hx = (b.maxX - b.minX) / 2
@@ -442,14 +471,14 @@ export function partCouverte(b: ObstacleBox, z: ZoneGomme, n = 24): number {
       const w = versMondeBoite(b, u, v)
       if (!dansForme(b, w.x, w.y)) continue
       dedans++
-      if (dansZone(z, w.x, w.y)) pris++
+      if (dedansZ(w.x, w.y)) pris++
     }
   }
   return dedans === 0 ? 0 : pris / dedans
 }
 
 /** Retire la zone d'une pièce. */
-export function gommerBoite(b: ObstacleBox, z: ZoneGomme): ResultatGomme {
+export function gommerBoite(b: ObstacleBox, z: Zone): ResultatGomme {
   const intacte: ResultatGomme = { verdict: 'intacte', morceaux: [b] }
   if (!serecouvrent(coinsBoite(b), coinsZone(z))) return intacte
   const f = b.forme ?? FORME_RECT
@@ -457,7 +486,7 @@ export function gommerBoite(b: ObstacleBox, z: ZoneGomme): ResultatGomme {
 
   // RECTANGLE à angles égaux (au quart de tour près) : la découpe d'avant,
   // exacte et en rectangles seulement
-  if (f === FORME_RECT && ecartA90(angle, z.angle) < 0.01) {
+  if (!estPoly(z) && f === FORME_RECT && ecartA90(angle, z.angle) < 0.01) {
     const quart = Math.round(((((z.angle - angle) % 180) + 180) % 180) / 90) % 2 === 1
     const hx = quart ? z.hy : z.hx
     const hy = quart ? z.hx : z.hy
@@ -566,7 +595,7 @@ const OUVERTURE_MIN = 15
 /** Un ARC circulaire privé de la zone : chaque tronçon resté hors de la
  *  zone redevient un arc. null : l'arc est étiré en ellipse — un tronçon
  *  d'ellipse tourné n'est plus la même ellipse, on renonce à le couper. */
-function gommerArc(b: ObstacleBox, z: ZoneGomme): ResultatGomme | null {
+function gommerArc(b: ObstacleBox, z: Zone): ResultatGomme | null {
   const g = arcRayons(b)
   if (Math.abs(g.sx - g.sy) > 0.01 * Math.max(g.sx, g.sy)) return null
   const s = (g.sx + g.sy) / 2
@@ -699,8 +728,8 @@ function dalleTronçon(
  *  dans la zone. Zone droite : la découpe d'avant (subtractSponge). Zone
  *  oblique : les cellules restantes se redisent en éponges rectangulaires,
  *  sur la même trame (bandes de lignes identiques recollées). */
-export function gommerEponge(sp: SpongeDef, z: ZoneGomme): SpongeDef[] {
-  if (zoneEstDroite(z)) {
+export function gommerEponge(sp: SpongeDef, z: Zone): SpongeDef[] {
+  if (!estPoly(z) && zoneEstDroite(z)) {
     const quart = Math.abs(angleGomme(z.angle)) > 45
     const hx = quart ? z.hy : z.hx
     const hy = quart ? z.hx : z.hy
@@ -753,4 +782,151 @@ export function gommerEponge(sp: SpongeDef, z: ZoneGomme): SpongeDef[] {
     for (const k of [...ouvertes.keys()]) if (!vus.has(k)) ouvertes.delete(k)
   }
   return out
+}
+
+// ——— Le PINCEAU ————————————————————————————————————————————————————
+// Demandé par JuC137 le 05/12 : « une gomme en genre de pinceau avec taille
+// adaptable ». La pointe est un CARRÉ de côté `taille`, tourné comme la
+// gomme (son inclinaison) — un carré, pas un rond : sur une paroi droite,
+// un trait droit découpe des rectangles nets, quand un disque aurait semé
+// des dizaines d'éclats en escalier. Le trait se lit en segments, et chaque
+// segment balaie l'ENVELOPPE des deux carrés de ses bouts : un convexe, que
+// la découpe exacte sait déjà retirer.
+
+/** Le carré de la pointe, centré en (x, y). */
+function pointe(x: number, y: number, taille: number, angle: number): Pt[] {
+  return coinsZone({ cx: x, cy: y, hx: taille / 2, hy: taille / 2, angle })
+}
+
+/** Douglas–Peucker : on garde les points qui s'écartent de plus de `tol`
+ *  de la corde — un trait tremblé à la main ne se découpe pas en cent
+ *  segments. */
+function simplifie(pts: { x: number; y: number }[], tol: number): { x: number; y: number }[] {
+  if (pts.length <= 2) return pts
+  const a = pts[0]
+  const b = pts[pts.length - 1]
+  const lx = b.x - a.x
+  const ly = b.y - a.y
+  const L = Math.hypot(lx, ly)
+  let loin = 0
+  let iLoin = 0
+  for (let i = 1; i < pts.length - 1; i++) {
+    const p = pts[i]
+    const d = L < 1e-9 ? Math.hypot(p.x - a.x, p.y - a.y) : Math.abs(lx * (p.y - a.y) - ly * (p.x - a.x)) / L
+    if (d > loin) {
+      loin = d
+      iLoin = i
+    }
+  }
+  if (loin <= tol) return [a, b]
+  const g = simplifie(pts.slice(0, iLoin + 1), tol)
+  const d = simplifie(pts.slice(iLoin), tol)
+  return [...g.slice(0, -1), ...d]
+}
+
+/** Les zones que balaie un trait de pinceau : une par segment (un seul
+ *  carré pour un simple clic). */
+export function zonesPinceau(
+  pts: { x: number; y: number }[],
+  taille: number,
+  angle: number,
+): ZonePoly[] {
+  if (pts.length === 0 || taille <= 0) return []
+  const tol = Math.max(1, taille / 4)
+  const t = simplifie(pts, tol).map((q) => ({ ...q }))
+  // un segment PRESQUE droit (dans le repère de la pointe) est redressé :
+  // une main qui tremble d'un demi-pixel ne doit pas transformer une coupe
+  // nette en rectangles bordés de coins de quelques dixièmes
+  const co = Math.cos(angle * RAD)
+  const si = Math.sin(angle * RAD)
+  for (let i = 1; i < t.length; i++) {
+    const dx = t[i].x - t[i - 1].x
+    const dy = t[i].y - t[i - 1].y
+    let u = co * dx + si * dy
+    let v = -si * dx + co * dy
+    if (Math.abs(v) <= tol && Math.abs(u) > Math.abs(v)) v = 0
+    else if (Math.abs(u) <= tol && Math.abs(v) > Math.abs(u)) u = 0
+    t[i].x = t[i - 1].x + co * u - si * v
+    t[i].y = t[i - 1].y + si * u + co * v
+  }
+  if (t.length === 1 || (t.length === 2 && Math.hypot(t[1].x - t[0].x, t[1].y - t[0].y) < 1e-6))
+    return [{ poly: pointe(t[0].x, t[0].y, taille, angle) }]
+  const zones: ZonePoly[] = []
+  for (let i = 0; i + 1 < t.length; i++) {
+    zones.push({
+      poly: enveloppe([...pointe(t[i].x, t[i].y, taille, angle), ...pointe(t[i + 1].x, t[i + 1].y, taille, angle)]),
+    })
+  }
+  return zones
+}
+
+// ——— Plusieurs zones d'un seul geste (le trait du pinceau) ———————————
+
+export interface BilanGomme {
+  restantes: ObstacleBox[]
+  /** pièces d'origine disparues, entamées, ou épargnées (formes à peine mordues) */
+  effacees: number
+  rognees: number
+  epargnees: number
+}
+
+/** Les pièces privées de toutes les zones d'un geste, zone après zone. Le
+ *  bilan se compte en pièces D'ORIGINE (un mur traversé par un trait de
+ *  dix segments est « une rognée », pas dix). Une forme qui ne se découpe
+ *  pas se juge sur la matière que couvre le trait ENTIER : chaque segment
+ *  n'en mordait qu'un bout, et elle survivait au passage. */
+export function gommerPieces(boxes: readonly ObstacleBox[], zones: readonly Zone[]): BilanGomme {
+  let cour = boxes.map((b, orig) => ({ b, orig }))
+  const touchee = new Set<number>()
+  const mordue = new Set<number>()
+  for (const z of zones) {
+    const suivant: { b: ObstacleBox; orig: number }[] = []
+    for (const { b, orig } of cour) {
+      const r = gommerBoite(b, z)
+      if (r.verdict === 'effacee' || r.verdict === 'rognee') touchee.add(orig)
+      else if (r.verdict === 'epargnee') mordue.add(orig)
+      for (const m of r.morceaux) suivant.push({ b: m, orig })
+    }
+    cour = suivant
+  }
+  if (zones.length > 1) {
+    const dedans = (x: number, y: number): boolean => zones.some((z) => dansZone(z, x, y))
+    cour = cour.filter(({ b, orig }) => {
+      if (!mordue.has(orig) || touchee.has(orig) || b !== boxes[orig]) return true
+      if (partCouverte(b, dedans) < 0.5) return true
+      touchee.add(orig)
+      return false
+    })
+  }
+  const restent = new Set(cour.map((c) => c.orig))
+  let effacees = 0
+  let rognees = 0
+  for (const o of touchee) {
+    if (restent.has(o)) rognees++
+    else effacees++
+  }
+  let epargnees = 0
+  for (const o of mordue) if (!touchee.has(o)) epargnees++
+  return { restantes: cour.map((c) => c.b), effacees, rognees, epargnees }
+}
+
+/** Les éponges privées de toutes les zones d'un geste. */
+export function gommerEponges(
+  sponges: readonly SpongeDef[],
+  zones: readonly Zone[],
+): { restantes: SpongeDef[]; effacees: number; rognees: number } {
+  let effacees = 0
+  let rognees = 0
+  const restantes: SpongeDef[] = []
+  for (const sp of sponges) {
+    let morceaux: SpongeDef[] = [sp]
+    for (const z of zones) morceaux = morceaux.flatMap((m) => gommerEponge(m, z))
+    if (morceaux.length === 1 && morceaux[0] === sp) restantes.push(sp)
+    else if (morceaux.length === 0) effacees++
+    else {
+      rognees++
+      restantes.push(...morceaux)
+    }
+  }
+  return { restantes, effacees, rognees }
 }
