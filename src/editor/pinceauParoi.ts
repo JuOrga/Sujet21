@@ -43,7 +43,7 @@ const ECART_REDRESSE = 8
 export function redresseTrait(pts: readonly PointTrait[], taille: number): PointTrait[] {
   if (pts.length === 0) return []
   const tol = Math.max(1, taille / 4)
-  const s = simplifie([...pts], tol)
+  const s = tend(simplifie([...pts], tol), taille / 2)
   const out: PointTrait[] = [{ x: Math.round(s[0].x), y: Math.round(s[0].y) }]
   let dirPrec: number | null = null
   for (let i = 1; i < s.length; i++) {
@@ -84,6 +84,51 @@ export function redresseTrait(pts: readonly PointTrait[], taille: number): Point
   return out
 }
 
+/** Un coude PRESQUE plat disparaît : le sommet s'écarte de la corde d'un
+ *  quart de pointe au plus, ou d'une demi-pointe si le trait n'y tourne
+ *  que de moins de 12°. Le plus plat part d'abord.
+ *  Une rampe tracée d'une main qui tremble se lisait en trois planches
+ *  coudées (vu à la première capture) ; c'est une seule droite. Une vraie
+ *  courbe tourne davantage à chaque coude et garde ses sommets. */
+function tend(pts: PointTrait[], ecartMax: number): PointTrait[] {
+  const t = [...pts]
+  // les CROCHETS aux bouts : la souris bouge un peu au moment où l'on
+  // appuie ou relâche, et un segment plus court qu'une demi-pointe
+  // tordait le départ de la droite (vu au banc)
+  const court = (a: PointTrait, b: PointTrait): boolean => Math.hypot(b.x - a.x, b.y - a.y) < ecartMax
+  while (t.length > 2 && court(t[0], t[1])) t.splice(1, 1)
+  while (t.length > 2 && court(t[t.length - 2], t[t.length - 1])) t.splice(t.length - 2, 1)
+  let change = true
+  while (change && t.length > 2) {
+    change = false
+    let meilleur = -1
+    let plusPlat = Infinity
+    for (let i = 1; i + 1 < t.length; i++) {
+      const a = t[i - 1]
+      const b = t[i]
+      const c = t[i + 1]
+      const a1 = Math.atan2(b.y - a.y, b.x - a.x)
+      const a2 = Math.atan2(c.y - b.y, c.x - b.x)
+      let d = Math.abs(a2 - a1)
+      if (d > Math.PI) d = 2 * Math.PI - d
+      const L = Math.hypot(c.x - a.x, c.y - a.y)
+      const ecart = L < 1e-9 ? 0 : Math.abs((c.x - a.x) * (b.y - a.y) - (c.y - a.y) * (b.x - a.x)) / L
+      // un sommet tout près de la corde (un quart de pointe) part quel que
+      // soit l'angle : c'est un tremblement que la simplification a gardé
+      const plat = ecart <= ecartMax / 2 || (d < (12 * Math.PI) / 180 && ecart <= ecartMax)
+      if (plat && ecart < plusPlat) {
+        plusPlat = ecart
+        meilleur = i
+      }
+    }
+    if (meilleur > 0) {
+      t.splice(meilleur, 1)
+      change = true
+    }
+  }
+  return t
+}
+
 /** Le carré de la pointe, centré en (x, y) — droit : les parois peintes
  *  en pointe carrée sont des pièces droites. */
 function carre(x: number, y: number, taille: number): Pt[] {
@@ -108,27 +153,46 @@ export type PointePinceau = 'ronde' | 'carree'
  *  pièces, à l'horizontale ou à la verticale), ou oblique. */
 const estDroit = (a: PointTrait, b: PointTrait): boolean => Math.abs(a.x - b.x) < 1e-9 || Math.abs(a.y - b.y) < 1e-9
 
+/** Un sommet du trait porte-t-il un carré droit ? Oui s'il est seul, ou
+ *  s'il touche un segment droit (le coude y est net). Entre deux segments
+ *  obliques, ou au bout d'une planche, non : le carré droit dépassait de la
+ *  planche penchée en petites dents (vu à la première capture). */
+export function sommetCarre(t: readonly PointTrait[], i: number): boolean {
+  if (t.length === 1) return true
+  return (i > 0 && estDroit(t[i - 1], t[i])) || (i + 1 < t.length && estDroit(t[i], t[i + 1]))
+}
+
 /** Les convexes DROITS que balaie le trait en pointe carrée : chaque
  *  segment droit (le rectangle qui joint les carrés de ses bouts), et le
- *  carré de chaque sommet. Les segments obliques sont dits à part
- *  (planches). */
+ *  carré des sommets qui en portent un. Les segments obliques sont dits à
+ *  part (planches). */
 export function convexesDuTrait(pts: readonly PointTrait[], taille: number): Pt[][] {
   const t = redresseTrait(pts, taille)
   if (t.length === 0 || taille <= 0) return []
-  const out: Pt[][] = t.map((p) => carre(p.x, p.y, taille))
+  const out: Pt[][] = t.filter((_, i) => sommetCarre(t, i)).map((p) => carre(p.x, p.y, taille))
   for (let i = 0; i + 1 < t.length; i++)
     if (estDroit(t[i], t[i + 1])) out.push(enveloppe([...carre(t[i].x, t[i].y, taille), ...carre(t[i + 1].x, t[i + 1].y, taille)]))
   return out
 }
 
 /** Une pièce allongée de `a` à `b`, de largeur `taille` : capsule (bouts
- *  ronds, débordant de taille/2) ou planche (bouts francs, au ras des
- *  points). Un point seul : un disque. */
-function piece(a: PointTrait, b: PointTrait, taille: number, modele: ObstacleBox, forme: number): ObstacleBox {
+ *  ronds, débordant de taille/2) ou planche (bouts francs, prolongés de
+ *  `ea` avant a et de `eb` après b). Un point seul : un disque. */
+export function piece(
+  a: PointTrait,
+  b: PointTrait,
+  taille: number,
+  modele: ObstacleBox,
+  forme: number,
+  ea = 0,
+  eb = 0,
+): ObstacleBox {
   const L = Math.hypot(b.x - a.x, b.y - a.y)
-  const cx = (a.x + b.x) / 2
-  const cy = (a.y + b.y) / 2
-  const long = forme === FORME_CAPSULE ? L + taille : L
+  const ux = L > 0 ? (b.x - a.x) / L : 1
+  const uy = L > 0 ? (b.y - a.y) / L : 0
+  const cx = (a.x + b.x) / 2 + (ux * (eb - ea)) / 2
+  const cy = (a.y + b.y) / 2 + (uy * (eb - ea)) / 2
+  const long = forme === FORME_CAPSULE ? L + taille : L + ea + eb
   const hx = Math.max(long, taille) / 2
   const hy = taille / 2
   const r: ObstacleBox = { ...modele, minX: cx - hx, minY: cy - hy, maxX: cx + hx, maxY: cy + hy }
@@ -229,7 +293,12 @@ export function peindreParoi(
 
   const planches: ObstacleBox[] = []
   for (let i = 0; i + 1 < t.length; i++)
-    if (!estDroit(t[i], t[i + 1])) planches.push(piece(t[i], t[i + 1], taille, m, FORME_RECT))
+    if (!estDroit(t[i], t[i + 1]))
+      // sans carré au sommet, la planche le couvre elle-même : prolongée
+      // d'une demi-pointe, bout franc et penché comme elle
+      planches.push(
+        piece(t[i], t[i + 1], taille, m, FORME_RECT, sommetCarre(t, i) ? 0 : taille / 2, sommetCarre(t, i + 1) ? 0 : taille / 2),
+      )
   const trait = convexesDuTrait(pts, taille)
   const cle = cleRecolle(m)
   const groupe: ObstacleBox[] = []

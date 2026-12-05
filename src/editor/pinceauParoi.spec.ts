@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { dansForme, FORME_DISQUE } from '../game/formes'
 import { MAT_CHAUD, MAT_WALL, type ObstacleBox } from '../game/level'
-import { peindreParoi, redresseTrait, type PointTrait } from './pinceauParoi'
+import { peindreParoi, redresseTrait, sommetCarre, type PointTrait } from './pinceauParoi'
 
 const PAROI: ObstacleBox = { minX: 0, minY: 0, maxX: 0, maxY: 0, material: MAT_WALL }
 
@@ -37,6 +37,13 @@ describe('pinceau de parois — le redressement (« les zones à peu près droit
     const t = redresseTrait(trace((u) => [300 * u * Math.cos(a), 300 * u * Math.sin(a)], 60, 2), 32)
     expect(t).toHaveLength(2)
     expect(Math.abs(t[1].x - t[0].x)).toBe(Math.abs(t[1].y - t[0].y))
+  })
+
+  it('une droite penchée tracée d’une main qui tremble fort reste UNE droite', () => {
+    // 63°, tremblement de ± 6 u au pinceau 32 et un crochet au départ : trois planches coudées
+    // avant de tendre les coudes presque plats (capture du 05/12)
+    const t = redresseTrait(trace((u) => [200 * u, 400 * u], 50, 6, 5), 32)
+    expect(t).toHaveLength(2)
   })
 
   it('un L tracé à main levée garde ses deux branches, droites', () => {
@@ -75,7 +82,8 @@ function bandeCarree(pts: PointTrait[], taille: number): (x: number, y: number) 
   const t = redresseTrait(pts, taille)
   const h = taille / 2
   return (x, y) => {
-    for (const p of t) if (Math.abs(x - p.x) <= h && Math.abs(y - p.y) <= h) return true
+    for (let i = 0; i < t.length; i++)
+      if (sommetCarre(t, i) && Math.abs(x - t[i].x) <= h && Math.abs(y - t[i].y) <= h) return true
     for (let i = 0; i + 1 < t.length; i++) {
       const a = t[i]
       const b = t[i + 1]
@@ -85,9 +93,12 @@ function bandeCarree(pts: PointTrait[], taille: number): (x: number, y: number) 
       const uy = (b.y - a.y) / L
       const s = (x - a.x) * ux + (y - a.y) * uy
       const n = -(x - a.x) * uy + (y - a.y) * ux
-      // segment droit : la bande déborde des carrés ; oblique : la planche
+      // segment droit : la bande déborde des carrés ; oblique : la planche,
+      // prolongée d'une demi-pointe là où le sommet n'a pas de carré
       const droit = Math.abs(ux) < 1e-9 || Math.abs(uy) < 1e-9
-      if (droit ? s >= -h && s <= L + h && Math.abs(n) <= h : s >= 0 && s <= L && Math.abs(n) <= h) return true
+      const ea = sommetCarre(t, i) ? 0 : h
+      const eb = sommetCarre(t, i + 1) ? 0 : h
+      if (droit ? s >= -h && s <= L + h && Math.abs(n) <= h : s >= -ea && s <= L + eb && Math.abs(n) <= h) return true
     }
     return false
   }
@@ -171,8 +182,9 @@ describe('pinceau de parois — peu de blocs (la limite des 159), fidèle au tra
 
   it('une rampe à 45°, pointe carrée : une planche inclinée, pas un escalier', () => {
     const r = peindreParoi([], rampe, 32, 'carree', PAROI)
-    // mesuré : 20 rectangles et coins en escalier avant la planche
-    expect(r.apres).toBeLessThanOrEqual(3)
+    // mesuré : 20 rectangles et coins en escalier avant la planche ; une
+    // seule planche, sans carrés droits qui dépassent à ses bouts
+    expect(r.apres).toBe(1)
     expect(r.boxes.some((b) => b.angle === 45)).toBe(true)
     const f = fidele(r.boxes, bandeCarree(rampe, 32))
     expect(f).toEqual({ manque: 0, deborde: 0 })

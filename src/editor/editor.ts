@@ -148,7 +148,7 @@ import {
   type Zone,
   type ZoneGomme,
 } from './gomme'
-import { peindreParoi, redresseTrait, type PointePinceau } from './pinceauParoi'
+import { peindreParoi, redresseTrait, sommetCarre, type PointePinceau } from './pinceauParoi'
 import {
   cleFiche,
   ficheElement,
@@ -10696,20 +10696,29 @@ export class LevelEditor {
               g.closePath()
             }
         } else {
-          for (const p of pts) carre(p.x, p.y)
+          pts.forEach((p, i) => {
+            if (sommetCarre(pts, i)) carre(p.x, p.y)
+          })
           for (let i = 0; i + 1 < pts.length; i++) {
             const a = pts[i]
             const b = pts[i + 1]
             const L = Math.hypot(b.x - a.x, b.y - a.y)
             if (L < 1e-9) continue
-            // la planche (oblique) ou la bande (droite) entre deux sommets
-            const nx = (-(b.y - a.y) / L) * h
-            const ny = ((b.x - a.x) / L) * h
+            // la planche (oblique) ou la bande (droite) entre deux sommets ;
+            // un sommet sans carré, la planche le couvre en se prolongeant
+            const ux = (b.x - a.x) / L
+            const uy = (b.y - a.y) / L
+            const ea = sommetCarre(pts, i) ? 0 : h
+            const eb = sommetCarre(pts, i + 1) ? 0 : h
+            const nx = -uy * h
+            const ny = ux * h
+            const a0 = { x: a.x - ux * ea, y: a.y - uy * ea }
+            const b0 = { x: b.x + ux * eb, y: b.y + uy * eb }
             const coins = [
-              [a.x + nx, a.y + ny],
-              [b.x + nx, b.y + ny],
-              [b.x - nx, b.y - ny],
-              [a.x - nx, a.y - ny],
+              [a0.x + nx, a0.y + ny],
+              [b0.x + nx, b0.y + ny],
+              [b0.x - nx, b0.y - ny],
+              [a0.x - nx, a0.y - ny],
             ].map(([x, y]) => this.toScreen(x, y))
             // même sens de parcours que les carrés : sans quoi « nonzero »
             // creusait la planche là où elle chevauche un carré
