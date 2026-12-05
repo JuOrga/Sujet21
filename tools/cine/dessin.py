@@ -144,12 +144,12 @@ soleil.energy = 9
 soleil.color = (0.88, 0.94, 1.0)
 soleil.angle = math.radians(1.2)
 
-bpy.ops.object.empty_add(location=Vector((0.02, 0.02, 0)) - d_soleil * 0.95)
+bpy.ops.object.empty_add(location=Vector((-0.01, 0.05, 0)) - d_soleil * 0.95)
 cadre = bpy.context.object
 cadre.rotation_euler = (-d_soleil).to_track_quat('Z', 'Y').to_euler()
 mur = matiere('mur', (0.05, 0.05, 0.05), 0.9)
 # la baie, au centre de son repère, dans un mur de 4 m
-BL, BH = 0.36, 0.30
+BL, BH = 0.40, 0.27
 for nom, c, t in (
     ('mur-g', (-(BL / 2 + 1), 0, 0), (2, 4, 0.02)),
     ('mur-d', ((BL / 2 + 1), 0, 0), (2, 4, 0.02)),
@@ -164,11 +164,13 @@ monde.node_tree.nodes['Background'].inputs['Color'].default_value = (0.012, 0.01
 sc.world = monde
 
 # ---- la caméra : au-dessus du pupitre, un peu de biais, comme un enfant
-# penché sur sa feuille. Les deux soleils en haut de l'image : le bas est
-# la bande où le lecteur écrit les sous-titres
-bpy.ops.object.camera_add(location=(0.0, -0.34, 0.50))
+# penché sur sa feuille. La feuille tient le HAUT de l'image : le bas est
+# la bande où le lecteur écrit les sous-titres, et un texte clair sur le
+# papier blanc ne se lisait pas (premier rendu) ; il y faut le bois sombre,
+# hors du carré de lumière
+bpy.ops.object.camera_add(location=(0.0, -0.44, 0.60))
 cam = bpy.context.object
-cible = Vector((0.0, 0.004, 0.0))
+cible = Vector((0.0, -0.05, 0.0))
 cam.rotation_euler = (cible - cam.location).to_track_quat('-Z', 'Y').to_euler()
 cam.data.lens = 50
 cam.data.dof.use_dof = True
@@ -185,7 +187,7 @@ sc.view_settings.view_transform = 'AgX'
 sc.view_settings.look = 'AgX - Medium High Contrast'
 # luminance moyenne ≤ 0,50 (docs/ouverture.md §4) : le papier blanc tire
 # l'image vers le haut, c'est la pose qui la ramène
-sc.view_settings.exposure = -1.0
+sc.view_settings.exposure = -0.8
 sc.render.resolution_x = LARGEUR
 sc.render.resolution_y = LARGEUR * 9 // 16
 sc.render.resolution_percentage = 100
