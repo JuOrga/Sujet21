@@ -781,6 +781,7 @@ import { amorcePresets } from './bench/amorcePresets'
 import { creeGardeImage, type PanneImage } from './game/gardeBoucle'
 import { appelle } from './game/reseau'
 import { URL_APPLICATION, dansApplication, pontApplication, texteVersion } from './game/application'
+import { lisseDuree, passeVerrou } from './game/cadence'
 import { chargeCle, clePosee, rangeCle, verifieCle } from './game/cleConcepteur'
 import {
   audessusDuVide,
@@ -4943,7 +4944,7 @@ let fpsCap = ((): number => {
   const v = Number(localStorage.getItem('sujet21-fps-cap'))
   return FPS_CHOIX.includes(v) ? v : 60
 })()
-let fpsCapPrecedent = 0 // horloge du limiteur (dernière image RENDUE)
+const verrouCadence = { precedent: 0 } // horloge du limiteur (dernière image RENDUE)
 // LA MÉMOIRE DE CAPTURE (game/tamponCapture.ts) : sa cadence, 0 = éteinte.
 // Un réglage de concepteur, sur PC et Steam Deck seulement — ailleurs il
 // n'est ni montré ni lu, et la mémoire ne tourne jamais.
@@ -5274,7 +5275,7 @@ const paramsEl = document.getElementById('params') as HTMLDivElement
       b.addEventListener('click', () => {
         fpsCap = hz
         localStorage.setItem('sujet21-fps-cap', String(hz))
-        fpsCapPrecedent = 0 // la prochaine image passe tout de suite
+        verrouCadence.precedent = 0 // la prochaine image passe tout de suite
         perf.reset() // la fenêtre de mesure repart : un rapport = une config
         renderFps()
       })
@@ -23050,6 +23051,7 @@ function showOverlay(
 let lastTime = performance.now()
 let elapsed = 0
 let fpsSmoothed = 60
+let dureeLissee = 1 / 60
 
 // Qualité adaptative : si la machine ne suit pas, on baisse LA RÉSOLUTION DE
 // RENDU, et elle seule. Le champ de métaballes ne se grossit plus jamais tout
@@ -23169,16 +23171,8 @@ function corpsImage(now: number): boolean {
     return false
   }
   // Verrou de fréquence : l'image d'avance est SAUTÉE (rien n'est simulé ni
-  // rendu — dtReal la rattrapera). Cadencement à DETTE CONSERVÉE : l'horloge
-  // avance d'une période exacte, pas jusqu'à `now` — sinon le verrou cale
-  // sur un sous-multiple de l'écran (60 demandés sur un 144 Hz donnaient
-  // 48 im/s : chaque image « en avance » repoussait toute la grille).
-  const periode = 1000 / fpsCap
-  if (now - fpsCapPrecedent < periode - 1) return false // image sautée
-  fpsCapPrecedent += periode
-  // jamais plus d'une période de dette : une pause (onglet caché) ne
-  // déclenche pas une rafale de rattrapage
-  if (now - fpsCapPrecedent > periode) fpsCapPrecedent = now
+  // rendu — dtReal la rattrapera). Dette conservée : voir game/cadence.ts.
+  if (!passeVerrou(verrouCadence, now, fpsCap)) return false // image sautée
   const dtBrutMs = now - lastTime // non plafonné : la VRAIE durée, pour le rapport
   const frameT0 = performance.now() // départ du CPU de cette frame (collecteur)
   const dtReal = Math.min((now - lastTime) / 1000, 0.1)
@@ -23187,7 +23181,10 @@ function corpsImage(now: number): boolean {
   // pour ce qu'elle a duré (avanceRebours écarte, lui, les trous de veille)
   avanceCompteARebours(dtBrutMs / 1000, now)
   elapsed += dtReal
-  if (dtReal > 0) fpsSmoothed += (1 / dtReal - fpsSmoothed) * 0.05
+  // la durée lissée, PUIS son inverse (game/cadence.ts : moyenner 1/durée
+  // affichait 50 pour un verrou à 45 sur l'écran à 60 Hz du Steam Deck)
+  dureeLissee = lisseDuree(dureeLissee, dtReal)
+  fpsSmoothed = 1 / dureeLissee
 
   updateQuality(dtReal)
   // jamais la cuve de la pause en pleine partie : quel que soit le chemin qui
