@@ -13,7 +13,7 @@ import {
   serializeCinematique,
   texteAffiche,
 } from './cinematique'
-import { BRUITAGES, PISTES, PONCTUATIONS } from './soundtrack'
+import { BRUITAGES, CHANSON_DUREES, CHANSONS, PISTES, PONCTUATIONS } from './soundtrack'
 
 describe('cinématiques — le format de données', () => {
   it('sérialise puis relit une cinématique à l’identique', () => {
@@ -86,6 +86,24 @@ describe('cinématiques — le format de données', () => {
     expect(p.piste).toBe('')
     expect(r.rejets).toHaveLength(5)
     expect(p.image).toBe('i.webp') // la planche elle-même survit
+  })
+
+  it('garde une chanson connue, écarte une inconnue en la nommant', () => {
+    const connue = parseCinematique({ code: 'X', chanson: 'a-harmonic-minor', planches: [plancheVierge()] })!
+    expect(connue.cine.chanson).toBe('a-harmonic-minor')
+    expect(connue.rejets).toEqual([])
+    const inconnue = parseCinematique({ code: 'X', chanson: 'la-marseillaise', planches: [plancheVierge()] })!
+    expect(inconnue.cine.chanson).toBeUndefined()
+    expect(inconnue.rejets).toEqual(['chanson « la-marseillaise » inconnue, retirée'])
+    // sans chanson, aucun champ ne s'invente : l'objet relu reste identique
+    expect('chanson' in parseCinematique({ code: 'X', planches: [plancheVierge()] })!.cine).toBe(false)
+  })
+
+  it('chaque chanson a son fichier et sa durée', () => {
+    for (const c of CHANSONS) {
+      expect(existsSync(join('public', 'sound', `${c}.mp3`)), c).toBe(true)
+      expect(CHANSON_DUREES[c], c).toBeGreaterThan(0)
+    }
   })
 
   it('ignore une planche illisible mais garde les autres', () => {
@@ -238,6 +256,39 @@ describe('l’ouverture raconte la prémisse du lore', () => {
     // la planète à anneau a cédé la place à la Terre
     for (const n of [1, 2, 3, 4])
       expect(CINEMATIQUE_ESSAI.planches.some((p) => p.image === `/assets/cine/approche-${n}.webp`)).toBe(false)
+  })
+})
+
+// Le concepteur, 05/12 : « A Harmonic Minor » pour l'ouverture. Le montage
+// est calé sur le morceau (docs/ouverture.md §3) : ces tests gardent le
+// calage, pour qu'une retouche d'une durée ne décale pas tout ce qui suit
+// en silence.
+describe('l’ouverture est montée sur sa chanson', () => {
+  const planches = CINEMATIQUE_ESSAI.planches
+  const debut = (image: string): number => {
+    const i = planches.findIndex((p) => p.image === `/assets/cine/${image}.webp`)
+    return planches.slice(0, i).reduce((s, p) => s + p.duree, 0)
+  }
+
+  it('porte la chanson, et dure exactement le morceau', () => {
+    expect(CINEMATIQUE_ESSAI.chanson).toBe('a-harmonic-minor')
+    const total = planches.reduce((s, p) => s + p.duree, 0)
+    expect(total).toBeCloseTo(CHANSON_DUREES['a-harmonic-minor'], 2)
+  })
+
+  it('pose les grands moments sur les changements du morceau', () => {
+    expect(debut('premisse-1')).toBeCloseTo(7.34, 2) // la Terre, après l'intro
+    expect(debut('blanc')).toBeCloseTo(24.46, 2) // le flash, le premier sommet
+    expect(debut('chambre')).toBeCloseTo(37.66, 2) // la basse rentre
+    expect(debut('approche-5')).toBeCloseTo(140.03, 2) // le sommet final
+    expect(debut('ouverture-1')).toBeCloseTo(154.53, 2) // le dernier coup
+  })
+
+  it('laisse la chanson seule : ni lit, ni ponctuation par-dessus', () => {
+    for (const p of planches) {
+      expect(p.piste, p.image).toBe('')
+      expect(p.ponctuation, p.image).toBe('')
+    }
   })
 })
 

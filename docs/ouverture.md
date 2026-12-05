@@ -2,9 +2,10 @@
 
 > **05/12/2026.** L'ouverture (`CINEMATIQUE_ESSAI`, `src/game/cinematique.ts`)
 > est **réécrite** sur le script choisi par le concepteur : un prologue et
-> quatre séquences, puis un zoom muet sur le volume. 25 planches, 203 s
-> au total (somme des durées du montage). Toutes les images existent :
-> celles qui manquaient ont été fabriquées pour ce montage (§3), aucune
+> quatre séquences, puis un zoom muet sur le volume. 25 planches, **montées
+> sur « A Harmonic Minor »**, la chanson qu'il a choisie le même jour : 174 s,
+> la longueur du morceau (§3). Toutes les images existent :
+> celles qui manquaient ont été fabriquées pour ce montage (§4), aucune
 > n'attend le concepteur. Une vraie planche déposée sous le même nom dans
 > `public/assets/cine/` les remplace sans toucher au code.
 
@@ -40,45 +41,44 @@ C'est désormais le seul endroit où l'on voit le couloir et le sas.
 ## 2. Le déroulé — 25 planches
 
 Le joueur peut toujours toucher pour avancer, ou maintenir pour tout
-passer. Chaque planche dure le temps de lire sa réplique : 12 caractères
-par seconde, plus une seconde pour qu'elle paraisse (le rythme de
-l'ancienne ouverture, compté le 05/12). Deux planches d'une même image
-alternent zoom avant et zoom arrière : la seconde reprend à l'échelle où
-la première s'arrête, la coupe ne saute pas.
+passer. La colonne « à » donne l'instant de la chanson où la planche
+commence ; chaque coupe tombe sur un temps du morceau (§3). Deux planches
+d'une même image alternent zoom avant et zoom arrière : la seconde reprend
+à l'échelle où la première s'arrête, la coupe ne saute pas.
 
-| # | Planche | Mouvement, fondu, son | Réplique |
-| --- | --- | --- | --- |
-| | **Prologue : le noir** | | |
-| 1 | `noir` | fixe, fondu noir, lit glacial | Vous ne vous en souvenez pas. |
-| 2 | `noir` | fixe, une goutte | À l'époque, vous n'étiez que de l'eau. |
-| | **I. La nuit où il a fait jour** | | |
-| 3 | `premisse-1` la Terre de nuit | zoom avant, fondu noir | Pendant des millions d'années, un soleil a erré entre les étoiles sans que personne le voie passer. Il est venu mourir à une année-lumière d'ici. |
-| 4 | `premisse-1` | zoom arrière | Sa lumière a mis un an à nous parvenir. Quand elle est arrivée, il était déjà mort. |
-| 5 | `blanc` le flash, 2 s | fixe, coupe franche, ponctuation de la dernière impulsion | *(muette)* |
-| 6 | `premisse-2` les deux soleils | panoramique vers le haut, **fondu blanc** | Ce soir-là, le Soleil s'est couché comme il le faisait depuis que le monde est monde. Et pourtant, il a continué de faire jour. |
-| 7 | `chambre` le drap cloué | zoom avant, fondu noir | On a cloué des draps aux fenêtres pour pouvoir dormir, et pendant des semaines, la radio a répété, comme une berceuse : |
-| 8 | `chambre` | zoom arrière | « … cette lumière ne présente aucun danger. Nous répétons : aucun danger. » |
-| | **II. Ce qui vient derrière** | | |
-| 9 | `noir` | fixe, fondu noir | « Ce n'est pas la lumière qui nous inquiète. » |
-| 10 | `noir` | fixe | « C'est ce qui vient derrière. » |
-| 11 | `premisse-3` le front | zoom avant, fondu noir | Car un soleil qui meurt envoie deux vagues. La première est sa lumière, qui court plus vite que tout : c'est elle qui avait chassé la nuit. |
-| 12 | `premisse-3` | zoom arrière | La seconde est sa matière, un front mince et dense, plus large que le ciel. Elle avance bien plus lentement : elle mettrait dix ans à venir jusqu'à nous. |
-| 13 | `premisse-3` | zoom avant, un souffle | En quelques minutes, elle emportera tout l'air du monde : le bleu du ciel, le vent, et le souffle de chaque être vivant. |
-| 14 | `rebours-1` 09 ans 11 mois 28 jours | zoom avant, fondu noir | Ce jour-là, l'humanité a appris à compter à rebours. |
-| | **III. Contre une étoile** | | |
-| 15 | `rebours-2` 08 ans 04 mois 11 jours | fixe, fondu noir | *(muette)* |
-| 16 | `premisse-1` | zoom arrière, fondu noir | Alors, pour la première fois de leur histoire, les humains n'ont plus formé qu'un seul peuple, sous un seul ciel. Et c'était ce ciel qu'il fallait sauver. |
-| 17 | `premisse-4` le tokamak | zoom avant, fondu noir | Ils ont tout mis en commun, jusqu'à leurs rêves d'enfants. Et contre une étoile, ils ont allumé des étoiles. |
-| 18 | `premisse-5` le bouclier | zoom arrière, fondu noir | Autour de la Terre, ils ont tissé un bouclier de plasma, qui ne pourra s'allumer qu'une fois, et quelques instants seulement. |
-| 19 | `premisse-5` | zoom avant | Trop tôt, il s'éteindra devant un ciel vide. Trop tard, il n'y aura plus rien à protéger. |
-| | **IV. L'œil** | | |
-| 20 | `rebours-3` 02 ans 01 mois 19 jours | zoom avant, fondu noir | Ils savaient l'année, puis le mois, puis le jour. Mais pour sauver le monde, il leur fallait la seconde. |
-| 21 | `approche-5` le module Méduse | zoom avant, fondu noir | Là-haut, ils ont bâti la station, cœur battant du bouclier, et au bout, un télescope qui leur donnera cette seconde. |
-| 22 | `approche-6` le hublot | zoom avant, la buée | Il ne lui manque qu'un miroir. Un miroir comme personne n'en a jamais fait. |
-| | **Le zoom sur le volume** | | |
-| 23 | `ouverture-1` la cuve | zoom avant, fondu noir, lit tiède | *(muette)* |
-| 24 | `volume-1` deux fois plus près | zoom avant | *(muette)* |
-| 25 | `volume-2` 3,2 fois plus près | zoom avant, une goutte | *(muette)* |
+| # | à | Planche | Mouvement, fondu, son | Réplique |
+| --- | --- | --- | --- | --- |
+| | | **Prologue : le noir** | | |
+| 1 | 0:00,00 | `noir` | fixe, fondu noir | Vous ne vous en souvenez pas. |
+| 2 | 0:03,76 | `noir` | fixe, une goutte | À l'époque, vous n'étiez que de l'eau. |
+| | | **I. La nuit où il a fait jour** | | |
+| 3 | 0:07,34 | `premisse-1` la Terre de nuit | zoom avant, fondu noir | Pendant des millions d'années, un soleil a erré entre les étoiles sans que personne le voie passer. Il est venu mourir à une année-lumière d'ici. |
+| 4 | 0:18,05 | `premisse-1` | zoom arrière | Sa lumière a mis un an à nous parvenir. Quand elle est arrivée, il était déjà mort. |
+| 5 | 0:24,46 | `blanc` le flash, 2 s, la montée du premier sommet | fixe, coupe franche | *(muette)* |
+| 6 | 0:26,49 | `premisse-2` les deux soleils | panoramique vers le haut, **fondu blanc** | Ce soir-là, le Soleil s'est couché comme il le faisait depuis que le monde est monde. Et pourtant, il a continué de faire jour. |
+| 7 | 0:37,66 | `chambre` le drap cloué, la basse rentre | zoom avant, fondu noir | On a cloué des draps aux fenêtres pour pouvoir dormir, et pendant des semaines, la radio a répété, comme une berceuse : |
+| 8 | 0:46,20 | `chambre` | zoom arrière | « … cette lumière ne présente aucun danger. Nous répétons : aucun danger. » |
+| | | **II. Ce qui vient derrière** | | |
+| 9 | 0:51,92 | `noir` | fixe, fondu noir | « Ce n'est pas la lumière qui nous inquiète. » |
+| 10 | 0:56,18 | `noir` | fixe | « C'est ce qui vient derrière. » |
+| 11 | 0:59,03 | `premisse-3` le front | zoom avant, fondu noir | Car un soleil qui meurt envoie deux vagues. La première est sa lumière, qui court plus vite que tout : c'est elle qui avait chassé la nuit. |
+| 12 | 1:08,95 | `premisse-3` | zoom arrière | La seconde est sa matière, un front mince et dense, plus large que le ciel. Elle avance bien plus lentement : elle mettrait dix ans à venir jusqu'à nous. |
+| 13 | 1:20,28 | `premisse-3` | zoom avant, un souffle | En quelques minutes, elle emportera tout l'air du monde : le bleu du ciel, le vent, et le souffle de chaque être vivant. |
+| 14 | 1:28,76 | `rebours-1` 09 ans 11 mois 28 jours | zoom avant, fondu noir | Ce jour-là, l'humanité a appris à compter à rebours. |
+| | | **III. Contre une étoile** | | |
+| 15 | 1:33,72 | `rebours-2` 08 ans 04 mois 11 jours | fixe, fondu noir | *(muette)* |
+| 16 | 1:36,44 | `premisse-1` | zoom arrière, fondu noir | Alors, pour la première fois de leur histoire, les humains n'ont plus formé qu'un seul peuple, sous un seul ciel. Et c'était ce ciel qu'il fallait sauver. |
+| 17 | 1:47,52 | `premisse-4` le tokamak | zoom avant, fondu noir | Ils ont tout mis en commun, jusqu'à leurs rêves d'enfants. Et contre une étoile, ils ont allumé des étoiles. |
+| 18 | 1:55,98 | `premisse-5` le bouclier | zoom arrière, fondu noir | Autour de la Terre, ils ont tissé un bouclier de plasma, qui ne pourra s'allumer qu'une fois, et quelques instants seulement. |
+| 19 | 2:05,21 | `premisse-5` | zoom avant | Trop tôt, il s'éteindra devant un ciel vide. Trop tard, il n'y aura plus rien à protéger. |
+| | | **IV. L'œil** | | |
+| 20 | 2:12,26 | `rebours-3` 02 ans 01 mois 19 jours | zoom avant, fondu noir | Ils savaient l'année, puis le mois, puis le jour. Mais pour sauver le monde, il leur fallait la seconde. |
+| 21 | 2:20,03 | `approche-5` le module Méduse, le sommet final | zoom avant, fondu noir | Là-haut, ils ont bâti la station, cœur battant du bouclier, et au bout, un télescope qui leur donnera cette seconde. |
+| 22 | 2:28,74 | `approche-6` le hublot | zoom avant, la buée | Il ne lui manque qu'un miroir. Un miroir comme personne n'en a jamais fait. |
+| | | **Le zoom sur le volume** | | |
+| 23 | 2:34,53 | `ouverture-1` la cuve, le dernier coup : la musique retombe | zoom avant, fondu noir | *(muette)* |
+| 24 | 2:41,38 | `volume-1` deux fois plus près | zoom avant | *(muette)* |
+| 25 | 2:46,00 | `volume-2` 3,2 fois plus près, dans le silence d'avant la dernière houle | zoom avant, une goutte | *(muette)* |
 
 Quelques partis pris :
 
@@ -94,7 +94,64 @@ Quelques partis pris :
   Une vraie planche de la station et du télescope pourra revenir au
   plan 21.
 
-## 3. Les planches
+## 3. La musique : « A Harmonic Minor »
+
+Le concepteur l'a choisie le 05/12 (Suno, 2 min 54, fichier livré tel
+quel dans `masters/sound/a-harmonic-minor.opus`). Elle est **la seule
+musique** de l'ouverture : les lits de la cuve et la ponctuation du flash,
+montés avant elle, sont retirés. Les quatre bruitages restent (la goutte
+deux fois, le souffle, la buée).
+
+**Ce que le morceau fait**, mesuré (librosa, enveloppe au quart de
+seconde) : une intro douce sans percussion jusqu'à 7 s ; la basse entre
+vers 11 s ; un premier sommet à 26 s, puis un creux ; la basse rentre à
+37,7 s ; un long plateau jusqu'à 140 s ; le sommet final, le plus fort à
+151 s ; une chute nette à 155 s ; un quasi-silence vers 166 s ; une
+dernière houle sombre qui s'éteint à 174 s. Pulsation : environ 85 à la
+noire (un temps toutes les 0,71 s).
+
+**Le calage.** Les grands moments du récit sont posés sur ces changements
+(la Terre à 7,34 s, le flash à 24,46 s, le blanc qui s'ouvre sur le
+second soleil à 26,49 s, au plus fort du premier sommet, la chambre à
+37,66 s, la station à 140,03 s, « un miroir » à 148,74 s, la cuve sur le
+dernier coup à 154,53 s, le volume au plus près à 166 s). Entre ces
+points, chaque coupe est placée **sur un temps** du morceau, en
+équilibrant le temps de lecture : environ 15 caractères par seconde, plus
+0,9 s pour que le texte paraisse (l'ancienne ouverture : 12, plus une
+seconde). Le texte passe donc un peu plus vite qu'avant : c'est la
+longueur de la chanson qui le décide.
+
+**Dans le jeu** (`cinelecteur.ts`, `Soundtrack.chanson`) :
+
+- le lecteur attend la chanson sur le noir (2,5 s au plus), puis la
+  première planche part avec la première note ;
+- chaque planche finit à **l'instant du morceau** que donne la somme des
+  durées, lu sur l'horloge du son et pas sur la montre : si la page passe
+  en arrière-plan, le son se suspend et les planches l'attendent ;
+- un toucher passe à la planche suivante **et y reprend la chanson** :
+  l'image et le son restent calés ;
+- son coupé, ou fichier absent : le montage se déroule à la montre, aux
+  mêmes instants, en silence ; une chanson arrivée en retard rejoint le
+  montage là où il en est ;
+- le temps de la chanson, les lits de la cuve se taisent ; ils reviennent
+  quand elle s'arrête.
+
+Une autre cinématique peut se monter sur une chanson : la table de
+montage a un champ **CHANSON**, qui affiche le total des durées face à la
+longueur du morceau. Le fichier joué est `public/sound/a-harmonic-minor.mp3`
+(stéréo, 128 kbps, 2,66 Mo, calé à la sonie des musiques de l'accueil :
+-22,6 LUFS contre -22,7 pour « Sauve la Terre ») :
+
+```bash
+python3 tools/audio/prepare.py a-harmonic-minor
+```
+
+**Changer de chanson**, c'est refaire le calage : relever les temps et les
+changements du nouveau morceau, puis redistribuer les durées. Les tests
+(`cinematique.spec.ts`, « l'ouverture est montée sur sa chanson ») gardent
+la durée totale et les grands moments.
+
+## 4. Les planches
 
 Format commun ([assets-ia.md](assets-ia.md) §11) : **1600 × 900, WebP**,
 aucun texte dans l'image, 5 % de marge (le lecteur cadre en `cover` et
@@ -117,7 +174,7 @@ node tools/cine/rebours.cjs public/assets/cine                            # Play
 python3 tools/cine/ouverture-planches.py public/assets/cine
 ```
 
-## 4. Ce qui reste ouvert
+## 5. Ce qui reste ouvert
 
 - **La voix finale des répliques** : au concepteur.
 - **La suite du script** (la cuve, l'éveil, l'amarrage manqué) : à
@@ -127,3 +184,7 @@ python3 tools/cine/ouverture-planches.py public/assets/cine
   hub devra les masquer jusqu'au moment où le télescope les donne.
 - **Une vraie planche de la station et du télescope**, si l'on veut les
   montrer au plan 21.
+- **Des planches animées.** Le concepteur teste un générateur de vidéo
+  sur la première scène (la Terre de nuit) ; le lecteur ne montre encore
+  que des images fixes. Un clip retenu demandera d'apprendre au lecteur à
+  jouer une vidéo à la place d'une image.

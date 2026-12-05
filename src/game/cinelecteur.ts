@@ -4,6 +4,15 @@
 // toute la cinématique (roguelike : on ne revoit pas l'ouverture à chaque
 // run), Échap = sauter aussi. Les effets sont des classes CSS — le lecteur
 // ne connaît que leur nom et leur durée.
+//
+// UNE CINÉMATIQUE MONTÉE SUR UNE CHANSON (champ `chanson`) ne se déroule
+// plus à la montre : chaque planche finit à l'instant du MORCEAU que donne
+// la somme des durées. Enchaîner des minuteurs dériverait (un minuteur
+// tient rarement sa promesse au centième, et vingt-cinq s'additionnent), et
+// une page cachée suspend le son sans suspendre les minuteurs : au retour,
+// les planches auraient filé sans la musique. Un toucher saute à la planche
+// suivante ET reprend la chanson à l'instant où elle commence : l'image et
+// le son restent un seul film.
 
 import { texteAffiche, type CinematiqueDef, type PlancheDef } from './cinematique'
 
@@ -16,10 +25,19 @@ export interface SonsCine {
   /** Une piste imposée par la planche — null : la cinématique est finie,
    *  rendre la main (le tableau suivant réimposera la sienne). */
   piste(nom: string | null): void
+  /** La chanson de la cinématique (Soundtrack.chanson) : la joue à partir
+   *  de `depuis()` s et résout avec son horloge (s), ou null si elle ne
+   *  joue pas. null pour `nom` : l'arrêter. Facultatif : sans lui, ou sans
+   *  le son, le montage se déroule à la montre, aux mêmes instants. */
+  chanson?(nom: string | null, depuis: () => number): Promise<(() => number) | null>
 }
 
 const MAINTIEN_MS = 650 // durée du maintien pour tout sauter
 const CLIC_MS = 350 // en deçà : c'est un toucher (planche suivante)
+// Le temps qu'on attend la chanson, sur le noir, avant la première planche.
+// Au-delà (réseau lent), le montage part à la montre et la chanson le
+// rejoint en route, à l'instant où il en est.
+const ATTENTE_CHANSON_MS = 2500
 
 export class LecteurCinematique {
   private readonly sceneEl: HTMLDivElement
@@ -35,6 +53,17 @@ export class LecteurCinematique {
   private maintien = 0
   private appui = 0
   private fin: (() => void) | null = null
+
+  // Le montage sur une chanson. bornes[i] : l'instant du morceau où la
+  // planche i finit. La position vient de la chanson quand elle joue, de la
+  // montre sinon (en attendant qu'elle arrive, ou si elle ne vient pas).
+  private chanson: string | null = null
+  private bornes: number[] = []
+  private horloge: (() => number) | null = null
+  private origine = 0 // performance.now() de l'instant 0 du morceau, pour la montre
+  private parti = false
+  private attente = 0
+  private jetonChanson = 0
 
   constructor(
     private readonly root: HTMLElement,
@@ -70,12 +99,80 @@ export class LecteurCinematique {
     if (cine.planches.length === 0) return Promise.resolve()
     this.planches = cine.planches
     this.index = -1
+    this.chanson = cine.chanson && this.sons.chanson ? cine.chanson : null
+    this.horloge = null
+    this.parti = false
+    let t = 0
+    this.bornes = cine.planches.map((p) => (t += p.duree))
     this.root.hidden = false
     window.addEventListener('keydown', this.surTouche)
     return new Promise((resolve) => {
       this.fin = resolve
-      this.avance()
+      if (!this.chanson) {
+        this.avance()
+        return
+      }
+      // la première planche part avec la première note : on attend la
+      // chanson sur le noir, un temps borné
+      const part = (): void => {
+        if (this.parti || !this.fin) return
+        clearTimeout(this.attente)
+        this.parti = true
+        this.origine = performance.now()
+        this.avance()
+      }
+      void this.lanceChanson().then(part)
+      this.attente = window.setTimeout(part, ATTENTE_CHANSON_MS)
     })
+  }
+
+  /** L'instant du morceau où en est le montage, en s. */
+  private position(): number {
+    if (this.horloge) return this.horloge()
+    return this.parti ? (performance.now() - this.origine) / 1000 : 0
+  }
+
+  /** (Re)lance la chanson à la position courante ; son horloge prend le
+   *  relais de la montre dès qu'elle joue. */
+  private async lanceChanson(): Promise<void> {
+    const nom = this.chanson
+    if (!nom || !this.sons.chanson) return
+    const jeton = ++this.jetonChanson
+    const horloge = await this.sons.chanson(nom, () => this.position())
+    if (jeton !== this.jetonChanson || !this.fin) return
+    this.horloge = horloge
+    if (this.parti && horloge) this.programme()
+  }
+
+  /** Arme la fin de la planche courante. */
+  private programme(): void {
+    clearTimeout(this.minuteur)
+    const p = this.planches[this.index]
+    if (!p) return
+    if (!this.chanson) {
+      this.minuteur = window.setTimeout(this.avance, p.duree * 1000)
+      return
+    }
+    // calé sur le morceau : on vise l'instant où la planche finit, et on
+    // revérifie en y arrivant — une horloge suspendue (page cachée) n'a pas
+    // avancé, et la planche attend avec elle
+    const reste = this.bornes[this.index] - this.position()
+    if (reste <= 0.01) this.avance()
+    else this.minuteur = window.setTimeout(() => this.programme(), reste * 1000)
+  }
+
+  /** Le toucher : planche suivante. Sur une chanson, elle reprend là où
+   *  la planche suivante commence. Pendant l'attente du début, rien. */
+  private suivante(): void {
+    if (this.chanson) {
+      if (!this.parti) return
+      this.origine = performance.now() - (this.bornes[this.index] ?? 0) * 1000
+      if (this.horloge) {
+        this.horloge = null
+        void this.lanceChanson()
+      }
+    }
+    this.avance()
   }
 
   private avance = (): void => {
@@ -113,12 +210,22 @@ export class LecteurCinematique {
     // la suivante se précharge pendant que celle-ci se joue
     const prochaine = this.planches[this.index + 1]
     if (prochaine?.image) new Image().src = prochaine.image
-    this.minuteur = window.setTimeout(this.avance, p.duree * 1000)
+    this.programme()
   }
 
   private termine(): void {
     clearTimeout(this.minuteur)
     clearTimeout(this.maintien)
+    clearTimeout(this.attente)
+    if (this.chanson) {
+      // passée en cours de route, la chanson retombe en fondu ; finie, elle
+      // s'est déjà tue
+      this.jetonChanson++
+      void this.sons.chanson?.(null, () => 0)
+    }
+    this.chanson = null
+    this.horloge = null
+    this.parti = false
     window.removeEventListener('keydown', this.surTouche)
     this.root.hidden = true
     this.jaugeEl.classList.remove('cn-remplit')
@@ -141,7 +248,7 @@ export class LecteurCinematique {
     if (!this.fin) return
     clearTimeout(this.maintien)
     this.jaugeEl.classList.remove('cn-remplit')
-    if (performance.now() - this.appui < CLIC_MS) this.avance()
+    if (performance.now() - this.appui < CLIC_MS) this.suivante()
   }
 
   private annuleAppui = (): void => {
@@ -157,7 +264,7 @@ export class LecteurCinematique {
       this.termine()
     } else if (e.key === ' ' || e.key === 'Enter') {
       e.preventDefault()
-      this.avance()
+      this.suivante()
     }
   }
 }

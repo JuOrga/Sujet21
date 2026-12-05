@@ -19,13 +19,24 @@ masters deviennent 1,8 Mo embarqués.
 1. Déposer le master ici (MP3 ou WAV).
 2. L'ajouter à la liste correspondante dans `tools/audio/prepare.py` —
    `BOUCLES` (lit ou ambiance), `PONCTUATIONS` (extrait court d'un morceau
-   long) ou `COURTS` (bruitage déjà à la bonne durée).
+   long), `COURTS` (bruitage déjà à la bonne durée) ou `CHANSONS` (morceau
+   joué entier, une fois, sous une cinématique montée dessus).
 3. Relancer le script, écouter `public/sound/`, ajuster le point de coupe si
    l'entrée n'est pas franche.
 
 Pour retrouver un point de coupe : `tools/audio/` contient de quoi profiler une
 piste (enveloppe seconde par seconde) — sinon, les valeurs actuelles ont été
 choisies sur des attaques mesurées à 17–25 dB au-dessus du creux qui précède.
+
+## Les chansons
+
+`a-harmonic-minor.opus` est la musique de l'ouverture (choisie par le
+concepteur le 05/12/2026). C'est le fichier Suno tel quel : l'Opus de son M4A
+remis dans un conteneur Ogg sans ré-encodage (`ffmpeg -i x.m4a -c:a copy
+x.opus`), que soundfile sait lire. Une chanson n'est pas taillée : elle part
+entière et stéréo (128 kbps, 2,66 Mo), parce que les planches de l'ouverture
+sont calées sur ses temps (`src/game/cinematique.ts`). La remplacer, c'est
+refaire ce calage.
 
 ## La nappe de vapeur
 

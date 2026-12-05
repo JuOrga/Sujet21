@@ -4,7 +4,7 @@
 // caméra, texte, sons — que le lecteur (cinelecteur.ts) enchaîne. Le
 // vocabulaire d'effets est fermé : le montage compose, il ne code pas.
 
-import { BRUITAGES, PISTES, PONCTUATIONS } from './soundtrack'
+import { BRUITAGES, CHANSONS, PISTES, PONCTUATIONS, type Chanson } from './soundtrack'
 
 // Le mouvement de la planche, sur toute sa durée. « battement-rouge »
 // est l'alerte : pulsation rouge par-dessus un zoom discret.
@@ -63,6 +63,12 @@ export interface CinematiqueDef {
   code: string
   titre: string
   planches: PlancheDef[]
+  /** Une chanson jouée une fois, du début (soundtrack, CHANSONS) : le
+   *  montage se cale alors sur ELLE — chaque planche finit à l'instant du
+   *  morceau que donne la somme des durées, même si la page a calé ou si le
+   *  joueur a touché pour avancer. Absente : la cinématique se déroule à la
+   *  montre, planche après planche, comme avant. */
+  chanson?: Chanson
 }
 
 export const DUREE_MIN = 1
@@ -176,10 +182,13 @@ export function parseCinematique(
     if (p) planches.push(p)
   }
   if (planches.length === 0) return null
-  return {
-    cine: { code, titre: str(o.titre).trim() || code, planches },
-    rejets,
+  const cine: CinematiqueDef = { code, titre: str(o.titre).trim() || code, planches }
+  const chanson = str(o.chanson)
+  if (chanson) {
+    if ((CHANSONS as string[]).includes(chanson)) cine.chanson = chanson as Chanson
+    else rejets.push(`chanson « ${chanson} » inconnue, retirée`)
   }
+  return { cine, rejets }
 }
 
 export function serializeCinematique(cine: CinematiqueDef): string {
@@ -252,36 +261,55 @@ export function sauveCinematiques(cines: CinematiqueDef[]): void {
 // station est le module Méduse vu du dehors, et la réplique du miroir tombe
 // sur son hublot, derrière lequel luit la cuve — l'image répond déjà.
 //
-// LE RYTHME est celui de l'ancienne ouverture, compté sur ses planches le
-// 05/12 : 12 caractères par seconde, plus une seconde pour que le texte
-// paraisse. Les deux planches d'un même plan alternent zoom avant et zoom
-// arrière : l'une finit à l'échelle où l'autre commence (index.html,
+// LA MUSIQUE : « A Harmonic Minor », le morceau que le concepteur a choisi
+// le 05/12 (Suno, 2 min 54). Le montage se cale sur lui (champ `chanson`,
+// cinelecteur.ts) : la somme des durées fait 174 s, sa longueur. Chaque
+// coupe tombe sur un temps du morceau (~85 à la noire, temps relevés avec
+// librosa), et les grands moments sur ses changements mesurés :
+//
+//     7,34 s   la Terre de nuit, sur le premier temps appuyé après l'intro
+//    24,46 s   le flash, sur la montée du premier sommet (le plus fort à 26 s,
+//             où le blanc s'ouvre sur le second soleil, à 26,49 s)
+//    37,66 s   la chambre, sur la rentrée de la basse après le creux
+//   140,03 s   la station, au seuil du sommet final
+//   148,74 s   « un miroir », sur le plus fort du sommet
+//   154,53 s   la cuve, sur le dernier coup : la musique retombe derrière
+//   166,00 s   le volume au plus près, dans le quasi-silence, avant la
+//             dernière houle, qui s'éteint à 174 s avec la dernière image
+//
+// Le texte passe donc au rythme que la chanson laisse : ~15 caractères par
+// seconde, plus 0,9 s pour qu'il paraisse (l'ancienne ouverture : 12, plus
+// une seconde). Les deux planches d'un même plan alternent zoom avant et
+// zoom arrière : l'une finit à l'échelle où l'autre commence (index.html,
 // cn-zoom-*), la coupe ne saute pas.
 //
-// LE SON : le lit glacial dès le noir, une goutte sur « de l'eau », la
-// ponctuation de la dernière impulsion sur le blanc du flash, la buée sur
-// la vitre du hublot, le lit tiède avec la cuve, et la goutte encore, sur
-// le volume : la boucle se ferme sur l'eau.
+// LE SON : la chanson seule porte la musique. Les lits de la cuve et la
+// ponctuation du flash, montés avant elle, sont retirés : ils auraient
+// joué par-dessus. Restent les bruitages, discrets : une goutte sur « de
+// l'eau », le souffle sur « tout l'air du monde », la buée sur la vitre du
+// hublot, et la goutte encore, sur le volume, dans le silence d'avant la
+// dernière houle : la boucle se ferme sur l'eau.
 
 export const CINEMATIQUE_ESSAI: CinematiqueDef = {
   code: 'ESSAI',
   titre: "L'ouverture — la nuit où il a fait jour, les deux vagues, le bouclier, le miroir",
+  chanson: 'a-harmonic-minor',
   planches: [
     // ——— PROLOGUE : le noir ———
     {
       image: '/assets/cine/noir.webp',
       texte: 'Vous ne vous en souvenez pas.',
-      duree: 3.5,
+      duree: 3.76,
       effet: 'fixe',
       fondu: 'noir',
       bruitage: '',
       ponctuation: '',
-      piste: 'cuve-glaciale',
+      piste: '',
     },
     {
       image: '/assets/cine/noir.webp',
       texte: 'À l’époque, vous n’étiez que de l’eau.',
-      duree: 4,
+      duree: 3.58,
       effet: 'fixe',
       fondu: 'aucun',
       bruitage: 'goutte-rosee',
@@ -294,7 +322,7 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
       image: '/assets/cine/premisse-1.webp',
       texte:
         'Pendant des millions d’années, un soleil a erré entre les étoiles sans que personne le voie passer. Il est venu mourir à une année-lumière d’ici.',
-      duree: 13,
+      duree: 10.71,
       effet: 'zoom-avant',
       fondu: 'noir',
       bruitage: '',
@@ -304,7 +332,7 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
     {
       image: '/assets/cine/premisse-1.webp',
       texte: 'Sa lumière a mis un an à nous parvenir. Quand elle est arrivée, il était déjà mort.',
-      duree: 8,
+      duree: 6.41,
       effet: 'zoom-arriere',
       fondu: 'aucun',
       bruitage: '',
@@ -312,23 +340,24 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
       piste: '',
     },
     {
-      // le flash : du blanc, d'un coup, sans un mot
+      // le flash : du blanc, d'un coup, sans un mot (24,46 s, la montée du
+      // premier sommet de la chanson)
       image: '/assets/cine/blanc.webp',
       texte: '',
-      duree: 2,
+      duree: 2.03,
       effet: 'fixe',
       fondu: 'aucun',
       bruitage: '',
-      ponctuation: 'sting-derniere-impulsion',
+      ponctuation: '',
       piste: '',
     },
     {
       // le second soleil : le SEUL endroit du jeu où il apparaît (bible §1),
-      // on y entre par le blanc du flash
+      // on y entre par le blanc du flash, au plus fort du premier sommet
       image: '/assets/cine/premisse-2.webp',
       texte:
         'Ce soir-là, le Soleil s’est couché comme il le faisait depuis que le monde est monde. Et pourtant, il a continué de faire jour.',
-      duree: 11.5,
+      duree: 11.17,
       effet: 'pan-haut',
       fondu: 'blanc',
       bruitage: '',
@@ -337,10 +366,11 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
     },
     {
       // une chambre, la nuit, le drap cloué sur une lumière de plein midi
+      // (37,66 s : la basse rentre)
       image: '/assets/cine/chambre.webp',
       texte:
         'On a cloué des draps aux fenêtres pour pouvoir dormir, et pendant des semaines, la radio a répété, comme une berceuse :',
-      duree: 11,
+      duree: 8.54,
       effet: 'zoom-avant',
       fondu: 'noir',
       bruitage: '',
@@ -350,7 +380,7 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
     {
       image: '/assets/cine/chambre.webp',
       texte: '« … cette lumière ne présente aucun danger. Nous répétons : aucun danger. »',
-      duree: 7,
+      duree: 5.72,
       effet: 'zoom-arriere',
       fondu: 'aucun',
       bruitage: '',
@@ -362,7 +392,7 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
       // l'astronome, sur le noir : on ne voit pas qui parle
       image: '/assets/cine/noir.webp',
       texte: '« Ce n’est pas la lumière qui nous inquiète. »',
-      duree: 5,
+      duree: 4.26,
       effet: 'fixe',
       fondu: 'noir',
       bruitage: '',
@@ -372,7 +402,7 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
     {
       image: '/assets/cine/noir.webp',
       texte: '« C’est ce qui vient derrière. »',
-      duree: 3.5,
+      duree: 2.85,
       effet: 'fixe',
       fondu: 'aucun',
       bruitage: '',
@@ -384,7 +414,7 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
       image: '/assets/cine/premisse-3.webp',
       texte:
         'Car un soleil qui meurt envoie deux vagues. La première est sa lumière, qui court plus vite que tout : c’est elle qui avait chassé la nuit.',
-      duree: 12.5,
+      duree: 9.92,
       effet: 'zoom-avant',
       fondu: 'noir',
       bruitage: '',
@@ -395,7 +425,7 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
       image: '/assets/cine/premisse-3.webp',
       texte:
         'La seconde est sa matière, un front mince et dense, plus large que le ciel. Elle avance bien plus lentement : elle mettrait dix ans à venir jusqu’à nous.',
-      duree: 14,
+      duree: 11.33,
       effet: 'zoom-arriere',
       fondu: 'aucun',
       bruitage: '',
@@ -406,7 +436,7 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
       image: '/assets/cine/premisse-3.webp',
       texte:
         'En quelques minutes, elle emportera tout l’air du monde : le bleu du ciel, le vent, et le souffle de chaque être vivant.',
-      duree: 11,
+      duree: 8.48,
       effet: 'zoom-avant',
       fondu: 'aucun',
       bruitage: 'souffle-vapeur',
@@ -417,7 +447,7 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
       // le compteur s'allume : une seconde de plus, le temps de le lire
       image: '/assets/cine/rebours-1.webp',
       texte: 'Ce jour-là, l’humanité a appris à compter à rebours.',
-      duree: 6.5,
+      duree: 4.96,
       effet: 'zoom-avant',
       fondu: 'noir',
       bruitage: '',
@@ -429,7 +459,7 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
       // le compteur, un instant : le temps a passé
       image: '/assets/cine/rebours-2.webp',
       texte: '',
-      duree: 3,
+      duree: 2.72,
       effet: 'fixe',
       fondu: 'noir',
       bruitage: '',
@@ -440,7 +470,7 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
       image: '/assets/cine/premisse-1.webp',
       texte:
         'Alors, pour la première fois de leur histoire, les humains n’ont plus formé qu’un seul peuple, sous un seul ciel. Et c’était ce ciel qu’il fallait sauver.',
-      duree: 14,
+      duree: 11.08,
       effet: 'zoom-arriere',
       fondu: 'noir',
       bruitage: '',
@@ -451,7 +481,7 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
       image: '/assets/cine/premisse-4.webp',
       texte:
         'Ils ont tout mis en commun, jusqu’à leurs rêves d’enfants. Et contre une étoile, ils ont allumé des étoiles.',
-      duree: 10,
+      duree: 8.46,
       effet: 'zoom-avant',
       fondu: 'noir',
       bruitage: '',
@@ -462,7 +492,7 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
       image: '/assets/cine/premisse-5.webp',
       texte:
         'Autour de la Terre, ils ont tissé un bouclier de plasma, qui ne pourra s’allumer qu’une fois, et quelques instants seulement.',
-      duree: 11.5,
+      duree: 9.23,
       effet: 'zoom-arriere',
       fondu: 'noir',
       bruitage: '',
@@ -472,7 +502,7 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
     {
       image: '/assets/cine/premisse-5.webp',
       texte: 'Trop tôt, il s’éteindra devant un ciel vide. Trop tard, il n’y aura plus rien à protéger.',
-      duree: 8.5,
+      duree: 7.05,
       effet: 'zoom-avant',
       fondu: 'aucun',
       bruitage: '',
@@ -485,7 +515,7 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
       image: '/assets/cine/rebours-3.webp',
       texte:
         'Ils savaient l’année, puis le mois, puis le jour. Mais pour sauver le monde, il leur fallait la seconde.',
-      duree: 10.5,
+      duree: 7.77,
       effet: 'zoom-avant',
       fondu: 'noir',
       bruitage: '',
@@ -493,10 +523,11 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
       piste: '',
     },
     {
+      // 140,03 s : le sommet final commence
       image: '/assets/cine/approche-5.webp',
       texte:
         'Là-haut, ils ont bâti la station, cœur battant du bouclier, et au bout, un télescope qui leur donnera cette seconde.',
-      duree: 10.5,
+      duree: 8.71,
       effet: 'zoom-avant',
       fondu: 'noir',
       bruitage: '',
@@ -505,9 +536,10 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
     },
     {
       // le hublot plein cadre : derrière la buée, la lueur de la cuve
+      // (148,74 s, le plus fort du sommet)
       image: '/assets/cine/approche-6.webp',
       texte: 'Il ne lui manque qu’un miroir. Un miroir comme personne n’en a jamais fait.',
-      duree: 7,
+      duree: 5.79,
       effet: 'zoom-avant',
       fondu: 'aucun',
       bruitage: 'condensation',
@@ -516,21 +548,22 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
     },
     // ——— LE ZOOM SUR LE VOLUME, sans un mot ———
     {
+      // 154,53 s : le dernier coup du sommet, la musique retombe
       image: '/assets/cine/ouverture-1.webp',
       texte: '',
-      duree: 5,
+      duree: 6.85,
       effet: 'zoom-avant',
       fondu: 'noir',
       bruitage: '',
       ponctuation: '',
-      piste: 'cuve-tiede',
+      piste: '',
     },
     {
       // deux fois plus près, puis 3,2 : le zoom du lecteur ne pousse qu'à
       // 1,1, les planches sont déjà resserrées
       image: '/assets/cine/volume-1.webp',
       texte: '',
-      duree: 4.5,
+      duree: 4.62,
       effet: 'zoom-avant',
       fondu: 'aucun',
       bruitage: '',
@@ -538,9 +571,10 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
       piste: '',
     },
     {
+      // 166 s : le quasi-silence, la goutte, puis la dernière houle
       image: '/assets/cine/volume-2.webp',
       texte: '',
-      duree: 6,
+      duree: 8,
       effet: 'zoom-avant',
       fondu: 'aucun',
       bruitage: 'goutte-rosee',
