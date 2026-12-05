@@ -6,7 +6,7 @@ import {
   FORME_COIN,
   FORME_DISQUE,
 } from '../game/formes'
-import { MAT_CHAUD, MAT_WALL, subtractBox, type ObstacleBox, type SpongeDef } from '../game/level'
+import { MAT_CHAUD, MAT_SURCHAUFFEUR, MAT_WALL, subtractBox, type ObstacleBox, type SpongeDef } from '../game/level'
 import {
   coinsZone,
   dansZone,
@@ -395,16 +395,87 @@ describe('gomme — la découpe économe (05/12 : « 575 / 159 blocs » après q
     expect(recoller([a, c])).toHaveLength(2)
   })
 
-  it('recoller ne touche ni aux formes ni aux matières qui se dessinent à leur taille', () => {
+  it('recoller ne touche pas aux formes courbes', () => {
     const disques = [
       paroi({ minX: 0, minY: 0, maxX: 50, maxY: 50, forme: FORME_DISQUE }),
       paroi({ minX: 50, minY: 0, maxX: 100, maxY: 50, forme: FORME_DISQUE }),
     ]
     expect(recoller(disques)).toEqual(disques)
-    const chaudieres = [
-      { minX: 0, minY: 0, maxX: 50, maxY: 20, material: MAT_CHAUD },
-      { minX: 50, minY: 0, maxX: 100, maxY: 20, material: MAT_CHAUD },
-    ]
-    expect(recoller(chaudieres)).toEqual(chaudieres)
+  })
+
+  it('recoller recolle AUSSI le surchauffeur et la chaudière (05/12 : « rien à recoller » devant 214 / 159 blocs)', () => {
+    for (const material of [MAT_SURCHAUFFEUR, MAT_CHAUD]) {
+      const morceaux = [
+        { minX: 0, minY: 0, maxX: 50, maxY: 20, material },
+        { minX: 50, minY: 0, maxX: 100, maxY: 20, material },
+        { minX: 100, minY: 0, maxX: 150, maxY: 20, material },
+      ]
+      const r = recoller(morceaux)
+      expect(r).toHaveLength(1)
+      expect(r[0]).toMatchObject({ minX: 0, maxX: 150, minY: 0, maxY: 20, material })
+    }
+  })
+})
+
+describe('gomme — les traits en diagonale (05/12 : « 214 / 159 blocs » en surchauffeur)', () => {
+  // des barres de surchauffeur empilées, six traits en zigzag au pinceau 32
+  function zigzags(graine = 3): { boxes: ObstacleBox[]; traits: { x: number; y: number }[][] } {
+    const boxes: ObstacleBox[] = []
+    const ys = [0, 60, 100, 150, 200, 250, 300, 340, 390, 460]
+    for (let i = 0; i + 1 < ys.length; i++) boxes.push({ minX: 0, minY: ys[i], maxX: 640, maxY: ys[i + 1], material: MAT_SURCHAUFFEUR })
+    let s = graine
+    const r = (): number => ((s = (s * 16807) % 2147483647) / 2147483647)
+    const traits: { x: number; y: number }[][] = []
+    for (let k = 0; k < 6; k++) {
+      const y0 = 60 + k * 60 + r() * 30
+      const pts = []
+      let x = 20, y = y0
+      // zigzag en diagonale, segments de 60-120, pente ±0.3-0.8
+      let dir = r() < 0.5 ? 1 : -1
+      while (x < 620) {
+        const L = 60 + r() * 60
+        const p = (0.3 + r() * 0.5) * dir
+        const n = Math.round(L / 4)
+        for (let i = 0; i < n; i++) {
+          x += 4 / Math.hypot(1, p); y += (4 * p) / Math.hypot(1, p)
+          pts.push({ x: x + r() * 2, y: y + r() * 2 })
+        }
+        dir = -dir
+      }
+      traits.push(pts)
+    }
+    return { boxes, traits }
+  }
+
+  it('six zigzags dans des barres empilées restent sous 160 blocs (324 avant la couverture)', () => {
+    const { boxes, traits } = zigzags()
+    let bs: ObstacleBox[] = boxes
+    const toutes = traits.map((t) => zonesPinceau(t, 32, 0))
+    for (const zs of toutes) bs = gommerPieces(bs, zs).restantes
+    expect(bs.length).toBeLessThan(160)
+    // les pièces se chevauchent, mais la matière est la même : rien
+    // n'apparaît, presque rien ne se perd
+    let perdus = 0
+    let apparus = 0
+    let total = 0
+    for (let x = 1; x < 640; x += 3.1) {
+      for (let y = 1; y < 460; y += 2.9) {
+        const attendu = boxes.some((b) => dansForme(b, x, y)) && !toutes.some((zs) => zs.some((z) => dansZone(z, x, y)))
+        const obtenu = bs.some((b) => dansForme(b, x, y))
+        total++
+        if (attendu && !obtenu) perdus++
+        if (!attendu && obtenu) apparus++
+      }
+    }
+    expect(apparus).toBe(0)
+    expect(perdus / total).toBeLessThan(0.005)
+    for (const b of bs) expect(b.material).toBe(MAT_SURCHAUFFEUR)
+  })
+
+  it('le bilan compte les pièces d’origine', () => {
+    const { boxes, traits } = zigzags()
+    const r = gommerPieces(boxes, zonesPinceau(traits[0], 32, 0))
+    expect(r.rognees + r.effacees).toBeGreaterThan(0)
+    expect(r.rognees + r.effacees + r.epargnees).toBeLessThanOrEqual(boxes.length)
   })
 })
