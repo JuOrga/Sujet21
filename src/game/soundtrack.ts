@@ -335,6 +335,12 @@ export class Soundtrack {
   // est jeté, il ne part jamais en retard par-dessus.
   private chansonEnCours: { src: AudioBufferSourceNode; gain: GainNode } | null = null
   private jetonChanson = 0
+  // LA CHANSON ATTENDUE : demandée, pas encore partie (elle se charge, se
+  // décode). Le lieu se tait DÈS la demande : au premier lancement, le jeu
+  // commence au hub et l'ouverture part aussitôt ; mesuré le 05/12, le
+  // morceau du hub jouait sous l'intro le temps du chargement (quatre
+  // secondes dans le conteneur, plus sur un réseau lent).
+  private chansonAttendue = false
   /** Appelé quand le lit d'accueil (re)part — dont au réveil du son : une
    * piste demandée son coupé part alors, et le lecteur doit le savoir. */
   onLitAccueil: ((fichier: string | null) => void) | null = null
@@ -452,7 +458,9 @@ export class Soundtrack {
     // taisent le temps qu'elle joue, et reviennent seuls quand elle finit.
     // Sans ça, l'ouverture jouerait sa chanson par-dessus la paire de la
     // cuve (on y entre au premier lancement, la cuve tourne déjà derrière).
-    const place = this.chansonEnCours ? 0 : 1
+    // Attendue, elle tient déjà sa place : le lieu ne joue pas sous le noir
+    // de l'ouverture en attendant qu'elle arrive.
+    const place = this.chansonEnCours || this.chansonAttendue ? 0 : 1
     // le morceau reste chargé hors jeu (à zéro, donc en pause) : revenir du
     // menu le reprend où il en était. Seul un AUTRE lieu, ou un tableau qui
     // impose son ambiance, le lâche. Sous une chanson, même chose : il se
@@ -567,8 +575,13 @@ export class Soundtrack {
     // les lits ne reviennent que si rien ne repart : une reprise ne doit pas
     // les rouvrir pour quelques millisecondes
     if (!nom || !this.eveille) {
+      this.chansonAttendue = false
       this.applique()
       return null
+    }
+    if (!this.chansonAttendue) {
+      this.chansonAttendue = true
+      this.applique()
     }
     const buf = await this.charge(nom)
     if (jeton !== this.jetonChanson) return null // une demande plus récente décide
@@ -590,6 +603,8 @@ export class Soundtrack {
     // montage resterait figé sur sa première planche
     const depart = Math.max(0, depuis())
     if (!buf || !ctx || !this.musique || ctx.state !== 'running' || depart >= buf.duration - 0.05) {
+      // elle ne jouera pas : le lieu revient plutôt que de laisser le silence
+      this.chansonAttendue = false
       this.applique()
       return null
     }
@@ -609,6 +624,7 @@ export class Soundtrack {
     src.start(t0, depart)
     const enCours = { src, gain }
     this.chansonEnCours = enCours
+    this.chansonAttendue = false
     src.onended = () => {
       gain.disconnect()
       if (this.chansonEnCours !== enCours) return
