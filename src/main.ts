@@ -7354,17 +7354,54 @@ function defilableSous(depart: HTMLElement | null): HTMLElement | null {
 editeurHote.addEventListener('pointermove', (e) => {
   editeurDefilable = defilableSous(e.target as HTMLElement)
 })
+// La répétition de la croix en mode Redimensionner : un cran au front, puis,
+// tenue plus de 0,35 s, un cran toutes les 0,08 s.
+let croixRedimTenue = 0
+let croixRedimProchain = 0
+function pousseCuveManette(ed: LevelEditor, dt: number): void {
+  const PAS = 200 // unités : 100 de chaque côté, cinq carreaux de grille
+  const sens: [number, 'x' | 'y', number][] = [
+    [BOUTON.DROITE, 'x', PAS],
+    [BOUTON.GAUCHE, 'x', -PAS],
+    [BOUTON.HAUT, 'y', PAS],
+    [BOUTON.BAS, 'y', -PAS],
+  ]
+  const tenu = sens.find(([b]) => manette.tenu(b))
+  if (!tenu) {
+    croixRedimTenue = 0
+    return
+  }
+  const [b, axe, delta] = tenu
+  if (manette.edge(b)) {
+    croixRedimTenue = 0
+    croixRedimProchain = 0.35
+    ed.pousseCuve(axe, delta)
+    return
+  }
+  croixRedimTenue += dt
+  if (croixRedimTenue >= croixRedimProchain) {
+    croixRedimProchain = croixRedimTenue + 0.08
+    ed.pousseCuve(axe, delta)
+  }
+}
 function defileEditeur(dt: number): void {
   // LA CARTE à la manette (Steam Deck : pas de roulette, et l'écran tactile
   // ne pince pas en mode Jeu) — les mêmes gestes qu'en partie : RT zoome,
   // LT dézoome (la croix ↕ aussi), le stick droit promène la vue, L3
   // recadre. Seul l'éditeur de tableaux a une carte : l'atelier aussi.
   if (editor) {
+    // R3 ouvre ou ferme le mode REDIMENSIONNER ; tant qu'il est ouvert, la
+    // croix ne zoome plus (RT et LT restent) : ← → rétrécit / élargit la
+    // salle, ↓ ↑ l'abaisse / la grandit, des deux côtés à la fois. Tenue,
+    // elle répète — une salle de triptyque se tire sans marteler.
+    if (manette.edge(BOUTON.R3)) editor.basculeRedim()
+    const redim = editor.redimEnCours()
+    if (redim) pousseCuveManette(editor, dt)
     const f = facteurManette(
       manette.rtVal,
       manette.ltVal,
-      manette.zoomAvant,
-      manette.zoomArriere,
+      !redim && manette.zoomAvant,
+      !redim && manette.zoomArriere,
       dt,
     )
     if (f !== 1) editor.zoomVue(f)
