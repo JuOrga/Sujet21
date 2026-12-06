@@ -287,6 +287,7 @@ import { aideDe } from './aidesAtelier'
 import { defileLigne } from './defileLigne'
 import { CLE_ATELIER_META, CLE_ATELIER_SALLE, CLE_ATELIER_SALLES } from '../game/clesAtelier'
 import { zoomBorne } from './zoomVue'
+import { centreSymetrie, miroirsAutour, placeAxe, priseAxeSous, priseDuMode, pousseAxe, type PriseAxe } from './symetrie'
 import { debordent, dimensionsCuve, poigneeCuveSous, pousseCuve, tireCuve, type Bornes, type PoigneeCuve } from './cuve'
 import { installeBandeaux, type Bandeaux, type Cote } from './bandeaux'
 import {
@@ -759,6 +760,8 @@ export class LevelEditor {
     // le trait du PINCEAU de la gomme, point par point (monde, sans aimant)
     | { mode: 'pinceau'; pts: { x: number; y: number }[] }
     | { mode: 'arc3'; a: { x: number; y: number }; b: { x: number; y: number } }
+    // l'AXE DE LA SYMÉTRIE tenu : sa ligne verticale, l'horizontale ou les deux
+    | { mode: 'axe'; prise: PriseAxe }
     // LE CADRE DE SÉLECTION : tracé dans le vide à l'outil Sélection, il
     // retient tout ce qu'il entoure entièrement. `ajout` (Maj tenue) :
     // le cadre s'ajoute à la sélection en cours au lieu de la remplacer.
@@ -906,6 +909,13 @@ export class LevelEditor {
   /** L'arc en trois points en attente de son troisième point : ses deux
    *  bouts sont posés, la souris le courbe. */
   private arcAttente: { a: { x: number; y: number }; b: { x: number; y: number } } | null = null
+  /** Où passe l'axe de la symétrie : null = au milieu de la salle. On le
+   *  place soi-même (JuC137, 06/12) : au milieu seulement, on ne dessinait
+   *  pas en miroir autour d'un pilier décentré. */
+  private axeSymetrie: { x: number; y: number } | null = null
+  /** « Placer l'axe » enfoncé : toucher la salle y amène l'axe, et la croix
+   *  de la manette le pousse (main.ts) au lieu de zoomer. */
+  private axeEnMain = false
   /** L'ACCROCHE MAGNÉTIQUE : là où le trait a commencé collé (une paroi), la
    *  cible que propose la souris en ce moment, et si le trait s'est assez
    *  éloigné de son début pour pouvoir y revenir (refermer une boucle). */
@@ -3868,6 +3878,27 @@ export class LevelEditor {
         this.commit('Étiquette posée.')
         return
       }
+      if (this.tool.kind === 'pinceau' && this.pinceauSymetrie !== 'non') {
+        // l'AXE se prend partout quand « Placer l'axe » est enfoncé, sinon
+        // par sa ligne pointillée (à quelques pixels près) — avant tout
+        // geste : un trait qui commencerait sur l'axe ne le lâcherait pas
+        const prise = this.axeEnMain
+          ? priseDuMode(this.pinceauSymetrie)
+          : priseAxeSous(
+              this.pinceauSymetrie,
+              centreSymetrie(this.level.bounds, this.axeSymetrie),
+              w,
+              Math.max(8, this.prise * 0.6) / this.zoom,
+            )
+        if (prise) {
+          this.arcAttente = null
+          this.drag = { mode: 'axe', prise }
+          if (this.axeEnMain) this.amenerAxe(prise, w)
+          this.canvas.style.cursor = prise === 'x' ? 'ew-resize' : prise === 'y' ? 'ns-resize' : 'move'
+          this.draw()
+          return
+        }
+      }
       if (this.tool.kind === 'pinceau' && this.pinceauGeste === 'remplir') {
         this.remplirZone(w)
         return
@@ -3971,6 +4002,18 @@ export class LevelEditor {
         if (this.tool.kind === 'select' && this.pointeur === 'mouse')
           this.majBulle(e.clientX, e.clientY, w.x, w.y)
         else this.cacheBulle()
+        // au-dessus de l'axe de la symétrie : il se prend, le curseur le dit
+        if (this.tool.kind === 'pinceau' && this.pinceauSymetrie !== 'non') {
+          const prise = this.axeEnMain
+            ? priseDuMode(this.pinceauSymetrie)
+            : priseAxeSous(
+                this.pinceauSymetrie,
+                centreSymetrie(this.level.bounds, this.axeSymetrie),
+                w,
+                Math.max(8, this.prise * 0.6) / this.zoom,
+              )
+          if (prise) c.style.cursor = prise === 'x' ? 'ew-resize' : prise === 'y' ? 'ns-resize' : 'move'
+        }
         // la pointe du pinceau suit la souris
         if (this.pinceauEnMain()) {
           // au repos, l'anneau annonce où le trait COMMENCERA collé
@@ -4027,6 +4070,8 @@ export class LevelEditor {
       } else if (d.mode === 'create') {
         d.x1 = this.snapped(w.x)
         d.y1 = this.snapped(w.y)
+      } else if (d.mode === 'axe') {
+        this.amenerAxe(d.prise, w)
       } else if (d.mode === 'arc3') {
         // le second bout de l'arc, collé lui aussi
         this.pinceauAimant = e.altKey ? null : accroche(w, this.level.boxes, this.rayonAccroche())
@@ -4408,6 +4453,12 @@ export class LevelEditor {
         this.finLasso(d)
         return
       }
+      if (d.mode === 'axe') {
+        this.canvas.style.cursor = 'crosshair'
+        this.status(this.messageAxe())
+        this.draw()
+        return
+      }
       if (d.mode === 'arc3') {
         this.pinceauAimant = null
         if (Math.hypot(d.b.x - d.a.x, d.b.y - d.a.y) < Math.max(8, this.pinceauTaille)) {
@@ -4541,6 +4592,8 @@ export class LevelEditor {
         this.deleteSel()
       } else if (e.key === 'Escape' && this.redimCuve) {
         this.basculeRedim(false)
+      } else if (e.key === 'Escape' && this.axeEnMain) {
+        this.basculeAxe(false)
       } else if (e.key === 'Escape') {
         // un arc à moitié posé : Échap n'annule que lui
         if (this.arcAttente) {
@@ -5390,6 +5443,7 @@ export class LevelEditor {
     }
     // prendre un outil, c'est quitter le redimensionnement
     if (this.redimCuve) this.basculeRedim(false)
+    this.axeEnMain = false
     for (const b of Array.from(this.host.querySelectorAll('.ed-tool'))) {
       b.classList.toggle(
         'active',
@@ -7224,15 +7278,33 @@ export class LevelEditor {
     // l'axe (ou les deux axes) de la symétrie
     if (T.length > 1) {
       const b = this.level.bounds
-      const cx = (b.minX + b.maxX) / 2
-      const cy = (b.minY + b.maxY) / 2
+      const { x: cx, y: cy } = centreSymetrie(b, this.axeSymetrie)
+      const tenu = this.axeEnMain || this.drag?.mode === 'axe'
       g.save()
       g.setLineDash([10, 6])
-      g.strokeStyle = 'rgba(180,160,255,0.75)'
-      g.lineWidth = 1.5
+      g.strokeStyle = tenu ? 'rgba(214,200,255,0.95)' : 'rgba(180,160,255,0.75)'
+      g.lineWidth = tenu ? 2.5 : 1.5
       g.beginPath()
       if (this.pinceauSymetrie !== 'horizontale') ligne([{ x: cx, y: b.minY }, { x: cx, y: b.maxY }], false)
       if (this.pinceauSymetrie !== 'verticale') ligne([{ x: b.minX, y: cy }, { x: b.maxX, y: cy }], false)
+      g.stroke()
+      // LA POIGNÉE : un losange au croisement (ou au milieu du trait seul),
+      // pour dire que l'axe se prend — on la tire, ou toute la ligne
+      g.setLineDash([])
+      const px = this.pinceauSymetrie === 'horizontale' ? (b.minX + b.maxX) / 2 : cx
+      const py = this.pinceauSymetrie === 'verticale' ? (b.minY + b.maxY) / 2 : cy
+      const s = this.toScreen(px, py)
+      const r = tenu ? 9 : 7
+      g.beginPath()
+      g.moveTo(s.sx, s.sy - r)
+      g.lineTo(s.sx + r, s.sy)
+      g.lineTo(s.sx, s.sy + r)
+      g.lineTo(s.sx - r, s.sy)
+      g.closePath()
+      g.fillStyle = tenu ? 'rgba(214,200,255,0.95)' : 'rgba(180,160,255,0.8)'
+      g.strokeStyle = 'rgba(20,16,40,0.9)'
+      g.lineWidth = 1.5
+      g.fill()
       g.stroke()
       g.restore()
     }
@@ -7351,25 +7423,76 @@ export class LevelEditor {
   }
 
   /** Les MIROIRS de la symétrie : l'identité d'abord, puis les reflets
-   *  autour du milieu de la salle. */
+   *  autour de l'axe (placé, ou le milieu de la salle). */
   private miroirs(): ((p: { x: number; y: number }) => { x: number; y: number })[] {
+    return miroirsAutour(this.pinceauSymetrie, centreSymetrie(this.level.bounds, this.axeSymetrie))
+  }
+
+  /** « Placer l'axe » est-il enfoncé ? (main.ts : la croix de la manette
+   *  pousse alors l'axe au lieu de zoomer) */
+  axeEnCours(): boolean {
+    return this.axeEnMain && this.tool.kind === 'pinceau' && this.pinceauSymetrie !== 'non'
+  }
+
+  /** Enfonce ou relâche « Placer l'axe ». */
+  basculeAxe(oui = !this.axeEnMain): void {
+    this.axeEnMain = oui && this.pinceauSymetrie !== 'non'
+    this.syncProps()
+    this.status(
+      this.axeEnMain
+        ? 'Placer l’axe : touchez ou glissez dans la salle, l’axe vient là.' +
+            (this.manetteBranchee() ? ' Manette : la croix le pousse.' : '') +
+            ' Échap ou le bouton pour finir.'
+        : this.messageAxe(),
+    )
+    this.draw()
+  }
+
+  /** L'axe ramené au milieu de la salle. */
+  axeAuMilieu(): void {
+    this.axeSymetrie = null
+    this.status('Axe de la symétrie au milieu de la salle.')
+    this.draw()
+  }
+
+  /** LA MANETTE, « Placer l'axe » enfoncé : un cran de la croix pousse
+   *  l'axe d'un carreau de grille. */
+  pousseAxeSym(axe: 'x' | 'y', sens: number): void {
+    if (!this.axeEnCours()) return
     const b = this.level.bounds
-    const cx = (b.minX + b.maxX) / 2
-    const cy = (b.minY + b.maxY) / 2
-    const id = (p: { x: number; y: number }): { x: number; y: number } => ({ x: p.x, y: p.y })
-    const v = (p: { x: number; y: number }): { x: number; y: number } => ({ x: 2 * cx - p.x, y: p.y })
-    const h = (p: { x: number; y: number }): { x: number; y: number } => ({ x: p.x, y: 2 * cy - p.y })
-    const vh = (p: { x: number; y: number }): { x: number; y: number } => ({ x: 2 * cx - p.x, y: 2 * cy - p.y })
-    switch (this.pinceauSymetrie) {
-      case 'verticale':
-        return [id, v]
-      case 'horizontale':
-        return [id, h]
-      case 'double':
-        return [id, v, h, vh]
-      default:
-        return [id]
-    }
+    const c = centreSymetrie(b, this.axeSymetrie)
+    const n = pousseAxe(b, c, this.pinceauSymetrie, axe, sens * this.grid)
+    if (n.x === c.x && n.y === c.y) return
+    this.axeSymetrie = n
+    this.status(this.messageAxe())
+    this.draw()
+  }
+
+  /** L'axe tenu par `prise`, amené au point visé (grille, milieu aimanté). */
+  private amenerAxe(prise: PriseAxe, w: { x: number; y: number }): void {
+    const b = this.level.bounds
+    this.axeSymetrie = placeAxe(
+      b,
+      centreSymetrie(b, this.axeSymetrie),
+      prise,
+      w,
+      this.snap ? this.grid : 0,
+      10 / this.zoom,
+    )
+  }
+
+  private messageAxe(): string {
+    const b = this.level.bounds
+    const c = centreSymetrie(b, this.axeSymetrie)
+    const m = { x: (b.minX + b.maxX) / 2, y: (b.minY + b.maxY) / 2 }
+    const ecart = (v: number, mil: number, plus: string, moins: string): string =>
+      Math.abs(v - mil) < 0.5 ? 'au milieu' : `${Math.round(Math.abs(v - mil))} ${v > mil ? plus : moins} du milieu`
+    const morceaux: string[] = []
+    if (this.pinceauSymetrie === 'verticale' || this.pinceauSymetrie === 'double')
+      morceaux.push(`axe vertical ${ecart(c.x, m.x, 'à droite', 'à gauche')}`)
+    if (this.pinceauSymetrie === 'horizontale' || this.pinceauSymetrie === 'double')
+      morceaux.push(`axe horizontal ${ecart(c.y, m.y, 'au-dessus', 'au-dessous')}`)
+    return `Symétrie : ${morceaux.join(', ')}.`
   }
 
   /** La matière courante, en modèle de pièce. */
@@ -7576,7 +7699,13 @@ export class LevelEditor {
         ['double', 'Les deux'],
       ]) +
       (this.pinceauSymetrie !== 'non'
-        ? `<p class="ed-empty" style="margin:0 0 8px">Chaque geste se répète en miroir autour du milieu de la salle (la ligne pointillée).</p>`
+        ? `<div class="ed-pal-choix" style="margin:0 0 6px">` +
+          `<button type="button" class="ed-pal-btn${this.axeEnMain ? ' on' : ''}" style="flex:1 0 45%" aria-pressed="${this.axeEnMain}" data-pinceau-axe="placer">Placer l’axe</button>` +
+          `<button type="button" class="ed-pal-btn" style="flex:1 0 45%" data-pinceau-axe="milieu"${this.axeSymetrie ? '' : ' disabled'}>Au milieu</button>` +
+          `</div>` +
+          `<p class="ed-empty" style="margin:0 0 8px">Chaque geste se répète en miroir autour de l’axe pointillé. Tirez-le par sa ligne ou son losange` +
+          (this.manetteBranchee() ? ', ou « Placer l’axe » puis la croix de la manette' : '') +
+          `.</p>`
         : '')
     return (
       `<div class="ed-pal-tete"><small>Outil</small><b>Pinceau de parois</b>` +
@@ -7668,7 +7797,12 @@ export class LevelEditor {
     })
     branche('pinceau-symetrie', (v) => {
       this.pinceauSymetrie = v === 'verticale' || v === 'horizontale' || v === 'double' ? v : 'non'
-      this.status(this.pinceauSymetrie === 'non' ? 'Symétrie : aucune.' : 'Symétrie : chaque geste se répète en miroir.')
+      if (this.pinceauSymetrie === 'non') this.axeEnMain = false
+      this.status(this.pinceauSymetrie === 'non' ? 'Symétrie : aucune.' : 'Symétrie : chaque geste se répète en miroir. ' + this.messageAxe())
+    })
+    branche('pinceau-axe', (v) => {
+      if (v === 'milieu') this.axeAuMilieu()
+      else this.basculeAxe()
     })
     for (const b of Array.from(host.querySelectorAll<HTMLElement>('[data-pinceau-pointe]')))
       b.addEventListener('click', () => {
