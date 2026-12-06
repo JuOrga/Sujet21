@@ -275,6 +275,7 @@ import { aideDe } from './aidesAtelier'
 import { defileLigne } from './defileLigne'
 import { CLE_ATELIER_META, CLE_ATELIER_SALLE, CLE_ATELIER_SALLES } from '../game/clesAtelier'
 import { zoomBorne } from './zoomVue'
+import { debordent, dimensionsCuve, poigneeCuveSous, pousseCuve, tireCuve, type Bornes, type PoigneeCuve } from './cuve'
 import { installeBandeaux, type Bandeaux, type Cote } from './bandeaux'
 import {
   empreinteSalle,
@@ -779,7 +780,16 @@ export class LevelEditor {
         start: Rect
         pivot?: { x: number; y: number; angle: number; poignee: Poignee }
       }
-    | { mode: 'rotate'; index: number } = null
+    | { mode: 'rotate'; index: number }
+    // UN BORD DE LA CUVE au bout du pointeur (bouton Redimensionner) :
+    // `depart` = les bornes au moment de la prise, le geste s'y rapporte
+    | { mode: 'cuve'; code: PoigneeCuve; ox: number; oy: number; depart: Bornes } = null
+
+  // LE MODE REDIMENSIONNER (bouton de la scène, R3 à la manette) : le
+  // contour de la cuve porte des poignées, et le clic ne sert plus qu'à les
+  // tirer — ou, dans le vide, à promener la vue. Rien d'autre ne se
+  // sélectionne : on ne déplace pas une paroi en voulant agrandir la salle.
+  private redimCuve = false
 
   // Sélection MULTIPLE (Maj + clic) : déplacée d'un bloc, supprimée d'un
   // coup, ou passée aux outils d'alignement du panneau.
@@ -1545,6 +1555,98 @@ export class LevelEditor {
   basculeBandeau(cote: Cote): void {
     if (cote === 'g' && this.joueur) return
     this.bandeaux?.bascule(cote)
+  }
+
+  /** Entre dans le mode Redimensionner ou en sort (bouton de la scène,
+   *  R3 à la manette, Échap). En entrant, la vue recule : il faut de la
+   *  place autour de la cuve pour la tirer plus grande. */
+  basculeRedim(oui = !this.redimCuve): void {
+    if (oui === this.redimCuve) return
+    this.redimCuve = oui
+    if (this.drag?.mode === 'cuve') this.drag = null
+    const bouton = this.host.querySelector<HTMLElement>('#ed-redim')
+    bouton?.classList.toggle('active', oui)
+    bouton?.setAttribute('aria-pressed', String(oui))
+    this.host.classList.toggle('ed-redim', oui)
+    if (oui) {
+      this.sel = null
+      this.multi = []
+      if (this.tool.kind !== 'select') {
+        this.redimCuve = false // setTool sortirait du mode qu'on ouvre
+        this.setTool({ kind: 'select' })
+        this.redimCuve = true
+      }
+      this.syncProps()
+      this.fitView()
+      this.zoom = zoomBorne(this.zoom, 0.7)
+      this.canvas.style.cursor = 'grab'
+      this.status(
+        `Redimensionner (${dimensionsCuve(this.level.bounds)}) : tirez un bord ou un coin de la salle. Ailleurs, glisser déplace la vue. Échap ou le bouton pour finir.` +
+          (this.manetteBranchee() ? ' Manette : la croix élargit ← → et grandit ↑ ↓, R3 pour finir.' : ''),
+      )
+    } else {
+      this.canvas.style.cursor = 'default'
+      this.status(`Salle de ${dimensionsCuve(this.level.bounds)}.`)
+    }
+  }
+
+  /** Le mode Redimensionner est-il ouvert ? (main.ts : la croix de la
+   *  manette change de rôle tant qu'il l'est) */
+  redimEnCours(): boolean {
+    return this.redimCuve
+  }
+
+  /** LA MANETTE en mode Redimensionner : un cran de la croix élargit ou
+   *  rétrécit la salle sur un axe, des deux côtés à la fois. */
+  pousseCuve(axe: 'x' | 'y', delta: number): void {
+    if (!this.redimCuve) return
+    const avant = { ...this.level.bounds }
+    Object.assign(this.level.bounds, pousseCuve(this.level.bounds, axe, delta))
+    const b = this.level.bounds
+    if (b.minX === avant.minX && b.maxX === avant.maxX && b.minY === avant.minY && b.maxY === avant.maxY) {
+      this.status(`Salle au plus petit dans ce sens (${dimensionsCuve(b)}).`)
+      return
+    }
+    this.majChampsCuve()
+    this.commit(this.messageCuve())
+  }
+
+  private manetteBranchee(): boolean {
+    try {
+      return Array.from(navigator.getGamepads?.() ?? []).some((p) => p?.connected)
+    } catch {
+      return false
+    }
+  }
+
+  /** Les quatre champs « Dimensions de la cuve » suivent le geste : on lit
+   *  les nombres en tirant, et ils restent justes si on y retouche ensuite. */
+  private majChampsCuve(): void {
+    const b = this.level.bounds
+    const ecrit = (id: string, v: number): void => {
+      const el = this.host.querySelector<HTMLInputElement>('#' + id)
+      if (el) el.value = String(Math.round(v))
+    }
+    ecrit('ed-bxmin', b.minX)
+    ecrit('ed-bxmax', b.maxX)
+    ecrit('ed-bymin', b.minY)
+    ecrit('ed-bymax', b.maxY)
+  }
+
+  /** Ce que dit la ligne d'aide après un redimensionnement : la taille, et
+   *  ce qui déborde désormais — un rétrécissement peut laisser des parois
+   *  dehors sans que rien ne bouge à l'écran. */
+  private messageCuve(): string {
+    const b = this.level.bounds
+    const dehors =
+      debordent(b, this.level.boxes) +
+      ((this.level.spawn.x < b.minX || this.level.spawn.x > b.maxX || this.level.spawn.y < b.minY || this.level.spawn.y > b.maxY) ? 1 : 0)
+    return (
+      `Salle de ${dimensionsCuve(b)}.` +
+      (dehors > 0
+        ? ` Attention : ${dehors} élément${dehors > 1 ? 's' : ''} dépasse${dehors > 1 ? 'nt' : ''} du bord.`
+        : '')
+    )
   }
 
   /** Tout le tableau dans la vue — le bouton Recadrer, et L3. */
@@ -3047,6 +3149,24 @@ export class LevelEditor {
         return
       }
 
+      // REDIMENSIONNER : un bord ou un coin de la cuve se tire ; ailleurs,
+      // le glisser promène la vue (une grande salle se parcourt sans
+      // quitter le mode). La prise est large : un trait se vise mal au pavé.
+      if (this.redimCuve && e.button === 0) {
+        const code = poigneeCuveSous(
+          this.level.bounds,
+          sx,
+          sy,
+          (x, y) => this.toScreen(x, y),
+          Math.max(this.prise, 14),
+        )
+        this.drag = code
+          ? { mode: 'cuve', code, ox: w.x, oy: w.y, depart: { ...this.level.bounds } }
+          : { mode: 'pan', sx, sy, camX: this.camX, camY: this.camY }
+        this.draw()
+        return
+      }
+
       // LA GOMME PREND L'ANGLE de la pièce visée (pour raccourcir une paroi
       // penchée d'une coupe qui la suit) — ce clic-là ne gomme pas
       if (this.gommePrendAngle && this.tool.kind === 'gomme' && e.button === 0) {
@@ -3769,6 +3889,18 @@ export class LevelEditor {
         return
       }
 
+      if (!this.drag && this.redimCuve) {
+        const code = poigneeCuveSous(
+          this.level.bounds,
+          sx,
+          sy,
+          (x, y) => this.toScreen(x, y),
+          Math.max(this.prise, 14),
+        )
+        c.style.cursor = code ? LevelEditor.curseurPoignee(code) : 'grab'
+        this.cacheBulle()
+        return
+      }
       if (!this.drag) {
         c.style.cursor =
           this.tool.kind !== 'select'
@@ -3794,6 +3926,13 @@ export class LevelEditor {
       }
       this.cacheBulle()
       const d = this.drag
+      if (d.mode === 'cuve') {
+        const n = tireCuve(d.depart, d.code, w.x - d.ox, w.y - d.oy, (v) => this.snapped(v))
+        Object.assign(this.level.bounds, n)
+        this.majChampsCuve()
+        this.draw()
+        return
+      }
       if (d.mode === 'rotate') {
         const b = this.level.boxes[d.index]
         if (b) {
@@ -4123,6 +4262,15 @@ export class LevelEditor {
       this.ecarts = []
       this.railAccroche = null
       if (!d) return
+      if (d.mode === 'cuve') {
+        const b = this.level.bounds
+        if (b.minX === d.depart.minX && b.maxX === d.depart.maxX && b.minY === d.depart.minY && b.maxY === d.depart.maxY) {
+          this.draw()
+          return
+        }
+        this.commit(this.messageCuve())
+        return
+      }
       if (d.mode === 'aim') {
         this.setTool({ kind: 'select' })
         this.commit(
@@ -4319,6 +4467,8 @@ export class LevelEditor {
       if (e.key === 'Delete' || e.key === 'Backspace') {
         e.preventDefault()
         this.deleteSel()
+      } else if (e.key === 'Escape' && this.redimCuve) {
+        this.basculeRedim(false)
       } else if (e.key === 'Escape') {
         if (this.cutWinner !== null) {
           this.cutWinner = null
@@ -5152,6 +5302,8 @@ export class LevelEditor {
 
   private setTool(t: Tool): void {
     this.tool = t
+    // prendre un outil, c'est quitter le redimensionnement
+    if (this.redimCuve) this.basculeRedim(false)
     for (const b of Array.from(this.host.querySelectorAll('.ed-tool'))) {
       b.classList.toggle(
         'active',
@@ -5735,6 +5887,7 @@ export class LevelEditor {
       })
     }
 
+    this.el('ed-redim')?.addEventListener('click', () => this.basculeRedim())
     this.el('ed-fit').addEventListener('click', () => {
       this.fitView()
       this.draw()
@@ -11002,6 +11155,59 @@ export class LevelEditor {
       }
     }
 
+    if (this.redimCuve) this.dessineCuveRedim(g)
+
     this.el('ed-hint').textContent = this.hint
+  }
+
+  /** Le contour de la cuve en mode Redimensionner : trait vif, huit
+   *  poignées, et la mesure au-dessus — celle qu'on cherche en tirant. */
+  private dessineCuveRedim(g: CanvasRenderingContext2D): void {
+    const b = this.level.bounds
+    const a = this.toScreen(b.minX, b.maxY)
+    const d = this.toScreen(b.maxX, b.minY)
+    const tire = this.drag?.mode === 'cuve' ? this.drag.code : null
+    const ambre = '#ffc861'
+    g.save()
+    g.strokeStyle = ambre
+    g.lineWidth = 2
+    g.setLineDash([10, 6])
+    g.strokeRect(a.sx, a.sy, d.sx - a.sx, d.sy - a.sy)
+    g.setLineDash([])
+    // le bord tenu, souligné en plein
+    if (tire) {
+      g.lineWidth = 4
+      g.beginPath()
+      if (tire.includes('N')) { g.moveTo(a.sx, a.sy); g.lineTo(d.sx, a.sy) }
+      if (tire.includes('S')) { g.moveTo(a.sx, d.sy); g.lineTo(d.sx, d.sy) }
+      if (tire.includes('W')) { g.moveTo(a.sx, a.sy); g.lineTo(a.sx, d.sy) }
+      if (tire.includes('E')) { g.moveTo(d.sx, a.sy); g.lineTo(d.sx, d.sy) }
+      g.stroke()
+    }
+    const mx = (a.sx + d.sx) / 2
+    const my = (a.sy + d.sy) / 2
+    const poignees: [PoigneeCuve, number, number][] = [
+      ['NW', a.sx, a.sy], ['N', mx, a.sy], ['NE', d.sx, a.sy],
+      ['W', a.sx, my], ['E', d.sx, my],
+      ['SW', a.sx, d.sy], ['S', mx, d.sy], ['SE', d.sx, d.sy],
+    ]
+    for (const [code, x, y] of poignees) {
+      const r = code === tire ? 9 : 7
+      g.fillStyle = code === tire ? ambre : '#12202c'
+      g.strokeStyle = ambre
+      g.lineWidth = 2
+      g.fillRect(x - r, y - r, r * 2, r * 2)
+      g.strokeRect(x - r, y - r, r * 2, r * 2)
+    }
+    const texte = dimensionsCuve(b)
+    g.font = '600 13px ui-monospace, monospace'
+    const tw = g.measureText(texte).width
+    const ty = Math.max(18, a.sy - 16)
+    g.fillStyle = 'rgba(3, 7, 16, 0.85)'
+    g.fillRect(mx - tw / 2 - 8, ty - 14, tw + 16, 20)
+    g.fillStyle = ambre
+    g.textAlign = 'center'
+    g.fillText(texte, mx, ty)
+    g.restore()
   }
 }
