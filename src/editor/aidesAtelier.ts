@@ -166,8 +166,8 @@ export const AIDES_ATELIER: Readonly<Record<string, AideAtelier>> = {
   pinceau: {
     geste: 'Peignez, bouton tenu : le trait devient une paroi.',
     aSavoir: [
-      'Ce qui est tracé à peu près droit ressort droit.',
-      'Pointe ronde pour les formes souples, carrée pour les murs nets.',
+      'Ce qui est tracé à peu près droit ressort droit ; un carré, un triangle, un cercle… ressortent parfaits.',
+      'Trois gestes à droite : trait libre, arc en 3 points, remplir une zone ; et la symétrie.',
       'Il prend la matière de la dernière paroi choisie.',
     ],
   },

@@ -39,6 +39,7 @@ import {
   zoneName,
   zoneOutline,
   type LevelDef,
+  type ObstacleBox,
   type DecalDef,
   type SpongeDef,
   type StructureDef,
@@ -152,6 +153,7 @@ import {
   accroche,
   FORCES_REDRESSE,
   peindreParoi,
+  piece,
   redresseTrait,
   sommetCarre,
   type Accroche,
@@ -159,6 +161,16 @@ import {
   type PointePinceau,
   type ReglageTrait,
 } from './pinceauParoi'
+import {
+  arcEntre,
+  contourDe,
+  pieceAnneau,
+  pieceArc,
+  piecesPleines,
+  reconnaisForme,
+  type FormeReconnue,
+} from './formesReconnues'
+import { remplir } from './remplissage'
 import {
   cleFiche,
   ficheElement,
@@ -745,6 +757,7 @@ export class LevelEditor {
     | { mode: 'create'; x0: number; y0: number; x1: number; y1: number }
     // le trait du PINCEAU de la gomme, point par point (monde, sans aimant)
     | { mode: 'pinceau'; pts: { x: number; y: number }[] }
+    | { mode: 'arc3'; a: { x: number; y: number }; b: { x: number; y: number } }
     // LE CADRE DE SÉLECTION : tracé dans le vide à l'outil Sélection, il
     // retient tout ce qu'il entoure entièrement. `ajout` (Maj tenue) :
     // le cadre s'ajoute à la sélection en cours au lieu de la remplacer.
@@ -869,6 +882,20 @@ export class LevelEditor {
   /** La force du redressement (« décider de la puissance du redressement »,
    *  JuC137, 05/12) — normal : le réglage livré d'abord. */
   private pinceauForce: ForceRedresse = 'normal'
+  /** LES GESTES DU PINCEAU, regroupés (« groupe bien toutes ces
+   *  fonctionnalités », JuC137, 06/12) : le trait LIBRE (qui reconnaît les
+   *  formes), l'ARC EN TROIS POINTS, et REMPLIR une zone fermée. */
+  private pinceauGeste: 'libre' | 'arc3' | 'remplir' = 'libre'
+  /** Une forme reconnue se pose PLEINE (un bloc qu'on agrandit), en
+   *  CONTOUR (des murs), ou pas du tout (le trait reste un trait). */
+  private pinceauFormes: 'pleines' | 'contour' | 'non' = 'pleines'
+  /** LA SYMÉTRIE : chaque geste se répète en miroir autour du milieu de la
+   *  salle — vertical (gauche ⇄ droite), horizontal (haut ⇄ bas), ou les
+   *  deux (quatre copies). */
+  private pinceauSymetrie: 'non' | 'verticale' | 'horizontale' | 'double' = 'non'
+  /** L'arc en trois points en attente de son troisième point : ses deux
+   *  bouts sont posés, la souris le courbe. */
+  private arcAttente: { a: { x: number; y: number }; b: { x: number; y: number } } | null = null
   /** L'ACCROCHE MAGNÉTIQUE : là où le trait a commencé collé (une paroi), la
    *  cible que propose la souris en ce moment, et si le trait s'est assez
    *  éloigné de son début pour pouvoir y revenir (refermer une boucle). */
@@ -3721,6 +3748,24 @@ export class LevelEditor {
         this.commit('Étiquette posée.')
         return
       }
+      if (this.tool.kind === 'pinceau' && this.pinceauGeste === 'remplir') {
+        this.remplirZone(w)
+        return
+      }
+      if (this.tool.kind === 'pinceau' && this.pinceauGeste === 'arc3') {
+        if (this.arcAttente) {
+          // le troisième point : l'arc passe par lui
+          const { a, b } = this.arcAttente
+          this.arcAttente = null
+          this.poseArc3(a, b, w)
+          return
+        }
+        const a = e.altKey ? null : accroche(w, this.level.boxes, this.rayonAccroche())
+        const p = a ? { x: a.x, y: a.y } : { x: w.x, y: w.y }
+        this.drag = { mode: 'arc3', a: p, b: { ...p } }
+        this.draw()
+        return
+      }
       if (this.pinceauEnMain()) {
         // le pinceau de parois commence COLLÉ à la paroi visée (Alt : libre)
         if (this.tool.kind === 'pinceau') {
@@ -3843,6 +3888,10 @@ export class LevelEditor {
       } else if (d.mode === 'create') {
         d.x1 = this.snapped(w.x)
         d.y1 = this.snapped(w.y)
+      } else if (d.mode === 'arc3') {
+        // le second bout de l'arc, collé lui aussi
+        this.pinceauAimant = e.altKey ? null : accroche(w, this.level.boxes, this.rayonAccroche())
+        d.b = this.pinceauAimant ? { x: this.pinceauAimant.x, y: this.pinceauAimant.y } : { x: w.x, y: w.y }
       } else if (d.mode === 'pinceau') {
         // un point par pixel d'écran parcouru suffit : le trait est lissé
         // au relâcher (zonesPinceau)
@@ -4211,6 +4260,18 @@ export class LevelEditor {
         this.finLasso(d)
         return
       }
+      if (d.mode === 'arc3') {
+        this.pinceauAimant = null
+        if (Math.hypot(d.b.x - d.a.x, d.b.y - d.a.y) < Math.max(8, this.pinceauTaille)) {
+          this.status('Arc : glissez d’un bout à l’autre, puis touchez le point par où il passe.')
+          this.draw()
+          return
+        }
+        this.arcAttente = { a: d.a, b: d.b }
+        this.status('Arc : touchez maintenant le point par où il passe (Échap annule).')
+        this.draw()
+        return
+      }
       if (d.mode === 'pinceau') {
         if (this.tool.kind === 'pinceau') {
           this.peindre(d.pts, { force: this.pinceauForce, debut: this.pinceauDebut, fin: this.pinceauAimant })
@@ -4331,6 +4392,13 @@ export class LevelEditor {
         e.preventDefault()
         this.deleteSel()
       } else if (e.key === 'Escape') {
+        // un arc à moitié posé : Échap n'annule que lui
+        if (this.arcAttente) {
+          this.arcAttente = null
+          this.status('Arc annulé.')
+          this.draw()
+          return
+        }
         if (this.cutWinner !== null) {
           this.cutWinner = null
           this.status('Superposition annulée.')
@@ -5163,6 +5231,13 @@ export class LevelEditor {
 
   private setTool(t: Tool): void {
     this.tool = t
+    this.arcAttente = null
+    // reprendre le pinceau lâche la forme qu'il vient de poser : sinon la
+    // colonne montrait encore la sélection, pas les réglages du pinceau
+    if (t.kind === 'pinceau') {
+      this.sel = null
+      this.multi = []
+    }
     for (const b of Array.from(this.host.querySelectorAll('.ed-tool'))) {
       b.classList.toggle(
         'active',
@@ -6973,31 +7048,331 @@ export class LevelEditor {
     return Math.max(this.pinceauTaille / 2, 14 / this.zoom)
   }
 
+  /** Ce que le pinceau MONTRE avant de poser : l'axe de symétrie et les
+   *  reflets du geste en cours, la forme reconnue (son contour parfait et
+   *  son nom, avant de relâcher), l'arc en trois points qui suit la souris. */
+  private dessineAidesPinceau(g: CanvasRenderingContext2D): void {
+    const ligne = (pts: { x: number; y: number }[], ferme: boolean): void => {
+      pts.forEach((p, i) => {
+        const e = this.toScreen(p.x, p.y)
+        if (i === 0) g.moveTo(e.sx, e.sy)
+        else g.lineTo(e.sx, e.sy)
+      })
+      if (ferme) g.closePath()
+    }
+    const arcPts = (a: { centre: { x: number; y: number }; rayon: number; milieu: number; demi: number }): { x: number; y: number }[] => {
+      const n = 48
+      return Array.from({ length: n + 1 }, (_, k) => {
+        const t = ((a.milieu - a.demi + (2 * a.demi * k) / n) * Math.PI) / 180
+        return { x: a.centre.x + a.rayon * Math.cos(t), y: a.centre.y + a.rayon * Math.sin(t) }
+      })
+    }
+    const T = this.miroirs()
+    // l'axe (ou les deux axes) de la symétrie
+    if (T.length > 1) {
+      const b = this.level.bounds
+      const cx = (b.minX + b.maxX) / 2
+      const cy = (b.minY + b.maxY) / 2
+      g.save()
+      g.setLineDash([10, 6])
+      g.strokeStyle = 'rgba(180,160,255,0.75)'
+      g.lineWidth = 1.5
+      g.beginPath()
+      if (this.pinceauSymetrie !== 'horizontale') ligne([{ x: cx, y: b.minY }, { x: cx, y: b.maxY }], false)
+      if (this.pinceauSymetrie !== 'verticale') ligne([{ x: b.minX, y: cy }, { x: b.maxX, y: cy }], false)
+      g.stroke()
+      g.restore()
+    }
+    const col = MAT_COLORS[this.matiereCourante] ?? '#4a6b80'
+    // le trait libre en cours : ses reflets, et la forme qu'il devient
+    if (this.drag?.mode === 'pinceau') {
+      const pts = this.drag.pts
+      g.save()
+      g.strokeStyle = col
+      g.globalAlpha = 0.6
+      g.lineWidth = Math.max(1.5, this.pinceauTaille * this.zoom * 0.35)
+      g.lineCap = 'round'
+      for (const f of T.slice(1)) {
+        g.beginPath()
+        ligne(pts.map(f), false)
+        g.stroke()
+      }
+      g.restore()
+      const fr = this.pinceauFormes === 'non' ? null : reconnaisForme(pts, this.pinceauTaille)
+      if (fr) {
+        g.save()
+        g.strokeStyle = '#6dffb8'
+        g.lineWidth = 2
+        g.setLineDash([6, 4])
+        g.beginPath()
+        let etiquette = { x: 0, y: 0 }
+        if (fr.sorte === 'polygone') {
+          ligne(fr.sommets, true)
+          etiquette = fr.sommets.reduce((m, p) => (p.y > m.y ? p : m), fr.sommets[0])
+        } else if (fr.sorte === 'ellipse') {
+          const n = 64
+          const a = (fr.angle * Math.PI) / 180
+          ligne(
+            Array.from({ length: n }, (_, k) => {
+              const t = (2 * Math.PI * k) / n
+              const x = fr.a * Math.cos(t)
+              const y = fr.b * Math.sin(t)
+              return { x: fr.centre.x + x * Math.cos(a) - y * Math.sin(a), y: fr.centre.y + x * Math.sin(a) + y * Math.cos(a) }
+            }),
+            true,
+          )
+          etiquette = { x: fr.centre.x, y: fr.centre.y + Math.max(fr.a, fr.b) }
+        } else {
+          for (const a of fr.arcs) ligne(arcPts(a), false)
+          etiquette = arcPts(fr.arcs[0])[0]
+        }
+        g.stroke()
+        g.setLineDash([])
+        const e = this.toScreen(etiquette.x, etiquette.y)
+        g.font = '600 12px ui-monospace, monospace'
+        g.fillStyle = '#6dffb8'
+        g.fillText(`${fr.nom} — relâchez`, e.sx + 8, e.sy - 10)
+        g.restore()
+      }
+    }
+    // l'arc en trois points : la corde pendant le glisser, puis l'arc qui
+    // passe par la souris
+    const arc = this.drag?.mode === 'arc3' ? { a: this.drag.a, b: this.drag.b, c: null } : this.arcAttente ? { ...this.arcAttente, c: this.souris } : null
+    if (arc) {
+      g.save()
+      g.strokeStyle = col
+      g.globalAlpha = 0.75
+      g.lineWidth = Math.max(2, this.pinceauTaille * this.zoom)
+      g.lineCap = this.pinceauPointe === 'ronde' ? 'round' : 'butt'
+      for (const f of T) {
+        g.beginPath()
+        const ac = arc.c ? arcEntre(f(arc.a), f(arc.b), f(arc.c)) : null
+        if (ac) ligne(arcPts(ac), false)
+        else ligne([f(arc.a), f(arc.b)], false)
+        g.stroke()
+      }
+      g.restore()
+      for (const p of [arc.a, arc.b]) {
+        const e = this.toScreen(p.x, p.y)
+        g.beginPath()
+        g.arc(e.sx, e.sy, 4, 0, Math.PI * 2)
+        g.fillStyle = '#ffd76a'
+        g.fill()
+      }
+    }
+  }
+
+  /** Met la sélection multiple À L'ÉCHELLE autour de son centre : chaque
+   *  pièce garde sa forme, son angle et sa place relative — un triangle fait
+   *  de deux coins reste un triangle. Les éléments qui ne sont pas des
+   *  pièces (pastilles, lampes…) suivent sans changer de taille. */
+  private echelleMulti(k: number): void {
+    const boites = this.multi.map((m) => this.boundsOf(m)).filter((b): b is NonNullable<typeof b> => !!b)
+    if (!boites.length) return
+    const cx = (Math.min(...boites.map((b) => b.minX)) + Math.max(...boites.map((b) => b.maxX))) / 2
+    const cy = (Math.min(...boites.map((b) => b.minY)) + Math.max(...boites.map((b) => b.maxY))) / 2
+    const r = (v: number): number => Math.round(v * 1000) / 1000
+    for (const m of this.multi) {
+      if (m?.kind === 'box') {
+        const b = this.level.boxes[m.index]
+        if (!b) continue
+        const bx = (b.minX + b.maxX) / 2
+        const by = (b.minY + b.maxY) / 2
+        const hx = ((b.maxX - b.minX) / 2) * k
+        const hy = ((b.maxY - b.minY) / 2) * k
+        const nx = cx + (bx - cx) * k
+        const ny = cy + (by - cy) * k
+        b.minX = r(nx - hx)
+        b.maxX = r(nx + hx)
+        b.minY = r(ny - hy)
+        b.maxY = r(ny + hy)
+        continue
+      }
+      const b = this.boundsOf(m)
+      if (!b || !m) continue
+      const bx = (b.minX + b.maxX) / 2
+      const by = (b.minY + b.maxY) / 2
+      this.moveSelBy(m, cx + (bx - cx) * k - bx, cy + (by - cy) * k - by)
+    }
+    this.commit(k > 1 ? 'Sélection agrandie de 10 %.' : 'Sélection réduite de 10 %.')
+  }
+
+  /** Les MIROIRS de la symétrie : l'identité d'abord, puis les reflets
+   *  autour du milieu de la salle. */
+  private miroirs(): ((p: { x: number; y: number }) => { x: number; y: number })[] {
+    const b = this.level.bounds
+    const cx = (b.minX + b.maxX) / 2
+    const cy = (b.minY + b.maxY) / 2
+    const id = (p: { x: number; y: number }): { x: number; y: number } => ({ x: p.x, y: p.y })
+    const v = (p: { x: number; y: number }): { x: number; y: number } => ({ x: 2 * cx - p.x, y: p.y })
+    const h = (p: { x: number; y: number }): { x: number; y: number } => ({ x: p.x, y: 2 * cy - p.y })
+    const vh = (p: { x: number; y: number }): { x: number; y: number } => ({ x: 2 * cx - p.x, y: 2 * cy - p.y })
+    switch (this.pinceauSymetrie) {
+      case 'verticale':
+        return [id, v]
+      case 'horizontale':
+        return [id, h]
+      case 'double':
+        return [id, v, h, vh]
+      default:
+        return [id]
+    }
+  }
+
+  /** La matière courante, en modèle de pièce. */
+  private modelePinceau(): ObstacleBox {
+    return { minX: 0, minY: 0, maxX: 0, maxY: 0, material: this.matiereCourante }
+  }
+
+  /** Le TRAIT LIBRE posé (et ses reflets) : une forme reconnue devient
+   *  parfaite et reste SÉLECTIONNÉE (on la déplace, l'agrandit, la réduit) ;
+   *  sinon le trait se peint redressé, comme avant. */
   private peindre(pts: { x: number; y: number }[], reglage: ReglageTrait = {}): void {
-    const bilan = peindreParoi(
-      this.level.boxes,
-      pts,
-      this.pinceauTaille,
-      this.pinceauPointe,
-      { minX: 0, minY: 0, maxX: 0, maxY: 0, material: this.matiereCourante },
-      this.level.bounds,
-      reglage,
-    )
-    if (bilan.apres === bilan.avant && bilan.fondues === 0) {
+    const avant = this.level.boxes.length
+    let boxes = this.level.boxes
+    const posees: ObstacleBox[] = []
+    let fondues = 0
+    let forme: FormeReconnue | null = null
+    const T = this.miroirs()
+    const transpose = <A extends { x: number; y: number }>(a: A | null | undefined, f: (p: { x: number; y: number }) => { x: number; y: number }): A | null =>
+      a ? { ...a, ...f(a) } : null
+    for (const f of T) {
+      const P = pts.map(f)
+      const r: ReglageTrait = { ...reglage, debut: transpose(reglage.debut, f), fin: transpose(reglage.fin, f) }
+      const fr = this.pinceauFormes === 'non' ? null : reconnaisForme(P, this.pinceauTaille)
+      if (fr) {
+        forme = forme ?? fr
+        const neuves = this.piecesDeForme(fr)
+        if (neuves.trait) {
+          // en contour, le polygone parfait se peint comme un trait,
+          // sans plus rien redresser
+          const bilan = peindreParoi(boxes, neuves.trait, this.pinceauTaille, this.pinceauPointe, this.modelePinceau(), this.level.bounds, {
+            force: 'aucun',
+          })
+          const nouv = bilan.boxes.filter((q) => !boxes.includes(q))
+          boxes = bilan.boxes
+          fondues += bilan.fondues
+          posees.push(...nouv)
+        } else {
+          boxes = [...boxes, ...neuves.pieces]
+          posees.push(...neuves.pieces)
+        }
+        continue
+      }
+      const bilan = peindreParoi(boxes, P, this.pinceauTaille, this.pinceauPointe, this.modelePinceau(), this.level.bounds, r)
+      boxes = bilan.boxes
+      fondues += bilan.fondues
+    }
+    if (boxes.length === avant && fondues === 0 && posees.length === 0) {
       this.status('Pinceau : rien à peindre ici (hors de la salle ?).')
       return
     }
-    this.level.boxes = bilan.boxes
-    this.sel = null
-    this.multi = []
-    const delta = bilan.apres - bilan.avant
+    this.level.boxes = boxes
+    const delta = boxes.length - avant
     const max = MAX_BOXES - 1
     const nom = MATERIAL_NAMES[this.matiereCourante] ?? 'Paroi'
+    const blocs = `${delta >= 0 ? '+' : ''}${delta} bloc${Math.abs(delta) > 1 ? 's' : ''}`
+    const budget = ` — ${boxes.length} / ${max} blocs.` + (boxes.length > max ? ' Au-delà du budget : Ctrl+Z, ou des formes plus simples.' : '')
+    if (forme) {
+      // la forme parfaite reste en main, pour la déplacer et la régler
+      this.selectionnePosees(posees)
+      this.setTool({ kind: 'select' })
+      const nomF = (forme as FormeReconnue).nom
+      this.commit(
+        `Forme reconnue : ${nomF}${this.pinceauFormes === 'contour' ? ' en contour' : ''} (${nom}), ${blocs}${budget} ` +
+          `Elle reste sélectionnée : glissez-la, ses poignées l’agrandissent ; « Pinceau » pour repeindre.`,
+      )
+      return
+    }
+    this.sel = null
+    this.multi = []
     this.commit(
-      `${nom} peinte : ${delta >= 0 ? '+' : ''}${delta} bloc${Math.abs(delta) > 1 ? 's' : ''}` +
-        (bilan.fondues > 0 ? `, fondue avec ${bilan.fondues} paroi${bilan.fondues > 1 ? 's' : ''} voisine${bilan.fondues > 1 ? 's' : ''}` : '') +
-        ` — ${bilan.apres} / ${max} blocs.` +
-        (bilan.apres > max ? ' Au-delà du budget : Ctrl+Z, ou un pinceau plus large et des traits plus simples.' : ''),
+      `${nom} peinte : ${blocs}` +
+        (fondues > 0 ? `, fondue avec ${fondues} paroi${fondues > 1 ? 's' : ''} voisine${fondues > 1 ? 's' : ''}` : '') +
+        budget,
+    )
+  }
+
+  /** Les pièces d'une forme reconnue, selon le réglage Pleines / Contour. */
+  private piecesDeForme(f: FormeReconnue): { pieces: ObstacleBox[]; trait?: { x: number; y: number }[] } {
+    const m = this.modelePinceau()
+    if (this.pinceauFormes !== 'contour') return { pieces: piecesPleines(f, m, this.pinceauTaille, this.pinceauPointe) }
+    const c = contourDe(f)
+    if ('trait' in c) return { pieces: [], trait: c.trait }
+    if ('arcs' in c) return { pieces: c.arcs.map((a) => pieceArc(a, this.pinceauTaille, m, this.pinceauPointe)) }
+    return { pieces: [pieceAnneau(c.anneau, this.pinceauTaille, m)] }
+  }
+
+  /** Sélectionne les pièces qu'on vient de poser (une : sa sélection et
+   *  ses poignées ; plusieurs : la sélection multiple, qui se déplace et se
+   *  met à l'échelle d'un bloc). */
+  private selectionnePosees(posees: readonly ObstacleBox[]): void {
+    const sels: Sel[] = posees
+      .map((q) => this.level.boxes.indexOf(q))
+      .filter((i) => i >= 0)
+      .map((index) => ({ kind: 'box' as const, index }))
+    this.multi = sels.length > 1 ? sels : []
+    this.sel = sels[sels.length - 1] ?? null
+  }
+
+  /** L'ARC EN TROIS POINTS (et ses reflets) : de a à b, en passant par c. */
+  private poseArc3(a: { x: number; y: number }, b: { x: number; y: number }, c: { x: number; y: number }): void {
+    const m = this.modelePinceau()
+    const posees: ObstacleBox[] = []
+    for (const f of this.miroirs()) {
+      const arc = arcEntre(f(a), f(b), f(c))
+      // trois points alignés : une planche droite de a à b
+      posees.push(
+        arc ? pieceArc(arc, this.pinceauTaille, m, this.pinceauPointe) : piece(f(a), f(b), this.pinceauTaille, m, this.pinceauPointe === 'ronde' ? FORME_CAPSULE : FORME_RECT),
+      )
+    }
+    this.level.boxes = [...this.level.boxes, ...posees]
+    this.selectionnePosees(posees)
+    const n = this.level.boxes.length
+    this.commit(
+      `Arc posé (${MATERIAL_NAMES[this.matiereCourante] ?? 'Paroi'}) : +${posees.length} bloc${posees.length > 1 ? 's' : ''} — ${n} / ${MAX_BOXES - 1} blocs. Glissez d’un bout à l’autre pour le suivant.`,
+    )
+  }
+
+  /** REMPLIR la zone fermée sous le doigt (et ses reflets). */
+  private remplirZone(w: { x: number; y: number }): void {
+    const m = this.modelePinceau()
+    const posees: ObstacleBox[] = []
+    let refus: string | undefined
+    for (const f of this.miroirs()) {
+      const p = f(w)
+      const r = remplir(
+        { bounds: this.level.bounds, boxes: [...this.level.boxes, ...posees], spawn: this.level.spawn, exit: this.level.exit },
+        p.x,
+        p.y,
+        m,
+      )
+      // le reflet tombé dans la zone qu'on vient de remplir : rien à faire
+      if (r.refus === 'dans-une-paroi' && posees.length) continue
+      if (r.refus) {
+        refus = refus ?? r.refus
+        continue
+      }
+      posees.push(...r.pieces)
+    }
+    if (!posees.length) {
+      this.status(
+        refus === 'ouverte'
+          ? 'Remplir : cette zone n’est pas fermée (elle déborde sur plus de la moitié de la salle). Fermez-la d’un trait, puis touchez dedans.'
+          : refus === 'depart-ou-sas'
+            ? 'Remplir : le départ ou le sas est dans cette zone — on s’y emmurerait.'
+            : refus === 'trop-de-blocs'
+              ? 'Remplir : cette zone demanderait trop de blocs. Simplifiez ses bords.'
+              : 'Remplir : touchez DANS une zone vide fermée par des parois.',
+      )
+      return
+    }
+    this.level.boxes = [...this.level.boxes, ...posees]
+    this.sel = null
+    this.multi = []
+    const n = this.level.boxes.length
+    this.commit(
+      `Zone remplie (${MATERIAL_NAMES[this.matiereCourante] ?? 'Paroi'}) : +${posees.length} bloc${posees.length > 1 ? 's' : ''} — ${n} / ${MAX_BOXES - 1} blocs.`,
     )
   }
 
@@ -7009,10 +7384,60 @@ export class LevelEditor {
     const tailles = [16, 32, 48, 96, 192]
     const nom = MATERIAL_NAMES[this.matiereCourante] ?? 'Paroi'
     const col = MAT_COLORS[this.matiereCourante] ?? '#4a6b80'
+    const choix = <K extends string>(legende: string, attr: string, courant: K, options: [K, string][]): string =>
+      `<fieldset class="ed-pal"><legend>${legende}</legend><div class="ed-pal-choix" style="flex-wrap:wrap">` +
+      options
+        .map(
+          ([v, mot]) =>
+            `<button type="button" class="ed-pal-btn${v === courant ? ' on' : ''}" style="flex:1 0 22%" aria-pressed="${v === courant}" data-${attr}="${v}">${mot}</button>`,
+        )
+        .join('') +
+      `</div></fieldset>`
+    const geste = this.pinceauGeste
+    // LES GESTES DE DESSIN, en tête et groupés : on choisit d'abord ce
+    // qu'on fait (tracer, arc, remplir), puis comment (formes, symétrie)
+    const dessin =
+      choix('Geste', 'pinceau-geste', geste, [
+        ['libre', 'Trait libre'],
+        ['arc3', 'Arc 3 points'],
+        ['remplir', 'Remplir'],
+      ]) +
+      `<p class="ed-empty" style="margin:0 0 8px">${
+        geste === 'arc3'
+          ? 'Arc : glissez d’un bout à l’autre, puis touchez le point par où l’arc passe. Échap annule.'
+          : geste === 'remplir'
+            ? 'Remplir : touchez dans une zone fermée par des parois, elle se remplit de la matière. Le départ et le sas restent libres.'
+            : 'Trait libre : bouton tenu. Un carré, un triangle, un trapèze, un cercle, un serpentin… tracés à peu près deviennent parfaits.'
+      }</p>` +
+      (geste === 'libre'
+        ? choix('Formes reconnues', 'pinceau-formes', this.pinceauFormes, [
+            ['pleines', 'Pleines'],
+            ['contour', 'Contour'],
+            ['non', 'Non'],
+          ])
+        : '') +
+      choix('Symétrie', 'pinceau-symetrie', this.pinceauSymetrie, [
+        ['non', 'Aucune'],
+        ['verticale', 'Gauche ⇄ droite'],
+        ['horizontale', 'Haut ⇄ bas'],
+        ['double', 'Les deux'],
+      ]) +
+      (this.pinceauSymetrie !== 'non'
+        ? `<p class="ed-empty" style="margin:0 0 8px">Chaque geste se répète en miroir autour du milieu de la salle (la ligne pointillée).</p>`
+        : '')
     return (
       `<div class="ed-pal-tete"><small>Outil</small><b>Pinceau de parois</b>` +
-      `<p>Peignez une paroi de forme libre, bouton tenu. Ce que vous tracez à peu près droit ressort droit (à l’horizontale, à la verticale ou à 45°) ; une courbe reste une courbe.</p></div>` +
+      `<p>Dessinez des parois : trait libre, arc, remplissage, en symétrie si vous voulez. Ce que vous tracez à peu près droit ressort droit ; une forme connue ressort parfaite.</p></div>` +
       `<p class="ed-empty" style="margin:0 0 8px"><i style="display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-1px;margin-right:6px;background:${col}"></i>Matière : <b>${nom}</b> — choisissez une autre surface pour en changer.</p>` +
+      dessin +
+      (geste === 'remplir' ? '' : this.blocPinceauTrait(degre, ronde, tailles))
+    )
+  }
+
+  /** La pointe, le redressement et la taille : ce qui règle un TRAIT (le
+   *  libre et l'arc ; le remplissage n'en a pas). */
+  private blocPinceauTrait(degre: boolean, ronde: boolean, tailles: number[]): string {
+    return (
       `<fieldset class="ed-pal"><legend>Pointe</legend><div class="ed-pal-choix">` +
       `<button type="button" class="ed-pal-btn${ronde ? ' on' : ''}" aria-pressed="${ronde}" data-pinceau-pointe="ronde">Ronde</button>` +
       `<button type="button" class="ed-pal-btn${ronde ? '' : ' on'}" aria-pressed="${!ronde}" data-pinceau-pointe="carree">Carrée</button>` +
@@ -7061,6 +7486,37 @@ export class LevelEditor {
   }
 
   private bindPinceau(host: HTMLElement): void {
+    const branche = (attr: string, f: (v: string) => void): void => {
+      for (const b of Array.from(host.querySelectorAll<HTMLElement>(`[data-${attr}]`)))
+        b.addEventListener('click', () => {
+          f(b.getAttribute(`data-${attr}`) ?? '')
+          this.arcAttente = null
+          this.syncProps()
+          this.draw()
+        })
+    }
+    branche('pinceau-geste', (v) => {
+      this.pinceauGeste = v === 'arc3' ? 'arc3' : v === 'remplir' ? 'remplir' : 'libre'
+      this.status(
+        this.pinceauGeste === 'arc3'
+          ? 'Arc 3 points : glissez d’un bout à l’autre, puis touchez le point par où il passe.'
+          : this.pinceauGeste === 'remplir'
+            ? 'Remplir : touchez dans une zone fermée par des parois.'
+            : 'Trait libre : peignez, bouton tenu.',
+      )
+    })
+    branche('pinceau-formes', (v) => {
+      this.pinceauFormes = v === 'contour' ? 'contour' : v === 'non' ? 'non' : 'pleines'
+      this.status(
+        this.pinceauFormes === 'non'
+          ? 'Formes reconnues : non — le trait reste un trait.'
+          : `Formes reconnues : ${this.pinceauFormes === 'contour' ? 'en contour (des murs)' : 'pleines (un bloc)'}.`,
+      )
+    })
+    branche('pinceau-symetrie', (v) => {
+      this.pinceauSymetrie = v === 'verticale' || v === 'horizontale' || v === 'double' ? v : 'non'
+      this.status(this.pinceauSymetrie === 'non' ? 'Symétrie : aucune.' : 'Symétrie : chaque geste se répète en miroir.')
+    })
     for (const b of Array.from(host.querySelectorAll<HTMLElement>('[data-pinceau-pointe]')))
       b.addEventListener('click', () => {
         this.pinceauPointe = b.dataset.pinceauPointe === 'carree' ? 'carree' : 'ronde'
@@ -7204,6 +7660,10 @@ export class LevelEditor {
         `<p class="ed-empty">Maj + clic pour ajouter ou retirer (Maj + glisser dans le vide : un cadre de plus). Glissez l’un d’eux : tout se déplace ensemble. Ctrl+C copie, Ctrl+V colle sous la souris.</p>` +
         `<div class="ed-fields">` +
         this.blocPressePapier() +
+        // AGRANDIR / RÉDUIRE le groupe d'un bloc (une forme du pinceau faite
+        // de plusieurs pièces se règle comme une seule — JuC137, 06/12)
+        `<button type="button" class="ed-btn" id="p-ech-plus">Agrandir (+10 %)</button>` +
+        `<button type="button" class="ed-btn" id="p-ech-moins">Réduire (−10 %)</button>` +
         `<button type="button" class="ed-btn" id="p-al-g">Aligner à gauche</button>` +
         `<button type="button" class="ed-btn" id="p-al-d">Aligner à droite</button>` +
         `<button type="button" class="ed-btn" id="p-al-h">Aligner en haut</button>` +
@@ -7219,6 +7679,8 @@ export class LevelEditor {
         `<button type="button" class="ed-danger" id="p-del">Tout supprimer</button>`
       this.bindPavage(host)
       this.bindPressePapier(host)
+      host.querySelector('#p-ech-plus')?.addEventListener('click', () => this.echelleMulti(1.1))
+      host.querySelector('#p-ech-moins')?.addEventListener('click', () => this.echelleMulti(1 / 1.1))
       host
         .querySelector('#p-al-g')
         ?.addEventListener('click', () => this.alignMulti('gauche'))
@@ -10799,7 +11261,7 @@ export class LevelEditor {
               debut: this.pinceauDebut,
               fin: this.pinceauAimant,
             })
-          : this.souris && !this.drag
+          : this.souris && !this.drag && this.pinceauGeste === 'libre'
             ? [this.souris]
             : []
       const enCours = this.drag?.mode === 'pinceau'
@@ -10899,6 +11361,8 @@ export class LevelEditor {
       g.fillStyle = col
       g.fillText(mot, e.sx + 12, e.sy - 10)
     }
+
+    if (this.tool.kind === 'pinceau') this.dessineAidesPinceau(g)
 
     // le CADRE DE SÉLECTION en cours : un voile clair, liseré pointillé
     if (this.drag?.mode === 'lasso') {
