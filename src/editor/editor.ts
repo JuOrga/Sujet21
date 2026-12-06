@@ -297,6 +297,7 @@ import {
   commandesDe,
   coupeLiens,
   familleDuDock,
+  basculePinceau,
   lisPalier,
   outilDeSelection,
   outilPermis,
@@ -677,6 +678,13 @@ export const DELAI_AIDE_MS = 1200
  *  OUTILS_TRANSVERSES ; ce qu'ils font est dans leur aide (aidesAtelier.ts). */
 const TRANSVERSES_DOCK: readonly { outil: string; nom: string }[] = [
   { outil: 'select', nom: 'Sélection' },
+  // LE PINCEAU, BASCULE et non outil (06/12) : le joueur ne le trouvait
+  // « que dans la gomme » — celui des parois dormait en dernier des Parois,
+  // hors de la ligne visible. Le concepteur : « il faut que le choix pinceau
+  // ou forme soit toujours accessible, comme sélection ». Il passe donc de
+  // la forme au pinceau dans ce qu'on a en main : la gomme peint ou trace sa
+  // zone, une paroi se peint dans sa matière, et un second appui rend la forme.
+  { outil: 'pinceau', nom: 'Pinceau' },
   { outil: 'gomme', nom: 'Gomme' },
   { outil: 'cut', nom: 'Superposer' },
 ]
@@ -867,6 +875,9 @@ export class LevelEditor {
   private pinceauDebut: Accroche | null = null
   private pinceauAimant: Accroche | null = null
   private pinceauParti = false
+  /** Le moule tenu avant la bascule vers le pinceau (0 : le rectangle),
+   *  rendu au second appui — basculePinceau. */
+  private formeAvantPinceau = 0
   // LA BARRE DE L'ATELIER : la famille dont les outils sont montrés
   private familleDock = FAMILLES_JOUEUR[0].id
   // l'outil que la barre a vu au dernier tracé : la famille ne le suit
@@ -5192,7 +5203,7 @@ export class LevelEditor {
       `<span class="ed-dock-transverses">` +
       TRANSVERSES_DOCK.map(
         (t) =>
-          `<button type="button" class="ed-dock-fam ed-dock-trans${t.outil === 'select' ? ' ed-dock-choisir' : ''}" data-dock-outil="${t.outil}" aria-pressed="${courant === t.outil}" aria-label="${esc(t.nom)}">${iconeOutil(t.outil)}<span>${esc(t.nom)}</span></button>`,
+          `<button type="button" class="ed-dock-fam ed-dock-trans${t.outil === 'select' ? ' ed-dock-choisir' : ''}${t.outil === 'pinceau' ? ' ed-dock-bascule' : ''}" data-dock-outil="${t.outil}" aria-pressed="${t.outil === 'pinceau' ? this.pinceauEnMain() : courant === t.outil}" aria-label="${esc(t.nom)}"${t.outil === 'pinceau' ? ` title="${esc(this.pinceauEnMain() ? 'Revenir aux formes' : 'Peindre au pinceau (parois ou gomme)')}"` : ''}>${iconeOutil(t.outil)}<span>${esc(t.nom)}</span></button>`,
       ).join('') +
       `</span>` +
       FAMILLES_JOUEUR.map(
@@ -5230,6 +5241,11 @@ export class LevelEditor {
     for (const b of Array.from(dock.querySelectorAll<HTMLElement>('[data-dock-outil]'))) {
       b.addEventListener('click', () => {
         const cle = b.dataset.dockOutil ?? 'select'
+        if (b.classList.contains('ed-dock-bascule')) {
+          this.basculePinceau()
+          this.peintDock()
+          return
+        }
         // le bouton d'origine, caché : sa logique de pose est la seule
         const origine = this.host.querySelector<HTMLElement>(`.ed-tool[data-tool="${cle}"]`)
         origine?.click()
@@ -6860,6 +6876,8 @@ export class LevelEditor {
         )
         this.syncProps()
         this.draw()
+        // la bascule Pinceau de la barre du joueur suit ce choix
+        if (this.joueur) this.peintDock()
       })
     const taille = (v: number): void => {
       this.gommeTaille = Math.max(4, Math.min(1024, Math.round(v)))
@@ -6914,6 +6932,33 @@ export class LevelEditor {
 
   /** Un pinceau est-il en main (gomme en pinceau, ou pinceau de parois) ?
    *  Sa pointe suit alors la souris. */
+  /** LA BASCULE FORME ⇄ PINCEAU de la barre du joueur : la gomme change de
+   *  geste ; une paroi (rectangle ou moule) devient le pinceau de sa
+   *  matière ; le pinceau rend la forme qu'on tenait avant lui. Tout autre
+   *  outil en main (sélection, zone, laser…) prend le pinceau de parois
+   *  dans la dernière matière choisie. Passe par les boutons d'origine :
+   *  même porte du profil, même logique de pose. */
+  private basculePinceau(): void {
+    const suite = basculePinceau(
+      { ...this.tool, gommeMode: this.gommeMode },
+      this.formeAvantPinceau,
+      this.matiereCourante,
+    )
+    if ('gomme' in suite) {
+      this.gommeMode = suite.gomme
+      this.status(
+        this.gommeMode === 'pinceau'
+          ? `Gomme en pinceau (${this.gommeTaille}) : promenez-la, bouton tenu.`
+          : 'Gomme en zone : glissez pour tracer la zone.',
+      )
+      this.syncProps()
+      this.draw()
+      return
+    }
+    this.formeAvantPinceau = suite.formeAvant
+    this.host.querySelector<HTMLElement>(`.ed-tool[data-tool="${suite.outil}"]`)?.click()
+  }
+
   private pinceauEnMain(): boolean {
     return (this.tool.kind === 'gomme' && this.gommeMode === 'pinceau') || this.tool.kind === 'pinceau'
   }

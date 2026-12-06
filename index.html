@@ -7690,20 +7690,22 @@
       /* LES OUTILS TRANSVERSES (Sélection, Gomme, Superposer) : toujours à
          portée, à gauche des familles, séparés d'elles par un filet */
       #editor .ed-dock-transverses {
-        display: inline-flex; gap: 4px; margin-right: 6px; padding-right: 10px; border-right: 1px solid var(--line);
+        display: inline-flex; gap: 4px; margin-right: 4px; padding-right: 7px; border-right: 1px solid var(--line);
       }
-      #editor .ed-dock-familles .ed-dock-trans { display: inline-flex; align-items: center; gap: 5px; padding: 0 8px; }
+      #editor .ed-dock-familles .ed-dock-trans { display: inline-flex; align-items: center; gap: 5px; padding: 0 6px; }
       /* plus spécifique que « .ed-dock-choisir svg » (32 px, plus bas) : la
          Sélection gardait une case de 32 px pour un dessin de 20 */
       #editor .ed-dock-familles .ed-dock-trans svg { width: 18px; height: 18px; flex: 0 0 18px; }
       #editor .ed-dock-trans:not(.ed-dock-choisir)[aria-pressed='true'] {
         background: var(--glow); color: #030710; border-color: var(--glow); font-weight: 600;
       }
-      /* resserrés (espacement des lettres réduit) : les trois outils
+      /* resserrés (espacement des lettres réduit) : les QUATRE outils
          transverses et les six familles tiennent sur UNE ligne dans une
-         barre de 958 px — un écran de 1 280 px (mesuré le 24/11 ; à 14 px
-         de marge et 6 px d'écart, « Décor » passait à la ligne) */
-      #editor .ed-dock-fam { min-height: 40px; padding: 0 10px; letter-spacing: .03em; }
+         barre de 958 px — un écran de 1 280 px, le Steam Deck (mesuré le
+         24/11 ; à 14 px de marge et 6 px d'écart, « Décor » passait à la
+         ligne). La bascule Pinceau (06/12) y a pris ~100 px : Lumière et
+         Décor tombaient à la ligne, d'où 7 px de marge et .01em. */
+      #editor .ed-dock-fam { min-height: 40px; padding: 0 7px; letter-spacing: .01em; }
       #editor .ed-dock-fam[aria-selected='true'] { background: var(--glow); color: #030710; border-color: var(--glow); font-weight: 600; }
       /* UNE SEULE LIGNE d'outils, qui défile de côté (le concepteur, 24/11 :
          « les choix restent sur une seule ligne ») — chaque outil a son

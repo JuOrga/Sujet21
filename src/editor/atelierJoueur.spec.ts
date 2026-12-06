@@ -22,6 +22,7 @@ import {
   coupeLiens,
   familleDeLOutil,
   familleDuDock,
+  basculePinceau,
   lisPalier,
   outilDeSelection,
   posePalier,
@@ -395,5 +396,33 @@ describe('le câblage de l’atelier (main.ts, index.html)', () => {
     const ED = readFileSync(new URL('./editor.ts', import.meta.url), 'utf-8')
     expect(ED).toContain('Enregistrée sur ce poste')
     expect(ED).toContain('ESSAYER ET PUBLIER')
+  })
+})
+
+describe('la bascule forme ⇄ pinceau, toujours à portée', () => {
+  const ED = readFileSync(new URL('./editor.ts', import.meta.url), 'utf-8')
+
+  it('elle est dans les outils transverses, juste après la Sélection', () => {
+    expect(ED).toMatch(/\{ outil: 'select', nom: 'Sélection' \},[\s\S]{0,800}\{ outil: 'pinceau', nom: 'Pinceau' \},/)
+    expect(ED).toContain("if (b.classList.contains('ed-dock-bascule'))")
+  })
+
+  it('la gomme change de geste et reste en main', () => {
+    expect(basculePinceau({ kind: 'gomme', gommeMode: 'zone' }, 0, 2)).toEqual({ gomme: 'pinceau' })
+    expect(basculePinceau({ kind: 'gomme', gommeMode: 'pinceau' }, 0, 2)).toEqual({ gomme: 'zone' })
+  })
+
+  it('une paroi devient le pinceau, et le second appui rend son moule', () => {
+    const aller = basculePinceau({ kind: 'box', forme: 1 }, 0, 6)
+    expect(aller).toEqual({ outil: 'pinceau', formeAvant: 1 })
+    expect(basculePinceau({ kind: 'pinceau' }, 1, 6)).toEqual({ outil: 'forme:1', formeAvant: 1 })
+    // le rectangle revient dans la matière courante
+    expect(basculePinceau({ kind: 'box' }, 0, 6)).toEqual({ outil: 'pinceau', formeAvant: 0 })
+    expect(basculePinceau({ kind: 'pinceau' }, 0, 6)).toEqual({ outil: 'box:6', formeAvant: 0 })
+  })
+
+  it('depuis la sélection ou une zone : le pinceau de parois', () => {
+    expect(basculePinceau({ kind: 'select' }, 3, 0)).toEqual({ outil: 'pinceau', formeAvant: 0 })
+    expect(basculePinceau({ kind: 'zone' }, 0, 0)).toEqual({ outil: 'pinceau', formeAvant: 0 })
   })
 })
