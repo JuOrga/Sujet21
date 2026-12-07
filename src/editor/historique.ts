@@ -24,6 +24,13 @@ export interface Pas extends Lien {
 
 const PROFONDEUR = 100
 
+/** L'état de l'historique à un instant (Historique.repere). */
+export interface Repere {
+  readonly past: readonly Pas[]
+  readonly future: readonly Pas[]
+  readonly courant: Pas
+}
+
 export class Historique {
   private past: Pas[] = []
   private future: Pas[] = []
@@ -78,6 +85,24 @@ export class Historique {
     const r = pas.openId === present.openId ? { ...pas, base: present.base } : pas
     this.courant = { ...r }
     return { ...r }
+  }
+
+  /** UN REPÈRE de l'historique entier, pour y revenir (revientA). Le tap à
+   *  deux doigts en a besoin : son PREMIER doigt arrive seul et agit comme
+   *  un clic — une lampe posée, un commit — avant que le second ne dise
+   *  que c'était un tap. Sans repère, « annuler » défaisait ce clic-là, et
+   *  la retouche visée restait. */
+  repere(): Repere {
+    return { past: [...this.past], future: [...this.future], courant: { ...this.courant } }
+  }
+
+  /** Revient au repère : ce qui a été noté depuis est oublié, sans laisser
+   *  de trace à rétablir. Rend le pas courant, à remettre sous les yeux. */
+  revientA(r: Repere): Pas {
+    this.past = [...r.past]
+    this.future = [...r.future]
+    this.courant = { ...r.courant }
+    return { ...r.courant }
   }
 
   get peutAnnuler(): boolean {
