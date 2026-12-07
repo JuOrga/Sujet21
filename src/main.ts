@@ -7354,17 +7354,17 @@ function defilableSous(depart: HTMLElement | null): HTMLElement | null {
 editeurHote.addEventListener('pointermove', (e) => {
   editeurDefilable = defilableSous(e.target as HTMLElement)
 })
-// La répétition de la croix en mode Redimensionner : un cran au front, puis,
-// tenue plus de 0,35 s, un cran toutes les 0,08 s.
+// La répétition de la croix quand elle POUSSE quelque chose (la salle en
+// mode Redimensionner, l'axe de la symétrie du pinceau) : un cran au front,
+// puis, tenue plus de 0,35 s, un cran toutes les 0,08 s.
 let croixRedimTenue = 0
 let croixRedimProchain = 0
-function pousseCuveManette(ed: LevelEditor, dt: number): void {
-  const PAS = 200 // unités : 100 de chaque côté, cinq carreaux de grille
+function pousseALaCroix(dt: number, pousse: (axe: 'x' | 'y', sens: number) => void): void {
   const sens: [number, 'x' | 'y', number][] = [
-    [BOUTON.DROITE, 'x', PAS],
-    [BOUTON.GAUCHE, 'x', -PAS],
-    [BOUTON.HAUT, 'y', PAS],
-    [BOUTON.BAS, 'y', -PAS],
+    [BOUTON.DROITE, 'x', 1],
+    [BOUTON.GAUCHE, 'x', -1],
+    [BOUTON.HAUT, 'y', 1],
+    [BOUTON.BAS, 'y', -1],
   ]
   const tenu = sens.find(([b]) => manette.tenu(b))
   if (!tenu) {
@@ -7375,13 +7375,13 @@ function pousseCuveManette(ed: LevelEditor, dt: number): void {
   if (manette.edge(b)) {
     croixRedimTenue = 0
     croixRedimProchain = 0.35
-    ed.pousseCuve(axe, delta)
+    pousse(axe, delta)
     return
   }
   croixRedimTenue += dt
   if (croixRedimTenue >= croixRedimProchain) {
     croixRedimProchain = croixRedimTenue + 0.08
-    ed.pousseCuve(axe, delta)
+    pousse(axe, delta)
   }
 }
 function defileEditeur(dt: number): void {
@@ -7396,12 +7396,18 @@ function defileEditeur(dt: number): void {
     // elle répète — une salle de triptyque se tire sans marteler.
     if (manette.edge(BOUTON.R3)) editor.basculeRedim()
     const redim = editor.redimEnCours()
-    if (redim) pousseCuveManette(editor, dt)
+    // « Placer l'axe » enfoncé (pinceau en symétrie) : la croix pousse
+    // l'axe d'un carreau de grille par cran, au lieu de zoomer
+    const axe = editor.axeEnCours()
+    const ed = editor
+    // 200 unités par cran : 100 de chaque côté, cinq carreaux de grille
+    if (redim) pousseALaCroix(dt, (a, s) => ed.pousseCuve(a, s * 200))
+    else if (axe) pousseALaCroix(dt, (a, s) => ed.pousseAxeSym(a, s))
     const f = facteurManette(
       manette.rtVal,
       manette.ltVal,
-      !redim && manette.zoomAvant,
-      !redim && manette.zoomArriere,
+      !redim && !axe && manette.zoomAvant,
+      !redim && !axe && manette.zoomArriere,
       dt,
     )
     if (f !== 1) editor.zoomVue(f)

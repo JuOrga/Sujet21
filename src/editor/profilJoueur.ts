@@ -674,3 +674,22 @@ export function familleDuDock(
   if (outilCourant === etat.outilVu) return etat
   return { famille: familleDeLOutil(outilCourant) ?? etat.famille, outilVu: outilCourant }
 }
+
+/** LA BASCULE FORME ⇄ PINCEAU de la barre (06/12) : ce qu'un appui fait
+ *  selon l'outil en main. Le concepteur ne trouvait le pinceau « que dans
+ *  la gomme » ; il veut le choix « toujours accessible, comme sélection ».
+ *  - la gomme change de GESTE (zone ⇄ pinceau), elle reste en main ;
+ *  - le pinceau de parois rend le MOULE tenu avant lui (0 : le rectangle,
+ *    dans la matière courante — `box:N` la porte, `forme:N` la reprend) ;
+ *  - tout le reste (une paroi, un moule, la sélection, une zone…) prend le
+ *    pinceau de parois, en retenant le moule à rendre. */
+export function basculePinceau(
+  enMain: { kind: string; forme?: number; gommeMode?: 'zone' | 'pinceau' },
+  formeAvant: number,
+  matiere: number,
+): { gomme: 'zone' | 'pinceau' } | { outil: string; formeAvant: number } {
+  if (enMain.kind === 'gomme') return { gomme: enMain.gommeMode === 'pinceau' ? 'zone' : 'pinceau' }
+  if (enMain.kind === 'pinceau')
+    return { outil: formeAvant ? `forme:${formeAvant}` : `box:${matiere}`, formeAvant }
+  return { outil: 'pinceau', formeAvant: enMain.kind === 'box' ? (enMain.forme ?? 0) : 0 }
+}
