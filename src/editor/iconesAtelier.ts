@@ -51,6 +51,8 @@ export const ICONES_ATELIER: Readonly<Record<string, string>> = {
   // ---- Lumière, décor ----
   label: svg(`<rect x="4" y="8" width="24" height="16" rx="2" stroke="${TRAIT}" stroke-width="1.4"/><path d="M10 13h12M16 13v8" stroke="${TRAIT}" stroke-width="2"/>`),
   lumiere: svg(`<circle cx="16" cy="13" r="6" fill="${AMBRE}"/><path d="M13 21h6M14 24h4" stroke="${AMBRE}" stroke-width="1.6"/><path d="M16 2v2M5 13H3M29 13h-2M8 5l1.5 1.5M24 5l-1.5 1.5" stroke="${AMBRE}" stroke-width="1.3"/>`),
+  // l'applique : la demi-lune dos à sa paroi, et le secteur qu'elle éclaire
+  applique: svg(`<path d="M5 4v24" stroke="${ACIER}" stroke-width="3"/><path d="M7 10a6 6 0 0 1 0 12z" fill="${AMBRE}"/><path d="M14 9l14-5M14 16h15M14 23l14 5" stroke="${AMBRE}" stroke-width="1.3" opacity=".75"/>`),
   bande: svg(`<rect x="3" y="13" width="26" height="6" rx="3" fill="${AMBRE}"/><path d="M6 23v3M11 23v4M16 23v4M21 23v4M26 23v3" stroke="${AMBRE}" stroke-width="1.2" opacity=".7"/>`),
   'box:12': svg(`<rect x="4" y="6" width="24" height="20" rx="1.5" fill="#030710" stroke="#5a7fb0" stroke-width="2"/><path d="M16 6v20M4 16h24" stroke="#5a7fb0" stroke-width="1.2"/><circle cx="10" cy="11" r=".9" fill="${TRAIT}"/><circle cx="22" cy="21" r="1.1" fill="${TRAIT}"/>`),
   'decal:tuyaux': svg(`<path d="M3 10h14a4 4 0 0 1 4 4v15M3 17h8a3 3 0 0 1 3 3v9" stroke="#9aa3ab" stroke-width="2.6"/><rect x="18" y="5" width="6" height="4" rx="1" fill="${ACIER}"/>`),

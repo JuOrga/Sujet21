@@ -8492,6 +8492,30 @@
         border-color: #e8b34a;
         background: rgba(232, 179, 74, 0.06);
       }
+      /* un message qui désigne un élément : un bouton qui le montre (editor/controle.ts) —
+         le même aplat, pour qu'il se lise comme les autres messages */
+      button.ed-v.ed-v-lieu {
+        display: block;
+        width: 100%;
+        text-align: left;
+        font-family: inherit;
+        border-top: 0;
+        border-right: 0;
+        border-bottom: 0;
+        cursor: pointer;
+      }
+      button.ed-v.ed-v-lieu:hover,
+      button.ed-v.ed-v-lieu:focus-visible {
+        filter: brightness(1.25);
+        outline: 1px solid currentColor;
+        outline-offset: -1px;
+      }
+      .ed-v-voir {
+        float: right;
+        margin-left: 8px;
+        opacity: 0.75;
+        font-weight: 600;
+      }
       .ed-ok {
         font-size: calc(12px * var(--ui));
         color: var(--valid);

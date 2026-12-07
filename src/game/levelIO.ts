@@ -1225,7 +1225,23 @@ export function serializeLevel(level: LevelDef): string {
 export interface Verdict {
   niveau: 'erreur' | 'avertissement'
   message: string
+  /** L'élément en faute, quand il y en a UN : l'éditeur fait du message un
+   *  bouton qui le cadre et le choisit. Absent : un verdict sur la salle
+   *  entière (le budget de blocs, le journal, la chimie…). Les index sont
+   *  ceux du tableau tel qu'on l'édite — les collections jugées ici ne
+   *  sont pas touchées par l'expansion des coques, seules les boîtes le
+   *  sont, et aucun verdict ne désigne une boîte. */
+  ou?: LieuVerdict
 }
+
+/** Ce qu'un verdict désigne : une sorte d'élément de l'éditeur, et son rang
+ *  dans sa collection (le départ et le sas sont uniques). */
+export type LieuVerdict =
+  | { kind: 'spawn' | 'exit' }
+  | {
+      kind: 'lumiere' | 'cible' | 'porte' | 'chasse' | 'coupelle' | 'mire' | 'puits' | 'laser' | 'rail' | 'zone' | 'pupitre'
+      index: number
+    }
 
 /** Le corps d'un rail, en unités monde : sa bande de capture, celle que le
  *  calque dessine et sur laquelle le solveur fait buter la matière. Copié de
@@ -1273,6 +1289,7 @@ export function checkLevel(brut: LevelDef, catalogue: InstrumentDef[] = catalogu
     v.push({
       niveau: 'erreur',
       message: 'Le point de départ est hors de la cuve.',
+      ou: { kind: 'spawn' },
     })
   }
   // Le DÉGAGEMENT se mesure à la VRAIE silhouette (forme ET rotation) :
@@ -1291,6 +1308,7 @@ export function checkLevel(brut: LevelDef, catalogue: InstrumentDef[] = catalogu
         niveau: 'erreur',
         message:
           'Le point de départ naît dans une surface (120 u de dégagement exigés).',
+        ou: { kind: 'spawn' },
       })
       break
     }
@@ -1303,12 +1321,13 @@ export function checkLevel(brut: LevelDef, catalogue: InstrumentDef[] = catalogu
     ex.minY < b.minY ||
     ex.maxY > b.maxY
   ) {
-    v.push({ niveau: 'erreur', message: 'Le sas déborde de la cuve.' })
+    v.push({ niveau: 'erreur', message: 'Le sas déborde de la cuve.', ou: { kind: 'exit' } })
   }
   if (ex.maxX - ex.minX < 40 || ex.maxY - ex.minY < 40) {
     v.push({
       niveau: 'erreur',
       message: 'Le sas est trop petit (40 u minimum).',
+      ou: { kind: 'exit' },
     })
   }
   const cx = (ex.minX + ex.maxX) / 2
@@ -1317,6 +1336,7 @@ export function checkLevel(brut: LevelDef, catalogue: InstrumentDef[] = catalogu
       niveau: 'avertissement',
       message:
         'Le sas est à moins de 800 u du départ : il n’y a presque pas de traversée.',
+      ou: { kind: 'exit' },
     })
   }
 
@@ -1347,12 +1367,13 @@ export function checkLevel(brut: LevelDef, catalogue: InstrumentDef[] = catalogu
       message: `Trop de lampes : ${level.lumieres?.length} posées, ${MAX_LUMIERES} allumées au plus — les suivantes resteraient éteintes.`,
     })
   }
-  for (const lum of level.lumieres ?? []) {
+  for (const [i, lum] of (level.lumieres ?? []).entries()) {
     if (!inBounds(lum.x, lum.y)) {
       v.push({
         niveau: 'avertissement',
         message:
           'Une lampe est hors de la cuve : elle éclairera depuis le vide.',
+        ou: { kind: 'lumiere', index: i },
       })
       break
     }
@@ -1382,31 +1403,35 @@ export function checkLevel(brut: LevelDef, catalogue: InstrumentDef[] = catalogu
       v.push({
         niveau: 'avertissement',
         message: `Une pastille EFFACE porte le canal nº ${canal} — aucune pastille MÉMOIRE ne porte ce numéro : elle n’efface rien.`,
+        ou: { kind: 'cible', index: c },
       })
   }
-  for (const porte of level.portes ?? []) {
+  for (const [i, porte] of (level.portes ?? []).entries()) {
     if (porte.canal >= 0 && !canaux.has(porte.canal)) {
       v.push({
         niveau: 'erreur',
         message: `Une porte est asservie au canal nº ${porte.canal} — aucune cible ni coupelle ne porte ce numéro.`,
+        ou: { kind: 'porte', index: i },
       })
     }
   }
   // une porte SCÉNARISÉE ouverte au repos : aucun canal ne la fermera
   // jamais, et la brèche ne sait que l'ouvrir — elle ne sert à rien
-  for (const porte of level.portes ?? []) {
+  for (const [i, porte] of (level.portes ?? []).entries()) {
     if (porte.canal < 0 && porte.repos === 'ouverte')
       v.push({
         niveau: 'avertissement',
         message: 'Une porte scénarisée est ouverte au repos : rien ne la fermera jamais.',
+        ou: { kind: 'porte', index: i },
       })
   }
   // même contrat pour une chasse asservie : son canal doit exister
-  for (const chasse of level.chasses ?? []) {
+  for (const [i, chasse] of (level.chasses ?? []).entries()) {
     if (chasse.canal !== undefined && chasse.canal >= 1 && !canaux.has(chasse.canal)) {
       v.push({
         niveau: 'erreur',
         message: `Une chasse est asservie au canal nº ${chasse.canal} — aucune cible ni coupelle ne porte ce numéro.`,
+        ou: { kind: 'chasse', index: i },
       })
     }
   }
@@ -1418,13 +1443,15 @@ export function checkLevel(brut: LevelDef, catalogue: InstrumentDef[] = catalogu
   for (const porte of level.portes ?? []) visesParCanal.add(porte.canal)
   for (const chasse of level.chasses ?? []) if (chasse.canal !== undefined) visesParCanal.add(chasse.canal)
   let traits = 0
-  for (const k of level.coupelles ?? []) {
+  for (const [i, k] of (level.coupelles ?? []).entries()) {
     traits += k.seuil
-    if (!inBounds(k.x, k.y)) v.push({ niveau: 'erreur', message: 'Une coupelle est hors de la cuve.' })
+    const ou = { kind: 'coupelle', index: i } as const
+    if (!inBounds(k.x, k.y)) v.push({ niveau: 'erreur', message: 'Une coupelle est hors de la cuve.', ou })
     if (!visesParCanal.has(k.canal))
       v.push({
         niveau: 'avertissement',
         message: `Une coupelle allume le canal nº ${k.canal}, qu’aucune porte ni chasse ne vise : le corps y paiera pour rien.`,
+        ou,
       })
     // le rayon d'un corps de n particules : ≈ 105 u pour 900, en racine
     // (l'estimation de l'éditeur) ; et la PORTÉE du courant, pas la seule
@@ -1434,6 +1461,7 @@ export function checkLevel(brut: LevelDef, catalogue: InstrumentDef[] = catalogu
       v.push({
         niveau: 'avertissement',
         message: 'Une coupelle touche le départ : elle aspirera le corps dès la première image.',
+        ou,
       })
   }
   if (traits >= 0.9)
@@ -1446,13 +1474,14 @@ export function checkLevel(brut: LevelDef, catalogue: InstrumentDef[] = catalogu
     v.push({
       niveau: 'erreur',
       message: `L’impulsion de départ (${level.spawn.impulsion.vitesse} u/s) dépasse ce que le solveur laisse passer (${IMPULSION_VITESSE_MAX} u/s).`,
+      ou: { kind: 'spawn' },
     })
   }
   // LES PUITS : un centre hors cuve n'attire que le vide ; un départ au fond
   // d'un cœur sans impulsion ne sortira qu'en éjectant ; deux cœurs qui se
   // recouvrent rendent la trajectoire entre eux illisible (la lisière déchire)
-  for (const m of level.mires ?? []) {
-    if (!inBounds(m.x, m.y)) v.push({ niveau: 'erreur', message: 'Une mire est hors de la cuve.' })
+  for (const [i, m] of (level.mires ?? []).entries()) {
+    if (!inBounds(m.x, m.y)) v.push({ niveau: 'erreur', message: 'Une mire est hors de la cuve.', ou: { kind: 'mire', index: i } })
   }
   // LES CARTES IMPOSÉES : une carte que le catalogue ne connaît pas ne fera
   // rien en jeu — l'éditeur le dit plutôt que de laisser croire au tableau
@@ -1485,19 +1514,22 @@ export function checkLevel(brut: LevelDef, catalogue: InstrumentDef[] = catalogu
     if (level.minijeu.regles.duree < 5) v.push({ niveau: 'erreur', message: 'La partie des cibles dure moins de cinq secondes.' })
   }
   const puits = level.puits ?? []
-  for (const p of puits) {
-    if (!inBounds(p.x, p.y)) v.push({ niveau: 'erreur', message: 'Un puits de gravité est hors de la cuve.' })
+  for (const [i, p] of puits.entries()) {
+    const ou = { kind: 'puits', index: i } as const
+    if (!inBounds(p.x, p.y)) v.push({ niveau: 'erreur', message: 'Un puits de gravité est hors de la cuve.', ou })
     const R = p.rayon ?? PUITS_RAYON_DEFAUT
     if (p.portee !== undefined && p.portee < R) {
       v.push({
         niveau: 'avertissement',
         message: 'Un puits a une portée plus courte que son cœur : la gravité s’éteint avant la lisière, le cœur dessiné ment.',
+        ou,
       })
     }
     if (!level.spawn.impulsion && Math.hypot(level.spawn.x - p.x, level.spawn.y - p.y) < R) {
       v.push({
         niveau: 'avertissement',
         message: 'Le corps naît au fond d’un puits sans impulsion de départ : il n’en sortira qu’en éjectant.',
+        ou,
       })
     }
   }
@@ -1509,6 +1541,7 @@ export function checkLevel(brut: LevelDef, catalogue: InstrumentDef[] = catalogu
         v.push({
           niveau: 'avertissement',
           message: 'Deux cœurs de puits se recouvrent : la trajectoire entre eux n’est plus lisible, et la lisière déchire le corps.',
+          ou: { kind: 'puits', index: j },
         })
       }
     }
@@ -1525,11 +1558,12 @@ export function checkLevel(brut: LevelDef, catalogue: InstrumentDef[] = catalogu
       message: 'Une cible sans émetteur laser : elle ne s’allumera jamais.',
     })
   }
-  for (const l of level.lasers ?? []) {
+  for (const [i, l] of (level.lasers ?? []).entries()) {
     if (!inBounds(l.x, l.y)) {
       v.push({
         niveau: 'erreur',
         message: 'Un émetteur laser est hors de la cuve.',
+        ou: { kind: 'laser', index: i },
       })
     }
   }
@@ -1546,11 +1580,12 @@ export function checkLevel(brut: LevelDef, catalogue: InstrumentDef[] = catalogu
         'Un rail magnétique sans émetteur laser : aucun arc à guider — et un CONDUIT sans arc ne s’ouvrira jamais.',
     })
   }
-  for (const r of level.rails ?? []) {
+  for (const [i, r] of (level.rails ?? []).entries()) {
     if (r.points.some((p) => !inBounds(p.x, p.y))) {
       v.push({
         niveau: 'erreur',
         message: 'Un rail magnétique sort de la cuve.',
+        ou: { kind: 'rail', index: i },
       })
     }
     // LE DÉPART NE NAÎT PAS DANS UNE PAROI. Depuis qu'un rail a un corps —
@@ -1569,6 +1604,7 @@ export function checkLevel(brut: LevelDef, catalogue: InstrumentDef[] = catalogu
         niveau: 'erreur',
         message:
           'Le départ est posé dans le corps d’un rail : le corps naîtrait dans une paroi.',
+        ou: { kind: 'rail', index: i },
       })
     }
   }
@@ -1589,22 +1625,24 @@ export function checkLevel(brut: LevelDef, catalogue: InstrumentDef[] = catalogu
   // n'est pas fautive — mais elle mérite d'être signalée au concepteur.
   const hasChaud = level.boxes.some((x) => x.material === MAT_CHAUD)
   const hasFroid = level.boxes.some((x) => x.material === MAT_FROID)
-  for (const z of level.zones ?? []) {
+  for (const [i, z] of (level.zones ?? []).entries()) {
     if (z.force === 'vapeur' && !hasChaud) {
       v.push({
         niveau: 'avertissement',
         message:
           'Une zone impose la vapeur alors qu’aucun radiateur n’en fournit.',
+        ou: { kind: 'zone', index: i },
       })
       break
     }
   }
-  for (const z of level.zones ?? []) {
+  for (const [i, z] of (level.zones ?? []).entries()) {
     if (z.force === 'glace' && !hasFroid) {
       v.push({
         niveau: 'avertissement',
         message:
           'Une zone impose la glace alors qu’aucun hublot froid n’en donne.',
+        ou: { kind: 'zone', index: i },
       })
       break
     }
@@ -1631,13 +1669,14 @@ export function checkLevel(brut: LevelDef, catalogue: InstrumentDef[] = catalogu
   const pupitres = level.pupitres ?? []
   if (pupitres.length > 0) {
     const murs = level.boxes
-    for (const q of pupitres) {
+    for (const [i, q] of pupitres.entries()) {
       const cx = (q.minX + q.maxX) / 2
       const cy = (q.minY + q.maxY) / 2
       if (murs.some((b) => dansBoite(b, cx, cy))) {
         v.push({
           niveau: 'avertissement',
           message: `Un pupitre (${q.ecran}) a son centre dans une paroi : son écran ne s’ouvrira jamais.`,
+          ou: { kind: 'pupitre', index: i },
         })
       }
     }

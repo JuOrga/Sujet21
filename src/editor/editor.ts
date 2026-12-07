@@ -224,6 +224,7 @@ import {
   numeroTableau,
   parseLevel,
   serializeLevel,
+  type LieuVerdict,
 } from '../game/levelIO'
 import {
   analyseSaisie,
@@ -286,7 +287,8 @@ import { iconeOutil } from './iconesAtelier'
 import { aideDe } from './aidesAtelier'
 import { defileLigne } from './defileLigne'
 import { CLE_ATELIER_META, CLE_ATELIER_SALLE, CLE_ATELIER_SALLES } from '../game/clesAtelier'
-import { zoomBorne } from './zoomVue'
+import { ZOOM_MAX, ZOOM_MIN, zoomBorne } from './zoomVue'
+import { cadreDuLieu, vueSurCadre } from './controle'
 import { centreSymetrie, miroirsAutour, placeAxe, priseAxeSous, priseDuMode, pousseAxe, type PriseAxe } from './symetrie'
 import { debordent, dimensionsCuve, poigneeCuveSous, pousseCuve, tireCuve, type Bornes, type PoigneeCuve } from './cuve'
 import { installeBandeaux, type Bandeaux, type Cote } from './bandeaux'
@@ -4388,7 +4390,9 @@ export class LevelEditor {
         if (d.pose) this.setTool({ kind: 'select' })
         this.commit(
           d.pose
-            ? 'Applique posée, dos à la paroi la plus proche — tirez sa poignée pour la tourner, ouverture et portée à droite.'
+            ? this.joueur
+              ? 'Applique posée, dos à la paroi la plus proche — tirez sa poignée pour la tourner, le faisceau se règle à droite.'
+              : 'Applique posée, dos à la paroi la plus proche — tirez sa poignée pour la tourner, ouverture et portée à droite.'
             : `Lampe tournée vers ${l?.direction ?? 0}° — aimantée aux 15° (Alt : au degré près).`,
         )
         return
@@ -7855,7 +7859,7 @@ export class LevelEditor {
     }
     const sj = { kind: s.kind, index: 'index' in s ? s.index : undefined }
     const outil = outilDeSelection(this.level, sj)
-    const reglages = reglagesDeSelection(sj)
+    const reglages = reglagesDeSelection(sj, this.level)
     const parties: string[] = [
       `<div class="ed-pal-tete"><small>${esc(outil?.famille ?? '')}</small><b>${esc(outil?.nom ?? 'Élément')}</b>` +
         (outil ? `<p>${esc(outil.phrase)}</p>` : '<p>Un élément que l’atelier ne règle pas : déplacez-le, ou mettez-le à la corbeille.</p>') +
@@ -9840,12 +9844,43 @@ export class LevelEditor {
         : '<div class="ed-ok">Tableau valide — prêt à essayer.</div>'
       return
     }
+    // un message qui désigne UN élément devient un bouton : il le cadre et
+    // le choisit (editor/controle.ts) — « une porte est asservie… » disait
+    // le défaut, il fallait encore trouver laquelle
     host.innerHTML = v
-      .map(
-        (x) =>
-          `<div class="ed-v ${x.niveau === 'erreur' ? 'err' : 'warn'}">${x.niveau === 'erreur' ? '✕' : '!'} ${x.message}</div>`,
-      )
+      .map((x, i) => {
+        const classe = `ed-v ${x.niveau === 'erreur' ? 'err' : 'warn'}`
+        const texte = `${x.niveau === 'erreur' ? '✕' : '!'} ${x.message}`
+        return x.ou && cadreDuLieu(this.level, x.ou)
+          ? `<button type="button" class="${classe} ed-v-lieu" data-verdict="${i}" title="Montrer l’élément">${texte}<span class="ed-v-voir">Montrer ›</span></button>`
+          : `<div class="${classe}">${texte}</div>`
+      })
       .join('')
+    for (const b of Array.from(host.querySelectorAll<HTMLElement>('[data-verdict]'))) {
+      const ou = v[Number(b.dataset.verdict)]?.ou
+      if (ou) b.addEventListener('click', () => this.montreLieu(ou))
+    }
+  }
+
+  /** Cadre et choisit l'élément qu'un verdict du Contrôle désigne. */
+  private montreLieu(ou: LieuVerdict): void {
+    const c = cadreDuLieu(this.level, ou)
+    if (!c) return
+    const vue = vueSurCadre(
+      c,
+      Math.max(1, this.canvas.clientWidth),
+      Math.max(1, this.canvas.clientHeight),
+      ZOOM_MIN,
+      ZOOM_MAX,
+    )
+    this.camX = vue.camX
+    this.camY = vue.camY
+    this.zoom = vue.zoom
+    this.multi = []
+    this.sel = 'index' in ou ? ({ kind: ou.kind, index: ou.index } as Sel) : ({ kind: ou.kind } as Sel)
+    if (this.tool.kind !== 'select') this.setTool({ kind: 'select' })
+    this.syncProps()
+    this.draw()
   }
 
   /** La pastille du pli CONTRÔLE : l'état du tableau se lit pli fermé. */
