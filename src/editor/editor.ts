@@ -282,13 +282,14 @@ import {
 } from '../game/netLevels'
 import { appelle } from '../game/reseau'
 import { issueChargement, questionChargement, tableauOuvert } from './chargement'
-import { Historique, type Pas } from './historique'
+import { Historique, type Pas, type Repere } from './historique'
 import { iconeOutil } from './iconesAtelier'
 import { aideDe } from './aidesAtelier'
 import { defileLigne } from './defileLigne'
 import { CLE_ATELIER_META, CLE_ATELIER_SALLE, CLE_ATELIER_SALLES } from '../game/clesAtelier'
 import { ZOOM_MAX, ZOOM_MIN, zoomBorne } from './zoomVue'
 import { cadreDuLieu, vueSurCadre } from './controle'
+import { TapDoigts, type GesteTap } from './tapDoigts'
 import { centreSymetrie, miroirsAutour, placeAxe, priseAxeSous, priseDuMode, pousseAxe, type PriseAxe } from './symetrie'
 import { debordent, dimensionsCuve, poigneeCuveSous, pousseCuve, tireCuve, type Bornes, type PoigneeCuve } from './cuve'
 import { installeBandeaux, type Bandeaux, type Cote } from './bandeaux'
@@ -992,6 +993,23 @@ export class LevelEditor {
   private histoire(): void {
     this.historique.note(this.etat())
     this.majBoutonsHistoire()
+  }
+
+  // LE TAP À DEUX OU TROIS DOIGTS (editor/tapDoigts.ts), comme Procreate :
+  // deux doigts annulent, trois rétablissent. Le repère est pris quand le
+  // premier doigt se pose — ce qu'il a fait seul (un clic, une pose) est
+  // défait avec le geste, et l'annulation vise bien la retouche d'avant.
+  private tapDoigts = new TapDoigts()
+  private repereTap: Repere | null = null
+
+  private gesteTap(geste: GesteTap): void {
+    if (this.repereTap) {
+      const courant = this.historique.revientA(this.repereTap)
+      this.appliqueSnap(courant, '')
+      this.repereTap = null
+    }
+    if (geste === 'annuler') this.undo()
+    else this.redo()
   }
 
   private undo(): void {
@@ -3163,6 +3181,10 @@ export class LevelEditor {
       const sy = e.clientY - rect.top
       const w = this.toWorld(sx, sy)
 
+      if (e.pointerType === 'touch') {
+        if (this.doigts.size === 0) this.repereTap = this.historique.repere()
+        this.tapDoigts.pose(e.pointerId, e.clientX, e.clientY, e.timeStamp)
+      }
       this.doigts.set(e.pointerId, { x: e.clientX, y: e.clientY })
       if (this.doigts.size >= 2) {
         // deuxième doigt : on passe au pincement — le geste en cours est
@@ -3937,6 +3959,7 @@ export class LevelEditor {
     })
 
     c.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch') this.tapDoigts.bouge(e.pointerId, e.clientX, e.clientY)
       const rect = c.getBoundingClientRect()
       const sx = e.clientX - rect.left
       const sy = e.clientY - rect.top
@@ -4344,7 +4367,10 @@ export class LevelEditor {
         this.pinceCentre = null
       }
     }
-    c.addEventListener('pointercancel', doigtParti)
+    c.addEventListener('pointercancel', (e) => {
+      this.tapDoigts.annule(e.pointerId)
+      doigtParti(e)
+    })
     c.addEventListener('pointerleave', (e) => {
       if (
         e.relatedTarget instanceof Node &&
@@ -4362,6 +4388,14 @@ export class LevelEditor {
     c.addEventListener('pointerup', (e) => {
       const pincait = this.pinceEcart !== null
       doigtParti(e)
+      // le dernier doigt d'un tap à deux ou trois doigts : annuler, rétablir
+      const tap = e.pointerType === 'touch' ? this.tapDoigts.leve(e.pointerId, e.timeStamp) : null
+      if (tap) {
+        this.drag = null
+        this.guides = []
+        this.gesteTap(tap)
+        return
+      }
       if (pincait) return // le pincement ne pose ni ne déplace rien
       const d = this.drag
       this.drag = null
