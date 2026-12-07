@@ -140,7 +140,12 @@ export const SCHEMAS: Record<string, Schema> = {
   rails: { requis: { points: 'p' }, options: { conduit: 'b' } },
   lumieres: {
     requis: { ...POINT },
-    options: { h: 'n', portee: 'n', intensite: 'n', taille: 'n', forme: ['bandeau'], longueur: 'n', angle: 'n' }, // couleur : à part
+    // direction et ouverture : la lampe ORIENTÉE (l'applique), ouverte aux
+    // joueurs le 07/12 — parseLevel les borne (borneDirection, borneOuverture)
+    options: {
+      h: 'n', portee: 'n', intensite: 'n', taille: 'n', forme: ['bandeau'], longueur: 'n', angle: 'n',
+      direction: 'n', ouverture: 'n',
+    }, // couleur : à part
   },
   // LES ZONES D'ÉTAT (imposer l'eau, la glace, la vapeur) : la forme seule.
   // Le libellé, la cinématique et la séquence qu'elles portent chez le

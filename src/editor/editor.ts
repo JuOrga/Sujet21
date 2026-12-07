@@ -4390,7 +4390,9 @@ export class LevelEditor {
         if (d.pose) this.setTool({ kind: 'select' })
         this.commit(
           d.pose
-            ? 'Applique posée, dos à la paroi la plus proche — tirez sa poignée pour la tourner, ouverture et portée à droite.'
+            ? this.joueur
+              ? 'Applique posée, dos à la paroi la plus proche — tirez sa poignée pour la tourner, le faisceau se règle à droite.'
+              : 'Applique posée, dos à la paroi la plus proche — tirez sa poignée pour la tourner, ouverture et portée à droite.'
             : `Lampe tournée vers ${l?.direction ?? 0}° — aimantée aux 15° (Alt : au degré près).`,
         )
         return
@@ -7857,7 +7859,7 @@ export class LevelEditor {
     }
     const sj = { kind: s.kind, index: 'index' in s ? s.index : undefined }
     const outil = outilDeSelection(this.level, sj)
-    const reglages = reglagesDeSelection(sj)
+    const reglages = reglagesDeSelection(sj, this.level)
     const parties: string[] = [
       `<div class="ed-pal-tete"><small>${esc(outil?.famille ?? '')}</small><b>${esc(outil?.nom ?? 'Élément')}</b>` +
         (outil ? `<p>${esc(outil.phrase)}</p>` : '<p>Un élément que l’atelier ne règle pas : déplacez-le, ou mettez-le à la corbeille.</p>') +

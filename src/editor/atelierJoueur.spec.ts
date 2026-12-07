@@ -183,7 +183,7 @@ describe('la barre de l’atelier : des familles, pas une liste à faire défile
     for (const o of ['zone:eau', 'zone:glace', 'zone:vapeur', 'puits', 'chasse', 'sponge', 'box:11']) {
       expect(familleDeLOutil(o), o).toBe('zones')
     }
-    expect(famille('lumiere')).toEqual(['lumiere', 'bande'])
+    expect(famille('lumiere')).toEqual(['lumiere', 'applique', 'bande'])
     expect(famille('decor')).not.toContain('lumiere')
   })
 
@@ -424,5 +424,53 @@ describe('la bascule forme ⇄ pinceau, toujours à portée', () => {
   it('depuis la sélection ou une zone : le pinceau de parois', () => {
     expect(basculePinceau({ kind: 'select' }, 3, 0)).toEqual({ outil: 'pinceau', formeAvant: 0 })
     expect(basculePinceau({ kind: 'zone' }, 0, 0)).toEqual({ outil: 'pinceau', formeAvant: 0 })
+  })
+})
+
+describe('l’applique, ouverte aux joueurs (07/12)', () => {
+  it('l’outil est dans la famille Lumière, avec son icône', () => {
+    expect(outilPermis('applique')).toBe(true)
+    expect(FAMILLES_JOUEUR.find((f) => f.id === 'lumiere')?.outils.map((o) => o.outil)).toEqual(['lumiere', 'applique', 'bande'])
+    expect(ICONES_ATELIER.applique).toBeDefined()
+  })
+
+  it('une lampe orientée se présente comme une applique', () => {
+    const l = salle({ lumieres: [{ x: 0, y: 0 }, { x: 0, y: 0, direction: 90 }] })
+    expect(outilDeSelection(l, { kind: 'lumiere', index: 0 })?.nom).toBe('Lampe')
+    expect(outilDeSelection(l, { kind: 'lumiere', index: 1 })?.nom).toBe('Applique')
+  })
+
+  it('le faisceau ne s’offre qu’à une lampe orientée', () => {
+    const l = salle({ lumieres: [{ x: 0, y: 0 }, { x: 0, y: 0, direction: 90 }] })
+    expect(reglagesDeSelection({ kind: 'lumiere', index: 0 }, l).map((r) => r.id)).toEqual(['eclaire'])
+    expect(reglagesDeSelection({ kind: 'lumiere', index: 1 }, l).map((r) => r.id)).toEqual(['eclaire', 'faisceau'])
+  })
+
+  it('« d’un côté » ne retourne pas une lampe déjà tournée ; « tout autour » efface direction et faisceau', () => {
+    const l = salle({ lumieres: [{ x: 0, y: 0, direction: 45, ouverture: 60 }] })
+    const s = { kind: 'lumiere' as const, index: 0 }
+    const [eclaire, faisceau] = reglagesDeSelection(s, l)
+    expect(lisPalier(l, s, eclaire)).toBe(1)
+    expect(lisPalier(l, s, faisceau)).toBe(2)
+    expect(posePalier(l, s, 'eclaire', 1)?.lumieres?.[0]).toEqual({ x: 0, y: 0, direction: 45, ouverture: 60 })
+    expect(posePalier(l, s, 'eclaire', 0)?.lumieres?.[0]).toEqual({ x: 0, y: 0 })
+    // une lampe ronde passée « d'un côté » éclaire vers le bas
+    const ronde = salle({ lumieres: [{ x: 0, y: 0 }] })
+    expect(posePalier(ronde, s, 'eclaire', 1)?.lumieres?.[0]).toEqual({ x: 0, y: 0, direction: 270 })
+  })
+
+  it('le serveur garde la direction et le faisceau, et la relecture les borne', () => {
+    const v = nettoieCreation({
+      name: 'Applique',
+      bounds: { minX: -1200, minY: -750, maxX: 1200, maxY: 750 },
+      spawn: { x: -950, y: 0, n: 900 },
+      exit: { minX: 1040, minY: -120, maxX: 1180, maxY: 120 },
+      boxes: [],
+      lumieres: [{ x: 0, y: 0, direction: 90, ouverture: 60 }],
+    })
+    if (!v.ok) throw new Error(v.raison)
+    expect(v.retouches).toEqual([])
+    expect(v.salle.lumieres).toEqual([{ x: 0, y: 0, direction: 90, ouverture: 60 }])
+    expect(parseLevel(v.salle).level?.lumieres?.[0]).toMatchObject({ direction: 90, ouverture: 60 })
   })
 })

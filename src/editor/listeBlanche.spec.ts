@@ -285,6 +285,8 @@ const BASES: Record<string, Record<string, unknown>> = {
   cibles: { x: -300, y: 200, r: 26 },
   boxes: { minX: -200, minY: -300, maxX: -100, maxY: -200, material: 2 },
   chasses: { minX: 400, minY: 200, maxX: 600, maxY: 300, angle: 0 },
+  // orientée : le faisceau ne s'offre qu'à elle
+  lumieres: { x: 0, y: 0, direction: 90 },
 }
 
 describe('chaque palier écrit des valeurs que le jeu garde telles quelles', () => {

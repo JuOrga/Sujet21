@@ -121,6 +121,9 @@ export const FAMILLES_JOUEUR: FamilleJoueur[] = [
     phrase: 'L’éclairage de la salle. Sans effet sur le corps.',
     outils: [
       o('lumiere', 'Lampe', 'Éclaire la salle (4 au plus).', 'lumieres'),
+      // l'applique du concepteur (04/12), ouverte aux joueurs le 07/12 :
+      // contre une paroi, elle n'éclaire que la pièce où elle est
+      o('applique', 'Applique', 'Contre une paroi, elle éclaire d’un seul côté.', 'lumieres'),
       o('bande', 'Bandeau lumineux', 'Une ligne de lumière.', 'lumieres'),
     ],
   },
@@ -267,6 +270,28 @@ export const REGLAGES_JOUEUR: Record<string, ReglageJoueur[]> = {
     // forme : 0 rectangle (absent), 1 disque, 2 capsule
     { id: 'forme', nom: 'Forme', defaut: 0, paliers: [p('Rectangle', { forme: undefined }), p('Disque', { forme: 1 }), p('Capsule', { forme: 2 })] },
   ],
+  lumieres: [
+    // ÉCLAIRE : sans direction, la lampe d'avant ; « d'un côté », elle ne
+    // garde que son secteur. La direction elle-même se tire à la poignée
+    // (comme l'élan du départ à la flèche) : ce réglage-ci ne dit que oui ou
+    // non, et passer à « d'un côté » une lampe déjà orientée ne la tourne
+    // pas (lisPalier / posePalier)
+    {
+      id: 'eclaire',
+      nom: 'Éclaire',
+      defaut: 0,
+      paliers: [p('Tout autour', { direction: undefined, ouverture: undefined }), p('D’un côté', { direction: 270 })],
+    },
+    // OUVERTURE du secteur : 180° par défaut (OUVERTURE_DEFAUT, une applique),
+    // 60° le projecteur de la fiche du concepteur. Offert à une lampe
+    // orientée seulement (reglagesDeSelection)
+    {
+      id: 'faisceau',
+      nom: 'Faisceau',
+      defaut: 0,
+      paliers: [p('Large', { ouverture: undefined }), p('Moyen', { ouverture: 120 }), p('Étroit', { ouverture: 60 })],
+    },
+  ],
   chasses: [
     // allure : défaut 350 u/s (CHASSE_ALLURE_DEFAUT)
     { id: 'force', nom: 'Poussée', defaut: 0, paliers: [p('Douce', { allure: 350 }), p('Forte', { allure: 600 })] },
@@ -412,15 +437,24 @@ export function outilDeSelection(
   let outil = OUTIL_DE_SORTE[s.kind]
   if (s.kind === 'box') outil = `box:${String(el.material)}`
   else if (s.kind === 'structure') outil = `struct:${String(el.type)}`
-  else if (s.kind === 'lumiere') outil = el.forme === 'bandeau' ? 'bande' : 'lumiere'
+  else if (s.kind === 'lumiere')
+    outil = el.forme === 'bandeau' ? 'bande' : typeof el.direction === 'number' ? 'applique' : 'lumiere'
   else if (s.kind === 'decal') outil = `decal:${String(el.kind)}`
   else if (s.kind === 'zone') outil = `zone:${String(el.force)}`
   return (outil && TOUS_LES_OUTILS.get(outil)) || null
 }
 
-/** Les réglages qu'offre l'élément choisi (au plus trois). */
-export function reglagesDeSelection(s: SelectionJoueur): ReglageJoueur[] {
-  return REGLAGES_JOUEUR[COLLECTION_DE_SORTE[s.kind] ?? ''] ?? []
+/** Les réglages qu'offre l'élément choisi (au plus trois). Avec le tableau,
+ *  ceux qui n'ont pas de sens pour CET élément sont retirés : le faisceau
+ *  d'une lampe qui éclaire tout autour. */
+export function reglagesDeSelection(s: SelectionJoueur, level?: LevelDef): ReglageJoueur[] {
+  const tous = REGLAGES_JOUEUR[COLLECTION_DE_SORTE[s.kind] ?? ''] ?? []
+  if (s.kind === 'lumiere' && level && !lampeOrientee(level, s)) return tous.filter((r) => r.id !== 'faisceau')
+  return tous
+}
+
+function lampeOrientee(level: LevelDef, s: SelectionJoueur): boolean {
+  return typeof element(level, s)?.direction === 'number'
 }
 
 /** Le palier où se trouve l'élément pour un réglage. Le départ est à part :
@@ -431,6 +465,9 @@ export function lisPalier(level: LevelDef, s: SelectionJoueur, r: ReglageJoueur)
     const i = r.paliers.findIndex((p) => p.champs.vitesse === v)
     return i >= 0 ? i : null
   }
+  // une lampe tournée à 45° éclaire « d'un côté » aussi : c'est la présence
+  // d'une direction qui compte, pas sa valeur
+  if (s.kind === 'lumiere' && r.id === 'eclaire') return lampeOrientee(level, s) ? 1 : 0
   const el = element(level, s)
   return el ? palierCourant(el, r) : null
 }
@@ -440,10 +477,12 @@ export function lisPalier(level: LevelDef, s: SelectionJoueur, r: ReglageJoueur)
  *  pas. L'élan du départ garde sa DIRECTION (réglée à la flèche) ; à
  *  vitesse nulle, l'impulsion disparaît — le corps naît immobile. */
 export function posePalier(level: LevelDef, s: SelectionJoueur, reglageId: string, i: number): LevelDef | null {
-  const r = reglagesDeSelection(s).find((x) => x.id === reglageId)
+  const r = reglagesDeSelection(s, level).find((x) => x.id === reglageId)
   const palier = r?.paliers[i]
   if (!palier) return null
   const copie = structuredClone(level)
+  // déjà orientée, elle garde SA direction (tirée à la poignée)
+  if (s.kind === 'lumiere' && reglageId === 'eclaire' && i === 1 && lampeOrientee(level, s)) return copie
   if (s.kind === 'spawn') {
     if (reglageId === 'elan') {
       const vitesse = palier.champs.vitesse as number
