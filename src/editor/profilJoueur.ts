@@ -15,6 +15,7 @@
 import { MATERIAUX_PERMIS, MODES_PASTILLE, SCHEMAS } from '../../api/_creation'
 import { canalDeCible } from '../game/laser'
 import type { LevelDef } from '../game/level'
+import type { Verdict } from '../game/levelIO'
 
 // ---- LA PALETTE ----------------------------------------------------------------
 
@@ -641,11 +642,8 @@ const TRADUCTIONS: Traduction[] = [
 ]
 
 /** Les messages de la vérification, dits au joueur. */
-export function verdictsJoueur(verdicts: readonly { niveau: 'erreur' | 'avertissement'; message: string }[]): {
-  niveau: 'erreur' | 'avertissement'
-  message: string
-}[] {
-  const out: { niveau: 'erreur' | 'avertissement'; message: string }[] = []
+export function verdictsJoueur(verdicts: readonly Verdict[]): Verdict[] {
+  const out: Verdict[] = []
   for (const v of verdicts) {
     let dit: string | null = v.message
     for (const t of TRADUCTIONS) {
@@ -656,7 +654,9 @@ export function verdictsJoueur(verdicts: readonly { niveau: 'erreur' | 'avertiss
     }
     // une erreur ne disparaît jamais : elle bloque l'essai
     if (dit === null && v.niveau === 'erreur') dit = v.message
-    if (dit !== null) out.push({ niveau: v.niveau, message: dit })
+    // le message redit garde l'élément qu'il désigne : il se clique aussi
+    // dans l'atelier (editor/controle.ts)
+    if (dit !== null) out.push({ niveau: v.niveau, message: dit, ...(v.ou ? { ou: v.ou } : {}) })
   }
   return out
 }
