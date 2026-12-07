@@ -275,8 +275,16 @@ export const AIDES_ATELIER: Readonly<Record<string, AideAtelier>> = {
     geste: 'Cliquez pour poser la lampe.',
     aSavoir: [
       'Elle éclaire la salle et couche les ombres ; 4 lampes au plus, bandeaux compris.',
-      'Haute, ombres courtes et douces ; basse, ombres longues.',
       'Sans lampe, la salle garde son éclairage par défaut.',
+      'Réglage : ce qu’elle éclaire, tout autour ou d’un côté (son faisceau se règle alors aussi).',
+    ],
+  },
+  applique: {
+    geste: 'Cliquez près d’une paroi : elle s’y adosse. Glissez pour la tourner.',
+    aSavoir: [
+      'Elle n’éclaire que son côté : la pièce d’à côté reste dans l’ombre.',
+      'Tirez la poignée au bout de sa flèche pour la tourner. Elle compte dans les 4 lampes de la salle.',
+      'Réglages : ce qu’elle éclaire, et son faisceau (large, moyen, étroit).',
     ],
   },
   bande: {
@@ -284,6 +292,7 @@ export const AIDES_ATELIER: Readonly<Record<string, AideAtelier>> = {
     aSavoir: [
       'Il éclaire sur toute sa longueur ; on ne voit pas sa source.',
       'Il compte dans les 4 lampes de la salle.',
+      'Réglage : ce qu’il éclaire, tout autour ou d’un côté.',
     ],
   },
 
