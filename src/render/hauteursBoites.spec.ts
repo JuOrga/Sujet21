@@ -31,11 +31,11 @@ const epaisseur = entre("// ——— L'ÉPAISSEUR", '// ——— LE FLANC')
 
 describe('la table des hauteurs arrive au shader', () => {
   it('un quart de vec4 par boîte, dans les deux shaders : le budget d’uniformes tient', () => {
-    // un vec4 par boîte coûterait 160 cases de plus à chaque shader, déjà
-    // au-delà des 224 que WebGL2 garantit ; quatre hauteurs par vec4 n'en
-    // coûtent que 40 (budgets.spec.ts tient MAX_BOXES lui-même)
+    // quatre hauteurs par vec4, dans le bloc Boites (08/12/2026) : un vec4
+    // par boîte ne tiendrait plus dans ses 16 384 octets à 400 boîtes
+    // (budgets.spec.ts tient la taille du bloc)
     for (const fs of [composeFs, lightFs]) {
-      expect(fs).toContain('uniform vec4 uBoxH[MAX_BOXES / 4];')
+      expect(fs).toContain('  vec4 uBoxH[MAX_BOXES / 4];')
       expect(fs).toContain('float hauteurBoite(int bi)')
     }
   })
@@ -97,8 +97,8 @@ describe('la table des hauteurs arrive au shader', () => {
     // nouvelle case — même ordre (portee.spec.ts). Le cuiseur, lui, cuit le
     // tableau entier : il garde la table telle quelle.
     expect(source).toMatch(/boitesDansLaVue\(\s*boxCount,\s*this\.boxScratch,\s*this\.auxScratch,\s*this\.hauteurScratch,/)
-    expect(source).toContain("gl.uniform4fv(cu['uBoxH[0]'], this.vue.hauteurs)")
-    expect(source).toContain("gl.uniform4fv(lu['uBoxH[0]'], this.hauteurScratch)")
+    expect(source).toContain("this.envoieBoites(this.composeProgram, this.blocCompo, this.vue.boxes, this.vue.aux, this.vue.hauteurs, this.vue.portees, this.vue.n)")
+    expect(source).toContain("this.envoieBoites(this.lightProgram, this.blocLumiere, this.boxScratch, this.auxScratch, this.hauteurScratch, null, boxCount)")
   })
 })
 
