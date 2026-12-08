@@ -14,56 +14,69 @@
 // d'auteur protège leurs salles les unes des autres.
 
 import type { VercelRequest, VercelResponse } from '@vercel/node'
-import { BlobError, BlobNotFoundError, BlobPreconditionFailedError, del, head, put } from '@vercel/blob'
+import { BlobError, BlobNotFoundError, del, head, list, put } from '@vercel/blob'
 import { traiteCreations, type Depot } from './_creations.js'
 import { litFrais } from './_lectureFraiche.js'
+import { depotVersionne } from './_depotVersionne.js'
 
-/** Le dépôt Blob. LIRE : l'ETag demandé à l'API, le contenu téléchargé à
- *  une adresse propre à cette version (_lectureFraiche.ts) — PAS `get(…,
- *  { useCache: false })`, que le SDK ignore sur un blob public : l'ancienne
- *  lecture rendait le cache CDN et son vieil ETag, et chaque écriture
- *  conditionnelle qui suivait une écriture récente était refusée (le
- *  retrait « trop d'écritures simultanées » du 03/12). ÉCRIRE : à chemin
- *  fixe, avec l'ETag lu (`ifMatch`), ou en création seule
- *  (`allowOverwrite: false`). */
-const depotBlob: Depot = {
-  lit: (chemin) =>
-    litFrais(chemin, {
-      async tete(c) {
-        try {
-          const h = await head(c)
-          return { url: h.url, etag: h.etag }
-        } catch (e) {
-          if (e instanceof BlobNotFoundError) return null // absent : pas une panne
-          throw e
-        }
-      },
-      async telecharge(url) {
-        const r = await fetch(url, { cache: 'no-store' })
-        return { statut: r.status, etag: r.headers.get('etag'), texte: r.status === 200 ? await r.text() : '' }
-      },
-    }),
-  async ecrit(chemin, corps, etag) {
+/** Le dépôt Blob, PAR VERSIONS (_depotVersionne.ts) : chaque écriture crée
+ *  un fichier neuf, la lecture demande la liste à l'API. Le CDN du Blob
+ *  ignore la chaîne de requête : la lecture « fraîche » du 03/12 (`?v=<etag>`)
+ *  rendait encore l'ancien index — le 08/12, une salle publiée resta
+ *  invisible plus de quatre minutes. L'ancien fichier à chemin fixe se lit
+ *  encore (litFrais) tant qu'aucune version n'existe. */
+const depotBlob: Depot = depotVersionne({
+  async liste(prefixe) {
+    const vus: { chemin: string; url: string }[] = []
+    let curseur: string | undefined
+    do {
+      const l = await list({ prefix: prefixe, cursor: curseur, limit: 1000 })
+      for (const b of l.blobs) vus.push({ chemin: b.pathname, url: b.url })
+      curseur = l.hasMore ? l.cursor : undefined
+    } while (curseur)
+    return vus
+  },
+  async telecharge(url) {
+    const r = await fetch(url, { cache: 'no-store' })
+    return { statut: r.status, texte: r.status === 200 ? await r.text() : '' }
+  },
+  async cree(chemin, texte) {
     try {
-      await put(chemin, JSON.stringify(corps), {
+      await put(chemin, texte, {
         access: 'public',
         addRandomSuffix: false,
-        allowOverwrite: etag !== null,
-        ...(etag !== null ? { ifMatch: etag } : {}),
+        allowOverwrite: false,
         contentType: 'application/json',
         cacheControlMaxAge: 60,
       })
       return 'ok'
     } catch (e) {
-      if (e instanceof BlobPreconditionFailedError) return 'conflit'
-      // création seule sur un chemin déjà pris
-      if (e instanceof BlobError && /already exists/i.test(e.message)) return 'conflit'
+      if (e instanceof BlobError && /already exists/i.test(e.message)) return 'existe'
       throw e
     }
   },
-  async efface(chemin) {
-    await del(chemin).catch(() => {}) // déjà parti : rien à faire
+  async efface(chemins) {
+    await del(chemins).catch(() => {}) // déjà partis : rien à faire
   },
+  litAncien: (chemin) => litFrais(chemin, { tete: teteAncien, telecharge: telechargeAncien }),
+  async etagAncien(chemin) {
+    return (await teteAncien(chemin))?.etag ?? null
+  },
+})
+
+async function teteAncien(c: string): Promise<{ url: string; etag: string } | null> {
+  try {
+    const h = await head(c)
+    return { url: h.url, etag: h.etag }
+  } catch (e) {
+    if (e instanceof BlobNotFoundError) return null // absent : pas une panne
+    throw e
+  }
+}
+
+async function telechargeAncien(url: string): Promise<{ statut: number; etag: string | null; texte: string }> {
+  const r = await fetch(url, { cache: 'no-store' })
+  return { statut: r.status, etag: r.headers.get('etag'), texte: r.status === 200 ? await r.text() : '' }
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
