@@ -13,6 +13,8 @@ import {
   reconnaisForme,
   redressePolygone,
   type FormeReconnue,
+  ecritReglageFormes,
+  litReglageFormes,
 } from './formesReconnues'
 
 type V = { x: number; y: number }
@@ -254,5 +256,16 @@ describe('les pièces', () => {
     expect(dansBoite(p, 100, 2)).toBe(true)
     // trois points alignés : pas d'arc
     expect(arcEntre({ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 50, y: 0 })).toBeNull()
+  })
+})
+
+describe('l’interrupteur de la reconnaissance, retenu', () => {
+  it('se relit tel qu’on l’a laissé, et vaut « allumée, pleine » à défaut', () => {
+    expect(litReglageFormes(null)).toEqual({ reconnait: true, rendu: 'pleines' })
+    expect(litReglageFormes('pas du json')).toEqual({ reconnait: true, rendu: 'pleines' })
+    expect(litReglageFormes('null')).toEqual({ reconnait: true, rendu: 'pleines' })
+    const eteinte = ecritReglageFormes({ reconnait: false, rendu: 'contour' })
+    expect(litReglageFormes(eteinte)).toEqual({ reconnait: false, rendu: 'contour' })
+    expect(litReglageFormes(ecritReglageFormes({ reconnait: true, rendu: 'contour' }))).toEqual({ reconnait: true, rendu: 'contour' })
   })
 })
