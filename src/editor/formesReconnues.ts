@@ -1056,3 +1056,23 @@ function arrondit(b: ObstacleBox): ObstacleBox {
 export function aireDe(p: readonly V[]): number {
   return Math.abs(aireSignee(p))
 }
+
+/** Le réglage de la reconnaissance, retenu d'une séance à l'autre : allumée
+ *  ou non, et le rendu choisi. Tout ce qui manque ou se lit mal vaut le
+ *  défaut (allumée, pleine) — un stockage abîmé ne doit pas éteindre l'outil
+ *  sans qu'on l'ait demandé. */
+export type ReglageFormes = { reconnait: boolean; rendu: 'pleines' | 'contour' }
+export function litReglageFormes(brut: string | null): ReglageFormes {
+  try {
+    const o = JSON.parse(brut ?? '{}') as { reconnait?: unknown; rendu?: unknown } | null
+    return {
+      reconnait: o?.reconnait !== false,
+      rendu: o?.rendu === 'contour' ? 'contour' : 'pleines',
+    }
+  } catch {
+    return { reconnait: true, rendu: 'pleines' }
+  }
+}
+export function ecritReglageFormes(r: ReglageFormes): string {
+  return JSON.stringify({ reconnait: r.reconnait, rendu: r.rendu })
+}
