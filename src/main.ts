@@ -423,6 +423,7 @@ import { Motes, VIE_STRIDE, remplitVie, toucheLeCorps } from './render/vie'
 import { panDepuis } from './game/ouie'
 import { corpsBuParLeSas } from './game/sortieSas'
 import { dangerDevant, directionDeMarche, saccade, type Saccade } from './game/regard'
+import { ancreTenue, vignettesPossibles } from './game/vignettesIdle'
 import { AGONIE_DUREE, agonie, clignement, intervalleClignement } from './game/paupiere'
 import { FixedLoop } from './game/loop'
 import { Input } from './game/input'
@@ -14304,19 +14305,30 @@ function majIdle(dtReal: number): void {
         murY = py
       }
     }
-    const choix: Array<'toilette' | 'sas' | 'etire' | 'tapote' | 'tentacule'> =
-      ['toilette', 'sas', 'etire']
-    if (best < sim.stats.rmsRadius + 130) choix.push('tapote')
-    // le TENTACULE porte plus loin que le toc-toc — et c'est la vignette
-    // vedette : deux billets dans le chapeau
-    if (best > 30 && best < sim.stats.rmsRadius + 300)
-      choix.push('tentacule', 'tentacule')
+    // tapoter seulement si une paroi est à portée ; le TENTACULE porte plus
+    // loin — et JAMAIS sur un corps lancé : son ancre lui volait son élan
+    // (game/vignettesIdle.ts, la panne du 08/12)
+    const choix = vignettesPossibles({
+      vitesse: Math.hypot(sim.stats.velX, sim.stats.velY),
+      murD: best,
+      rayon: sim.stats.rmsRadius,
+    })
     idle.type = choix[Math.floor(Math.random() * choix.length)]
     idle.t0 = elapsed
     idle.murX = murX
     idle.murY = murY
     idle.ancX = cx
     idle.ancY = cy
+  }
+  // L'ANCRE LÂCHÉE : une chasse qui s'allume, le sas qui aspire, un puits
+  // emportent le corps loin du point de départ du toc-toc ou du pseudopode —
+  // la vignette s'arrête là au lieu de retenir le corps contre le courant
+  if (
+    (idle.type === 'tentacule' || idle.type === 'tapote') &&
+    !ancreTenue(idle.ancX, idle.ancY, sim.stats.centroidX, sim.stats.centroidY)
+  ) {
+    idle.type = ''
+    idle.prochaine = idle.t + (4 + Math.random() * 5) / oeilRegl.curiosite
   }
   // les vignettes PHYSIQUES — infimes, sans aucun gain de déplacement
   if (idle.type === 'toilette') {
@@ -14338,7 +14350,12 @@ function majIdle(dtReal: number): void {
       const ux = dx / d
       const uy = dy / d
       const vTarget = Math.min(38, d * 1.1)
-      const vRadial = sim.velX[i] * ux + sim.velY[i] * uy
+      // la vitesse radiale RELATIVE au corps : mesurée dans l'absolu, la
+      // translation comptait comme une fuite — l'avant et l'arrière étaient
+      // freinés ensemble, et un corps lancé perdait la moitié de son élan à
+      // chaque toilette (mesuré le 08/12 : 120 → 69 u/s, puis → 39)
+      const vRadial =
+        (sim.velX[i] - sim.stats.velX) * ux + (sim.velY[i] - sim.stats.velY) * uy
       sim.velX[i] += (vTarget - vRadial) * ux * k * 0.5
       sim.velY[i] += (vTarget - vRadial) * uy * k * 0.5
     }
