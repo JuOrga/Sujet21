@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { MAX_BOXES, MAX_ZONES } from './renderer'
+import { MAX_BOXES, MAX_ZONES, PLACES_BLOC_BOITES, blocBoitesVide, remplitBlocBoites } from './renderer'
 import { checkLevel, parseLevel } from '../game/levelIO'
 
 // Le budget de boîtes est écrit TROIS FOIS dans renderer.ts : la constante
@@ -76,11 +76,60 @@ describe("Budget d'uniformes — les cases comptées sur la source", () => {
   it('la composition et le cuiseur tiennent sous le plafond', () => {
     const compo = casesUniformes('COMPOSE_FS')
     const cuiseur = casesUniformes('LIGHT_FS')
-    // le compte lui-même : les deux tableaux de boîtes y sont (2 × 160)
-    expect(compo).toBeGreaterThan(2 * MAX_BOXES)
-    expect(cuiseur).toBeGreaterThan(2 * MAX_BOXES)
+    // les boîtes ne sont plus dans les cases libres (08/12/2026) : elles
+    // vivent dans le bloc Boites, compté à part ci-dessous
+    expect(compo).toBeGreaterThan(0)
+    expect(cuiseur).toBeGreaterThan(0)
     expect(compo).toBeLessThanOrEqual(PLAFOND_CASES)
     expect(cuiseur).toBeLessThanOrEqual(PLAFOND_CASES)
+  })
+})
+
+// LE BLOC Boites (08/12/2026) : les quatre tableaux de boîtes y vivent, en
+// std140 (des vec4 bout à bout). WebGL2 garantit 16 384 octets par bloc :
+// au-delà, le programme ne se lie plus — un écran noir sur la machine qui
+// s'en tient au minimum. Les deux shaders le déclarent À L'IDENTIQUE, pour
+// que le même rangement côté TypeScript serve aux deux.
+describe('le bloc d’uniformes des boîtes', () => {
+  const bloc = (nom: string): string => {
+    const fs = corpsShader(nom)
+    const m = /layout\(std140\) uniform Boites \{([\s\S]*?)\};/.exec(fs)
+    return m ? m[1].replace(/\/\/.*$/gm, '').replace(/\s+/g, ' ').trim() : ''
+  }
+
+  it('les deux shaders déclarent le même bloc, dans le même ordre', () => {
+    expect(bloc('COMPOSE_FS')).toBe(
+      'vec4 uBoxes[MAX_BOXES]; vec4 uBoxAux[MAX_BOXES]; vec4 uBoxH[MAX_BOXES / 4]; vec4 uBoxPortee[MAX_BOXES / 4];',
+    )
+    expect(bloc('LIGHT_FS')).toBe(bloc('COMPOSE_FS'))
+  })
+
+  it('il tient dans les 16 384 octets garantis, et le TypeScript le range pareil', () => {
+    const octets = (2 * MAX_BOXES + 2 * (MAX_BOXES / 4)) * 16
+    expect(octets).toBeLessThanOrEqual(16384)
+    expect(PLACES_BLOC_BOITES.taille * 4).toBe(octets)
+    expect(PLACES_BLOC_BOITES.aux).toBe(MAX_BOXES * 4)
+    expect(PLACES_BLOC_BOITES.hauteurs).toBe(MAX_BOXES * 8)
+    expect(PLACES_BLOC_BOITES.portees).toBe(MAX_BOXES * 8 + MAX_BOXES)
+  })
+
+  it('chaque tableau arrive à sa place, la boîte 0 comme la dernière', () => {
+    const n = MAX_BOXES
+    const boxes = Float32Array.from({ length: n * 4 }, (_, i) => 1 + i)
+    const aux = Float32Array.from({ length: n * 4 }, (_, i) => -1 - i)
+    const h = Float32Array.from({ length: n }, (_, i) => 1000 + i)
+    const p = Float32Array.from({ length: n }, (_, i) => 5000 + i)
+    const b = blocBoitesVide(0)
+    remplitBlocBoites(b.donnees, boxes, aux, h, p, n)
+    expect(b.donnees[0]).toBe(1)
+    expect(b.donnees[n * 4 - 1]).toBe(n * 4)
+    expect(b.donnees[PLACES_BLOC_BOITES.aux]).toBe(-1)
+    expect(b.donnees[PLACES_BLOC_BOITES.hauteurs + n - 1]).toBe(1000 + n - 1)
+    expect(b.donnees[PLACES_BLOC_BOITES.portees + n - 1]).toBe(5000 + n - 1)
+    // le cuiseur n'a pas de portées : leur place reste à zéro
+    const c = blocBoitesVide(1)
+    remplitBlocBoites(c.donnees, boxes, aux, h, null, 3)
+    expect(c.donnees[PLACES_BLOC_BOITES.portees]).toBe(0)
   })
 })
 

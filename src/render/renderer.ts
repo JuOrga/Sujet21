@@ -109,7 +109,50 @@ import { boitesDansLaVue, boitesVueVides } from './portee'
 // courants en annoncent 1024. Un tableau qui n'en pose pas plus qu'avant ne
 // paie rien de plus par pixel. Le même chiffre est écrit dans les deux
 // shaders (#define) — budgets.spec.ts vérifie qu'ils ne dérivent pas.
-export const MAX_BOXES = 160
+// De 160 à 400 (08/12/2026) : les boîtes passent dans un BLOC D'UNIFORMES
+// (Boites, std140) — sa réserve garantie de 16 384 octets ne se partage pas
+// avec les cases libres. 400 × (2 vec4 + 2 quarts) × 16 = 16 000 octets. Au-
+// delà, il faudrait un second bloc. JuC137 écrivait « Bienvenue ! » au
+// pinceau : 183 blocs pour 159.
+export const MAX_BOXES = 400
+
+/** Le bloc d'uniformes Boites côté TypeScript : ses données rangées comme le
+ *  shader les lit (std140, tableaux de vec4 bout à bout), son tampon, son
+ *  point de liaison. */
+export interface BlocBoites {
+  point: number
+  donnees: Float32Array
+  tampon: WebGLBuffer | null
+  lie: boolean
+}
+/** La place, en flottants, de chaque tableau dans le bloc. */
+export const PLACES_BLOC_BOITES = {
+  boxes: 0,
+  aux: MAX_BOXES * 4,
+  hauteurs: MAX_BOXES * 8,
+  portees: MAX_BOXES * 9,
+  taille: MAX_BOXES * 10,
+} as const
+export function blocBoitesVide(point: number): BlocBoites {
+  return { point, donnees: new Float32Array(PLACES_BLOC_BOITES.taille), tampon: null, lie: false }
+}
+/** Range les `n` premières boîtes dans le bloc ; ce qui suit garde ses
+ *  anciennes valeurs (le shader s'arrête à uBoxCount). Sans portées (le
+ *  cuiseur de lumière), leur place reste à zéro. */
+export function remplitBlocBoites(
+  d: Float32Array,
+  boxes: Float32Array,
+  aux: Float32Array,
+  hauteurs: Float32Array,
+  portees: Float32Array | null,
+  n: number,
+): void {
+  const m = Math.max(0, Math.min(n, MAX_BOXES))
+  d.set(boxes.subarray(0, m * 4), PLACES_BLOC_BOITES.boxes)
+  d.set(aux.subarray(0, m * 4), PLACES_BLOC_BOITES.aux)
+  d.set(hauteurs.subarray(0, m), PLACES_BLOC_BOITES.hauteurs)
+  if (portees) d.set(portees.subarray(0, m), PLACES_BLOC_BOITES.portees)
+}
 export const MAX_ZONES = 16
 // Lampes par tableau : au-delà, les excédentaires ne s'allument pas —
 // l'éditeur avertit (même contrat que MAX_BOXES).
@@ -941,7 +984,7 @@ const RETOMBEE_TOIT_GLSL = RETOMBEE_GLSL
 // minimum garanti par WebGL2 — le test compte sur la source ASSEMBLÉE.
 export const COMPOSE_FS = `#version 300 es
 precision highp float;
-#define MAX_BOXES 160
+#define MAX_BOXES 400
 #define MAX_WAVES 8
 #define MAX_ZONES 16
 uniform sampler2D uField;
@@ -960,33 +1003,42 @@ uniform vec2 uRoomHalf;
 // fond ne se peint qu'à l'intérieur des modules.
 uniform float uSolModules;
 uniform int uBoxCount;
-uniform vec4 uBoxes[MAX_BOXES];   // minX, minY, maxX, maxY
-// x : matériau (0 mur, 1 hydrophile, 2 hydrophobe, 3 sas…) ; y : rotation
-// (radians) autour du centre — 0 : boîte droite ; z : charge (surchauffeur :
-// 1 plein, 0 déchargé) ; w : portée d'aura propre (chaudière, 1 = banc).
-// Empaquetés par boîte pour tenir dans le budget des GPU mobiles.
-uniform vec4 uBoxAux[MAX_BOXES];
-// LA HAUTEUR DE CHAQUE BOÎTE (volume.ts, hauteursPartagees : la matière
-// donne le rang, des solides qui se touchent partagent le plus haut), dans
-// l'ordre des cases. Quatre par vec4 : un vec4 par boîte coûterait 160 cases
-// d'uniformes de plus, quatre par case n'en coûtent que 40. La composante se
-// choisit par un masque, sans indice dynamique dans un vecteur.
-uniform vec4 uBoxH[MAX_BOXES / 4];
+// LES BOÎTES, dans un BLOC D'UNIFORMES (Boites, std140) et non plus en
+// uniformes libres (08/12/2026). Les cases d'uniformes libres plafonnaient le
+// tableau à 159 blocs — deux vec4 et demi par boîte, et WebGL2 n'en garantit
+// que 224 en tout. Un bloc a sa propre réserve : 16 384 octets garantis, que
+// les quatre tableaux ci-dessous remplissent à 16 000 pour MAX_BOXES = 400.
+// Les noms restent ceux d'avant : le corps du shader n'a pas changé.
+layout(std140) uniform Boites {
+  vec4 uBoxes[MAX_BOXES];   // minX, minY, maxX, maxY
+  // x : matériau (0 mur, 1 hydrophile, 2 hydrophobe, 3 sas…) ; y : rotation
+  // (radians) autour du centre — 0 : boîte droite ; z : charge (surchauffeur :
+  // 1 plein, 0 déchargé) ; w : portée d'aura propre (chaudière, 1 = banc).
+  vec4 uBoxAux[MAX_BOXES];
+  // LA HAUTEUR DE CHAQUE BOÎTE (volume.ts, hauteursPartagees : la matière
+  // donne le rang, des solides qui se touchent partagent le plus haut), dans
+  // l'ordre des cases, quatre par vec4. La composante se choisit par un
+  // masque, sans indice dynamique dans un vecteur.
+  vec4 uBoxH[MAX_BOXES / 4];
+  // LA PORTÉE DE CHAQUE BOÎTE (render/portee.ts), quatre par vec4 : voir
+  // horsPortee. Le cuiseur de lumière déclare le même bloc sans s'en servir
+  // — même rangement des deux côtés.
+  vec4 uBoxPortee[MAX_BOXES / 4];
+};
 float hauteurBoite(int bi) {
   int r = bi - 4 * (bi / 4);
   return dot(uBoxH[bi / 4], vec4(equal(ivec4(r), ivec4(0, 1, 2, 3))));
 }
-// LA PORTÉE DE CHAQUE BOÎTE (render/portee.ts) : le rayon dont on agrandit sa
-// boîte englobante, non pivotée, pour contenir tout ce qu'elle peut peindre —
-// calculé une fois par image, côté CPU, avec les règles mêmes du rejet de la
-// peinture. Quatre par vec4, comme les hauteurs.
+// LA PORTÉE DE CHAQUE BOÎTE (render/portee.ts, uBoxPortee dans le bloc
+// Boites) : le rayon dont on agrandit sa boîte englobante, non pivotée, pour
+// contenir tout ce qu'elle peut peindre — calculé une fois par image, côté
+// CPU, avec les règles mêmes du rejet de la peinture.
 // LE COÛT QU'ELLE RETIRE : chaque pixel parcourait TOUTES les boîtes, trois
 // fois (la salle, la couverture, la peinture), et payait pour chacune une
 // distance signée, un décodage et le classement de son matériau avant de
 // savoir qu'elle était trop loin — les trois quarts du travail de la
 // composition au hub (mesuré le 16/11/2026). horsPortee répond d'abord, pour
 // quatre comparaisons.
-uniform vec4 uBoxPortee[MAX_BOXES / 4];
 // LA COUVERTURE regarde plus loin que la peinture : la lumière des solides se
 // règle sur le plus proche, et le givre comme le sol chauffé la lisent loin de
 // leur boîte. Elle élargit chaque rayon de la plus grande portée du tableau
@@ -5302,7 +5354,7 @@ void main() {
 // Par image, le coût retombe à UNE lecture de texture dans la composition.
 const LIGHT_FS = `#version 300 es
 precision highp float;
-#define MAX_BOXES 160
+#define MAX_BOXES 400
 #define MAX_LUMIERES 4
 #define HAUTEUR_BLOCS 140.0
 // UNE COQUE N'EST PAS UN BLOC : c'est une cloison qui monte au PLAFOND.
@@ -5317,11 +5369,14 @@ precision highp float;
 // aucune lampe ne peut regarder par-dessus un mur de salle.
 #define HAUTEUR_COQUE 2400.0
 uniform int uBoxCount;
-uniform vec4 uBoxes[MAX_BOXES];
-uniform vec4 uBoxAux[MAX_BOXES];
-// la hauteur de chaque boîte : la même table que la composition (voir
-// COMPOSE_FS), quatre par vec4
-uniform vec4 uBoxH[MAX_BOXES / 4];
+// les boîtes : le même bloc que la composition (voir COMPOSE_FS), rangé à
+// l'identique ; uBoxPortee n'y sert pas
+layout(std140) uniform Boites {
+  vec4 uBoxes[MAX_BOXES];
+  vec4 uBoxAux[MAX_BOXES];
+  vec4 uBoxH[MAX_BOXES / 4];
+  vec4 uBoxPortee[MAX_BOXES / 4];
+};
 float hauteurBoite(int bi) {
   int r = bi - 4 * (bi / 4);
   return dot(uBoxH[bi / 4], vec4(equal(ivec4(r), ivec4(0, 1, 2, 3))));
@@ -6815,6 +6870,12 @@ export class Renderer {
   // Les scratchs ci-dessus restent ENTIERS : le cuiseur de la carte de lumière
   // et la coque les lisent sans tri.
   private readonly vue = boitesVueVides(MAX_BOXES)
+  // LES BLOCS D'UNIFORMES des boîtes (Boites, dans COMPOSE_FS et LIGHT_FS) :
+  // un tampon par programme, chacun à son point de liaison — les deux
+  // passes n'envoient pas les mêmes boîtes (la vue, rognée à l'écran ; la
+  // carte de lumière, toute la salle)
+  private readonly blocCompo = blocBoitesVide(0)
+  private readonly blocLumiere = blocBoitesVide(1)
   private hauteursBoites: Float32Array = new Float32Array(0)
   private readonly hauteursCle = new CleHauteurs()
   // la version de la table, une de plus à chaque calcul : la clé de cuisson
@@ -8005,9 +8066,7 @@ export class Renderer {
     gl.useProgram(this.lightProgram)
     const lu = this.uniforms['light']
     gl.uniform1i(lu['uBoxCount'], boxCount)
-    gl.uniform4fv(lu['uBoxes[0]'], this.boxScratch)
-    gl.uniform4fv(lu['uBoxAux[0]'], this.auxScratch)
-    gl.uniform4fv(lu['uBoxH[0]'], this.hauteurScratch)
+    this.envoieBoites(this.lightProgram, this.blocLumiere, this.boxScratch, this.auxScratch, this.hauteurScratch, null, boxCount)
     gl.uniform2f(lu['uMapMin'], minX, minY)
     gl.uniform2f(lu['uMapSize'], sizeX, sizeY)
     gl.uniform2f(lu['uMapPx'], w, h)
@@ -8397,10 +8456,7 @@ export class Renderer {
       this.vue,
     )
     gl.uniform1i(cu['uBoxCount'], this.vue.n)
-    gl.uniform4fv(cu['uBoxes[0]'], this.vue.boxes)
-    gl.uniform4fv(cu['uBoxAux[0]'], this.vue.aux)
-    gl.uniform4fv(cu['uBoxH[0]'], this.vue.hauteurs)
-    gl.uniform4fv(cu['uBoxPortee[0]'], this.vue.portees)
+    this.envoieBoites(this.composeProgram, this.blocCompo, this.vue.boxes, this.vue.aux, this.vue.hauteurs, this.vue.portees, this.vue.n)
     gl.uniform1f(cu['uPorteeCouv'], this.vue.couverture)
     gl.uniform1f(cu['uTime'], timeSec)
     gl.uniform1f(cu['uExitRadius'], params.exitRadius)
@@ -8639,6 +8695,35 @@ export class Renderer {
       this.drawModule2d(camera, viewportW, viewportH, timeSec, 1)
       this.drawModule2d(camera, viewportW, viewportH, timeSec, 2)
     }
+  }
+
+  /** Les boîtes dans le bloc d'uniformes Boites du programme : les quatre
+   *  tableaux à leurs places std140 (uBoxes, uBoxAux, uBoxH, uBoxPortee),
+   *  envoyés d'un seul tenant. Le bloc se lie à son point au premier envoi. */
+  private envoieBoites(
+    prog: WebGLProgram,
+    bloc: BlocBoites,
+    boxes: Float32Array,
+    aux: Float32Array,
+    hauteurs: Float32Array,
+    portees: Float32Array | null,
+    n: number,
+  ): void {
+    const gl = this.gl
+    if (!bloc.tampon) {
+      bloc.tampon = gl.createBuffer()
+      gl.bindBuffer(gl.UNIFORM_BUFFER, bloc.tampon)
+      gl.bufferData(gl.UNIFORM_BUFFER, bloc.donnees.byteLength, gl.DYNAMIC_DRAW)
+    }
+    if (!bloc.lie) {
+      const idx = gl.getUniformBlockIndex(prog, 'Boites')
+      if (idx !== gl.INVALID_INDEX) gl.uniformBlockBinding(prog, idx, bloc.point)
+      bloc.lie = true
+    }
+    remplitBlocBoites(bloc.donnees, boxes, aux, hauteurs, portees, n)
+    gl.bindBuffer(gl.UNIFORM_BUFFER, bloc.tampon)
+    gl.bufferSubData(gl.UNIFORM_BUFFER, 0, bloc.donnees)
+    gl.bindBufferBase(gl.UNIFORM_BUFFER, bloc.point, bloc.tampon)
   }
 
   // LE DÉCOR NET (voir decorNet) : la couche d'eau vient d'être calculée
