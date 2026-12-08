@@ -18,6 +18,7 @@ import { couverture, decoupe, polyPiece, type P2 } from './decoupe'
 import { cleRecolle, coinsBoite, enveloppe, repere, serecouvrent, simplifie, type Pt } from './gomme'
 import { coinSommets, FORME_CAPSULE, FORME_COIN, FORME_DISQUE, FORME_RECT } from '../game/formes'
 import { versMondeBoite, type ObstacleBox } from '../game/level'
+import { piecesEconomes } from './traitEconome'
 
 export interface PointTrait {
   x: number
@@ -325,10 +326,10 @@ export function peindreParoi(
   }
 
   if (pointe === 'ronde') {
-    const neuves =
-      t.length === 1
-        ? [piece(t[0], t[0], taille, m, FORME_CAPSULE)]
-        : t.slice(1).map((b, i) => piece(t[i], b, taille, m, FORME_CAPSULE))
+    // le trait ÉCONOME (traitEconome.ts) : une capsule ou un arc d'anneau
+    // par portion qui tient dessus, au lieu d'une capsule par segment —
+    // « Bienvenue ! » écrit à la main coûtait 183 blocs pour 159 (08/12)
+    const neuves = piecesEconomes(t, taille, m)
     const out = [...boxes, ...neuves.filter(dansCuve)]
     return { boxes: out, avant, apres: out.length, fondues: 0 }
   }
