@@ -1,4 +1,10 @@
 // L'OUVERTURE EN BANDE DESSINÉE ANIMÉE (demande du concepteur, 08/12) :
+// (le même soir, après un premier essai sur papier crème : « reviens à une
+// version BD mais avec plus de design SF comme notre jeu ». Les pages sont
+// donc des écrans de la station : fond du vide avec sa grille, cases aux
+// coins coupés cerclées de la lueur de l'interface, cartouches en panneaux
+// de bord, l'astronome en « signal entrant », et des passages de page de
+// machine — volets blindés, diaphragme, dissolution en blocs.)
 // la même ouverture — mêmes répliques, mêmes durées, même chanson — mais
 // racontée en PAGES de cases, comme une BD qu'on lirait guidé : la caméra
 // glisse de case en case, chaque case entre à sa façon (encre qui coule,
@@ -37,10 +43,10 @@ export const PAGE_H = 900
 
 type Pt = [number, number]
 
-export type EntreeCase = 'deja' | 'fondu' | 'coupe' | 'encre' | 'glisse-haut' | 'glisse-gauche' | 'iris'
+export type EntreeCase = 'deja' | 'fondu' | 'coupe' | 'balayage' | 'glisse-haut' | 'glisse-gauche' | 'iris'
 export type Mouvement = 'fixe' | 'zoom-avant' | 'zoom-arriere' | 'pan-haut'
 export type PlaceTexte = 'haut-gauche' | 'haut-droite' | 'bas-gauche' | 'bas-droite' | 'centre' | 'bas' | 'sous'
-export type Transition = 'aucune' | 'goutte' | 'flash' | 'tourne' | 'glisse' | 'stores' | 'dechire' | 'iris' | 'plonge'
+export type Transition = 'aucune' | 'goutte' | 'flash' | 'volets' | 'glisse' | 'stores' | 'blocs' | 'iris' | 'plonge'
 
 export interface CaseBD {
   /** le temps (index de planche) où la case entre et que la caméra vise */
@@ -71,6 +77,8 @@ export interface PageBD {
   /** les temps couverts par la page, du premier au dernier */
   de: number
   a: number
+  /** le bandeau de la page, en haut à gauche, comme un écran d'archive */
+  titre?: string
   /** comment on y entre depuis la page précédente */
   transition: Transition
   cases: CaseBD[]
@@ -84,11 +92,12 @@ const G = 22 // la gouttière entre deux cases
 
 export const PAGES_OUVERTURE: PageBD[] = [
   // PROLOGUE — le noir, rien que la voix
-  { de: 0, a: 1, transition: 'aucune', fond: 'noir', cases: [] },
+  { de: 0, a: 1, titre: 'PROLOGUE', transition: 'aucune', fond: 'noir', cases: [] },
   // I. LA NUIT OÙ IL A FAIT JOUR — l'étoile, sa mort, la Terre qui ne sait pas
   {
     de: 2,
     a: 5,
+    titre: 'I · LA NUIT OÙ IL A FAIT JOUR',
     transition: 'goutte',
     cases: [
       { temps: 2, rect: [M, M, 800, 420], image: 'etoile', foyer: [0.4, 0.5], zoom: 1.1, mouvement: 'zoom-avant', entree: 'deja', place: 'haut-gauche' },
@@ -100,6 +109,7 @@ export const PAGES_OUVERTURE: PageBD[] = [
   {
     de: 6,
     a: 6,
+    titre: 'I · LE SECOND SOLEIL',
     transition: 'flash',
     cases: [{ temps: 6, rect: [M, M, PAGE_L - 2 * M, PAGE_H - 2 * M], image: 'premisse-2', mouvement: 'pan-haut', entree: 'deja', place: 'bas-gauche' }],
   },
@@ -107,10 +117,11 @@ export const PAGES_OUVERTURE: PageBD[] = [
   {
     de: 7,
     a: 8,
-    transition: 'tourne',
+    titre: 'I · DEUX SOLEILS',
+    transition: 'volets',
     cases: [
       { temps: 7, rect: [M, M, 960, PAGE_H - 2 * M], image: 'dessin', foyer: [0.42, 0.4], zoom: 1.05, mouvement: 'zoom-avant', entree: 'deja', place: 'bas-gauche' },
-      { temps: 8, rect: [M + 960 + G, M, PAGE_L - 2 * M - 960 - G, PAGE_H - 2 * M], image: 'dessin', foyer: [0.52, 0.2], zoom: 2.4, mouvement: 'zoom-arriere', entree: 'encre', place: 'bas' },
+      { temps: 8, rect: [M + 960 + G, M, PAGE_L - 2 * M - 960 - G, PAGE_H - 2 * M], image: 'dessin', foyer: [0.52, 0.2], zoom: 2.4, mouvement: 'zoom-arriere', entree: 'balayage', place: 'bas' },
     ],
   },
   // II. CE QUI VIENT DERRIÈRE — l'astronome, puis le front en trois cases
@@ -118,6 +129,7 @@ export const PAGES_OUVERTURE: PageBD[] = [
   {
     de: 9,
     a: 13,
+    titre: 'II · CE QUI VIENT DERRIÈRE',
     transition: 'glisse',
     cases: [
       { temps: 9, rect: [M, M, 760, 250], image: '', nuit: true, entree: 'deja', place: 'centre', bulle: true },
@@ -129,7 +141,7 @@ export const PAGES_OUVERTURE: PageBD[] = [
           rect: [M + i * (l + G), M + 250 + G, l, PAGE_H - 2 * M - 250 - G],
           image: 'premisse-3',
           etale: [M, M + 250 + G, PAGE_L - 2 * M, PAGE_H - 2 * M - 250 - G],
-          entree: 'encre',
+          entree: 'balayage',
           place: 'haut-gauche',
         }
       }),
@@ -139,6 +151,7 @@ export const PAGES_OUVERTURE: PageBD[] = [
   {
     de: 14,
     a: 17,
+    titre: 'III · CONTRE UNE ÉTOILE',
     transition: 'stores',
     cases: [
       { temps: 14, rect: [M, M, PAGE_L - 2 * M, 330], image: 'compteur', entree: 'deja', place: 'sous' },
@@ -151,16 +164,18 @@ export const PAGES_OUVERTURE: PageBD[] = [
   {
     de: 18,
     a: 19,
-    transition: 'dechire',
+    titre: 'III · LE BOUCLIER',
+    transition: 'blocs',
     cases: [
       { temps: 18, poly: [[M, M], [PAGE_L - M, M], [PAGE_L - M, 330], [M, 540]], image: 'premisse-5', etale: [M, M, PAGE_L - 2 * M, PAGE_H - 2 * M], entree: 'deja', place: 'haut-gauche' },
-      { temps: 19, poly: [[M, 540 + G * 1.2], [PAGE_L - M, 330 + G * 1.2], [PAGE_L - M, PAGE_H - M], [M, PAGE_H - M]], image: 'premisse-5', etale: [M, M, PAGE_L - 2 * M, PAGE_H - 2 * M], entree: 'encre', place: 'bas-droite' },
+      { temps: 19, poly: [[M, 540 + G * 1.2], [PAGE_L - M, 330 + G * 1.2], [PAGE_L - M, PAGE_H - M], [M, PAGE_H - M]], image: 'premisse-5', etale: [M, M, PAGE_L - 2 * M, PAGE_H - 2 * M], entree: 'balayage', place: 'bas-droite' },
     ],
   },
   // IV. L'ŒIL — le compteur à deux ans, la station, le hublot (une case ronde)
   {
     de: 20,
     a: 22,
+    titre: 'IV · L’ŒIL',
     transition: 'iris',
     cases: [
       { temps: 20, rect: [M, M, PAGE_L - 2 * M, 300], image: 'compteur', entree: 'deja', place: 'sous' },
@@ -188,10 +203,10 @@ const TRANSITION_S: Record<Transition, number> = {
   aucune: 0,
   goutte: 1.1,
   flash: 1.3, // le blanc qui se lève sur la page suivante (le flash lui-même est le temps 5)
-  tourne: 1.2,
+  volets: 1.3,
   glisse: 0.9,
   stores: 1.1,
-  dechire: 1.0,
+  blocs: 1.1,
   iris: 1.1,
   plonge: 1.8,
 }
@@ -215,7 +230,6 @@ interface Toiles {
   a: HTMLCanvasElement
   b: HTMLCanvasElement
   compteur: HTMLCanvasElement
-  papier: HTMLCanvasElement | null
   ciel: HTMLCanvasElement | null
 }
 let toiles: Toiles | null = null
@@ -352,9 +366,22 @@ function camPage(page: PageBD, h: HoraireBD, t: number, ratio: number): Cam {
 // ---------------------------------------------------------------------------
 // LE DESSIN D'UNE PAGE
 
+// les coins coupés de l'interface du jeu (en haut à gauche, en bas à droite)
+const PAN = 22
+
 function traceForme(g: CanvasRenderingContext2D, c: CaseBD): void {
   g.beginPath()
-  if (c.rect) g.rect(...c.rect)
+  if (c.rect) {
+    const [x, y, l, h] = c.rect
+    const p = Math.min(PAN, l / 6, h / 6)
+    g.moveTo(x + p, y)
+    g.lineTo(x + l, y)
+    g.lineTo(x + l, y + h - p)
+    g.lineTo(x + l - p, y + h)
+    g.lineTo(x, y + h)
+    g.lineTo(x, y + p)
+    g.closePath()
+  }
   else if (c.cercle) g.arc(c.cercle.cx, c.cercle.cy, c.cercle.r, 0, Math.PI * 2)
   else {
     c.poly!.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])))
@@ -380,25 +407,6 @@ function poseImage(g: CanvasRenderingContext2D, img: CanvasImageSource, r: [numb
   x = Math.min(r[0], Math.max(r[0] + r[2] - l, x))
   y = Math.min(r[1], Math.max(r[1] + r[3] - h, y))
   g.drawImage(img, x, y, l, h)
-}
-
-function papier(): HTMLCanvasElement {
-  const T = toiles!
-  if (T.papier) return T.papier
-  const c = toile(512, 512)
-  const g = c.getContext('2d')!
-  g.fillStyle = '#ebe2cc'
-  g.fillRect(0, 0, 512, 512)
-  const d = g.getImageData(0, 0, 512, 512)
-  for (let i = 0; i < d.data.length; i += 4) {
-    const n = (hasard(i * 0.25) - 0.5) * 14
-    d.data[i] += n
-    d.data[i + 1] += n
-    d.data[i + 2] += n * 0.8
-  }
-  g.putImageData(d, 0, 0)
-  T.papier = c
-  return c
 }
 
 function cielEtoile(): HTMLCanvasElement {
@@ -444,11 +452,6 @@ function compteurImage(res: RessourcesBD, champ: string, tp: number, duree: numb
   return c
 }
 
-/** Le bord d'encre qui avance (entrée « encre ») : une ligne qui ondule. */
-function bordEncre(y: number, seed: number): number {
-  return Math.sin(y * 0.031 + seed) * 14 + Math.sin(y * 0.093 + seed * 2.3) * 7 + Math.sin(y * 0.27 + seed * 5.1) * 3
-}
-
 function dessineCase(
   g: CanvasRenderingContext2D,
   page: PageBD,
@@ -467,9 +470,9 @@ function dessineCase(
     // pas encore entrée : le cadre vide, crayonné
     g.save()
     traceForme(g, c)
-    g.strokeStyle = 'rgba(40, 34, 26, 0.22)'
-    g.lineWidth = 2
-    g.setLineDash([10, 8])
+    g.strokeStyle = 'rgba(150, 200, 235, 0.16)'
+    g.lineWidth = 1.5
+    g.setLineDash([4, 7])
     g.stroke()
     g.restore()
     return
@@ -487,21 +490,14 @@ function dessineCase(
   if (c.entree === 'fondu') alpha = lisse(e)
   if (c.entree === 'glisse-haut') decale = [0, 0.35 * (1 - lisse3(e))]
   if (c.entree === 'glisse-gauche') decale = [0.35 * (1 - lisse3(e)), 0]
-  if (c.entree === 'encre' && e < 1) {
-    // l'encre coule de gauche à droite (en haut à bas pour une case haute)
-    const haute = b[3] > b[2] * 1.2
-    const front = (haute ? b[1] - 40 : b[0] - 40) + ((haute ? b[3] : b[2]) + 80) * lisse(e)
+  let balai = -1 // la position du trait de balayage, s'il y en a un
+  const haute = b[3] > b[2] * 1.2
+  if (c.entree === 'balayage' && e < 1) {
+    // un trait de lumière balaie la case et la révèle derrière lui
+    balai = (haute ? b[1] : b[0]) + (haute ? b[3] : b[2]) * lisse(e)
     g.beginPath()
-    if (haute) {
-      g.moveTo(b[0] - 5, b[1] - 50)
-      for (let x = b[0] - 5; x <= b[0] + b[2] + 5; x += 6) g.lineTo(x, front + bordEncre(x, c.temps))
-      g.lineTo(b[0] + b[2] + 5, b[1] - 50)
-    } else {
-      g.moveTo(b[0] - 50, b[1] - 5)
-      for (let y = b[1] - 5; y <= b[1] + b[3] + 5; y += 6) g.lineTo(front + bordEncre(y, c.temps), y)
-      g.lineTo(b[0] - 50, b[1] + b[3] + 5)
-    }
-    g.closePath()
+    if (haute) g.rect(b[0] - 5, b[1] - 5, b[2] + 10, balai - b[1] + 5)
+    else g.rect(b[0] - 5, b[1] - 5, balai - b[0] + 5, b[3] + 10)
     g.clip()
   }
   if (c.entree === 'iris' && e < 1) {
@@ -511,7 +507,7 @@ function dessineCase(
   }
   g.globalAlpha = alpha
   // le fond de la case
-  g.fillStyle = '#05070a'
+  g.fillStyle = '#030710'
   g.fillRect(b[0], b[1], b[2], b[3])
   if (c.nuit) {
     g.drawImage(cielEtoile(), b[0], b[1], b[2], b[3])
@@ -532,22 +528,122 @@ function dessineCase(
       poseImage(g, img, c.etale ?? b, foyer, z, decale)
     }
   }
-  // la coupe franche : un éclair blanc d'une image sur la case
-  if (c.entree === 'coupe' && tl < 0.12) {
-    g.globalAlpha = 0.85 * (1 - tl / 0.12)
-    g.fillStyle = '#ffffff'
+  // des lignes de balayage très fines : une image vue sur un écran de bord
+  if (!plein) {
+    g.globalAlpha = 0.07
+    g.fillStyle = '#000'
+    for (let y = b[1]; y < b[1] + b[3]; y += 4) g.fillRect(b[0], y, b[2], 1.5)
+  }
+  // la coupe franche : un éclair, puis des bandes décalées (le signal saute)
+  if (c.entree === 'coupe' && tl < 0.35) {
+    g.globalAlpha = tl < 0.1 ? 0.8 * (1 - tl / 0.1) : 0
+    g.fillStyle = '#eaf6ff'
     g.fillRect(b[0], b[1], b[2], b[3])
+    const n = Math.floor(tl * 40)
+    for (let i = 0; i < 4; i++) {
+      const y = b[1] + hasard(n * 13 + i) * b[3]
+      g.globalAlpha = 0.5 * (1 - tl / 0.35)
+      g.fillStyle = i % 2 ? 'rgba(109, 255, 184, 0.6)' : 'rgba(99, 183, 230, 0.7)'
+      g.fillRect(b[0], y, b[2], 3 + hasard(n + i) * 10)
+    }
+  }
+  // le trait de balayage, éclatant, et sa traîne
+  if (balai >= 0) {
+    g.globalAlpha = 1
+    g.shadowColor = '#a7ddf5'
+    g.shadowBlur = 18
+    g.fillStyle = '#eaf6ff'
+    if (haute) g.fillRect(b[0], balai - 2, b[2], 4)
+    else g.fillRect(balai - 2, b[1], 4, b[3])
+    g.shadowBlur = 0
+    const tr = haute ? g.createLinearGradient(0, balai - 60, 0, balai) : g.createLinearGradient(balai - 60, 0, balai, 0)
+    tr.addColorStop(0, 'rgba(99, 183, 230, 0)')
+    tr.addColorStop(1, 'rgba(99, 183, 230, 0.35)')
+    g.fillStyle = tr
+    if (haute) g.fillRect(b[0], balai - 60, b[2], 60)
+    else g.fillRect(balai - 60, b[1], 60, b[3])
   }
   g.restore()
   if (plein) return
-  // le trait d'encre du cadre
+  cadreSF(g, c, c.entree === 'fondu' ? lisse(e) : 1, t)
+}
+
+/** Le cadre d'une case : un liseré sombre, la lueur de l'interface, des
+ *  équerres aux coins entiers et une étiquette de caméra ; le hublot a sa
+ *  bague d'acier boulonnée. */
+function cadreSF(g: CanvasRenderingContext2D, c: CaseBD, alpha: number, t: number): void {
   g.save()
-  g.globalAlpha = c.entree === 'fondu' ? lisse(e) : 1
+  g.globalAlpha = alpha
+  g.lineJoin = 'miter'
+  if (c.cercle) {
+    const { cx, cy, r } = c.cercle
+    const bague = g.createLinearGradient(cx - r, cy - r, cx + r, cy + r)
+    bague.addColorStop(0, '#5a6d7a')
+    bague.addColorStop(0.5, '#1c2a33')
+    bague.addColorStop(1, '#3a4d59')
+    g.lineWidth = 18
+    g.strokeStyle = bague
+    g.beginPath()
+    g.arc(cx, cy, r + 8, 0, Math.PI * 2)
+    g.stroke()
+    g.fillStyle = '#8aa0ad'
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2 + 0.13
+      g.beginPath()
+      g.arc(cx + Math.cos(a) * (r + 8), cy + Math.sin(a) * (r + 8), 3, 0, Math.PI * 2)
+      g.fill()
+    }
+    g.shadowColor = 'rgba(99, 183, 230, 0.8)'
+    g.shadowBlur = 14
+    g.lineWidth = 1.6
+    g.strokeStyle = 'rgba(167, 221, 245, 0.75)'
+    g.beginPath()
+    g.arc(cx, cy, r + 18, 0, Math.PI * 2)
+    g.stroke()
+    g.restore()
+    return
+  }
   traceForme(g, c)
-  g.lineJoin = 'round'
-  g.strokeStyle = '#14110d'
-  g.lineWidth = 5
+  g.lineWidth = 6
+  g.strokeStyle = '#030710'
   g.stroke()
+  g.shadowColor = 'rgba(99, 183, 230, 0.85)'
+  g.shadowBlur = 12
+  g.lineWidth = 1.8
+  g.strokeStyle = 'rgba(167, 221, 245, 0.8)'
+  g.stroke()
+  g.shadowBlur = 0
+  const [x, y, l, h] = boite(c)
+  if (c.rect) {
+    // les équerres, aux deux coins entiers
+    const q = 26
+    g.lineWidth = 3.5
+    g.strokeStyle = '#a7ddf5'
+    g.beginPath()
+    g.moveTo(x + l - q, y - 6)
+    g.lineTo(x + l + 6, y - 6)
+    g.lineTo(x + l + 6, y + q)
+    g.moveTo(x - 6, y + h - q)
+    g.lineTo(x - 6, y + h + 6)
+    g.lineTo(x + q, y + h + 6)
+    g.stroke()
+  }
+  // l'étiquette de la caméra, et son voyant qui bat
+  if (!c.nuit) {
+    const tag = `CAM ${String(c.temps).padStart(2, '0')}`
+    g.font = "10px Michroma, 'Arial Black', sans-serif"
+    const tl = g.measureText(tag).width + 26
+    const ty = c.poly ? Math.min(...c.poly.map((p) => p[1])) : y
+    const tx = c.poly ? Math.min(...c.poly.map((p) => p[0])) + 30 : x + PAN + 8
+    g.fillStyle = '#030710'
+    g.fillRect(tx, ty - 9, tl, 18)
+    g.fillStyle = 'rgba(167, 221, 245, 0.85)'
+    g.fillText(tag, tx + 18, ty + 4)
+    g.fillStyle = Math.sin(t * 5 + c.temps) > -0.3 ? '#e0685c' : 'rgba(224, 104, 92, 0.25)'
+    g.beginPath()
+    g.arc(tx + 9, ty, 3, 0, Math.PI * 2)
+    g.fill()
+  }
   g.restore()
 }
 
@@ -564,6 +660,48 @@ function secousse(page: PageBD, h: HoraireBD, t: number): Pt {
   return [0, 0]
 }
 
+/** Le fond d'une page : le vide de l'interface, sa grille de relevé, des
+ *  marques de cadrage et le bandeau d'archive. */
+function fondSF(g: CanvasRenderingContext2D, page: PageBD, t: number): void {
+  const noir = page.fond === 'noir'
+  g.save()
+  const v = g.createRadialGradient(PAGE_L / 2, PAGE_H / 2, 100, PAGE_L / 2, PAGE_H / 2, PAGE_L * 0.8)
+  v.addColorStop(0, '#0a1420')
+  v.addColorStop(1, '#030710')
+  g.fillStyle = v
+  g.fillRect(-PAGE_L, -PAGE_H, PAGE_L * 3, PAGE_H * 3)
+  g.lineWidth = 1
+  for (let x = 0; x <= PAGE_L; x += 40) {
+    g.strokeStyle = x % 200 === 0 ? 'rgba(150, 200, 235, 0.09)' : 'rgba(150, 200, 235, 0.035)'
+    g.beginPath()
+    g.moveTo(x, -PAGE_H)
+    g.lineTo(x, PAGE_H * 2)
+    g.stroke()
+  }
+  for (let y = 0; y <= PAGE_H; y += 40) {
+    g.strokeStyle = y % 200 === 0 ? 'rgba(150, 200, 235, 0.09)' : 'rgba(150, 200, 235, 0.035)'
+    g.beginPath()
+    g.moveTo(-PAGE_L, y)
+    g.lineTo(PAGE_L * 2, y)
+    g.stroke()
+  }
+  if (noir) {
+    g.restore()
+    return
+  }
+  // le bandeau d'archive en haut, la référence de planche en bas
+  g.font = "11px Michroma, 'Arial Black', sans-serif"
+  g.fillStyle = 'rgba(127, 156, 176, 0.9)'
+  g.fillText(`SUJET 21 · ARCHIVE · ${page.titre ?? ''}`, M + 4, 24)
+  const i = PAGES_OUVERTURE.indexOf(page)
+  const ref = `PL. ${String(i).padStart(2, '0')} / ${String(PAGES_OUVERTURE.length - 2).padStart(2, '0')}`
+  g.fillText(ref, PAGE_L - M - g.measureText(ref).width - 4, PAGE_H - 13)
+  g.font = "10px 'IBM Plex Mono', monospace"
+  g.fillStyle = 'rgba(99, 183, 230, 0.6)'
+  g.fillText(`T+${t.toFixed(1).padStart(5, '0')}  ·  SIGNAL ${Math.sin(t * 3) > 0 ? '▮▮▮▯' : '▮▮▮▮'}`, M + 4, PAGE_H - 13)
+  g.restore()
+}
+
 /** Peint une page entière, vue par la caméra `cam`, à l'instant t. */
 function dessinePage(
   g: CanvasRenderingContext2D,
@@ -577,21 +715,12 @@ function dessinePage(
   res: RessourcesBD,
 ): void {
   g.save()
-  g.fillStyle = page.fond === 'papier' || page.fond === undefined ? '#ebe2cc' : '#000'
+  g.fillStyle = '#030710'
   g.fillRect(0, 0, W, H)
   const s = W / cam[2]
   const [sx, sy] = secousse(page, h, t)
   g.setTransform(s, 0, 0, s, -(cam[0] + sx) * s, -(cam[1] + sy) * s)
-  if (page.fond !== 'noir' && page.fond !== 'plein') {
-    // le papier, grainé, un peu plus sombre au bord
-    g.fillStyle = g.createPattern(papier(), 'repeat')!
-    g.fillRect(-PAGE_L, -PAGE_H, PAGE_L * 3, PAGE_H * 3)
-    const v = g.createRadialGradient(PAGE_L / 2, PAGE_H / 2, PAGE_H * 0.3, PAGE_L / 2, PAGE_H / 2, PAGE_L * 0.75)
-    v.addColorStop(0, 'rgba(60, 40, 20, 0)')
-    v.addColorStop(1, 'rgba(60, 40, 20, 0.28)')
-    g.fillStyle = v
-    g.fillRect(-PAGE_L, -PAGE_H, PAGE_L * 3, PAGE_H * 3)
-  }
+  if (page.fond !== 'plein') fondSF(g, page, t)
   for (const c of page.cases) dessineCase(g, page, c, cine, h, t, res)
   g.restore()
 }
@@ -612,9 +741,7 @@ function lettresDuTemps(cine: CinematiqueDef, i: number, h: HoraireBD, retard: n
   const blocs = blocsTexte(cine.planches[i].texte)
   const hor = horaireBlocs(blocs, duree)
   return blocs.map((bloc, j) => {
-    // « Elle » : la police lie les deux l en un seul glyphe capital, qui
-    // jure dans les petites capitales — un antiliant les sépare
-    const mots = texteAffiche(bloc).replace(/l(?=l)/g, 'l\u200c').split(' ')
+    const mots = texteAffiche(bloc).split(' ')
     const { debut, fin } = hor[j]
     return {
       mots,
@@ -654,7 +781,7 @@ function dessineLettre(
   let alpha = 1
   if (!L.dernier) alpha = 1 - lisse((tl - (L.fin - 0.35)) / 0.35)
   if (alpha <= 0) return
-  const taille = Math.round(H * 0.036)
+  const taille = Math.round(H * 0.034)
   g.save()
   g.font = `${taille}px ${police}`
   const maxL = Math.min(zone[2] * 0.86, W * (bulle ? 0.4 : 0.46))
@@ -681,40 +808,37 @@ function dessineLettre(
   g.translate(x + bl / 2, y + bh / 2)
   g.scale(0.92 + 0.08 * pop, 0.92 + 0.08 * pop)
   g.translate(-bl / 2, -bh / 2)
-  const trait = Math.max(2, H * 0.0028)
-  if (bulle) {
-    // la bulle : un ovale blanc, sa queue file hors de la case (on ne
-    // voit pas qui parle)
+  const trait = Math.max(1, H * 0.0012)
+  if (!surNoir) {
+    // un panneau de bord : verre sombre, liseré, coin coupé, barre d'accent
+    const p = bh * 0.22
+    const couleur = bulle ? '#ffd24a' : '#63b7e6'
     g.beginPath()
-    g.ellipse(bl / 2, bh / 2, bl / 2 + pad * 0.6, bh / 2 + pad * 0.35, 0, 0, Math.PI * 2)
-    g.fillStyle = '#fbf8f0'
+    g.moveTo(0, 0)
+    g.lineTo(bl - p, 0)
+    g.lineTo(bl, p)
+    g.lineTo(bl, bh)
+    g.lineTo(0, bh)
+    g.closePath()
+    g.fillStyle = 'rgba(6, 13, 22, 0.9)'
     g.fill()
+    g.shadowColor = bulle ? 'rgba(255, 210, 74, 0.5)' : 'rgba(99, 183, 230, 0.55)'
+    g.shadowBlur = 10
     g.lineWidth = trait
-    g.strokeStyle = '#14110d'
+    g.strokeStyle = bulle ? 'rgba(255, 217, 119, 0.7)' : 'rgba(150, 200, 235, 0.5)'
     g.stroke()
-    g.beginPath()
-    g.moveTo(bl * 0.18, bh * 0.08)
-    g.quadraticCurveTo(bl * 0.04, -bh * 0.35, -bl * 0.12, -bh * 0.6)
-    g.quadraticCurveTo(bl * 0.12, -bh * 0.2, bl * 0.3, -bh * 0.02)
-    g.fillStyle = '#fbf8f0'
-    g.fill()
-    g.stroke()
-    g.beginPath()
-    g.ellipse(bl / 2, bh / 2, bl / 2 + pad * 0.6 - trait, bh / 2 + pad * 0.35 - trait, 0, 0, Math.PI * 2)
-    g.fill()
-  } else {
-    // le cartouche de récit : un rectangle de papier jauni, un trait, une ombre
-    g.fillStyle = surNoir ? 'rgba(0, 0, 0, 0)' : 'rgba(20, 17, 13, 0.85)'
-    g.fillRect(trait * 2.2, trait * 2.2, bl, bh)
-    g.fillStyle = surNoir ? 'rgba(10, 10, 12, 0)' : '#f1e6c4'
-    g.fillRect(0, 0, bl, bh)
-    if (!surNoir) {
-      g.lineWidth = trait
-      g.strokeStyle = '#14110d'
-      g.strokeRect(0, 0, bl, bh)
+    g.shadowBlur = 0
+    g.fillStyle = couleur
+    g.fillRect(0, 0, Math.max(3, H * 0.004), bh)
+    if (bulle) {
+      // le signal entrant : on entend quelqu'un, on ne le voit pas
+      g.font = `${Math.round(taille * 0.42)}px Michroma, 'Arial Black', sans-serif`
+      g.fillStyle = '#ffd24a'
+      g.fillText('● SIGNAL ENTRANT', pad, -taille * 0.35)
+      g.font = `${taille}px ${police}`
     }
   }
-  g.fillStyle = surNoir ? '#ece6d6' : '#1a1611'
+  g.fillStyle = surNoir ? '#d9ecf7' : bulle ? '#ffe7a8' : '#d9ecf7'
   g.textBaseline = 'alphabetic'
   let n = 0
   lignes.forEach((ligne, li) => {
@@ -780,56 +904,40 @@ function transition(
       g.fillRect(0, 0, W, H)
       break
     }
-    case 'tourne': {
-      // la page tourne : un pli qui traverse l'écran de droite à gauche,
-      // le dos de la feuille passe par-dessus la page suivante
-      g.drawImage(apres, 0, 0)
-      const pente = 0.18
-      const xf = W * (1.05 - 1.25 * q) // le pli, à mi-hauteur
-      const xAt = (y: number, x0: number): number => x0 + (y - H / 2) * pente
-      // l'ancienne page, à gauche du pli
-      g.save()
-      g.beginPath()
-      g.moveTo(-10, -10)
-      g.lineTo(xAt(-10, xf), -10)
-      g.lineTo(xAt(H + 10, xf), H + 10)
-      g.lineTo(-10, H + 10)
-      g.closePath()
-      g.clip()
-      g.drawImage(avant, 0, 0)
-      g.restore()
-      // l'ombre que la feuille jette sur la nouvelle page
-      const lr = Math.max(0, W - xf) * 0.5 // la largeur du revers
-      g.save()
-      const om = g.createLinearGradient(xf, 0, xf + 90, 0)
-      om.addColorStop(0, 'rgba(0,0,0,0.45)')
-      om.addColorStop(1, 'rgba(0,0,0,0)')
-      g.fillStyle = om
-      g.beginPath()
-      g.moveTo(xAt(-10, xf), -10)
-      g.lineTo(xAt(-10, xf) + 90, -10)
-      g.lineTo(xAt(H + 10, xf) + 90, H + 10)
-      g.lineTo(xAt(H + 10, xf), H + 10)
-      g.fill()
-      g.restore()
-      // le revers : le dos de la feuille, du papier, plus sombre au pli
-      if (lr > 1) {
+    case 'volets': {
+      // des volets blindés se ferment sur l'ancienne page, la jointure
+      // s'allume, puis ils s'ouvrent sur la nouvelle
+      const ferme = p < 0.5
+      g.drawImage(ferme ? avant : apres, 0, 0)
+      const k = ferme ? lisse3(p * 2) : 1 - lisse3((p - 0.5) * 2)
+      const l = (W / 2) * k
+      for (const cote of [0, 1]) {
+        const x = cote ? W - l : 0
+        const acier = g.createLinearGradient(x, 0, x + l, 0)
+        acier.addColorStop(0, '#0a1420')
+        acier.addColorStop(0.5, '#1c2a33')
+        acier.addColorStop(1, '#0a1420')
+        g.fillStyle = acier
+        g.fillRect(x, 0, l, H)
+        g.strokeStyle = 'rgba(150, 200, 235, 0.14)'
+        g.lineWidth = 1
+        for (let y = H * 0.1; y < H; y += H * 0.2) {
+          g.beginPath()
+          g.moveTo(x, y)
+          g.lineTo(x + l, y)
+          g.stroke()
+        }
+        // le bord du volet, avec ses chevrons d'alerte
+        const bx = cote ? W - l : l
+        g.fillStyle = '#2d4a63'
+        g.fillRect(bx - 6, 0, 12, H)
+      }
+      if (k > 0.97) {
         g.save()
-        g.beginPath()
-        g.moveTo(xAt(-10, xf), -10)
-        g.lineTo(xAt(-10, xf - lr), -10)
-        g.lineTo(xAt(H + 10, xf - lr), H + 10)
-        g.lineTo(xAt(H + 10, xf), H + 10)
-        g.closePath()
-        const dos = g.createLinearGradient(xf - lr, 0, xf, 0)
-        dos.addColorStop(0, '#f3ecda')
-        dos.addColorStop(0.7, '#ddd2b6')
-        dos.addColorStop(1, '#a99c7e')
-        g.fillStyle = dos
-        g.fill()
-        g.strokeStyle = 'rgba(20,17,13,0.35)'
-        g.lineWidth = 2
-        g.stroke()
+        g.shadowColor = '#a7ddf5'
+        g.shadowBlur = 30
+        g.fillStyle = `rgba(234, 246, 255, ${(k - 0.97) / 0.03})`
+        g.fillRect(W / 2 - 2, 0, 4, H)
         g.restore()
       }
       break
@@ -838,8 +946,12 @@ function transition(
       // la nouvelle page pousse l'ancienne, comme on fait défiler un album
       g.drawImage(avant, -W * q, 0)
       g.drawImage(apres, W * (1 - q), 0)
-      g.fillStyle = 'rgba(0,0,0,0.35)'
-      g.fillRect(W * (1 - q) - 18, 0, 18, H)
+      g.save()
+      g.shadowColor = '#a7ddf5'
+      g.shadowBlur = 24
+      g.fillStyle = 'rgba(234, 246, 255, 0.9)'
+      g.fillRect(W * (1 - q) - 2, 0, 3, H)
+      g.restore()
       break
     }
     case 'stores': {
@@ -848,7 +960,7 @@ function transition(
       const n = 9
       const ferme = p < 0.5
       g.drawImage(ferme ? avant : apres, 0, 0)
-      g.fillStyle = '#000'
+      g.fillStyle = '#030710'
       const hb = H / n
       for (let i = 0; i < n; i++) {
         const loc = ferme ? lisse(p * 2 * 1.6 - (i / n) * 0.6) : 1 - lisse((p - 0.5) * 2 * 1.6 - (i / n) * 0.6)
@@ -857,56 +969,60 @@ function transition(
       }
       break
     }
-    case 'dechire': {
-      // l'ancienne page se déchire en biais : les deux moitiés s'écartent
-      g.drawImage(apres, 0, 0)
-      const ecart = q * Math.hypot(W, H) * 0.6
-      const nx = 0.42
-      const ny = 0.9 // la direction d'écartement, perpendiculaire à la déchirure
-      const dents: Pt[] = []
-      for (let i = 0; i <= 28; i++) {
-        const u = i / 28
-        const x = -40 + (W + 80) * u
-        const y = H * (0.78 - 0.56 * u) + (hasard(i * 4.7) - 0.5) * H * 0.05
-        dents.push([x, y])
-      }
-      for (const cote of [-1, 1]) {
-        g.save()
-        g.translate(cote * nx * ecart, cote * ny * ecart * 0.6)
-        g.rotate(cote * q * 0.05)
-        g.beginPath()
-        g.moveTo(dents[0][0], dents[0][1])
-        for (const d of dents) g.lineTo(d[0], d[1])
-        if (cote < 0) {
-          g.lineTo(W + 40, -40)
-          g.lineTo(-40, -40)
-        } else {
-          g.lineTo(W + 40, H + 40)
-          g.lineTo(-40, H + 40)
+    case 'blocs': {
+      // la page se recompose par blocs, comme un écran qui reçoit l'image
+      g.drawImage(avant, 0, 0)
+      const nx = 16
+      const ny = 9
+      const bl = W / nx
+      const bh = H / ny
+      for (let j = 0; j < ny; j++)
+        for (let i = 0; i < nx; i++) {
+          const seuil = hasard(i * 31 + j * 7) * 0.7 + (i / nx) * 0.3
+          const loc = (p - seuil * 0.75) / 0.25
+          if (loc <= 0) continue
+          g.drawImage(apres, i * bl, j * bh, bl, bh, i * bl, j * bh, bl, bh)
+          if (loc < 1) {
+            g.fillStyle = `rgba(99, 183, 230, ${0.55 * (1 - loc)})`
+            g.fillRect(i * bl, j * bh, bl, bh)
+            g.strokeStyle = `rgba(167, 221, 245, ${0.8 * (1 - loc)})`
+            g.strokeRect(i * bl + 0.5, j * bh + 0.5, bl - 1, bh - 1)
+          }
         }
-        g.closePath()
-        g.save()
-        g.clip()
-        g.drawImage(avant, 0, 0)
-        g.restore()
-        g.strokeStyle = '#f3ecda'
-        g.lineWidth = 5
-        g.stroke()
-        g.restore()
-      }
       break
     }
     case 'iris': {
-      // un iris se ferme sur l'ancienne page et s'ouvre sur la nouvelle
+      // un diaphragme à huit lames : il se ferme sur l'ancienne page en
+      // tournant, puis s'ouvre sur la nouvelle
       const ferme = p < 0.5
-      g.fillStyle = '#000'
-      g.fillRect(0, 0, W, H)
-      const r = Math.hypot(W, H) * 0.52 * (ferme ? 1 - lisse3(p * 2) : lisse3((p - 0.5) * 2))
+      const k = ferme ? 1 - lisse3(p * 2) : lisse3((p - 0.5) * 2)
+      const r = Math.hypot(W, H) * 0.56 * k
+      const rot = p * 1.6
+      g.drawImage(ferme ? avant : apres, 0, 0)
       g.save()
       g.beginPath()
-      g.arc(W / 2, H / 2, Math.max(0.5, r), 0, Math.PI * 2)
-      g.clip()
-      g.drawImage(ferme ? avant : apres, 0, 0)
+      g.rect(0, 0, W, H)
+      for (let i = 0; i <= 8; i++) {
+        const a = rot + (i / 8) * Math.PI * 2
+        const x = W / 2 + Math.cos(a) * Math.max(0.5, r)
+        const y = H / 2 + Math.sin(a) * Math.max(0.5, r)
+        if (i === 0) g.moveTo(x, y)
+        else g.lineTo(x, y)
+      }
+      g.fillStyle = '#0a1420'
+      g.fill('evenodd')
+      // les arêtes des lames
+      g.strokeStyle = 'rgba(150, 200, 235, 0.35)'
+      g.lineWidth = 2
+      for (let i = 0; i < 8; i++) {
+        const a = rot + (i / 8) * Math.PI * 2
+        const x = W / 2 + Math.cos(a) * r
+        const y = H / 2 + Math.sin(a) * r
+        g.beginPath()
+        g.moveTo(x, y)
+        g.lineTo(x + Math.cos(a + 1.9) * W, y + Math.sin(a + 1.9) * W)
+        g.stroke()
+      }
       g.restore()
       break
     }
@@ -933,7 +1049,7 @@ export function dessineBD(
   res: RessourcesBD,
   pages: PageBD[] = PAGES_OUVERTURE,
 ): void {
-  if (!toiles) toiles = { a: toile(W, H), b: toile(W, H), compteur: toile(2560, 1440), papier: null, ciel: null }
+  if (!toiles) toiles = { a: toile(W, H), b: toile(W, H), compteur: toile(2560, 1440), ciel: null }
   toile(W, H, toiles.a)
   toile(W, H, toiles.b)
   const h = horaireBD(cine)

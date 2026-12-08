@@ -1,7 +1,4 @@
 // Filme l'ouverture en BD image par image (cineBD.ts, rendu pur du temps)
-// Préparer : python3 tools/cine/bd/encre.py (une par planche, dans /tmp/bd/img),
-// esbuild tools/cine/bd/entree.ts --bundle --format=iife --outfile=<dossier du script>/bd.js,
-// la police Patrick Hand SC (OFL) à côté, et son.wav (la chanson + bruitages).
 // Usage : node film.cjs images <t1,t2,…> <dossier>   |   node film.cjs film <sortie.mp4> [debut] [fin]
 const fs = require('fs'), path = require('path'), { spawn } = require('child_process')
 const { chromium } = require('playwright')
@@ -21,17 +18,17 @@ const [mode, a1, a2, a3, a4] = process.argv.slice(2)
   const b = await chromium.launch()
   const page = await b.newPage({ viewport: { width: 1920, height: 1080 } })
   await page.setContent(`<!doctype html><style>
-    @font-face { font-family: 'Lettrage'; src: url(data:font/ttf;base64,${b64(path.join(__dirname, 'PatrickHandSC-Regular.ttf'))}); }
+    @font-face { font-family: 'Michroma'; src: url(data:font/woff2;base64,${b64(path.join(R, 'assets/fonts/michroma-400-latin.woff2'))}) format('woff2'); }
     @font-face { font-family: 'IBM Plex Mono'; font-weight: 400; src: url(data:font/woff2;base64,${b64(path.join(R, 'assets/fonts/plex-mono-400-latin.woff2'))}) format('woff2'); }
     @font-face { font-family: 'IBM Plex Mono'; font-weight: 600; src: url(data:font/woff2;base64,${b64(path.join(R, 'assets/fonts/plex-mono-600-latin.woff2'))}) format('woff2'); }
     html, body { margin: 0; background: #000; } canvas { display: block; }
   </style><canvas id="c" width="1920" height="1080"></canvas><script>${fs.readFileSync(path.join(__dirname, 'bd.js'), 'utf8')}</script>`)
   await page.evaluate(async (images) => {
-    await document.fonts.load('40px Lettrage'); await document.fonts.load('40px "IBM Plex Mono"'); await document.fonts.load('600 40px "IBM Plex Mono"')
+    await document.fonts.load('40px Michroma'); await document.fonts.load('40px "IBM Plex Mono"'); await document.fonts.load('600 40px "IBM Plex Mono"')
     const im = {}
     await Promise.all(Object.entries(images).map(async ([n, src]) => { const i = new Image(); i.src = src; await i.decode(); im[n] = i }))
     const c = document.getElementById('c'), g = c.getContext('2d')
-    const res = { image: (n) => im[n] ?? null, fondCompteur: () => im['rebours-fond'], police: 'Lettrage' }
+    const res = { image: (n) => im[n] ?? null, fondCompteur: () => im['rebours-fond'], police: '"IBM Plex Mono"' }
     window.rendu = (t) => { BD.dessineBD(g, 1920, 1080, t, BD.cine, res) }
     window.duree = BD.dureeBD(BD.cine)
   }, images)
@@ -46,7 +43,7 @@ const [mode, a1, a2, a3, a4] = process.argv.slice(2)
     const debut = Number(a2 || 0), fin = Number(a3 || total)
     const args = ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-']
     if (!a4) args.push('-ss', String(debut), '-i', '/tmp/bd/film/son.wav', '-map', '0:v', '-map', '1:a', '-c:a', 'aac', '-b:a', '192k', '-shortest')
-    args.push('-c:v', 'libx264', '-preset', 'medium', '-crf', '19', '-pix_fmt', 'yuv420p', '-r', String(FPS), '-movflags', '+faststart', a1)
+    args.push('-c:v', 'libx264', '-preset', 'medium', '-crf', '21', '-pix_fmt', 'yuv420p', '-r', String(FPS), '-movflags', '+faststart', a1)
     const ff = spawn('ffmpeg', args, { stdio: ['pipe', 'inherit', 'inherit'] })
     const N = Math.round((fin - debut) * FPS), t0 = Date.now()
     for (let f = 0; f < N; f++) {
