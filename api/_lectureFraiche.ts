@@ -19,6 +19,11 @@
 // on rend la paire QUE L'ON A LUE (contenu + son propre ETag) — l'écriture
 // conditionnelle la refusera et l'on relira, mais jamais on n'écrasera une
 // version plus récente avec un contenu ancien.
+//
+// LA LIMITE (08/12, mesurée) : le CDN du Blob IGNORE la chaîne de requête —
+// `?v=` ne donne PAS une clé de cache neuve, et l'ancien contenu revenait
+// des minutes durant. Les créations ne lisent donc plus ainsi que leurs
+// anciens fichiers, le temps de les recopier en versions (_depotVersionne.ts).
 
 export interface Tete {
   url: string
