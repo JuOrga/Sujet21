@@ -7204,6 +7204,9 @@
       .cr-erreur { margin: 0; font-size: 13px; color: var(--alert); }
       .cr-retrait { display: flex; gap: 8px; }
       .cr-retrait button { flex: 1; }
+      .cr-rangees { grid-column: 1 / -1; margin: 14px 0 0; font-size: 12px; letter-spacing: .08em; opacity: .7; }
+      .cr-carte.cr-rangee { cursor: default; border-style: dashed; }
+      .cr-carte.cr-rangee button { align-self: flex-start; margin-top: 4px; }
       #cr-retirer-oui { border-color: var(--alert); color: var(--alert); }
       @media (max-width: 900px) {
         .cr-corps { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; }

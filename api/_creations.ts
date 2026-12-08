@@ -49,6 +49,11 @@ export interface Depot {
 export const CHEMIN_INDEX = 'creations/index.json'
 export const cheminSalle = (id: string): string => `creations/salles/${id}.json`
 export const cheminRecords = (id: string): string => `creations/records/${id}.json`
+/** LA MODÉRATION : une salle retirée par un concepteur n'est pas effacée,
+ *  elle est rangée ici (sa fiche, sa salle, ses records), pour pouvoir la
+ *  remettre telle quelle. */
+export const cheminRetiree = (id: string): string => `creations/retirees/${id}.json`
+export const CHEMIN_RETIREES = 'creations/retirees.json'
 
 // ---- LES BORNES --------------------------------------------------------------
 
@@ -242,6 +247,9 @@ export interface Requete {
   corps: unknown
   /** L'en-tête x-jeton-auteur (retrait d'une salle). */
   jeton?: string
+  /** Le nom du concepteur dont la clé a été RECONNUE (api/_cle.ts) ;
+   *  absent : un joueur. Ouvre la modération. */
+  concepteur?: string
 }
 
 /** Tout le magasin des créations, sans transport : la requête entre, la
@@ -259,9 +267,11 @@ export async function traiteCreations(
       const c = estObjet(req.corps) ? req.corps : {}
       if (c.action === 'publier') return await publie(depot, c, maintenant(), alea)
       if (c.action === 'record') return await deposeRecord(depot, c, maintenant())
-      return refus(400, 'action inconnue : publier ou record')
+      if (c.action === 'retirees') return await listeRetirees(depot, req.concepteur)
+      if (c.action === 'remettre') return await remet(depot, c.id, req.concepteur)
+      return refus(400, 'action inconnue : publier, record, retirees ou remettre')
     }
-    if (m === 'DELETE') return await retire(depot, req.query.id, req.jeton)
+    if (m === 'DELETE') return await retire(depot, req.query.id, req.jeton, req.concepteur, maintenant())
     return refus(405, 'méthode non autorisée')
   } catch (e) {
     if (e instanceof Refus) return e.reponse
@@ -433,13 +443,63 @@ async function deposeRecord(depot: Depot, c: Record<string, unknown>, quand: str
   return { statut: 200, corps: { ok: true, ameliore, records } }
 }
 
-async function retire(depot: Depot, id: string | undefined, jeton: string | undefined): Promise<Reponse> {
+export interface EntreeRetiree {
+  id: string
+  code: string
+  nom: string
+  auteur: string
+  retireLe: string
+  /** Le concepteur qui l'a retirée. */
+  par: string
+}
+
+interface ArchiveRetiree {
+  format: 1
+  entree: EntreeIndex | null
+  doc: DocSalle
+  records: RecordsCreation | null
+  retireLe: string
+  par: string
+}
+
+function retireesValides(v: unknown): { format: 1; retirees: EntreeRetiree[] } {
+  if (estObjet(v) && Array.isArray(v.retirees)) return { format: 1, retirees: v.retirees as EntreeRetiree[] }
+  return { format: 1, retirees: [] }
+}
+
+async function retire(
+  depot: Depot,
+  id: string | undefined,
+  jeton: string | undefined,
+  concepteur: string | undefined,
+  quand: string,
+): Promise<Reponse> {
   if (!id || !ID_MOTIF.test(id)) return refus(400, 'identifiant de création illisible')
-  if (!jeton || !JETON_MOTIF.test(jeton)) return refus(401, 'jeton d’auteur manquant')
+  const jetonLisible = !!jeton && JETON_MOTIF.test(jeton)
+  if (!jetonLisible && !concepteur) return refus(401, 'jeton d’auteur manquant')
   const lu = await depot.lit(cheminSalle(id))
   if (!lu) return refus(404, 'cette création n’existe pas, ou plus')
-  if ((lu.corps as DocSalle).empreinteJeton !== empreinteJeton(jeton)) {
-    return refus(403, 'seul l’auteur retire sa salle')
+  const doc = lu.corps as DocSalle
+  const auteur = jetonLisible && doc.empreinteJeton === empreinteJeton(jeton!)
+  if (!auteur && !concepteur) return refus(403, 'seul l’auteur retire sa salle')
+  // UN CONCEPTEUR qui retire la salle d'un autre : on la range AVANT de la
+  // sortir de la liste — si le rangement échoue, rien n'a bougé
+  if (!auteur) {
+    const indexLu = indexValide((await depot.lit(CHEMIN_INDEX))?.corps ?? null)
+    const archive: ArchiveRetiree = {
+      format: 1,
+      entree: indexLu.creations.find((x) => x.id === id) ?? null,
+      doc,
+      records: ((await depot.lit(cheminRecords(id)))?.corps as RecordsCreation | undefined) ?? null,
+      retireLe: quand,
+      par: concepteur!,
+    }
+    await modifie(depot, cheminRetiree(id), (v) => v, () => archive)
+    await modifie(depot, CHEMIN_RETIREES, retireesValides, (l) => {
+      l.retirees = l.retirees.filter((x) => x.id !== id)
+      l.retirees.unshift({ id, code: doc.code, nom: doc.nom, auteur: doc.auteur, retireLe: quand, par: concepteur! })
+      return l
+    })
   }
   // l'index d'abord : une salle retirée ne doit plus s'afficher, même si
   // l'effacement de ses fichiers échouait ensuite
@@ -450,5 +510,45 @@ async function retire(depot: Depot, id: string | undefined, jeton: string | unde
   })
   await depot.efface(cheminSalle(id))
   await depot.efface(cheminRecords(id))
-  return { statut: 200, corps: { ok: true } }
+  return { statut: 200, corps: auteur ? { ok: true } : { ok: true, rangee: true } }
+}
+
+/** Les salles retirées par la régie, la plus récente d'abord — concepteurs
+ *  seulement. */
+async function listeRetirees(depot: Depot, concepteur: string | undefined): Promise<Reponse> {
+  if (!concepteur) return refus(401, 'réservé à la régie : clé concepteur demandée')
+  const l = retireesValides((await depot.lit(CHEMIN_RETIREES))?.corps ?? null)
+  return { statut: 200, corps: { retirees: l.retirees } }
+}
+
+/** Remet en ligne une salle retirée par la régie, telle qu'elle était :
+ *  même code, même auteur (son jeton garde la main), mêmes records. */
+async function remet(depot: Depot, brut: unknown, concepteur: string | undefined): Promise<Reponse> {
+  if (!concepteur) return refus(401, 'réservé à la régie : clé concepteur demandée')
+  const id = String(brut ?? '')
+  if (!ID_MOTIF.test(id)) return refus(400, 'identifiant de création illisible')
+  const lu = await depot.lit(cheminRetiree(id))
+  if (!lu) return refus(404, 'aucune salle retirée sous cet identifiant')
+  const a = lu.corps as ArchiveRetiree
+  if ((await depot.ecrit(cheminSalle(id), a.doc, null)) !== 'ok') {
+    return refus(409, 'une salle porte déjà cet identifiant')
+  }
+  if (a.records) await depot.ecrit(cheminRecords(id), a.records, null)
+  const entree: EntreeIndex = a.entree ?? {
+    id, code: a.doc.code, nom: a.doc.nom, auteur: a.doc.auteur, creeLe: a.doc.creeLe, majLe: a.doc.majLe,
+    empreinte: a.doc.empreinte, cle: a.doc.empreinteJeton.slice(0, 12),
+    meilleur: a.records ? meilleurDe(a.records) : undefined,
+  }
+  await modifie(depot, CHEMIN_INDEX, indexValide, (index) => {
+    if (index.creations.some((x) => x.id === id)) return null
+    index.creations.push(entree)
+    return index
+  })
+  await modifie(depot, CHEMIN_RETIREES, retireesValides, (l) => {
+    const n = l.retirees.length
+    l.retirees = l.retirees.filter((x) => x.id !== id)
+    return l.retirees.length === n ? null : l
+  })
+  await depot.efface(cheminRetiree(id))
+  return { statut: 200, corps: { ok: true, id } }
 }
