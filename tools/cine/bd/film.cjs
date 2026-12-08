@@ -1,4 +1,7 @@
 // Filme l'ouverture en BD image par image (cineBD.ts, rendu pur du temps)
+// Préparer : python3 tools/cine/bd/encre.py <planche> /tmp/bd/img/<nom>.webp pour chaque planche,
+// esbuild tools/cine/bd/entree.ts --bundle --format=iife --outfile=<dossier du script>/bd.js,
+// et son.wav (la chanson et ses bruitages) à côté. Les polices viennent de public/assets/fonts.
 // Usage : node film.cjs images <t1,t2,…> <dossier>   |   node film.cjs film <sortie.mp4> [debut] [fin]
 const fs = require('fs'), path = require('path'), { spawn } = require('child_process')
 const { chromium } = require('playwright')
