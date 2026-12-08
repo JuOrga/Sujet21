@@ -657,7 +657,7 @@ function serpentin(
 }
 
 /** Le cercle des moindres carrés (Kåsa) d'un nuage, et l'écart moyen. */
-function cercleDe(p: readonly V[]): { c: V; R: number; residu: number } | null {
+export function cercleDe(p: readonly V[]): { c: V; R: number; residu: number } | null {
   const m = centroide(p)
   let suu = 0
   let suv = 0

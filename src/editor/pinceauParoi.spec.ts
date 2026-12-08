@@ -125,7 +125,12 @@ function bandeRonde(pts: PointTrait[], taille: number): (x: number, y: number) =
 /** La matière peinte couvre-t-elle exactement le trait ? On sonde une
  *  grille : un point franchement dans le trait doit être dans une pièce, un
  *  point franchement hors du trait dans aucune. */
-function fidele(boxes: ObstacleBox[], dedansT: (x: number, y: number) => boolean, pas = 3): { manque: number; deborde: number } {
+function fidele(
+  boxes: ObstacleBox[],
+  dedansT: (x: number, y: number) => boolean,
+  pas = 3,
+  marge = 0.8,
+): { manque: number; deborde: number } {
   let x0 = Infinity
   let y0 = Infinity
   let x1 = -Infinity
@@ -146,10 +151,10 @@ function fidele(boxes: ObstacleBox[], dedansT: (x: number, y: number) => boolean
       const t = dedansT(x, y)
       let franc = true
       for (const [dx, dy] of [
-        [0.8, 0],
-        [-0.8, 0],
-        [0, 0.8],
-        [0, -0.8],
+        [marge, 0],
+        [-marge, 0],
+        [0, marge],
+        [0, -marge],
       ])
         if (dedansT(x + dx, y + dy) !== t) franc = false
       if (!franc) continue
@@ -190,18 +195,30 @@ describe('pinceau de parois — peu de blocs (la limite des 159), fidèle au tra
     expect(f).toEqual({ manque: 0, deborde: 0 })
   })
 
-  it('une forme libre (une vague), pointe ronde : un bloc par segment, fidèle', () => {
+  it('une forme libre (une vague), pointe ronde : moins d’un bloc par segment, fidèle', () => {
     const r = peindreParoi([], vague, 32, 'ronde', PAROI)
-    expect(r.apres).toBe(redresseTrait(vague, 32).length - 1)
-    expect(r.apres).toBeLessThanOrEqual(16)
-    const f = fidele(r.boxes, bandeRonde(vague, 32))
+    // le trait économe (08/12) : les courbes en arcs d'anneau, moins de
+    // blocs qu'une capsule par segment
+    expect(r.apres).toBeLessThan(redresseTrait(vague, 32).length - 1)
+    // les arcs suivent la courbe là où la référence suit les cordes du trait
+    // simplifié : l'écart permis est la flèche de ces cordes (un quart de
+    // pointe en Normal), au-delà rien ne doit manquer ni déborder
+    const f = fidele(r.boxes, bandeRonde(vague, 32), 3, 32 / 4 + 1)
     expect(f).toEqual({ manque: 0, deborde: 0 })
   })
 
   it('un cercle à main levée, pointe ronde : se ferme, sans trou ni débord', () => {
-    const r = peindreParoi([], cercle, 48, 'ronde', PAROI)
-    expect(r.apres).toBeLessThanOrEqual(20)
-    const f = fidele(r.boxes, bandeRonde(cercle, 48))
+    // redressement Aucun : la main telle quelle (en Normal, le redressement
+    // ramène d'abord des segments à 45°, et le cercle n'est plus rond)
+    const r = peindreParoi([], cercle, 48, 'ronde', PAROI, undefined, { force: 'aucun' })
+    // le trait économe (08/12) dit la courbe en arcs d'anneau : 3 blocs
+    // mesurés
+    expect(r.apres).toBeLessThanOrEqual(6)
+    // … et ces arcs suivent le CERCLE tracé (rayon 220, tremblement de 1,5)
+    // plutôt que les cordes du trait simplifié : on juge contre l'anneau
+    // vrai, à l'épaisseur du tremblement près
+    const anneau = (x: number, y: number): boolean => Math.abs(Math.hypot(x - 400, y - 400) - 220) <= 24
+    const f = fidele(r.boxes, anneau, 3, 3)
     expect(f).toEqual({ manque: 0, deborde: 0 })
   })
 

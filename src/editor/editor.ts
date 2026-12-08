@@ -292,6 +292,7 @@ import { CLE_ATELIER_META, CLE_ATELIER_SALLE, CLE_ATELIER_SALLES } from '../game
 import { ZOOM_MAX, ZOOM_MIN, zoomBorne } from './zoomVue'
 import { cadreDuLieu, vueSurCadre } from './controle'
 import { TapDoigts, type GesteTap } from './tapDoigts'
+import { recalculeTraits } from './traitEconome'
 import { centreSymetrie, miroirsAutour, placeAxe, priseAxeSous, priseDuMode, pousseAxe, type PriseAxe } from './symetrie'
 import { debordent, dimensionsCuve, poigneeCuveSous, pousseCuve, tireCuve, type Bornes, type PoigneeCuve } from './cuve'
 import { installeBandeaux, type Bandeaux, type Cote } from './bandeaux'
@@ -7834,11 +7835,25 @@ export class LevelEditor {
       (degre
         ? `<label class="ed-f"><span>Taille (u)</span><input type="number" step="4" min="4" max="1024" id="p-pinceau-taille" value="${this.pinceauTaille}" /></label>`
         : '') +
-      `<p class="ed-empty" style="margin-top:12px">Blocs du tableau : ${this.level.boxes.length} / ${MAX_BOXES - 1}. Un trait simple et un pinceau large coûtent moins de blocs.</p>`
+      `<p class="ed-empty" style="margin-top:12px">Blocs du tableau : ${this.level.boxes.length} / ${MAX_BOXES - 1}. Un trait simple et un pinceau large coûtent moins de blocs.</p>` +
+      // RECALCULER (JuC137, 08/12) : les traits peints avant le trait
+      // économe restent une capsule par segment ; ce bouton les redit
+      `<button type="button" class="ed-pal-btn" style="width:100%" data-pinceau-recalcule="1">Recalculer les traits</button>`
     )
   }
 
   private bindPinceau(host: HTMLElement): void {
+    host.querySelector<HTMLElement>('[data-pinceau-recalcule]')?.addEventListener('click', () => {
+      const r = recalculeTraits(this.level.boxes)
+      if (r.apres >= r.avant) {
+        this.status('Rien à recalculer : les traits sont déjà au plus léger.')
+        return
+      }
+      this.level.boxes = r.boxes
+      this.sel = null
+      this.multi = []
+      this.commit(`Traits recalculés : ${r.avant} → ${r.apres} blocs, même forme.`)
+    })
     const branche = (attr: string, f: (v: string) => void): void => {
       for (const b of Array.from(host.querySelectorAll<HTMLElement>(`[data-${attr}]`)))
         b.addEventListener('click', () => {
