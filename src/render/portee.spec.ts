@@ -465,15 +465,13 @@ describe('La source du shader porte le test, aux trois boucles de la composition
   })
 
   it('le rayon voyage à quatre par case, et render() envoie les boîtes de la vue', () => {
-    expect(compose).toContain('uniform vec4 uBoxPortee[MAX_BOXES / 4];')
+    expect(compose).toContain('  vec4 uBoxPortee[MAX_BOXES / 4];')
     expect(compose).toContain('uniform float uPorteeCouv;')
     expect(compose).toMatch(/return w\.x < b\.x - r \|\| w\.y < b\.y - r \|\| w\.x > b\.z \+ r \|\| w\.y > b\.w \+ r;/)
     for (const envoi of [
       "gl.uniform1i(cu['uBoxCount'], this.vue.n)",
-      "gl.uniform4fv(cu['uBoxes[0]'], this.vue.boxes)",
-      "gl.uniform4fv(cu['uBoxAux[0]'], this.vue.aux)",
-      "gl.uniform4fv(cu['uBoxH[0]'], this.vue.hauteurs)",
-      "gl.uniform4fv(cu['uBoxPortee[0]'], this.vue.portees)",
+      // les quatre tableaux partent ensemble, dans le bloc Boites
+      "this.envoieBoites(this.composeProgram, this.blocCompo, this.vue.boxes, this.vue.aux, this.vue.hauteurs, this.vue.portees, this.vue.n)",
       "gl.uniform1f(cu['uPorteeCouv'], this.vue.couverture)",
     ])
       expect(source, envoi).toContain(envoi)
@@ -481,7 +479,7 @@ describe('La source du shader porte le test, aux trois boucles de la composition
 
   it('le cuiseur de la carte de lumière garde toutes les boîtes : il cuit le tableau, pas la vue', () => {
     expect(cuiseur).not.toContain('horsPortee')
-    expect(source).toContain("gl.uniform4fv(lu['uBoxes[0]'], this.boxScratch)")
+    expect(source).toContain("this.envoieBoites(this.lightProgram, this.blocLumiere, this.boxScratch, this.auxScratch, this.hauteurScratch, null, boxCount)")
     expect(source).toContain("gl.uniform1i(lu['uBoxCount'], boxCount)")
   })
 })
