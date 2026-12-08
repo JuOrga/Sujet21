@@ -220,3 +220,28 @@ export async function retireCreation(id: string): Promise<boolean> {
     return false
   }
 }
+
+// ---- LA RÉGIE : modérer les salles des autres ---------------------------------
+// La clé concepteur (cleConcepteur.ts) part d'elle-même avec chaque
+// écriture : retireCreation retire donc aussi la salle d'un autre quand la
+// clé est posée, et le serveur la range à part au lieu de l'effacer.
+
+export interface CreationRetiree {
+  id: string
+  code: string
+  nom: string
+  auteur: string
+  retireLe: string
+  par: string
+}
+
+/** Les salles rangées par la régie (clé concepteur demandée). */
+export async function fetchRetirees(): Promise<CreationRetiree[] | null> {
+  const r = await poste<{ retirees: CreationRetiree[] }>({ action: 'retirees' })
+  return r ? r.retirees : null
+}
+
+/** Remet en ligne une salle rangée par la régie. */
+export async function remetCreation(id: string): Promise<boolean> {
+  return (await poste({ action: 'remettre', id })) !== null
+}

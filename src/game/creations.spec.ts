@@ -90,8 +90,16 @@ function salle(extra: Record<string, unknown> = {}): Record<string, unknown> {
   }
 }
 
-function fait(depot: Depot, methode: string, opts: { query?: Record<string, string>; corps?: unknown; jeton?: string } = {}): Promise<Reponse> {
-  return traiteCreations({ methode, query: opts.query ?? {}, corps: opts.corps, jeton: opts.jeton }, depot, () => QUAND)
+function fait(
+  depot: Depot,
+  methode: string,
+  opts: { query?: Record<string, string>; corps?: unknown; jeton?: string; concepteur?: string } = {},
+): Promise<Reponse> {
+  return traiteCreations(
+    { methode, query: opts.query ?? {}, corps: opts.corps, jeton: opts.jeton, concepteur: opts.concepteur },
+    depot,
+    () => QUAND,
+  )
 }
 
 const publier = (depot: Depot, extra: Record<string, unknown> = {}): Promise<Reponse> =>
@@ -283,6 +291,47 @@ describe('retirer une salle', () => {
     expect(m.docs.has(cheminSalle(id))).toBe(false)
     expect(m.docs.has(cheminRecords(id))).toBe(false)
     expect((await fait(m.depot, 'GET', { query: { id } })).statut).toBe(404)
+  })
+})
+
+describe('la régie modère les salles des autres (08/12)', () => {
+  it('un concepteur retire la salle d’un joueur : elle quitte la liste mais reste rangée, puis revient telle quelle', async () => {
+    const m = depotMemoire()
+    const { id, code } = corpsDe<{ id: string; code: string }>(await publier(m.depot))
+    const avant = corpsDe<{ creations: unknown[] }>(await fait(m.depot, 'GET')).creations
+    // sans clé : rien
+    expect((await fait(m.depot, 'DELETE', { query: { id }, jeton: JETON_B })).statut).toBe(403)
+    expect((await fait(m.depot, 'POST', { corps: { action: 'retirees' } })).statut).toBe(401)
+    expect((await fait(m.depot, 'POST', { corps: { action: 'remettre', id } })).statut).toBe(401)
+    // avec la clé, même sans jeton d'auteur
+    const r = await fait(m.depot, 'DELETE', { query: { id }, concepteur: 'julian' })
+    expect(r).toEqual({ statut: 200, corps: { ok: true, rangee: true } })
+    expect(corpsDe<{ creations: unknown[] }>(await fait(m.depot, 'GET')).creations).toEqual([])
+    expect((await fait(m.depot, 'GET', { query: { id } })).statut).toBe(404)
+    const l = corpsDe<{ retirees: { id: string; par: string; code: string }[] }>(
+      await fait(m.depot, 'POST', { corps: { action: 'retirees' }, concepteur: 'julian' }),
+    ).retirees
+    expect(l.map((x) => [x.id, x.code, x.par])).toEqual([[id, code, 'julian']])
+    // remise : même fiche, même salle, mêmes records, et l'auteur garde la main
+    expect((await fait(m.depot, 'POST', { corps: { action: 'remettre', id }, concepteur: 'julian' })).statut).toBe(200)
+    expect(corpsDe<{ creations: unknown[] }>(await fait(m.depot, 'GET')).creations).toEqual(avant)
+    expect((await fait(m.depot, 'GET', { query: { id } })).statut).toBe(200)
+    expect(corpsDe<{ retirees: unknown[] }>(await fait(m.depot, 'POST', { corps: { action: 'retirees' }, concepteur: 'julian' })).retirees).toEqual([])
+    expect((await fait(m.depot, 'DELETE', { query: { id }, jeton: JETON_A })).statut).toBe(200)
+  })
+
+  it('l’auteur qui retire sa propre salle, clé posée ou non, l’efface sans la ranger', async () => {
+    const m = depotMemoire()
+    const { id } = corpsDe<{ id: string }>(await publier(m.depot))
+    const r = await fait(m.depot, 'DELETE', { query: { id }, jeton: JETON_A, concepteur: 'julian' })
+    expect(r).toEqual({ statut: 200, corps: { ok: true } })
+    expect([...m.docs.keys()].some((k) => k.startsWith('creations/retirees'))).toBe(false)
+  })
+
+  it('remettre une salle inconnue : 404, rien d’écrit', async () => {
+    const m = depotMemoire()
+    expect((await fait(m.depot, 'POST', { corps: { action: 'remettre', id: 'abcdefgh' }, concepteur: 'julian' })).statut).toBe(404)
+    expect(m.ecritures).toEqual([])
   })
 })
 
