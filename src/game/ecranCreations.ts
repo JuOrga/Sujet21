@@ -13,9 +13,12 @@ import {
   fetchCreation,
   fetchCreations,
   mesCreations,
+  fetchRetirees,
   raisonCreation,
+  remetCreation,
   retireCreation,
   type CreationComplete,
+  type CreationRetiree,
   type CreationListee,
   type RecordsCreation,
 } from './netCreations'
@@ -27,6 +30,7 @@ import {
   quandRelatif,
   type OngletCreations,
 } from './creationsVue'
+import { clePosee } from './cleConcepteur'
 
 export interface HooksCreations {
   /** Jouer une création : la salle (lue par parseLevel) et ce qu'il faut
@@ -66,6 +70,10 @@ export class EcranCreations {
   /** Les salles retirées depuis ce poste : la liste relue juste après peut
    *  encore venir d'un cache (jusqu'à une minute) et les montrer. */
   private readonly retirees = new Set<string>()
+  /** LA RÉGIE (clé concepteur posée) : les salles qu'elle a rangées, à
+   *  remettre d'un geste si le retrait était une erreur. */
+  private rangees: CreationRetiree[] = []
+  private remise: { id: string; erreur?: string } | null = null
 
   constructor(
     private readonly host: HTMLElement,
@@ -99,6 +107,10 @@ export class EcranCreations {
     if (!this.choisie || !visibles.some((c) => c.id === this.choisie)) this.choisie = visibles[0]?.id ?? null
     this.render()
     if (this.choisie) void this.charge(this.choisie)
+    if (clePosee()) {
+      this.rangees = (await fetchRetirees()) ?? []
+      this.render()
+    }
   }
 
   private async charge(id: string): Promise<void> {
@@ -130,6 +142,17 @@ export class EcranCreations {
       this.detail = null
       this.retrait = null
       void this.charge(b.dataset.creation)
+      return
+    }
+    if (b.dataset.remettre && !this.remise) {
+      const id = b.dataset.remettre
+      this.remise = { id }
+      this.render()
+      void remetCreation(id).then((ok) => {
+        this.remise = ok ? null : { id, erreur: raisonCreation() || 'serveur injoignable' }
+        if (ok) this.retirees.delete(id)
+        void this.relit()
+      })
       return
     }
     if (b.id === 'cr-jouer' && this.detail?.level) {
@@ -200,7 +223,7 @@ export class EcranCreations {
       `</div><span class="cr-ressort"></span>` +
       `<button type="button" id="cr-creer" class="primary">Créer une salle</button>` +
       `<button type="button" id="cr-fermer" aria-label="Fermer les créations">✕</button></header>` +
-      `<div class="cr-corps"><section class="cr-liste" aria-label="Les salles">${cartes}</section>` +
+      `<div class="cr-corps"><section class="cr-liste" aria-label="Les salles">${cartes}${this.peintRangees()}</section>` +
       `<aside class="cr-detail" aria-label="La salle choisie">${this.peintDetail(miennes)}</aside></div>` +
       `</div>`
     const toile = this.host.querySelector<HTMLCanvasElement>('#cr-vignette')
@@ -234,16 +257,41 @@ export class EcranCreations {
       `<p class="cr-note">Jouée hors expédition : ni mémoire, ni orbe, ni trophée. Seul le record compte.</p>` +
       (miennes.includes(c.id)
         ? (level ? `<button type="button" id="cr-modifier">Modifier dans l’éditeur</button>` : '') +
-          this.peintRetrait(c.nom)
-        : '')
+          this.peintRetrait(c.nom, false)
+        : clePosee()
+          ? this.peintRetrait(c.nom, true)
+          : '')
     )
   }
 
-  private peintRetrait(nom: string): string {
+  /** Sous la liste, pour la régie seulement : les salles qu'elle a rangées. */
+  private peintRangees(): string {
+    if (!clePosee() || this.rangees.length === 0) return ''
+    return (
+      `<h3 class="cr-rangees">RETIRÉES PAR LA RÉGIE</h3>` +
+      this.rangees
+        .map((r) => {
+          const enCours = this.remise?.id === r.id && !this.remise.erreur
+          const erreur = this.remise?.id === r.id ? this.remise.erreur : undefined
+          return (
+            `<div class="cr-carte cr-rangee"><b>${esc(r.nom)}</b>` +
+            `<span>par ${esc(r.auteur)} · retirée ${esc(quandRelatif(r.retireLe))} par ${esc(r.par)}</span>` +
+            (erreur ? `<small class="cr-erreur" role="alert">${esc(erreur)}</small>` : '') +
+            `<button type="button" data-remettre="${esc(r.id)}"${enCours ? ' disabled' : ''}>${enCours ? 'Remise…' : 'Remettre en ligne'}</button></div>`
+          )
+        })
+        .join('')
+    )
+  }
+
+  /** `regie` : la salle d'un autre, retirée avec la clé concepteur. */
+  private peintRetrait(nom: string, regie: boolean): string {
     const r = this.retrait
     if (r === 'confirmer') {
       return (
-        `<p class="cr-note">Retirer « ${esc(nom)} » des créations ? Elle ne sera plus jouable en ligne (elle reste dans votre atelier).</p>` +
+        (regie
+          ? `<p class="cr-note">Retirer « ${esc(nom)} » des créations (régie) ? Elle ne sera plus jouable en ligne ; elle reste rangée sous la liste, et se remet d’un geste.</p>`
+          : `<p class="cr-note">Retirer « ${esc(nom)} » des créations ? Elle ne sera plus jouable en ligne (elle reste dans votre atelier).</p>`) +
         `<div class="cr-retrait"><button type="button" id="cr-retirer-oui">Oui, la retirer</button>` +
         `<button type="button" id="cr-retirer-non">Annuler</button></div>`
       )
@@ -251,7 +299,7 @@ export class EcranCreations {
     if (r === 'en-cours') return `<button type="button" id="cr-retirer" disabled>Retrait…</button>`
     return (
       (r ? `<p class="cr-erreur" role="alert">Le retrait a échoué : ${esc(r.erreur)}. Réessayez.</p>` : '') +
-      `<button type="button" id="cr-retirer">Retirer ma salle</button>`
+      `<button type="button" id="cr-retirer">${regie ? 'Retirer (régie)' : 'Retirer ma salle'}</button>`
     )
   }
 }

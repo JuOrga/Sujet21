@@ -8,6 +8,9 @@
 // POST   { action: 'record', id, empreinte, nom, litres, temps }
 //                     → dépose une partie dans les records d'une salle
 // DELETE ?id=…  (en-tête x-jeton-auteur) → son auteur la retire
+//               (en-tête x-cle-concepteur) → la régie la retire, rangée à part
+// POST   { action: 'retirees' }     (clé)  → les salles rangées par la régie
+// POST   { action: 'remettre', id } (clé)  → en remet une en ligne, telle quelle
 //
 // Ouvert sans clé concepteur, exprès : ce sont les joueurs qui écrivent.
 // La liste blanche (_creation.ts) trie ce qu'ils envoient ; le jeton
@@ -18,6 +21,7 @@ import { BlobError, BlobNotFoundError, del, head, list, put } from '@vercel/blob
 import { traiteCreations, type Depot } from './_creations.js'
 import { litFrais } from './_lectureFraiche.js'
 import { depotVersionne } from './_depotVersionne.js'
+import { cleRecue, ENTETE_CLE, verdictCle } from './_cle.js'
 
 /** Le dépôt Blob, PAR VERSIONS (_depotVersionne.ts) : chaque écriture crée
  *  un fichier neuf, la lecture demande la liste à l'API. Le CDN du Blob
@@ -85,12 +89,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     const query: Record<string, string | undefined> = {}
     for (const [k, v] of Object.entries(req.query)) query[k] = Array.isArray(v) ? v[0] : v
     const jeton = req.headers['x-jeton-auteur']
+    // LA RÉGIE : une clé concepteur reconnue ouvre la modération (retirer la
+    // salle d'un autre, la remettre). Sans clé, rien ne change pour un joueur.
+    const cle = cleRecue(req.headers[ENTETE_CLE])
+    const v = cle ? verdictCle(cle, process.env.CLES_CONCEPTEUR) : null
     const r = await traiteCreations(
       {
         methode: req.method ?? 'GET',
         query,
         corps: req.body,
         jeton: Array.isArray(jeton) ? jeton[0] : jeton,
+        concepteur: v?.ok ? v.nom : undefined,
       },
       depotBlob,
     )
