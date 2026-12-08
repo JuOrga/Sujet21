@@ -25,7 +25,7 @@ import { depotVersionne } from './_depotVersionne.js'
  *  rendait encore l'ancien index — le 08/12, une salle publiée resta
  *  invisible plus de quatre minutes. L'ancien fichier à chemin fixe se lit
  *  encore (litFrais) tant qu'aucune version n'existe. */
-const depotBlob: Depot = depotVersionne({
+export const depotBlob: Depot = depotVersionne({
   async liste(prefixe) {
     const vus: { chemin: string; url: string }[] = []
     let curseur: string | undefined
