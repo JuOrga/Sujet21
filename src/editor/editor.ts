@@ -169,6 +169,8 @@ import {
   piecesPleines,
   reconnaisForme,
   type FormeReconnue,
+  ecritReglageFormes,
+  litReglageFormes,
 } from './formesReconnues'
 import { remplir } from './remplissage'
 import {
@@ -336,6 +338,7 @@ const BANDEAUX_KEY = 'projet21.editeur.bandeaux.v1'
 // les aides au placement (aimant de grille, alignement auto) : un réglage
 // de la MAIN, pas du tableau — il suit le concepteur d'une séance à l'autre
 const AIDES_KEY = 'projet21.editeur.aides.v1'
+const FORMES_KEY = 'projet21.editeur.formes.v1'
 // L'ATELIER DU JOUEUR a son brouillon À PART : celui du concepteur porte
 // des éléments réservés (boutique, ancres…) et un lien avec la
 // bibliothèque officielle — rien de cela ne doit passer chez le joueur, ni
@@ -904,7 +907,30 @@ export class LevelEditor {
   private pinceauGeste: 'libre' | 'arc3' | 'remplir' = 'libre'
   /** Une forme reconnue se pose PLEINE (un bloc qu'on agrandit), en
    *  CONTOUR (des murs), ou pas du tout (le trait reste un trait). */
-  private pinceauFormes: 'pleines' | 'contour' | 'non' = 'pleines'
+  /** LA RECONNAISSANCE DE FORME, un interrupteur (JuC137, 08/12) : on veut
+   *  parfois un trait libre qui reste libre, sans qu'un « à peu près
+   *  carré » devienne un carré. Retenue d'une séance à l'autre, comme les
+   *  aides au placement ; le rendu (pleine ou contour) est gardé à part pour
+   *  retrouver le sien en la rallumant. */
+  private pinceauReconnait = litReglageFormes(LevelEditor.lisStockage(FORMES_KEY)).reconnait
+  private pinceauRendu: 'pleines' | 'contour' = litReglageFormes(LevelEditor.lisStockage(FORMES_KEY)).rendu
+  private get pinceauFormes(): 'pleines' | 'contour' | 'non' {
+    return this.pinceauReconnait ? this.pinceauRendu : 'non'
+  }
+  private static lisStockage(cle: string): string | null {
+    try {
+      return localStorage.getItem(cle)
+    } catch {
+      return null
+    }
+  }
+  private ecritFormes(): void {
+    try {
+      localStorage.setItem(FORMES_KEY, ecritReglageFormes({ reconnait: this.pinceauReconnait, rendu: this.pinceauRendu }))
+    } catch {
+      // stockage refusé : le réglage ne tiendra que la séance — sans gravité
+    }
+  }
   /** LA SYMÉTRIE : chaque geste se répète en miroir autour du milieu de la
    *  salle — vertical (gauche ⇄ droite), horizontal (haut ⇄ bas), ou les
    *  deux (quatre copies). */
@@ -7721,14 +7747,21 @@ export class LevelEditor {
           ? 'Arc : glissez d’un bout à l’autre, puis touchez le point par où l’arc passe. Échap annule.'
           : geste === 'remplir'
             ? 'Remplir : touchez dans une zone fermée par des parois, elle se remplit de la matière. Le départ et le sas restent libres.'
-            : 'Trait libre : bouton tenu. Un carré, un triangle, un trapèze, un cercle, un serpentin… tracés à peu près deviennent parfaits.'
+            : this.pinceauReconnait
+              ? 'Trait libre : bouton tenu. Un carré, un triangle, un trapèze, un cercle, un serpentin… tracés à peu près deviennent parfaits.'
+              : 'Trait libre : bouton tenu. Reconnaissance de forme désactivée : le trait reste tel que vous le tracez (redressé selon le réglage plus bas).'
       }</p>` +
       (geste === 'libre'
-        ? choix('Formes reconnues', 'pinceau-formes', this.pinceauFormes, [
-            ['pleines', 'Pleines'],
-            ['contour', 'Contour'],
-            ['non', 'Non'],
-          ])
+        ? choix('Reconnaissance de forme', 'pinceau-reconnait', this.pinceauReconnait ? 'oui' : 'non', [
+            ['oui', 'Activée'],
+            ['non', 'Désactivée'],
+          ]) +
+          (this.pinceauReconnait
+            ? choix('Forme reconnue posée', 'pinceau-formes', this.pinceauRendu, [
+                ['pleines', 'Pleine'],
+                ['contour', 'En contour'],
+              ])
+            : '')
         : '') +
       choix('Symétrie', 'pinceau-symetrie', this.pinceauSymetrie, [
         ['non', 'Aucune'],
@@ -7825,13 +7858,19 @@ export class LevelEditor {
             : 'Trait libre : peignez, bouton tenu.',
       )
     })
-    branche('pinceau-formes', (v) => {
-      this.pinceauFormes = v === 'contour' ? 'contour' : v === 'non' ? 'non' : 'pleines'
+    branche('pinceau-reconnait', (v) => {
+      this.pinceauReconnait = v !== 'non'
+      this.ecritFormes()
       this.status(
-        this.pinceauFormes === 'non'
-          ? 'Formes reconnues : non — le trait reste un trait.'
-          : `Formes reconnues : ${this.pinceauFormes === 'contour' ? 'en contour (des murs)' : 'pleines (un bloc)'}.`,
+        this.pinceauReconnait
+          ? 'Reconnaissance de forme activée : un carré, un cercle… tracés à peu près ressortent parfaits.'
+          : 'Reconnaissance de forme désactivée : le trait reste un trait.',
       )
+    })
+    branche('pinceau-formes', (v) => {
+      this.pinceauRendu = v === 'contour' ? 'contour' : 'pleines'
+      this.ecritFormes()
+      this.status(`Forme reconnue posée ${this.pinceauRendu === 'contour' ? 'en contour (des murs)' : 'pleine (un bloc)'}.`)
     })
     branche('pinceau-symetrie', (v) => {
       this.pinceauSymetrie = v === 'verticale' || v === 'horizontale' || v === 'double' ? v : 'non'
