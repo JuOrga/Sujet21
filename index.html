@@ -11372,8 +11372,13 @@
       <nav class="acc-lieux" aria-label="Le laboratoire">
         <button id="home-cycle" type="button" class="acc-lieu" title="Le cycle des états : chaque transformation manuelle est un lien à tisser en mémoire"><span>MÉMOIRES</span><i class="acc-voyant" hidden></i><small></small></button>
         <button id="home-fioles" type="button" class="acc-lieu" title="La collection d’échantillons scellés : deux fioles s’équipent pour la run"><span>FIOLES</span><i class="acc-voyant" hidden></i><small></small></button>
-        <button id="home-codex" type="button" class="acc-lieu" title="Le manuel écrit par la partie : chaque interaction découverte débloque sa fiche"><span>CODEX</span><i class="acc-voyant" hidden></i><small></small></button>
-        <button id="home-station" type="button" class="acc-lieu" title="Le plan du complexe orbital : les modules et leurs coursives"><span>STATION</span><i class="acc-voyant" hidden></i><small></small></button>
+        <!-- CODEX et STATION : retirés de l'accueil des joueurs le 09/12 (le
+             concepteur : « supprime station et codex du menu principal
+             joueur »). data-dev les garde pour la régie ; la manette les
+             saute d'elle-même (boutonVisible : sans boîte, pas de visée). Le
+             codex reste joignable en partie par le toast d'une fiche. -->
+        <button id="home-codex" type="button" data-dev class="acc-lieu" title="Le manuel écrit par la partie : chaque interaction découverte débloque sa fiche"><span>CODEX</span><i class="acc-voyant" hidden></i><small></small></button>
+        <button id="home-station" type="button" data-dev class="acc-lieu" title="Le plan du complexe orbital : les modules et leurs coursives"><span>STATION</span><i class="acc-voyant" hidden></i><small></small></button>
         <button id="home-records" type="button" class="acc-lieu" title="Le palmarès du protocole, les trophées et les fantômes"><span>RECORDS</span><i class="acc-voyant" hidden></i><small></small></button>
         <!-- MULTI : jouer à deux — contre l'ordinateur, sur le même écran ou
              chacun chez soi. Ouvert à tous depuis le 22/11 (il était derrière
