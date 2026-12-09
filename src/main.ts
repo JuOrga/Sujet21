@@ -3595,8 +3595,8 @@ const livraisonsEl = document.getElementById('livraisons') as HTMLDivElement
   if (versionJeu) versionJeu.textContent = texteVersion(VERSION, pontApplication(window))
 
   // ---- MODE CONCEPTEUR : deux accueils dans le même jeu ----
-  // L'accueil PUBLIC ne montre que l'essentiel (jouer, records, codex,
-  // commandes, paramètres) ; le mode concepteur rallume les outils
+  // L'accueil PUBLIC ne montre que l'essentiel (jouer, records,
+  // commandes, paramètres — codex et station sont à la régie depuis le 09/12) ; le mode concepteur rallume les outils
   // (éditeur, montage, salles, pupitre…). Il se gagne par ?dev dans l'URL,
   // ou par 7 TOUCHERS sur le numéro de version — Steam Deck et mobile
   // n'ont pas de barre d'adresse sous la main. ?dev=0 le rend.
