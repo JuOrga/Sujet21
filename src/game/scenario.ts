@@ -177,6 +177,19 @@ export function conditionTenue(
 }
 
 /**
+ * LA CINÉMATIQUE D'OUVERTURE, pour la REVOIR depuis la fiche (le
+ * concepteur, 05/12 : « il me faut un bouton revoir la cinématique »).
+ * Elle ne se joue d'elle-même qu'une fois dans la vie du joueur ; la revoir
+ * montre celle que ce scénario-ci jouerait au tout premier lancement — la
+ * première règle allumée du moment, sans regarder ni sa condition ni si
+ * elle a déjà été vue. null : aucune ouverture n'est montée.
+ */
+export function cineOuverture(scenario: ScenarioDef): string | null {
+  const r = scenario.regles.find((x) => x.actif && x.moment === 'premier-lancement' && x.cine.trim())
+  return r ? r.cine.trim() : null
+}
+
+/**
  * La règle qui s'applique à ce moment — PREMIER MATCH GAGNE. Sont écartées
  * les règles éteintes, celles sans cinématique, et les « une seule fois »
  * déjà vues.

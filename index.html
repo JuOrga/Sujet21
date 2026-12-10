@@ -11398,6 +11398,12 @@
           <button id="home-creations" type="button" class="acc-lieu acc-sous-lieu" title="Les salles bâties et partagées par les joueurs, jouées hors de l’expédition, avec leurs records"><span>CRÉATIONS DE LA COMMUNAUTÉ</span><small></small></button>
         </div>
         <button id="home-sauvegardes" type="button" class="acc-lieu" title="Les trois emplacements : chacun est une partie entière. Le nom d’opérateur s’y change"><span>SAUVEGARDES</span><i class="acc-voyant" hidden></i><small></small></button>
+        <!-- REVOIR LA CINÉMATIQUE (le concepteur, 05/12) : l'ouverture ne se
+             joue d'elle-même qu'au premier lancement. Visible dès le premier
+             lancement, comme MULTI : un lieu caché jusqu'à la progression
+             l'était aussi sur chaque adresse d'aperçu. main.ts y branche
+             l'ouverture du scénario (scenario.ts : cineOuverture). -->
+        <button id="home-ouverture" type="button" class="acc-lieu" title="Rejouer l’ouverture du jeu avec sa musique : toucher ou A pour la suite, maintenir ou B pour passer"><span>REVOIR LA CINÉMATIQUE</span><small>L’OUVERTURE</small></button>
         <!-- APPLICATION : le jeu à installer (Windows, Steam Deck), dont le
              premier chargement sur PC ne passe pas par Direct3D — voir
              src/game/application.ts. main.ts le cache quand le jeu tourne
