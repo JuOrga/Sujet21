@@ -1,0 +1,110 @@
+{
+  "name": "L’entonnoir",
+  "code": "21-ENTO",
+  "journal": "Deux pans se resserrent vers un rideau. Gelé, l’échantillon ricoche sur le pan du bas et traverse les lamelles. Liquide, il reste devant. — Quart d’observation",
+  "par": 1,
+  "bounds": {
+    "minX": -1800,
+    "minY": -750,
+    "maxX": 1800,
+    "maxY": 750
+  },
+  "spawn": {
+    "x": -1500,
+    "y": 250,
+    "n": 900
+  },
+  "exit": {
+    "minX": 1380,
+    "minY": 370,
+    "maxX": 1620,
+    "maxY": 600
+  },
+  "boxes": [
+    {
+      "minX": -1500,
+      "minY": 270,
+      "maxX": 1000,
+      "maxY": 750,
+      "forme": 3,
+      "p0": 2,
+      "material": 0
+    },
+    {
+      "minX": -1500,
+      "minY": -750,
+      "maxX": 1000,
+      "maxY": -270,
+      "forme": 3,
+      "p0": 1,
+      "material": 0
+    },
+    {
+      "minX": 940,
+      "minY": -270,
+      "maxX": 1000,
+      "maxY": 270,
+      "material": 8
+    },
+    {
+      "minX": -1300,
+      "minY": -60,
+      "maxX": -1100,
+      "maxY": -20,
+      "material": 1
+    }
+  ],
+  "sponges": [],
+  "labels": [
+    {
+      "x": 1500,
+      "y": 650,
+      "text": "SAS",
+      "tone": "sas"
+    }
+  ],
+  "condensats": [
+    {
+      "x": -300,
+      "y": 31,
+      "cl": 2
+    },
+    {
+      "x": 300,
+      "y": -187,
+      "cl": 2
+    },
+    {
+      "x": 810,
+      "y": -136,
+      "cl": 2
+    },
+    {
+      "x": 1250,
+      "y": 257,
+      "cl": 2
+    }
+  ],
+  "lumieres": [
+    {
+      "x": -1500,
+      "y": -250,
+      "direction": 10
+    },
+    {
+      "x": 700,
+      "y": 0,
+      "couleur": "#cfe9ff",
+      "direction": 0
+    },
+    {
+      "x": 1500,
+      "y": 485,
+      "couleur": "#c9ffe9"
+    }
+  ],
+  "etats": "libres",
+  "exige": [
+    "glace"
+  ]
+}

@@ -1,0 +1,100 @@
+{
+  "name": "Le gué des étoiles",
+  "code": "21-GUE",
+  "journal": "Le plancher manque sur deux bandes. L’échantillon les franchit lancé, sans s’y attarder : au-dessus du dehors, trois secondes suffisent à tout perdre. — Quart d’observation",
+  "par": 1,
+  "bounds": {
+    "minX": -1500,
+    "minY": -750,
+    "maxX": 1500,
+    "maxY": 750
+  },
+  "spawn": {
+    "x": -1250,
+    "y": 250,
+    "n": 900
+  },
+  "exit": {
+    "minX": 1200,
+    "minY": -600,
+    "maxX": 1420,
+    "maxY": -380
+  },
+  "boxes": [
+    {
+      "minX": -790,
+      "minY": -790,
+      "maxX": -510,
+      "maxY": 790,
+      "material": 11
+    },
+    {
+      "minX": 370,
+      "minY": -830,
+      "maxX": 730,
+      "maxY": 830,
+      "angle": -9.5,
+      "material": 11
+    },
+    {
+      "minX": -250,
+      "minY": -560,
+      "maxX": 50,
+      "maxY": -520,
+      "material": 1
+    }
+  ],
+  "sponges": [],
+  "labels": [
+    {
+      "x": 1310,
+      "y": -330,
+      "text": "SAS",
+      "tone": "sas"
+    }
+  ],
+  "condensats": [
+    {
+      "x": -750,
+      "y": 107,
+      "cl": 2
+    },
+    {
+      "x": -550,
+      "y": 50,
+      "cl": 2
+    },
+    {
+      "x": 330,
+      "y": -201,
+      "cl": 2
+    },
+    {
+      "x": 550,
+      "y": -264,
+      "cl": 2
+    },
+    {
+      "x": 750,
+      "y": -321,
+      "cl": 2
+    }
+  ],
+  "lumieres": [
+    {
+      "x": -1150,
+      "y": -600,
+      "direction": 20
+    },
+    {
+      "x": -150,
+      "y": 600,
+      "direction": 330
+    },
+    {
+      "x": 1150,
+      "y": 600,
+      "direction": 260
+    }
+  ]
+}
