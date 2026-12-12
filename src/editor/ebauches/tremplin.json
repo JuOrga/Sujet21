@@ -1,0 +1,155 @@
+{
+  "name": "Le tremplin",
+  "code": "21-TREMP",
+  "journal": "Une rampe de la serre lance l’échantillon par-dessus le muret. Il retombe contre la coque, puis glisse jusqu’au collecteur. — Quart d’observation",
+  "par": 1,
+  "bounds": {
+    "minX": -1200,
+    "minY": -750,
+    "maxX": 1200,
+    "maxY": 750
+  },
+  "spawn": {
+    "x": -1000,
+    "y": -640,
+    "n": 900
+  },
+  "exit": {
+    "minX": 880,
+    "minY": -745,
+    "maxX": 1080,
+    "maxY": -610
+  },
+  "boxes": [
+    {
+      "minX": -700,
+      "minY": -750,
+      "maxX": -200,
+      "maxY": -480,
+      "forme": 3,
+      "p0": 1,
+      "material": 2
+    },
+    {
+      "minX": 0,
+      "minY": 220,
+      "maxX": 200,
+      "maxY": 420,
+      "forme": 1,
+      "material": 2
+    },
+    {
+      "minX": 290,
+      "minY": -610,
+      "maxX": 470,
+      "maxY": -430,
+      "forme": 1,
+      "material": 2
+    },
+    {
+      "minX": -240,
+      "minY": 330,
+      "maxX": -60,
+      "maxY": 510,
+      "forme": 1,
+      "material": 2
+    },
+    {
+      "minX": 650,
+      "minY": -750,
+      "maxX": 710,
+      "maxY": -100,
+      "skin": 3,
+      "material": 0
+    },
+    {
+      "minX": 778,
+      "minY": -440,
+      "maxX": 1153,
+      "maxY": 487,
+      "angle": 25,
+      "forme": 4,
+      "p0": 0.15,
+      "p1": 75,
+      "p2": 1,
+      "material": 0
+    }
+  ],
+  "sponges": [],
+  "labels": [
+    {
+      "x": 980,
+      "y": -560,
+      "text": "SAS",
+      "tone": "sas"
+    }
+  ],
+  "condensats": [
+    {
+      "x": -460,
+      "y": -470,
+      "cl": 2
+    },
+    {
+      "x": 150,
+      "y": -120,
+      "cl": 2
+    },
+    {
+      "x": 450,
+      "y": 60,
+      "cl": 2
+    },
+    {
+      "x": 1040,
+      "y": 0,
+      "cl": 2
+    },
+    {
+      "x": 1020,
+      "y": -300,
+      "cl": 2
+    }
+  ],
+  "lumieres": [
+    {
+      "x": -450,
+      "y": -450,
+      "couleur": "#ffe7b0"
+    },
+    {
+      "x": 700,
+      "y": 250,
+      "h": 500
+    },
+    {
+      "x": 980,
+      "y": -450,
+      "couleur": "#c9ffe9"
+    }
+  ],
+  "decals": [
+    {
+      "x": -900,
+      "y": 550,
+      "w": 300,
+      "h": 150,
+      "kind": "serre-ble-nain"
+    },
+    {
+      "x": 300,
+      "y": 600,
+      "w": 320,
+      "h": 110,
+      "kind": "serre-rampe"
+    },
+    {
+      "x": -400,
+      "y": 150,
+      "w": 300,
+      "h": 150,
+      "kind": "serre-ble-nain",
+      "flip": true
+    }
+  ]
+}

@@ -284,6 +284,7 @@ import {
 } from '../game/netLevels'
 import { appelle } from '../game/reseau'
 import { issueChargement, questionChargement, tableauOuvert } from './chargement'
+import { EBAUCHES } from './ebauches'
 import { Historique, type Pas, type Repere } from './historique'
 import { iconeOutil } from './iconesAtelier'
 import { aideDe } from './aidesAtelier'
@@ -6312,6 +6313,20 @@ export class LevelEditor {
     })
     this.el('ed-load-json').addEventListener('click', () => {
       this.loadJson((this.el('ed-json') as HTMLTextAreaElement).value)
+    })
+    // LES ÉBAUCHES : le même chemin que « Charger ce JSON » — donc la même
+    // question si un tableau de la bibliothèque est ouvert, et le même
+    // détachement : ENREGISTRER crée un nouveau tableau, il n'écrase rien
+    const ebauches = this.el('ed-ebauches')
+    const esc = (t: string): string => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;')
+    ebauches.innerHTML = EBAUCHES.map(
+      (e) =>
+        `<button type="button" data-ebauche="${esc(e.cle)}" title="Ouvrir une copie de « ${esc(e.nom)} »"><b>${esc(e.nom)}</b><small>${esc(e.dit)}</small><small>Au solveur : ${esc(e.mesure)}</small></button>`,
+    ).join('')
+    ebauches.addEventListener('click', (ev) => {
+      const cle = (ev.target as HTMLElement).closest<HTMLElement>('[data-ebauche]')?.dataset.ebauche
+      const e = EBAUCHES.find((x) => x.cle === cle)
+      if (e) this.loadJson(JSON.stringify(e.tableau))
     })
   }
 

@@ -1,0 +1,142 @@
+{
+  "name": "Le carrousel",
+  "code": "21-CARR",
+  "journal": "Quatre courants tournent autour d’un îlot. L’échantillon s’y laisse porter, tour après tour, et ne pousse qu’une fois : devant la bouche. — Quart d’observation",
+  "par": 1,
+  "bounds": {
+    "minX": -1200,
+    "minY": -750,
+    "maxX": 1200,
+    "maxY": 750
+  },
+  "spawn": {
+    "x": -900,
+    "y": 520,
+    "n": 900
+  },
+  "exit": {
+    "minX": -430,
+    "minY": -110,
+    "maxX": -190,
+    "maxY": 110
+  },
+  "boxes": [
+    {
+      "minX": -600,
+      "minY": 170,
+      "maxX": 600,
+      "maxY": 270,
+      "material": 0
+    },
+    {
+      "minX": -600,
+      "minY": -270,
+      "maxX": 600,
+      "maxY": -170,
+      "material": 0
+    },
+    {
+      "minX": 500,
+      "minY": -170,
+      "maxX": 600,
+      "maxY": 170,
+      "material": 0
+    }
+  ],
+  "sponges": [],
+  "labels": [
+    {
+      "x": -310,
+      "y": 160,
+      "text": "SAS",
+      "tone": "sas"
+    }
+  ],
+  "chasses": [
+    {
+      "minX": -1200,
+      "minY": 270,
+      "maxX": 600,
+      "maxY": 750,
+      "angle": 0,
+      "allure": 200
+    },
+    {
+      "minX": 600,
+      "minY": -270,
+      "maxX": 1200,
+      "maxY": 750,
+      "angle": 270,
+      "allure": 200
+    },
+    {
+      "minX": -600,
+      "minY": -750,
+      "maxX": 1200,
+      "maxY": -270,
+      "angle": 180,
+      "allure": 200
+    },
+    {
+      "minX": -1200,
+      "minY": -750,
+      "maxX": -600,
+      "maxY": -200,
+      "angle": 90,
+      "allure": 200
+    }
+  ],
+  "condensats": [
+    {
+      "x": -300,
+      "y": 520,
+      "cl": 2
+    },
+    {
+      "x": 300,
+      "y": 520,
+      "cl": 2
+    },
+    {
+      "x": 900,
+      "y": 200,
+      "cl": 2
+    },
+    {
+      "x": 900,
+      "y": -200,
+      "cl": 2
+    },
+    {
+      "x": 300,
+      "y": -520,
+      "cl": 2
+    },
+    {
+      "x": -300,
+      "y": -520,
+      "cl": 2
+    },
+    {
+      "x": -900,
+      "y": -300,
+      "cl": 2
+    }
+  ],
+  "lumieres": [
+    {
+      "x": 440,
+      "y": 0,
+      "couleur": "#c9ffe9",
+      "direction": 180
+    },
+    {
+      "x": -900,
+      "y": 600
+    },
+    {
+      "x": 900,
+      "y": -600
+    }
+  ]
+}

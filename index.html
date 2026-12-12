@@ -933,6 +933,14 @@
          Le mode se gagne par ?dev dans l'URL, ou 7 touchers sur le numéro
          de version (Steam Deck et mobile : pas de barre d'adresse à taper).
          Il colle au navigateur (localStorage) jusqu'à ?dev=0. */
+      /* les ébauches de l'éditeur : une ligne par tableau, le nom puis ce
+         qu'il met en jeu et ce que le solveur a mesuré */
+      #ed-ebauches { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+      #ed-ebauches button { display: grid; gap: 1px; text-align: left; padding: 6px 8px; cursor: pointer;
+        background: rgba(120,170,220,0.08); border: 1px solid rgba(120,170,220,0.22); border-radius: 6px; color: inherit; font: inherit; }
+      #ed-ebauches button:hover, #ed-ebauches button:focus-visible { border-color: #8fc8ee; outline: none; }
+      #ed-ebauches button > * { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+      #ed-ebauches small { opacity: 0.7; font-size: 0.85em; }
       body:not(.concepteur) [data-dev] { display: none !important; }
       /* ---- LA PLANCHE : l'ordonnancement en cartes visuelles ---- */
       #planche {
@@ -11931,6 +11939,15 @@
           Élargissez X pour un diptyque (~4800) ou un triptyque (~7200) : dézoom
           total puis zoom salle par salle en jeu. Budgets : 399 blocs dessinés (le sas
           garde sa place), 16 zones.</p>
+        </details>
+        <!-- LES ÉBAUCHES (editor/ebauches.ts) : des tableaux d'étude livrés avec
+             l'éditeur. Réservées au concepteur — elles ne sont pas des salles
+             d'atelier, et un joueur n'a pas à les publier sous son nom. -->
+        <details class="ed-group ed-pli" data-pli="ebauches" data-dev>
+          <summary class="k">Ébauches à essayer</summary>
+          <p class="ed-astuce">Des tableaux d'étude passés une fois au solveur. Un clic en ouvre une copie :
+          elle n'entre dans la bibliothèque que si vous l'<b>enregistrez</b>.</p>
+          <div id="ed-ebauches"></div>
         </details>
         <div class="ed-group" id="ed-io">
           <span class="k">Échange</span>
