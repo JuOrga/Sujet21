@@ -25015,7 +25015,7 @@
     {
       "id": "cuve-de-confinement",
       "auteur": "BOIZ",
-      "majAt": "2026-11-29T13:24:27.242Z",
+      "majAt": "2026-12-15T16:00:43.876Z",
       "codeAuteur": "BOIZ",
       "codeAt": "2026-11-18T15:49:56.862Z",
       "level": {
@@ -25023,7 +25023,7 @@
         "code": "21-?",
         "journal": "[Cuve de confinement] : une porte, un faisceau, un récepteur. Le dispositif le plus simple de la station, et le plus ancien : il a servi aux premiers essais, juste après la [vague]. Il contient encore ce qu’on y met. [Pour l’instant]. — Maintenance",
         "bounds": {
-          "minX": -1200,
+          "minX": -1300,
           "minY": -750,
           "maxX": 1200,
           "maxY": 750
@@ -25107,6 +25107,20 @@
             "forme": 3,
             "p0": 2,
             "material": 0
+          },
+          {
+            "minX": -1300,
+            "minY": -150,
+            "maxX": -1196,
+            "maxY": -86,
+            "material": 0
+          },
+          {
+            "minX": -1300,
+            "minY": -595,
+            "maxX": -1196,
+            "maxY": -535,
+            "material": 0
           }
         ],
         "sponges": [],
@@ -25121,15 +25135,15 @@
         "par": 3,
         "lasers": [
           {
-            "x": -1199,
-            "y": -48,
+            "x": -1251,
+            "y": -153,
             "angle": 270
           }
         ],
         "cibles": [
           {
-            "x": -1193,
-            "y": -707,
+            "x": -1250,
+            "y": -511,
             "r": 26,
             "mode": "nor"
           }
@@ -25383,6 +25397,5713 @@
           }
         ],
         "chasses": []
+      }
+    },
+    {
+      "id": "serpentin",
+      "auteur": "BOIZ",
+      "majAt": "2026-12-15T17:02:25.505Z",
+      "codeAuteur": "BOIZ",
+      "codeAt": "2026-12-15T16:21:47.223Z",
+      "level": {
+        "name": "serpentin",
+        "code": "21-?",
+        "journal": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+        "bounds": {
+          "minX": -1599,
+          "minY": -754,
+          "maxX": 1299,
+          "maxY": 751
+        },
+        "spawn": {
+          "x": -1366,
+          "y": -7,
+          "n": 900
+        },
+        "exit": {
+          "minX": 1024.25,
+          "minY": -75,
+          "maxX": 1174.25,
+          "maxY": 75
+        },
+        "boxes": [
+          {
+            "minX": -1050.3502016757138,
+            "minY": 101,
+            "maxX": -749.1497983242862,
+            "maxY": 701.3798864621277,
+            "angle": 90,
+            "forme": 4,
+            "p0": 0.33,
+            "p2": 1,
+            "material": 6
+          },
+          {
+            "minX": -1199.5,
+            "minY": -250,
+            "maxX": -1099.5,
+            "maxY": 250,
+            "material": 9
+          },
+          {
+            "minX": -700,
+            "minY": -250,
+            "maxX": -600,
+            "maxY": 250,
+            "material": 9
+          },
+          {
+            "minX": -200.5,
+            "minY": -250,
+            "maxX": -100.5,
+            "maxY": 250,
+            "material": 9
+          },
+          {
+            "minX": 300,
+            "minY": -250,
+            "maxX": 400,
+            "maxY": 250,
+            "material": 9
+          },
+          {
+            "minX": 800,
+            "minY": -250,
+            "maxX": 900,
+            "maxY": 250,
+            "material": 9
+          },
+          {
+            "minX": -550.8502016757138,
+            "minY": -703,
+            "maxX": -249.64979832428617,
+            "maxY": -102.62011353787238,
+            "angle": -90,
+            "forme": 4,
+            "p0": 0.33,
+            "p2": 1,
+            "material": 6
+          },
+          {
+            "minX": -50.35020167571383,
+            "minY": 101,
+            "maxX": 250.85020167571383,
+            "maxY": 701.3798864621277,
+            "angle": 90,
+            "forme": 4,
+            "p0": 0.33,
+            "p2": 1,
+            "material": 6
+          },
+          {
+            "minX": 449.14979832428617,
+            "minY": -700,
+            "maxX": 750.3502016757138,
+            "maxY": -99.62011353787238,
+            "angle": -90,
+            "forme": 4,
+            "p0": 0.33,
+            "p2": 1,
+            "material": 6
+          }
+        ],
+        "sponges": [],
+        "labels": [
+          {
+            "x": 1099,
+            "y": 0,
+            "text": "SAS",
+            "tone": "sas"
+          }
+        ],
+        "par": 3,
+        "condensats": [
+          {
+            "x": -899,
+            "y": 352,
+            "cl": 6
+          },
+          {
+            "x": -400,
+            "y": -354,
+            "cl": 9
+          },
+          {
+            "x": 99,
+            "y": 353,
+            "cl": 6
+          },
+          {
+            "x": 599,
+            "y": -355,
+            "cl": 9
+          }
+        ]
+      }
+    },
+    {
+      "id": "l-il",
+      "auteur": "JU",
+      "majAt": "2026-12-15T21:37:23.887Z",
+      "codeAuteur": "JU",
+      "codeAt": "2026-12-15T21:37:23.887Z",
+      "level": {
+        "name": "L’œil",
+        "code": "201",
+        "journal": "La salle a la forme d’un œil, et sa pupille est un trou sur le dehors. L’échantillon passe par la paupière du haut, large et sûre. Celle du bas est étroite : c’est là qu’on a laissé le condensat. — Quart d’observation",
+        "bounds": {
+          "minX": -1500,
+          "minY": -850,
+          "maxX": 1500,
+          "maxY": 850
+        },
+        "spawn": {
+          "x": -1230,
+          "y": 0,
+          "n": 900
+        },
+        "exit": {
+          "minX": 1130,
+          "minY": -120,
+          "maxX": 1370,
+          "maxY": 120
+        },
+        "boxes": [
+          {
+            "minX": -1500,
+            "minY": 280,
+            "maxX": -420,
+            "maxY": 850,
+            "forme": 3,
+            "p0": 3,
+            "material": 0
+          },
+          {
+            "minX": 420,
+            "minY": 280,
+            "maxX": 1500,
+            "maxY": 850,
+            "forme": 3,
+            "p0": 2,
+            "material": 0
+          },
+          {
+            "minX": -1500,
+            "minY": -850,
+            "maxX": -420,
+            "maxY": -280,
+            "forme": 3,
+            "material": 0
+          },
+          {
+            "minX": 420,
+            "minY": -850,
+            "maxX": 1500,
+            "maxY": -280,
+            "forme": 3,
+            "p0": 1,
+            "material": 0
+          },
+          {
+            "minX": -340,
+            "minY": -340,
+            "maxX": 340,
+            "maxY": 340,
+            "forme": 1,
+            "material": 11
+          },
+          {
+            "minX": -560,
+            "minY": -311,
+            "maxX": -419,
+            "maxY": 311,
+            "angle": 180,
+            "forme": 4,
+            "p0": 0.107,
+            "p1": 32,
+            "material": 0
+          },
+          {
+            "minX": 419,
+            "minY": -311,
+            "maxX": 560,
+            "maxY": 311,
+            "forme": 4,
+            "p0": 0.107,
+            "p1": 32,
+            "material": 0
+          },
+          {
+            "minX": -230,
+            "minY": -850,
+            "maxX": 230,
+            "maxY": -610,
+            "material": 0
+          },
+          {
+            "minX": -420,
+            "minY": -850,
+            "maxX": -230,
+            "maxY": -610,
+            "forme": 3,
+            "p0": 1,
+            "material": 0
+          },
+          {
+            "minX": 230,
+            "minY": -850,
+            "maxX": 420,
+            "maxY": -610,
+            "forme": 3,
+            "material": 0
+          },
+          {
+            "minX": -695,
+            "minY": -55,
+            "maxX": -585,
+            "maxY": 55,
+            "forme": 1,
+            "material": 0
+          },
+          {
+            "minX": 585,
+            "minY": -55,
+            "maxX": 695,
+            "maxY": 55,
+            "forme": 1,
+            "material": 0
+          }
+        ],
+        "sponges": [],
+        "labels": [
+          {
+            "x": 1250,
+            "y": 170,
+            "text": "SAS",
+            "tone": "sas"
+          }
+        ],
+        "par": 1,
+        "condensats": [
+          {
+            "x": -760,
+            "y": 250,
+            "cl": 2
+          },
+          {
+            "x": -400,
+            "y": 520,
+            "cl": 2
+          },
+          {
+            "x": 0,
+            "y": 640,
+            "cl": 2
+          },
+          {
+            "x": 400,
+            "y": 520,
+            "cl": 2
+          },
+          {
+            "x": 760,
+            "y": 250,
+            "cl": 2
+          },
+          {
+            "x": -330,
+            "y": -420,
+            "cl": 6
+          },
+          {
+            "x": 0,
+            "y": -480,
+            "cl": 6
+          },
+          {
+            "x": 330,
+            "y": -420,
+            "cl": 6
+          }
+        ],
+        "lumieres": [
+          {
+            "x": 0,
+            "y": 800,
+            "direction": 270
+          },
+          {
+            "x": -1300,
+            "y": 0,
+            "couleur": "#cfe9ff",
+            "direction": 0
+          },
+          {
+            "x": 1380,
+            "y": 0,
+            "couleur": "#c9ffe9",
+            "direction": 180
+          }
+        ]
+      }
+    },
+    {
+      "id": "le-delta",
+      "auteur": "JU",
+      "majAt": "2026-12-15T21:38:40.952Z",
+      "codeAuteur": "JU",
+      "codeAt": "2026-12-15T21:38:40.952Z",
+      "level": {
+        "name": "Le delta",
+        "code": "302",
+        "journal": "Le canal le dépose dans un bassin calme. Tout droit, une alcôve sans issue. En bas, un courant plus vif franchit le dehors sans ralentir : c’est le seul qui traverse. — Quart d’observation",
+        "bounds": {
+          "minX": -1700,
+          "minY": -850,
+          "maxX": 1700,
+          "maxY": 850
+        },
+        "spawn": {
+          "x": -1480,
+          "y": 300,
+          "n": 900
+        },
+        "exit": {
+          "minX": 1400,
+          "minY": -370,
+          "maxX": 1620,
+          "maxY": -130
+        },
+        "boxes": [
+          {
+            "minX": -1250,
+            "minY": 450,
+            "maxX": 1700,
+            "maxY": 850,
+            "material": 0
+          },
+          {
+            "minX": -1700,
+            "minY": 600,
+            "maxX": -1250,
+            "maxY": 850,
+            "forme": 3,
+            "p0": 3,
+            "material": 0
+          },
+          {
+            "minX": 350,
+            "minY": -100,
+            "maxX": 1700,
+            "maxY": 450,
+            "material": 0
+          },
+          {
+            "minX": -100,
+            "minY": 90,
+            "maxX": 350,
+            "maxY": 150,
+            "material": 0
+          },
+          {
+            "minX": -1250,
+            "minY": 90,
+            "maxX": -600,
+            "maxY": 150,
+            "material": 0
+          },
+          {
+            "minX": -1700,
+            "minY": -850,
+            "maxX": -1000,
+            "maxY": 90,
+            "material": 0
+          },
+          {
+            "minX": -660,
+            "minY": -150,
+            "maxX": -600,
+            "maxY": 90,
+            "material": 0
+          },
+          {
+            "minX": -1000,
+            "minY": -850,
+            "maxX": 200,
+            "maxY": -400,
+            "material": 0
+          },
+          {
+            "minX": 800,
+            "minY": -850,
+            "maxX": 1700,
+            "maxY": -400,
+            "material": 0
+          },
+          {
+            "minX": 200,
+            "minY": -890,
+            "maxX": 800,
+            "maxY": -100,
+            "material": 11
+          },
+          {
+            "minX": -600,
+            "minY": 300,
+            "maxX": -450,
+            "maxY": 450,
+            "forme": 3,
+            "p0": 3,
+            "material": 0
+          },
+          {
+            "minX": -250,
+            "minY": 300,
+            "maxX": -100,
+            "maxY": 450,
+            "forme": 3,
+            "p0": 2,
+            "material": 0
+          },
+          {
+            "minX": 1500,
+            "minY": -400,
+            "maxX": 1700,
+            "maxY": -280,
+            "forme": 3,
+            "p0": 1,
+            "material": 0
+          },
+          {
+            "minX": 1500,
+            "minY": -220,
+            "maxX": 1700,
+            "maxY": -100,
+            "forme": 3,
+            "p0": 2,
+            "material": 0
+          }
+        ],
+        "sponges": [],
+        "labels": [
+          {
+            "x": 1510,
+            "y": -80,
+            "text": "SAS",
+            "tone": "sas"
+          }
+        ],
+        "par": 1,
+        "chasses": [
+          {
+            "minX": -1250,
+            "minY": 150,
+            "maxX": -600,
+            "maxY": 450,
+            "angle": 0,
+            "allure": 130
+          },
+          {
+            "minX": -500,
+            "minY": -400,
+            "maxX": -150,
+            "maxY": -40,
+            "angle": -15,
+            "allure": 190
+          },
+          {
+            "minX": -150,
+            "minY": -400,
+            "maxX": 100,
+            "maxY": -100,
+            "angle": 0,
+            "allure": 250
+          },
+          {
+            "minX": 100,
+            "minY": -400,
+            "maxX": 900,
+            "maxY": -100,
+            "angle": 0,
+            "allure": 300
+          },
+          {
+            "minX": 900,
+            "minY": -400,
+            "maxX": 1130,
+            "maxY": -100,
+            "angle": 0,
+            "allure": 215
+          },
+          {
+            "minX": 1130,
+            "minY": -400,
+            "maxX": 1380,
+            "maxY": -100,
+            "angle": 0,
+            "allure": 130
+          }
+        ],
+        "caches": [
+          {
+            "minX": -100,
+            "minY": 150,
+            "maxX": 350,
+            "maxY": 450
+          },
+          {
+            "minX": -1000,
+            "minY": -400,
+            "maxX": -660,
+            "maxY": 90
+          }
+        ],
+        "condensats": [
+          {
+            "x": -900,
+            "y": 300,
+            "cl": 2
+          },
+          {
+            "x": -350,
+            "y": 100,
+            "cl": 2
+          },
+          {
+            "x": -300,
+            "y": -250,
+            "cl": 2
+          },
+          {
+            "x": 500,
+            "y": -250,
+            "cl": 2
+          },
+          {
+            "x": 1050,
+            "y": -250,
+            "cl": 2
+          },
+          {
+            "x": 150,
+            "y": 300,
+            "cl": 12
+          },
+          {
+            "x": -830,
+            "y": -150,
+            "cl": 12
+          },
+          {
+            "x": 20,
+            "y": 300,
+            "cl": 6
+          },
+          {
+            "x": -830,
+            "y": -300,
+            "cl": 6
+          }
+        ],
+        "lumieres": [
+          {
+            "x": -1480,
+            "y": 700,
+            "direction": 270
+          },
+          {
+            "x": -350,
+            "y": 400,
+            "couleur": "#cfe9ff",
+            "direction": 270
+          },
+          {
+            "x": 500,
+            "y": -130,
+            "couleur": "#cfe9ff",
+            "direction": 270
+          },
+          {
+            "x": 1560,
+            "y": -130,
+            "couleur": "#c9ffe9",
+            "direction": 250
+          }
+        ]
+      }
+    },
+    {
+      "id": "la-fronde",
+      "auteur": "JU",
+      "majAt": "2026-12-15T21:39:42.309Z",
+      "codeAuteur": "JU",
+      "codeAt": "2026-12-15T21:39:42.309Z",
+      "level": {
+        "name": "La fronde",
+        "code": "302",
+        "journal": "Un pilier coupe la salle, et un puits de gravité tient le passage du dessous. L’échantillon n’y va pas tout droit : il passe au large, et le puits courbe sa route jusqu’au sas. — Quart d’observation",
+        "bounds": {
+          "minX": -1500,
+          "minY": -750,
+          "maxX": 1500,
+          "maxY": 750
+        },
+        "spawn": {
+          "x": -1250,
+          "y": 420,
+          "n": 900
+        },
+        "exit": {
+          "minX": 1180,
+          "minY": -390,
+          "maxX": 1420,
+          "maxY": -150
+        },
+        "boxes": [
+          {
+            "minX": -190,
+            "minY": 60,
+            "maxX": 190,
+            "maxY": 750,
+            "material": 0
+          },
+          {
+            "minX": -190,
+            "minY": -130,
+            "maxX": 190,
+            "maxY": 250,
+            "forme": 1,
+            "material": 0
+          },
+          {
+            "minX": -1500,
+            "minY": -750,
+            "maxX": -760,
+            "maxY": -330,
+            "forme": 3,
+            "material": 0
+          },
+          {
+            "minX": 760,
+            "minY": -750,
+            "maxX": 1500,
+            "maxY": -470,
+            "forme": 3,
+            "p0": 1,
+            "material": 0
+          },
+          {
+            "minX": -1500,
+            "minY": 560,
+            "maxX": -1200,
+            "maxY": 750,
+            "forme": 3,
+            "p0": 3,
+            "material": 0
+          },
+          {
+            "minX": -560,
+            "minY": 480,
+            "maxX": -190,
+            "maxY": 750,
+            "forme": 3,
+            "p0": 2,
+            "material": 0
+          },
+          {
+            "minX": 190,
+            "minY": 480,
+            "maxX": 560,
+            "maxY": 750,
+            "forme": 3,
+            "p0": 3,
+            "material": 0
+          },
+          {
+            "minX": -78,
+            "minY": -986,
+            "maxX": 78,
+            "maxY": -339,
+            "angle": -90,
+            "forme": 4,
+            "p0": 0.094,
+            "p1": 40,
+            "material": 0
+          },
+          {
+            "minX": 900,
+            "minY": 60,
+            "maxX": 1330,
+            "maxY": 120,
+            "material": 0
+          },
+          {
+            "minX": 840,
+            "minY": 60,
+            "maxX": 900,
+            "maxY": 750,
+            "material": 0
+          }
+        ],
+        "sponges": [],
+        "labels": [
+          {
+            "x": 1300,
+            "y": -100,
+            "text": "SAS",
+            "tone": "sas"
+          }
+        ],
+        "par": 1,
+        "puits": [
+          {
+            "x": 0,
+            "y": -250,
+            "force": 200,
+            "rayon": 450,
+            "portee": 700
+          }
+        ],
+        "caches": [
+          {
+            "minX": 900,
+            "minY": 120,
+            "maxX": 1500,
+            "maxY": 750
+          }
+        ],
+        "condensats": [
+          {
+            "x": -700,
+            "y": 0,
+            "cl": 2
+          },
+          {
+            "x": -300,
+            "y": -330,
+            "cl": 2
+          },
+          {
+            "x": 60,
+            "y": -470,
+            "cl": 2
+          },
+          {
+            "x": 420,
+            "y": -400,
+            "cl": 2
+          },
+          {
+            "x": 800,
+            "y": -370,
+            "cl": 2
+          },
+          {
+            "x": 1200,
+            "y": 450,
+            "cl": 12
+          },
+          {
+            "x": 1050,
+            "y": 300,
+            "cl": 6
+          },
+          {
+            "x": 1350,
+            "y": 300,
+            "cl": 6
+          }
+        ],
+        "lumieres": [
+          {
+            "x": -1250,
+            "y": 700,
+            "direction": 290
+          },
+          {
+            "x": 0,
+            "y": -700,
+            "couleur": "#d9c9ff",
+            "direction": 90
+          },
+          {
+            "x": 1300,
+            "y": -700,
+            "couleur": "#c9ffe9",
+            "direction": 110
+          }
+        ]
+      }
+    },
+    {
+      "id": "la-debacle",
+      "auteur": "JU",
+      "majAt": "2026-12-15T21:42:57.468Z",
+      "codeAuteur": "JU",
+      "codeAt": "2026-12-15T21:41:43.166Z",
+      "level": {
+        "name": "La débâcle",
+        "code": "212",
+        "journal": "Le courant le jette contre les lamelles, et les lamelles ne plient pas pour de l’eau. Gelé avant le choc, il les écarte. Puis l’étuve le défait, et il doit geler encore devant le second rideau. — Quart d’observation",
+        "bounds": {
+          "minX": -1700,
+          "minY": -750,
+          "maxX": 1700,
+          "maxY": 750
+        },
+        "spawn": {
+          "x": -1480,
+          "y": 0,
+          "n": 900
+        },
+        "exit": {
+          "minX": 1460,
+          "minY": -120,
+          "maxX": 1680,
+          "maxY": 120
+        },
+        "boxes": [
+          {
+            "minX": -1250,
+            "minY": 230,
+            "maxX": 400,
+            "maxY": 290,
+            "material": 0
+          },
+          {
+            "minX": -1250,
+            "minY": -750,
+            "maxX": 460,
+            "maxY": -230,
+            "material": 0
+          },
+          {
+            "minX": -1450,
+            "minY": -750,
+            "maxX": -1250,
+            "maxY": -230,
+            "forme": 3,
+            "p0": 1,
+            "material": 0
+          },
+          {
+            "minX": 400,
+            "minY": 230,
+            "maxX": 460,
+            "maxY": 750,
+            "material": 0
+          },
+          {
+            "minX": 400,
+            "minY": -230,
+            "maxX": 460,
+            "maxY": 230,
+            "material": 8
+          },
+          {
+            "minX": 460,
+            "minY": 450,
+            "maxX": 760,
+            "maxY": 750,
+            "forme": 3,
+            "p0": 3,
+            "material": 0
+          },
+          {
+            "minX": 460,
+            "minY": -750,
+            "maxX": 760,
+            "maxY": -450,
+            "forme": 3,
+            "material": 0
+          },
+          {
+            "minX": 1100,
+            "minY": 450,
+            "maxX": 1400,
+            "maxY": 750,
+            "forme": 3,
+            "p0": 2,
+            "material": 0
+          },
+          {
+            "minX": 1100,
+            "minY": -750,
+            "maxX": 1400,
+            "maxY": -450,
+            "forme": 3,
+            "p0": 1,
+            "material": 0
+          },
+          {
+            "minX": 800,
+            "minY": 390,
+            "maxX": 960,
+            "maxY": 550,
+            "forme": 1,
+            "material": 0
+          },
+          {
+            "minX": 800,
+            "minY": -550,
+            "maxX": 960,
+            "maxY": -390,
+            "forme": 1,
+            "material": 0
+          },
+          {
+            "minX": 1400,
+            "minY": 260,
+            "maxX": 1460,
+            "maxY": 750,
+            "material": 0
+          },
+          {
+            "minX": 1400,
+            "minY": -750,
+            "maxX": 1460,
+            "maxY": -260,
+            "material": 0
+          },
+          {
+            "minX": 1400,
+            "minY": -260,
+            "maxX": 1460,
+            "maxY": 260,
+            "material": 8
+          },
+          {
+            "minX": 1460,
+            "minY": 400,
+            "maxX": 1700,
+            "maxY": 750,
+            "forme": 3,
+            "p0": 2,
+            "material": 0
+          },
+          {
+            "minX": 1460,
+            "minY": -750,
+            "maxX": 1700,
+            "maxY": -400,
+            "forme": 3,
+            "p0": 1,
+            "material": 0
+          },
+          {
+            "minX": -1250,
+            "minY": 290,
+            "maxX": -1190,
+            "maxY": 520,
+            "material": 0
+          }
+        ],
+        "sponges": [],
+        "labels": [
+          {
+            "x": 1570,
+            "y": 170,
+            "text": "SAS",
+            "tone": "sas"
+          }
+        ],
+        "zones": [
+          {
+            "minX": 460,
+            "minY": -750,
+            "maxX": 1140,
+            "maxY": 750,
+            "force": "eau"
+          }
+        ],
+        "par": 1,
+        "etats": "libres",
+        "exige": [
+          "glace"
+        ],
+        "chasses": [
+          {
+            "minX": -1250,
+            "minY": -230,
+            "maxX": 150,
+            "maxY": 230,
+            "angle": 1
+          }
+        ],
+        "caches": [
+          {
+            "minX": -400,
+            "minY": 290,
+            "maxX": 400,
+            "maxY": 750
+          }
+        ],
+        "condensats": [
+          {
+            "x": -900,
+            "y": 0,
+            "cl": 2
+          },
+          {
+            "x": -400,
+            "y": 0,
+            "cl": 2
+          },
+          {
+            "x": 100,
+            "y": 0,
+            "cl": 2
+          },
+          {
+            "x": 620,
+            "y": 0,
+            "cl": 2
+          },
+          {
+            "x": 1200,
+            "y": 0,
+            "cl": 2
+          },
+          {
+            "x": 100,
+            "y": 520,
+            "cl": 12
+          },
+          {
+            "x": -200,
+            "y": 520,
+            "cl": 6
+          }
+        ],
+        "lumieres": [
+          {
+            "x": -1480,
+            "y": 650,
+            "direction": 280
+          },
+          {
+            "x": -500,
+            "y": 200,
+            "couleur": "#cfe9ff",
+            "direction": 270
+          },
+          {
+            "x": 880,
+            "y": 700,
+            "couleur": "#ffe7b0",
+            "direction": 270
+          },
+          {
+            "x": 1580,
+            "y": 600,
+            "couleur": "#c9ffe9",
+            "direction": 260
+          }
+        ]
+      }
+    },
+    {
+      "id": "la-comete",
+      "auteur": "JU",
+      "majAt": "2026-12-15T21:44:27.585Z",
+      "codeAuteur": "JU",
+      "codeAt": "2026-12-15T21:44:27.585Z",
+      "level": {
+        "name": "La comète",
+        "code": "313",
+        "journal": "Le puits déchire l’eau qui passe au large. Gelé, l’échantillon tient d’un bloc : il contourne le cœur comme une comète et sort par les lamelles. — Quart d’observation",
+        "bounds": {
+          "minX": -1500,
+          "minY": -750,
+          "maxX": 1500,
+          "maxY": 750
+        },
+        "spawn": {
+          "x": -1250,
+          "y": -420,
+          "n": 900
+        },
+        "exit": {
+          "minX": 1180,
+          "minY": 150,
+          "maxX": 1420,
+          "maxY": 390
+        },
+        "boxes": [
+          {
+            "minX": -190,
+            "minY": -750,
+            "maxX": 190,
+            "maxY": -60,
+            "material": 0
+          },
+          {
+            "minX": -190,
+            "minY": -250,
+            "maxX": 190,
+            "maxY": 130,
+            "forme": 1,
+            "material": 0
+          },
+          {
+            "minX": -1500,
+            "minY": 330,
+            "maxX": -760,
+            "maxY": 750,
+            "forme": 3,
+            "p0": 3,
+            "material": 0
+          },
+          {
+            "minX": 760,
+            "minY": 470,
+            "maxX": 1500,
+            "maxY": 750,
+            "forme": 3,
+            "p0": 2,
+            "material": 0
+          },
+          {
+            "minX": -1500,
+            "minY": -750,
+            "maxX": -1200,
+            "maxY": -560,
+            "forme": 3,
+            "material": 0
+          },
+          {
+            "minX": -560,
+            "minY": -750,
+            "maxX": -190,
+            "maxY": -480,
+            "forme": 3,
+            "p0": 1,
+            "material": 0
+          },
+          {
+            "minX": 190,
+            "minY": -750,
+            "maxX": 560,
+            "maxY": -480,
+            "forme": 3,
+            "material": 0
+          },
+          {
+            "minX": -78,
+            "minY": 339,
+            "maxX": 78,
+            "maxY": 986,
+            "angle": 90,
+            "forme": 4,
+            "p0": 0.094,
+            "p1": 40,
+            "material": 0
+          },
+          {
+            "minX": 840,
+            "minY": -120,
+            "maxX": 900,
+            "maxY": 750,
+            "material": 8
+          },
+          {
+            "minX": 840,
+            "minY": -750,
+            "maxX": 900,
+            "maxY": -120,
+            "material": 0
+          },
+          {
+            "minX": 900,
+            "minY": -120,
+            "maxX": 1330,
+            "maxY": -60,
+            "material": 0
+          },
+          {
+            "minX": 1270,
+            "minY": -400,
+            "maxX": 1330,
+            "maxY": -120,
+            "material": 8
+          }
+        ],
+        "sponges": [],
+        "labels": [
+          {
+            "x": 1300,
+            "y": 440,
+            "text": "SAS",
+            "tone": "sas"
+          }
+        ],
+        "par": 1,
+        "etats": "libres",
+        "exige": [
+          "glace"
+        ],
+        "puits": [
+          {
+            "x": 0,
+            "y": 250,
+            "force": 340,
+            "rayon": 450,
+            "portee": 700
+          }
+        ],
+        "caches": [
+          {
+            "minX": 900,
+            "minY": -750,
+            "maxX": 1500,
+            "maxY": -120
+          }
+        ],
+        "condensats": [
+          {
+            "x": -700,
+            "y": 0,
+            "cl": 2
+          },
+          {
+            "x": -300,
+            "y": 330,
+            "cl": 2
+          },
+          {
+            "x": 60,
+            "y": 470,
+            "cl": 2
+          },
+          {
+            "x": 420,
+            "y": 400,
+            "cl": 2
+          },
+          {
+            "x": 700,
+            "y": 370,
+            "cl": 2
+          },
+          {
+            "x": 1100,
+            "y": -450,
+            "cl": 12
+          },
+          {
+            "x": 1050,
+            "y": -300,
+            "cl": 6
+          }
+        ],
+        "lumieres": [
+          {
+            "x": -1250,
+            "y": -700,
+            "direction": 70
+          },
+          {
+            "x": 0,
+            "y": 700,
+            "couleur": "#d9c9ff",
+            "direction": 270
+          },
+          {
+            "x": 1300,
+            "y": 700,
+            "couleur": "#c9ffe9",
+            "direction": 250
+          }
+        ]
+      }
+    },
+    {
+      "id": "le-relais",
+      "auteur": "JU",
+      "majAt": "2026-12-15T21:46:07.928Z",
+      "codeAuteur": "JU",
+      "codeAt": "2026-12-15T21:46:07.928Z",
+      "level": {
+        "name": "Le relais",
+        "code": "222",
+        "journal": "Passé l’évent, la galerie le tient en nuage, et un nuage ne dérive pas : il avance au souffle. Il n’en a que deux. Les surchauffeurs en rendent un chacun, à qui les frôle. — Quart d’observation",
+        "bounds": {
+          "minX": -1500,
+          "minY": -750,
+          "maxX": 1500,
+          "maxY": 750
+        },
+        "spawn": {
+          "x": -1250,
+          "y": 0,
+          "n": 900
+        },
+        "exit": {
+          "minX": 1180,
+          "minY": -120,
+          "maxX": 1420,
+          "maxY": 120
+        },
+        "boxes": [
+          {
+            "minX": -760,
+            "minY": -750,
+            "maxX": -700,
+            "maxY": -260,
+            "material": 0
+          },
+          {
+            "minX": -760,
+            "minY": 260,
+            "maxX": -700,
+            "maxY": 750,
+            "material": 0
+          },
+          {
+            "minX": -760,
+            "minY": -260,
+            "maxX": -700,
+            "maxY": 260,
+            "material": 5
+          },
+          {
+            "minX": -1100,
+            "minY": 260,
+            "maxX": -760,
+            "maxY": 750,
+            "forme": 3,
+            "p0": 2,
+            "material": 0
+          },
+          {
+            "minX": -1100,
+            "minY": -750,
+            "maxX": -760,
+            "maxY": -260,
+            "forme": 3,
+            "p0": 1,
+            "material": 0
+          },
+          {
+            "minX": -1500,
+            "minY": 450,
+            "maxX": -1250,
+            "maxY": 750,
+            "forme": 3,
+            "p0": 3,
+            "material": 0
+          },
+          {
+            "minX": -1500,
+            "minY": -750,
+            "maxX": -1250,
+            "maxY": -450,
+            "forme": 3,
+            "material": 0
+          },
+          {
+            "minX": -180,
+            "minY": 130,
+            "maxX": -120,
+            "maxY": 380,
+            "material": 9
+          },
+          {
+            "minX": -180,
+            "minY": -380,
+            "maxX": -120,
+            "maxY": -130,
+            "material": 9
+          },
+          {
+            "minX": 420,
+            "minY": 130,
+            "maxX": 480,
+            "maxY": 380,
+            "material": 9
+          },
+          {
+            "minX": 420,
+            "minY": -380,
+            "maxX": 480,
+            "maxY": -130,
+            "material": 9
+          },
+          {
+            "minX": -700,
+            "minY": 440,
+            "maxX": 700,
+            "maxY": 750,
+            "material": 0
+          },
+          {
+            "minX": -700,
+            "minY": -750,
+            "maxX": 700,
+            "maxY": -440,
+            "material": 0
+          },
+          {
+            "minX": -700,
+            "minY": 260,
+            "maxX": -520,
+            "maxY": 440,
+            "forme": 3,
+            "p0": 3,
+            "material": 0
+          },
+          {
+            "minX": -700,
+            "minY": -440,
+            "maxX": -520,
+            "maxY": -260,
+            "forme": 3,
+            "material": 0
+          },
+          {
+            "minX": 520,
+            "minY": 260,
+            "maxX": 700,
+            "maxY": 440,
+            "forme": 3,
+            "p0": 2,
+            "material": 0
+          },
+          {
+            "minX": 520,
+            "minY": -440,
+            "maxX": 700,
+            "maxY": -260,
+            "forme": 3,
+            "p0": 1,
+            "material": 0
+          },
+          {
+            "minX": 80,
+            "minY": 180,
+            "maxX": 220,
+            "maxY": 320,
+            "forme": 1,
+            "material": 0
+          },
+          {
+            "minX": 80,
+            "minY": -320,
+            "maxX": 220,
+            "maxY": -180,
+            "forme": 1,
+            "material": 0
+          },
+          {
+            "minX": 1250,
+            "minY": 450,
+            "maxX": 1500,
+            "maxY": 750,
+            "forme": 3,
+            "p0": 2,
+            "material": 0
+          },
+          {
+            "minX": 1250,
+            "minY": -750,
+            "maxX": 1500,
+            "maxY": -450,
+            "forme": 3,
+            "p0": 1,
+            "material": 0
+          }
+        ],
+        "sponges": [],
+        "labels": [
+          {
+            "x": 1300,
+            "y": 170,
+            "text": "SAS",
+            "tone": "sas"
+          }
+        ],
+        "zones": [
+          {
+            "minX": -700,
+            "minY": -750,
+            "maxX": 700,
+            "maxY": 750,
+            "force": "vapeur"
+          },
+          {
+            "minX": 700,
+            "minY": -750,
+            "maxX": 1500,
+            "maxY": 750,
+            "force": "eau"
+          }
+        ],
+        "par": 1,
+        "dashBudget": 2,
+        "etats": "libres",
+        "exige": [
+          "vapeur"
+        ],
+        "caches": [
+          {
+            "minX": 700,
+            "minY": 300,
+            "maxX": 1250,
+            "maxY": 750
+          }
+        ],
+        "condensats": [
+          {
+            "x": -450,
+            "y": 0,
+            "cl": 2
+          },
+          {
+            "x": -150,
+            "y": 0,
+            "cl": 2
+          },
+          {
+            "x": 150,
+            "y": 0,
+            "cl": 2
+          },
+          {
+            "x": 450,
+            "y": 0,
+            "cl": 2
+          },
+          {
+            "x": 900,
+            "y": 560,
+            "cl": 12
+          }
+        ],
+        "lumieres": [
+          {
+            "x": -1300,
+            "y": 600,
+            "direction": 300
+          },
+          {
+            "x": -150,
+            "y": 420,
+            "couleur": "#ffd9b0",
+            "direction": 270
+          },
+          {
+            "x": 450,
+            "y": -420,
+            "couleur": "#ffd9b0",
+            "direction": 90
+          },
+          {
+            "x": 1300,
+            "y": -600,
+            "couleur": "#c9ffe9",
+            "direction": 110
+          }
+        ]
+      }
+    },
+    {
+      "id": "le-sablier",
+      "auteur": "JU",
+      "majAt": "2026-12-15T21:46:47.569Z",
+      "codeAuteur": "JU",
+      "codeAt": "2026-12-15T21:46:47.569Z",
+      "level": {
+        "name": "Le sablier",
+        "code": "101",
+        "journal": "Deux chambres et un col. Les pans du sablier ne retiennent rien : l’échantillon y glisse vers le col, pourvu qu’il ait contourné le plot. — Quart d’observation",
+        "bounds": {
+          "minX": -1500,
+          "minY": -800,
+          "maxX": 1500,
+          "maxY": 800
+        },
+        "spawn": {
+          "x": -1300,
+          "y": 0,
+          "n": 900
+        },
+        "exit": {
+          "minX": 1180,
+          "minY": -640,
+          "maxX": 1420,
+          "maxY": -400
+        },
+        "boxes": [
+          {
+            "minX": -900,
+            "minY": 200,
+            "maxX": -100,
+            "maxY": 800,
+            "forme": 3,
+            "p0": 2,
+            "material": 2
+          },
+          {
+            "minX": -900,
+            "minY": -800,
+            "maxX": -100,
+            "maxY": -200,
+            "forme": 3,
+            "p0": 1,
+            "material": 2
+          },
+          {
+            "minX": 100,
+            "minY": 200,
+            "maxX": 900,
+            "maxY": 800,
+            "forme": 3,
+            "p0": 3,
+            "material": 2
+          },
+          {
+            "minX": 100,
+            "minY": -800,
+            "maxX": 900,
+            "maxY": -200,
+            "forme": 3,
+            "material": 2
+          },
+          {
+            "minX": -100,
+            "minY": 200,
+            "maxX": 100,
+            "maxY": 800,
+            "material": 0
+          },
+          {
+            "minX": -100,
+            "minY": -800,
+            "maxX": 100,
+            "maxY": -200,
+            "material": 0
+          },
+          {
+            "minX": -1000,
+            "minY": -150,
+            "maxX": -700,
+            "maxY": 150,
+            "forme": 1,
+            "material": 0
+          },
+          {
+            "minX": 700,
+            "minY": -150,
+            "maxX": 1000,
+            "maxY": 150,
+            "forme": 1,
+            "material": 0
+          },
+          {
+            "minX": -1500,
+            "minY": 470,
+            "maxX": -1180,
+            "maxY": 530,
+            "material": 0
+          },
+          {
+            "minX": 1180,
+            "minY": 470,
+            "maxX": 1500,
+            "maxY": 530,
+            "material": 0
+          },
+          {
+            "minX": -1500,
+            "minY": -800,
+            "maxX": -1250,
+            "maxY": -550,
+            "forme": 3,
+            "material": 0
+          },
+          {
+            "minX": 1250,
+            "minY": -800,
+            "maxX": 1500,
+            "maxY": -550,
+            "forme": 3,
+            "p0": 1,
+            "material": 0
+          }
+        ],
+        "sponges": [],
+        "labels": [
+          {
+            "x": 1300,
+            "y": -350,
+            "text": "SAS",
+            "tone": "sas"
+          }
+        ],
+        "par": 1,
+        "caches": [
+          {
+            "minX": -1500,
+            "minY": 530,
+            "maxX": -1180,
+            "maxY": 800
+          },
+          {
+            "minX": 1180,
+            "minY": 530,
+            "maxX": 1500,
+            "maxY": 800
+          }
+        ],
+        "condensats": [
+          {
+            "x": -1050,
+            "y": 300,
+            "cl": 2
+          },
+          {
+            "x": -600,
+            "y": 250,
+            "cl": 2
+          },
+          {
+            "x": 0,
+            "y": 0,
+            "cl": 2
+          },
+          {
+            "x": 600,
+            "y": -250,
+            "cl": 2
+          },
+          {
+            "x": 1000,
+            "y": -480,
+            "cl": 2
+          },
+          {
+            "x": -1340,
+            "y": 670,
+            "cl": 12
+          },
+          {
+            "x": 1340,
+            "y": 670,
+            "cl": 6
+          }
+        ],
+        "lumieres": [
+          {
+            "x": -1300,
+            "y": -650,
+            "direction": 60
+          },
+          {
+            "x": 0,
+            "y": 150,
+            "couleur": "#e9d9ff",
+            "direction": 270
+          },
+          {
+            "x": 1300,
+            "y": 650,
+            "couleur": "#c9ffe9",
+            "direction": 240
+          }
+        ]
+      }
+    },
+    {
+      "id": "le-buvard",
+      "auteur": "JU",
+      "majAt": "2026-12-15T21:48:41.622Z",
+      "codeAuteur": "JU",
+      "codeAt": "2026-12-15T21:48:41.622Z",
+      "level": {
+        "name": "Le buvard",
+        "code": "202",
+        "journal": "Deux chicanes, et à chaque pointe un tampon qui boit ce qui le frôle. Couper au plus court coûte du volume ; passer au large coûte du temps. — Quart d’observation",
+        "bounds": {
+          "minX": -1500,
+          "minY": -750,
+          "maxX": 1500,
+          "maxY": 750
+        },
+        "spawn": {
+          "x": -1200,
+          "y": 420,
+          "n": 900
+        },
+        "exit": {
+          "minX": 1130,
+          "minY": -540,
+          "maxX": 1370,
+          "maxY": -300
+        },
+        "boxes": [
+          {
+            "minX": -470,
+            "minY": 100,
+            "maxX": -330,
+            "maxY": 750,
+            "material": 0
+          },
+          {
+            "minX": -700,
+            "minY": 520,
+            "maxX": -470,
+            "maxY": 750,
+            "forme": 3,
+            "p0": 2,
+            "material": 0
+          },
+          {
+            "minX": -330,
+            "minY": 520,
+            "maxX": -100,
+            "maxY": 750,
+            "forme": 3,
+            "p0": 3,
+            "material": 0
+          },
+          {
+            "minX": 330,
+            "minY": -750,
+            "maxX": 470,
+            "maxY": -100,
+            "material": 0
+          },
+          {
+            "minX": 100,
+            "minY": -750,
+            "maxX": 330,
+            "maxY": -520,
+            "forme": 3,
+            "p0": 1,
+            "material": 0
+          },
+          {
+            "minX": 470,
+            "minY": -750,
+            "maxX": 700,
+            "maxY": -520,
+            "forme": 3,
+            "material": 0
+          },
+          {
+            "minX": -1500,
+            "minY": -750,
+            "maxX": -1150,
+            "maxY": -400,
+            "forme": 3,
+            "material": 0
+          },
+          {
+            "minX": 1150,
+            "minY": 400,
+            "maxX": 1500,
+            "maxY": 750,
+            "forme": 3,
+            "p0": 2,
+            "material": 0
+          },
+          {
+            "minX": -70,
+            "minY": 410,
+            "maxX": 70,
+            "maxY": 550,
+            "forme": 1,
+            "material": 0
+          },
+          {
+            "minX": -70,
+            "minY": -550,
+            "maxX": 70,
+            "maxY": -410,
+            "forme": 1,
+            "material": 0
+          }
+        ],
+        "sponges": [
+          {
+            "minX": -472,
+            "minY": 4,
+            "cols": 6,
+            "rows": 4,
+            "cellSize": 24,
+            "capacityPerCell": 5
+          },
+          {
+            "minX": 328,
+            "minY": -100,
+            "cols": 6,
+            "rows": 4,
+            "cellSize": 24,
+            "capacityPerCell": 5
+          },
+          {
+            "minX": -72,
+            "minY": -750,
+            "cols": 6,
+            "rows": 5,
+            "cellSize": 24,
+            "capacityPerCell": 5
+          },
+          {
+            "minX": -72,
+            "minY": 630,
+            "cols": 6,
+            "rows": 5,
+            "cellSize": 24,
+            "capacityPerCell": 5
+          }
+        ],
+        "labels": [
+          {
+            "x": 1250,
+            "y": -250,
+            "text": "SAS",
+            "tone": "sas"
+          }
+        ],
+        "par": 1,
+        "condensats": [
+          {
+            "x": -900,
+            "y": 180,
+            "cl": 2
+          },
+          {
+            "x": -400,
+            "y": -200,
+            "cl": 2
+          },
+          {
+            "x": 0,
+            "y": 0,
+            "cl": 2
+          },
+          {
+            "x": 400,
+            "y": 200,
+            "cl": 2
+          },
+          {
+            "x": 850,
+            "y": -120,
+            "cl": 2
+          },
+          {
+            "x": -400,
+            "y": -60,
+            "cl": 6
+          },
+          {
+            "x": 400,
+            "y": 60,
+            "cl": 6
+          }
+        ],
+        "lumieres": [
+          {
+            "x": -1200,
+            "y": 680,
+            "direction": 280
+          },
+          {
+            "x": 0,
+            "y": 680,
+            "couleur": "#ffe7b0",
+            "direction": 270
+          },
+          {
+            "x": 1250,
+            "y": -680,
+            "couleur": "#c9ffe9",
+            "direction": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "la-patinoire",
+      "auteur": "JU",
+      "majAt": "2026-12-15T21:49:07.990Z",
+      "codeAuteur": "JU",
+      "codeAt": "2026-12-15T21:49:07.990Z",
+      "level": {
+        "name": "La patinoire",
+        "code": "312",
+        "journal": "Sur la glace il ne pousse plus : il part comme on l’a lancé. Le plot du milieu barre la ligne droite ; reste la bande du haut, et un seul rebond. — Quart d’observation",
+        "bounds": {
+          "minX": -1500,
+          "minY": -750,
+          "maxX": 1500,
+          "maxY": 750
+        },
+        "spawn": {
+          "x": -1250,
+          "y": -300,
+          "n": 900
+        },
+        "exit": {
+          "minX": 1180,
+          "minY": -330,
+          "maxX": 1420,
+          "maxY": -90
+        },
+        "boxes": [
+          {
+            "minX": -900,
+            "minY": 560,
+            "maxX": 900,
+            "maxY": 750,
+            "material": 0
+          },
+          {
+            "minX": -900,
+            "minY": -750,
+            "maxX": 900,
+            "maxY": -620,
+            "material": 0
+          },
+          {
+            "minX": -900,
+            "minY": 300,
+            "maxX": -640,
+            "maxY": 560,
+            "forme": 3,
+            "p0": 3,
+            "material": 0
+          },
+          {
+            "minX": 640,
+            "minY": 300,
+            "maxX": 900,
+            "maxY": 560,
+            "forme": 3,
+            "p0": 2,
+            "material": 0
+          },
+          {
+            "minX": -900,
+            "minY": -620,
+            "maxX": -640,
+            "maxY": -400,
+            "forme": 3,
+            "material": 0
+          },
+          {
+            "minX": 640,
+            "minY": -620,
+            "maxX": 900,
+            "maxY": -400,
+            "forme": 3,
+            "p0": 1,
+            "material": 0
+          },
+          {
+            "minX": -250,
+            "minY": -400,
+            "maxX": 350,
+            "maxY": 60,
+            "material": 0
+          },
+          {
+            "minX": -400,
+            "minY": -400,
+            "maxX": -250,
+            "maxY": 60,
+            "forme": 3,
+            "p0": 1,
+            "material": 0
+          },
+          {
+            "minX": 350,
+            "minY": -400,
+            "maxX": 500,
+            "maxY": 60,
+            "forme": 3,
+            "material": 0
+          },
+          {
+            "minX": 900,
+            "minY": 300,
+            "maxX": 960,
+            "maxY": 750,
+            "material": 0
+          },
+          {
+            "minX": 900,
+            "minY": -750,
+            "maxX": 960,
+            "maxY": -300,
+            "material": 0
+          },
+          {
+            "minX": 900,
+            "minY": -300,
+            "maxX": 960,
+            "maxY": 300,
+            "material": 8
+          },
+          {
+            "minX": 1250,
+            "minY": 500,
+            "maxX": 1500,
+            "maxY": 750,
+            "forme": 3,
+            "p0": 2,
+            "material": 0
+          },
+          {
+            "minX": 1250,
+            "minY": -750,
+            "maxX": 1500,
+            "maxY": -500,
+            "forme": 3,
+            "p0": 1,
+            "material": 0
+          },
+          {
+            "minX": -1500,
+            "minY": 500,
+            "maxX": -1250,
+            "maxY": 750,
+            "forme": 3,
+            "p0": 3,
+            "material": 0
+          }
+        ],
+        "sponges": [],
+        "labels": [
+          {
+            "x": 1300,
+            "y": -40,
+            "text": "SAS",
+            "tone": "sas"
+          }
+        ],
+        "zones": [
+          {
+            "minX": -900,
+            "minY": -750,
+            "maxX": 900,
+            "maxY": 750,
+            "force": "glace"
+          }
+        ],
+        "par": 1,
+        "etats": "libres",
+        "condensats": [
+          {
+            "x": -700,
+            "y": 0,
+            "cl": 2
+          },
+          {
+            "x": -300,
+            "y": 250,
+            "cl": 2
+          },
+          {
+            "x": 110,
+            "y": 440,
+            "cl": 2
+          },
+          {
+            "x": 500,
+            "y": 250,
+            "cl": 2
+          },
+          {
+            "x": 800,
+            "y": 60,
+            "cl": 2
+          },
+          {
+            "x": 50,
+            "y": -510,
+            "cl": 12
+          },
+          {
+            "x": -500,
+            "y": -500,
+            "cl": 6
+          },
+          {
+            "x": 600,
+            "y": -500,
+            "cl": 6
+          }
+        ],
+        "lumieres": [
+          {
+            "x": -1250,
+            "y": 650,
+            "direction": 290
+          },
+          {
+            "x": 0,
+            "y": 520,
+            "couleur": "#cfe9ff",
+            "direction": 270
+          },
+          {
+            "x": 1300,
+            "y": 650,
+            "couleur": "#c9ffe9",
+            "direction": 250
+          }
+        ]
+      }
+    },
+    {
+      "id": "la-soufflerie",
+      "auteur": "JU",
+      "majAt": "2026-12-15T21:52:14.358Z",
+      "codeAuteur": "JU",
+      "codeAt": "2026-12-15T21:52:14.358Z",
+      "level": {
+        "name": "La soufflerie",
+        "code": "222",
+        "journal": "Le puits d’air l’emporte vers le haut et le plaque contre la grille. Une grille n’arrête pas un nuage : il se vaporise en route, et le courant porte le nuage au travers. — Quart d’observation",
+        "bounds": {
+          "minX": -800,
+          "minY": -1400,
+          "maxX": 800,
+          "maxY": 1400
+        },
+        "spawn": {
+          "x": 0,
+          "y": -1180,
+          "n": 900
+        },
+        "exit": {
+          "minX": 380,
+          "minY": 1020,
+          "maxX": 600,
+          "maxY": 1240
+        },
+        "boxes": [
+          {
+            "minX": -800,
+            "minY": -900,
+            "maxX": -240,
+            "maxY": -400,
+            "material": 0
+          },
+          {
+            "minX": -800,
+            "minY": 200,
+            "maxX": -240,
+            "maxY": 760,
+            "material": 0
+          },
+          {
+            "minX": -800,
+            "minY": -400,
+            "maxX": -740,
+            "maxY": 200,
+            "material": 0
+          },
+          {
+            "minX": 240,
+            "minY": -900,
+            "maxX": 800,
+            "maxY": 760,
+            "material": 0
+          },
+          {
+            "minX": -240,
+            "minY": 700,
+            "maxX": 240,
+            "maxY": 760,
+            "material": 5
+          },
+          {
+            "minX": -800,
+            "minY": 1150,
+            "maxX": -550,
+            "maxY": 1400,
+            "forme": 3,
+            "p0": 3,
+            "material": 0
+          },
+          {
+            "minX": 550,
+            "minY": 1150,
+            "maxX": 800,
+            "maxY": 1400,
+            "forme": 3,
+            "p0": 2,
+            "material": 0
+          },
+          {
+            "minX": 550,
+            "minY": -1400,
+            "maxX": 800,
+            "maxY": -1150,
+            "forme": 3,
+            "p0": 1,
+            "material": 0
+          },
+          {
+            "minX": -500,
+            "minY": 1000,
+            "maxX": -340,
+            "maxY": 1160,
+            "forme": 1,
+            "material": 0
+          }
+        ],
+        "sponges": [],
+        "labels": [
+          {
+            "x": 490,
+            "y": 1290,
+            "text": "SAS",
+            "tone": "sas"
+          }
+        ],
+        "zones": [
+          {
+            "minX": -800,
+            "minY": 900,
+            "maxX": 800,
+            "maxY": 1400,
+            "force": "eau"
+          }
+        ],
+        "par": 1,
+        "etats": "libres",
+        "exige": [
+          "vapeur"
+        ],
+        "chasses": [
+          {
+            "minX": -240,
+            "minY": -1250,
+            "maxX": 240,
+            "maxY": -900,
+            "angle": 90,
+            "allure": 130
+          },
+          {
+            "minX": -240,
+            "minY": -900,
+            "maxX": 240,
+            "maxY": -400,
+            "angle": 90,
+            "allure": 120
+          },
+          {
+            "minX": -240,
+            "minY": 200,
+            "maxX": 240,
+            "maxY": 440,
+            "angle": 90,
+            "allure": 450
+          }
+        ],
+        "caches": [
+          {
+            "minX": -740,
+            "minY": -400,
+            "maxX": -240,
+            "maxY": 200
+          }
+        ],
+        "condensats": [
+          {
+            "x": 0,
+            "y": -1150,
+            "cl": 2
+          },
+          {
+            "x": 0,
+            "y": -600,
+            "cl": 2
+          },
+          {
+            "x": 0,
+            "y": 400,
+            "cl": 2
+          },
+          {
+            "x": 0,
+            "y": 1100,
+            "cl": 2
+          },
+          {
+            "x": -560,
+            "y": -100,
+            "cl": 12
+          },
+          {
+            "x": -420,
+            "y": -200,
+            "cl": 6
+          }
+        ],
+        "lumieres": [
+          {
+            "x": -600,
+            "y": -1000,
+            "direction": 300
+          },
+          {
+            "x": 0,
+            "y": 650,
+            "couleur": "#ffd9b0",
+            "direction": 270
+          },
+          {
+            "x": 600,
+            "y": 1300,
+            "couleur": "#c9ffe9",
+            "direction": 250
+          }
+        ]
+      }
+    },
+    {
+      "id": "le-lacet",
+      "auteur": "JU",
+      "majAt": "2026-12-15T22:13:11.414Z",
+      "codeAuteur": "JU",
+      "codeAt": "2026-12-15T22:13:11.414Z",
+      "level": {
+        "name": "Le lacet",
+        "code": "303",
+        "journal": "Trois galeries en lacet. Le courant du bas le porte au-dessus du vide, celui du haut le ramène vers un autre vide : il faut quitter le tapis au seul endroit où il se tait. — Quart d’observation",
+        "bounds": {
+          "minX": -1800,
+          "minY": -900,
+          "maxX": 1800,
+          "maxY": 900
+        },
+        "spawn": {
+          "x": -1550,
+          "y": -650,
+          "n": 900
+        },
+        "exit": {
+          "minX": -1770,
+          "minY": 630,
+          "maxX": -1530,
+          "maxY": 870
+        },
+        "boxes": [
+          {
+            "minX": -1800,
+            "minY": -470,
+            "maxX": 1200,
+            "maxY": -400,
+            "material": 0
+          },
+          {
+            "minX": -1150,
+            "minY": 300,
+            "maxX": 1800,
+            "maxY": 900,
+            "material": 0
+          },
+          {
+            "minX": 500,
+            "minY": -40,
+            "maxX": 1100,
+            "maxY": 40,
+            "material": 0
+          },
+          {
+            "minX": -1150,
+            "minY": -40,
+            "maxX": -450,
+            "maxY": 40,
+            "material": 0
+          },
+          {
+            "minX": -1250,
+            "minY": -40,
+            "maxX": -1150,
+            "maxY": 300,
+            "material": 0
+          },
+          {
+            "minX": -700,
+            "minY": -890,
+            "maxX": -100,
+            "maxY": -470,
+            "material": 11
+          },
+          {
+            "minX": -1150,
+            "minY": 40,
+            "maxX": -800,
+            "maxY": 300,
+            "material": 11
+          },
+          {
+            "minX": -900,
+            "minY": -900,
+            "maxX": -700,
+            "maxY": -780,
+            "forme": 3,
+            "p0": 1,
+            "material": 0
+          },
+          {
+            "minX": -100,
+            "minY": -900,
+            "maxX": 100,
+            "maxY": -780,
+            "forme": 3,
+            "material": 0
+          },
+          {
+            "minX": -900,
+            "minY": -560,
+            "maxX": -700,
+            "maxY": -470,
+            "forme": 3,
+            "p0": 2,
+            "material": 0
+          },
+          {
+            "minX": -100,
+            "minY": -560,
+            "maxX": 100,
+            "maxY": -470,
+            "forme": 3,
+            "p0": 3,
+            "material": 0
+          },
+          {
+            "minX": -1800,
+            "minY": -900,
+            "maxX": -1650,
+            "maxY": -750,
+            "forme": 3,
+            "material": 0
+          },
+          {
+            "minX": 1650,
+            "minY": -900,
+            "maxX": 1800,
+            "maxY": -750,
+            "forme": 3,
+            "p0": 1,
+            "material": 0
+          },
+          {
+            "minX": 1650,
+            "minY": 150,
+            "maxX": 1800,
+            "maxY": 300,
+            "forme": 3,
+            "p0": 2,
+            "material": 0
+          },
+          {
+            "minX": 1000,
+            "minY": -900,
+            "maxX": 1200,
+            "maxY": -780,
+            "forme": 3,
+            "p0": 1,
+            "material": 0
+          },
+          {
+            "minX": -805,
+            "minY": -400,
+            "maxX": -695,
+            "maxY": -290,
+            "forme": 1,
+            "material": 0
+          },
+          {
+            "minX": 500,
+            "minY": -400,
+            "maxX": 560,
+            "maxY": -200,
+            "material": 0
+          },
+          {
+            "minX": -1250,
+            "minY": 780,
+            "maxX": -1150,
+            "maxY": 900,
+            "forme": 3,
+            "p0": 2,
+            "material": 0
+          },
+          {
+            "minX": -1800,
+            "minY": -400,
+            "maxX": -1680,
+            "maxY": -280,
+            "forme": 3,
+            "material": 0
+          }
+        ],
+        "sponges": [
+          {
+            "minX": -1150,
+            "minY": -400,
+            "cols": 5,
+            "rows": 4,
+            "cellSize": 24,
+            "capacityPerCell": 5
+          },
+          {
+            "minX": -1150,
+            "minY": 204,
+            "cols": 4,
+            "rows": 4,
+            "cellSize": 24,
+            "capacityPerCell": 5
+          },
+          {
+            "minX": -400,
+            "minY": 204,
+            "cols": 6,
+            "rows": 4,
+            "cellSize": 24,
+            "capacityPerCell": 5
+          },
+          {
+            "minX": -1248,
+            "minY": 444,
+            "cols": 4,
+            "rows": 6,
+            "cellSize": 24,
+            "capacityPerCell": 5
+          }
+        ],
+        "labels": [],
+        "par": 1,
+        "chasses": [
+          {
+            "minX": -1250,
+            "minY": -770,
+            "maxX": -950,
+            "maxY": -530,
+            "angle": 0,
+            "allure": 130
+          },
+          {
+            "minX": -950,
+            "minY": -770,
+            "maxX": 500,
+            "maxY": -530,
+            "angle": 0,
+            "allure": 250
+          },
+          {
+            "minX": 500,
+            "minY": -770,
+            "maxX": 950,
+            "maxY": -530,
+            "angle": 0,
+            "allure": 130
+          },
+          {
+            "minX": 1280,
+            "minY": -820,
+            "maxX": 1700,
+            "maxY": 40,
+            "angle": 90,
+            "allure": 130
+          },
+          {
+            "minX": 550,
+            "minY": 60,
+            "maxX": 1700,
+            "maxY": 290,
+            "angle": 180,
+            "allure": 110
+          },
+          {
+            "minX": -800,
+            "minY": 60,
+            "maxX": -450,
+            "maxY": 290,
+            "angle": 180,
+            "allure": 110
+          }
+        ],
+        "caches": [
+          {
+            "minX": 560,
+            "minY": -400,
+            "maxX": 1100,
+            "maxY": -40
+          }
+        ],
+        "condensats": [
+          {
+            "x": -1100,
+            "y": -650,
+            "cl": 2
+          },
+          {
+            "x": -400,
+            "y": -650,
+            "cl": 2
+          },
+          {
+            "x": 300,
+            "y": -650,
+            "cl": 2
+          },
+          {
+            "x": 1490,
+            "y": -500,
+            "cl": 2
+          },
+          {
+            "x": 1490,
+            "y": -100,
+            "cl": 2
+          },
+          {
+            "x": 1000,
+            "y": 175,
+            "cl": 2
+          },
+          {
+            "x": 300,
+            "y": 175,
+            "cl": 2
+          },
+          {
+            "x": -200,
+            "y": -200,
+            "cl": 2
+          },
+          {
+            "x": -900,
+            "y": -200,
+            "cl": 2
+          },
+          {
+            "x": -1500,
+            "y": 100,
+            "cl": 2
+          },
+          {
+            "x": 800,
+            "y": -220,
+            "cl": 12
+          },
+          {
+            "x": 650,
+            "y": -300,
+            "cl": 6
+          },
+          {
+            "x": 1000,
+            "y": -140,
+            "cl": 6
+          }
+        ],
+        "lumieres": [
+          {
+            "x": -1500,
+            "y": -480,
+            "direction": 300
+          },
+          {
+            "x": 1500,
+            "y": 220,
+            "couleur": "#c9e9ff",
+            "direction": 250
+          },
+          {
+            "x": -200,
+            "y": 240,
+            "couleur": "#ffe3b0",
+            "direction": 270
+          },
+          {
+            "x": -1500,
+            "y": 840,
+            "couleur": "#c9ffe9",
+            "direction": 280
+          }
+        ]
+      }
+    },
+    {
+      "id": "le-carillon",
+      "auteur": "JU",
+      "majAt": "2026-12-15T22:13:47.102Z",
+      "codeAuteur": "JU",
+      "codeAt": "2026-12-15T22:13:47.102Z",
+      "level": {
+        "name": "Le carillon",
+        "code": "313",
+        "journal": "Trois chambres, trois portes. Le rideau ne cède qu’au glaçon, la membrane qu’à l’eau. Lancé vers le rideau puis gelé, il sonne contre le plafond, enjambe le vide et retombe droit dans la troisième chambre. — Quart d’observation",
+        "bounds": {
+          "minX": -1800,
+          "minY": -900,
+          "maxX": 1800,
+          "maxY": 900
+        },
+        "spawn": {
+          "x": -1500,
+          "y": -650,
+          "n": 900
+        },
+        "exit": {
+          "minX": 1420,
+          "minY": -120,
+          "maxX": 1660,
+          "maxY": 120
+        },
+        "boxes": [
+          {
+            "minX": -900,
+            "minY": -900,
+            "maxX": -800,
+            "maxY": -820,
+            "material": 0
+          },
+          {
+            "minX": -900,
+            "minY": -820,
+            "maxX": -800,
+            "maxY": -540,
+            "material": 7
+          },
+          {
+            "minX": -900,
+            "minY": -540,
+            "maxX": -800,
+            "maxY": 40,
+            "material": 0
+          },
+          {
+            "minX": -900,
+            "minY": 40,
+            "maxX": -800,
+            "maxY": 520,
+            "material": 8
+          },
+          {
+            "minX": -900,
+            "minY": 520,
+            "maxX": -800,
+            "maxY": 900,
+            "material": 0
+          },
+          {
+            "minX": -800,
+            "minY": -500,
+            "maxX": -400,
+            "maxY": -440,
+            "material": 0
+          },
+          {
+            "minX": -400,
+            "minY": -900,
+            "maxX": -340,
+            "maxY": -440,
+            "material": 0
+          },
+          {
+            "minX": -350,
+            "minY": -100,
+            "maxX": 50,
+            "maxY": 620,
+            "material": 11
+          },
+          {
+            "minX": -680,
+            "minY": -290,
+            "maxX": -460,
+            "maxY": -70,
+            "forme": 1,
+            "material": 0
+          },
+          {
+            "minX": -230,
+            "minY": 680,
+            "maxX": -70,
+            "maxY": 840,
+            "forme": 1,
+            "material": 0
+          },
+          {
+            "minX": 100,
+            "minY": 700,
+            "maxX": 300,
+            "maxY": 900,
+            "forme": 3,
+            "p0": 2,
+            "material": 0
+          },
+          {
+            "minX": -800,
+            "minY": 700,
+            "maxX": -620,
+            "maxY": 900,
+            "forme": 3,
+            "p0": 3,
+            "material": 0
+          },
+          {
+            "minX": -340,
+            "minY": -900,
+            "maxX": 300,
+            "maxY": -100,
+            "material": 0
+          },
+          {
+            "minX": 50,
+            "minY": -100,
+            "maxX": 300,
+            "maxY": 100,
+            "forme": 3,
+            "p0": 1,
+            "material": 0
+          },
+          {
+            "minX": -630,
+            "minY": 700,
+            "maxX": -510,
+            "maxY": 820,
+            "forme": 1,
+            "material": 2
+          },
+          {
+            "minX": 300,
+            "minY": 520,
+            "maxX": 400,
+            "maxY": 900,
+            "material": 0
+          },
+          {
+            "minX": 300,
+            "minY": -900,
+            "maxX": 400,
+            "maxY": 140,
+            "material": 0
+          },
+          {
+            "minX": 1100,
+            "minY": 640,
+            "maxX": 1160,
+            "maxY": 900,
+            "material": 0
+          },
+          {
+            "minX": 1100,
+            "minY": -900,
+            "maxX": 1160,
+            "maxY": 0,
+            "material": 0
+          },
+          {
+            "minX": 1100,
+            "minY": 0,
+            "maxX": 1160,
+            "maxY": 640,
+            "material": 7
+          },
+          {
+            "minX": 400,
+            "minY": 650,
+            "maxX": 650,
+            "maxY": 900,
+            "forme": 3,
+            "p0": 3,
+            "material": 0
+          },
+          {
+            "minX": 900,
+            "minY": -900,
+            "maxX": 1100,
+            "maxY": -700,
+            "forme": 3,
+            "p0": 1,
+            "material": 0
+          },
+          {
+            "minX": 640,
+            "minY": -460,
+            "maxX": 860,
+            "maxY": -240,
+            "forme": 1,
+            "material": 0
+          },
+          {
+            "minX": 1650,
+            "minY": 750,
+            "maxX": 1800,
+            "maxY": 900,
+            "forme": 3,
+            "p0": 2,
+            "material": 0
+          },
+          {
+            "minX": 1650,
+            "minY": -900,
+            "maxX": 1800,
+            "maxY": -750,
+            "forme": 3,
+            "p0": 1,
+            "material": 0
+          },
+          {
+            "minX": 1160,
+            "minY": -460,
+            "maxX": 1400,
+            "maxY": -400,
+            "material": 0
+          },
+          {
+            "minX": -1800,
+            "minY": 700,
+            "maxX": -1600,
+            "maxY": 900,
+            "forme": 3,
+            "p0": 3,
+            "material": 0
+          },
+          {
+            "minX": -1800,
+            "minY": -900,
+            "maxX": -1650,
+            "maxY": -750,
+            "forme": 3,
+            "material": 0
+          },
+          {
+            "minX": -1440,
+            "minY": 60,
+            "maxX": -1260,
+            "maxY": 240,
+            "forme": 1,
+            "material": 0
+          },
+          {
+            "minX": -1800,
+            "minY": 380,
+            "maxX": -1560,
+            "maxY": 440,
+            "material": 0
+          }
+        ],
+        "sponges": [],
+        "labels": [],
+        "par": 1,
+        "etats": "libres",
+        "exige": [
+          "glace"
+        ],
+        "chasses": [
+          {
+            "minX": -790,
+            "minY": 180,
+            "maxX": -400,
+            "maxY": 480,
+            "angle": 0,
+            "allure": 130
+          },
+          {
+            "minX": -400,
+            "minY": 180,
+            "maxX": 420,
+            "maxY": 480,
+            "angle": 0,
+            "allure": 215
+          }
+        ],
+        "caches": [
+          {
+            "minX": -800,
+            "minY": -900,
+            "maxX": -400,
+            "maxY": -500
+          },
+          {
+            "minX": 1160,
+            "minY": -900,
+            "maxX": 1800,
+            "maxY": -460
+          }
+        ],
+        "condensats": [
+          {
+            "x": -1250,
+            "y": -230,
+            "cl": 2
+          },
+          {
+            "x": -1000,
+            "y": 200,
+            "cl": 2
+          },
+          {
+            "x": -650,
+            "y": 720,
+            "cl": 2
+          },
+          {
+            "x": -150,
+            "y": 330,
+            "cl": 2
+          },
+          {
+            "x": 350,
+            "y": 330,
+            "cl": 2
+          },
+          {
+            "x": 800,
+            "y": 330,
+            "cl": 2
+          },
+          {
+            "x": 1300,
+            "y": 150,
+            "cl": 2
+          },
+          {
+            "x": -600,
+            "y": -700,
+            "cl": 12
+          },
+          {
+            "x": 1500,
+            "y": -680,
+            "cl": 6
+          }
+        ],
+        "lumieres": [
+          {
+            "x": -1500,
+            "y": 800,
+            "direction": 290
+          },
+          {
+            "x": -200,
+            "y": 820,
+            "couleur": "#cfe9ff",
+            "direction": 270
+          },
+          {
+            "x": 750,
+            "y": 820,
+            "couleur": "#cfe9ff",
+            "direction": 270
+          },
+          {
+            "x": 1500,
+            "y": -800,
+            "couleur": "#c9ffe9",
+            "direction": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "le-carillon-2",
+      "auteur": "JU",
+      "majAt": "2026-12-15T22:13:51.690Z",
+      "codeAuteur": "JU",
+      "codeAt": "2026-12-15T22:13:51.690Z",
+      "level": {
+        "name": "Le carillon",
+        "code": "313",
+        "journal": "Trois chambres, trois portes. Le rideau ne cède qu’au glaçon, la membrane qu’à l’eau. Lancé vers le rideau puis gelé, il sonne contre le plafond, enjambe le vide et retombe droit dans la troisième chambre. — Quart d’observation",
+        "bounds": {
+          "minX": -1800,
+          "minY": -900,
+          "maxX": 1800,
+          "maxY": 900
+        },
+        "spawn": {
+          "x": -1500,
+          "y": -650,
+          "n": 900
+        },
+        "exit": {
+          "minX": 1420,
+          "minY": -120,
+          "maxX": 1660,
+          "maxY": 120
+        },
+        "boxes": [
+          {
+            "minX": -900,
+            "minY": -900,
+            "maxX": -800,
+            "maxY": -820,
+            "material": 0
+          },
+          {
+            "minX": -900,
+            "minY": -820,
+            "maxX": -800,
+            "maxY": -540,
+            "material": 7
+          },
+          {
+            "minX": -900,
+            "minY": -540,
+            "maxX": -800,
+            "maxY": 40,
+            "material": 0
+          },
+          {
+            "minX": -900,
+            "minY": 40,
+            "maxX": -800,
+            "maxY": 520,
+            "material": 8
+          },
+          {
+            "minX": -900,
+            "minY": 520,
+            "maxX": -800,
+            "maxY": 900,
+            "material": 0
+          },
+          {
+            "minX": -800,
+            "minY": -500,
+            "maxX": -400,
+            "maxY": -440,
+            "material": 0
+          },
+          {
+            "minX": -400,
+            "minY": -900,
+            "maxX": -340,
+            "maxY": -440,
+            "material": 0
+          },
+          {
+            "minX": -350,
+            "minY": -100,
+            "maxX": 50,
+            "maxY": 620,
+            "material": 11
+          },
+          {
+            "minX": -680,
+            "minY": -290,
+            "maxX": -460,
+            "maxY": -70,
+            "forme": 1,
+            "material": 0
+          },
+          {
+            "minX": -230,
+            "minY": 680,
+            "maxX": -70,
+            "maxY": 840,
+            "forme": 1,
+            "material": 0
+          },
+          {
+            "minX": 100,
+            "minY": 700,
+            "maxX": 300,
+            "maxY": 900,
+            "forme": 3,
+            "p0": 2,
+            "material": 0
+          },
+          {
+            "minX": -800,
+            "minY": 700,
+            "maxX": -620,
+            "maxY": 900,
+            "forme": 3,
+            "p0": 3,
+            "material": 0
+          },
+          {
+            "minX": -340,
+            "minY": -900,
+            "maxX": 300,
+            "maxY": -100,
+            "material": 0
+          },
+          {
+            "minX": 50,
+            "minY": -100,
+            "maxX": 300,
+            "maxY": 100,
+            "forme": 3,
+            "p0": 1,
+            "material": 0
+          },
+          {
+            "minX": -630,
+            "minY": 700,
+            "maxX": -510,
+            "maxY": 820,
+            "forme": 1,
+            "material": 2
+          },
+          {
+            "minX": 300,
+            "minY": 520,
+            "maxX": 400,
+            "maxY": 900,
+            "material": 0
+          },
+          {
+            "minX": 300,
+            "minY": -900,
+            "maxX": 400,
+            "maxY": 140,
+            "material": 0
+          },
+          {
+            "minX": 1100,
+            "minY": 640,
+            "maxX": 1160,
+            "maxY": 900,
+            "material": 0
+          },
+          {
+            "minX": 1100,
+            "minY": -900,
+            "maxX": 1160,
+            "maxY": 0,
+            "material": 0
+          },
+          {
+            "minX": 1100,
+            "minY": 0,
+            "maxX": 1160,
+            "maxY": 640,
+            "material": 7
+          },
+          {
+            "minX": 400,
+            "minY": 650,
+            "maxX": 650,
+            "maxY": 900,
+            "forme": 3,
+            "p0": 3,
+            "material": 0
+          },
+          {
+            "minX": 900,
+            "minY": -900,
+            "maxX": 1100,
+            "maxY": -700,
+            "forme": 3,
+            "p0": 1,
+            "material": 0
+          },
+          {
+            "minX": 640,
+            "minY": -460,
+            "maxX": 860,
+            "maxY": -240,
+            "forme": 1,
+            "material": 0
+          },
+          {
+            "minX": 1650,
+            "minY": 750,
+            "maxX": 1800,
+            "maxY": 900,
+            "forme": 3,
+            "p0": 2,
+            "material": 0
+          },
+          {
+            "minX": 1650,
+            "minY": -900,
+            "maxX": 1800,
+            "maxY": -750,
+            "forme": 3,
+            "p0": 1,
+            "material": 0
+          },
+          {
+            "minX": 1160,
+            "minY": -460,
+            "maxX": 1400,
+            "maxY": -400,
+            "material": 0
+          },
+          {
+            "minX": -1800,
+            "minY": 700,
+            "maxX": -1600,
+            "maxY": 900,
+            "forme": 3,
+            "p0": 3,
+            "material": 0
+          },
+          {
+            "minX": -1800,
+            "minY": -900,
+            "maxX": -1650,
+            "maxY": -750,
+            "forme": 3,
+            "material": 0
+          },
+          {
+            "minX": -1440,
+            "minY": 60,
+            "maxX": -1260,
+            "maxY": 240,
+            "forme": 1,
+            "material": 0
+          },
+          {
+            "minX": -1800,
+            "minY": 380,
+            "maxX": -1560,
+            "maxY": 440,
+            "material": 0
+          }
+        ],
+        "sponges": [],
+        "labels": [],
+        "par": 1,
+        "etats": "libres",
+        "exige": [
+          "glace"
+        ],
+        "chasses": [
+          {
+            "minX": -790,
+            "minY": 180,
+            "maxX": -400,
+            "maxY": 480,
+            "angle": 0,
+            "allure": 130
+          },
+          {
+            "minX": -400,
+            "minY": 180,
+            "maxX": 420,
+            "maxY": 480,
+            "angle": 0,
+            "allure": 215
+          }
+        ],
+        "caches": [
+          {
+            "minX": -800,
+            "minY": -900,
+            "maxX": -400,
+            "maxY": -500
+          },
+          {
+            "minX": 1160,
+            "minY": -900,
+            "maxX": 1800,
+            "maxY": -460
+          }
+        ],
+        "condensats": [
+          {
+            "x": -1250,
+            "y": -230,
+            "cl": 2
+          },
+          {
+            "x": -1000,
+            "y": 200,
+            "cl": 2
+          },
+          {
+            "x": -650,
+            "y": 720,
+            "cl": 2
+          },
+          {
+            "x": -150,
+            "y": 330,
+            "cl": 2
+          },
+          {
+            "x": 350,
+            "y": 330,
+            "cl": 2
+          },
+          {
+            "x": 800,
+            "y": 330,
+            "cl": 2
+          },
+          {
+            "x": 1300,
+            "y": 150,
+            "cl": 2
+          },
+          {
+            "x": -600,
+            "y": -700,
+            "cl": 12
+          },
+          {
+            "x": 1500,
+            "y": -680,
+            "cl": 6
+          }
+        ],
+        "lumieres": [
+          {
+            "x": -1500,
+            "y": 800,
+            "direction": 290
+          },
+          {
+            "x": -200,
+            "y": 820,
+            "couleur": "#cfe9ff",
+            "direction": 270
+          },
+          {
+            "x": 750,
+            "y": 820,
+            "couleur": "#cfe9ff",
+            "direction": 270
+          },
+          {
+            "x": 1500,
+            "y": -800,
+            "couleur": "#c9ffe9",
+            "direction": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "la-colonne",
+      "auteur": "JU",
+      "majAt": "2026-12-15T22:14:08.273Z",
+      "codeAuteur": "JU",
+      "codeAt": "2026-12-15T22:14:08.273Z",
+      "level": {
+        "name": "La colonne",
+        "code": "323",
+        "journal": "Trois étages. La cheminée de droite monte jusqu’à une grille, que seul un nuage traverse ; à l’étage, le plancher manque entre les deux cheminées, et celle de gauche ne prend que ce qui arrive jusqu’à elle. — Quart d’observation",
+        "bounds": {
+          "minX": -1000,
+          "minY": -1500,
+          "maxX": 1000,
+          "maxY": 1500
+        },
+        "spawn": {
+          "x": -750,
+          "y": -1250,
+          "n": 900
+        },
+        "exit": {
+          "minX": 560,
+          "minY": 1000,
+          "maxX": 800,
+          "maxY": 1240
+        },
+        "boxes": [
+          {
+            "minX": -1000,
+            "minY": -900,
+            "maxX": -850,
+            "maxY": -200,
+            "material": 0
+          },
+          {
+            "minX": -450,
+            "minY": -900,
+            "maxX": 400,
+            "maxY": -200,
+            "material": 0
+          },
+          {
+            "minX": -850,
+            "minY": -560,
+            "maxX": -450,
+            "maxY": -200,
+            "material": 0
+          },
+          {
+            "minX": 800,
+            "minY": -1000,
+            "maxX": 1000,
+            "maxY": -200,
+            "material": 0
+          },
+          {
+            "minX": 400,
+            "minY": -360,
+            "maxX": 800,
+            "maxY": -300,
+            "material": 5
+          },
+          {
+            "minX": 20,
+            "minY": -200,
+            "maxX": 330,
+            "maxY": 500,
+            "material": 11
+          },
+          {
+            "minX": -80,
+            "minY": 220,
+            "maxX": 80,
+            "maxY": 380,
+            "forme": 1,
+            "material": 0
+          },
+          {
+            "minX": -30,
+            "minY": 60,
+            "maxX": 30,
+            "maxY": 220,
+            "material": 9
+          },
+          {
+            "minX": 800,
+            "minY": 350,
+            "maxX": 1000,
+            "maxY": 500,
+            "forme": 3,
+            "p0": 2,
+            "material": 0
+          },
+          {
+            "minX": 820,
+            "minY": -200,
+            "maxX": 1000,
+            "maxY": -20,
+            "forme": 3,
+            "p0": 1,
+            "material": 0
+          },
+          {
+            "minX": -400,
+            "minY": 500,
+            "maxX": 1000,
+            "maxY": 700,
+            "material": 0
+          },
+          {
+            "minX": -1000,
+            "minY": -200,
+            "maxX": -800,
+            "maxY": 60,
+            "material": 0
+          },
+          {
+            "minX": -400,
+            "minY": 380,
+            "maxX": -300,
+            "maxY": 500,
+            "forme": 3,
+            "p0": 3,
+            "material": 0
+          },
+          {
+            "minX": -1000,
+            "minY": -1500,
+            "maxX": -820,
+            "maxY": -1320,
+            "forme": 3,
+            "material": 0
+          },
+          {
+            "minX": 820,
+            "minY": -1500,
+            "maxX": 1000,
+            "maxY": -1320,
+            "forme": 3,
+            "p0": 1,
+            "material": 0
+          },
+          {
+            "minX": -450,
+            "minY": -1020,
+            "maxX": -330,
+            "maxY": -900,
+            "forme": 3,
+            "p0": 2,
+            "material": 0
+          },
+          {
+            "minX": 40,
+            "minY": -1500,
+            "maxX": 160,
+            "maxY": -1380,
+            "forme": 1,
+            "material": 0
+          },
+          {
+            "minX": -1000,
+            "minY": 1320,
+            "maxX": -820,
+            "maxY": 1500,
+            "forme": 3,
+            "p0": 3,
+            "material": 0
+          },
+          {
+            "minX": 820,
+            "minY": 1320,
+            "maxX": 1000,
+            "maxY": 1500,
+            "forme": 3,
+            "p0": 2,
+            "material": 0
+          },
+          {
+            "minX": -430,
+            "minY": 1250,
+            "maxX": -270,
+            "maxY": 1410,
+            "forme": 1,
+            "material": 0
+          },
+          {
+            "minX": -30,
+            "minY": 700,
+            "maxX": 30,
+            "maxY": 880,
+            "material": 0
+          }
+        ],
+        "sponges": [
+          {
+            "minX": 48,
+            "minY": 1290,
+            "cols": 8,
+            "rows": 4,
+            "cellSize": 24,
+            "capacityPerCell": 5
+          }
+        ],
+        "labels": [],
+        "zones": [
+          {
+            "minX": -1000,
+            "minY": 700,
+            "maxX": 1000,
+            "maxY": 1500,
+            "force": "eau"
+          }
+        ],
+        "par": 1,
+        "dashBudget": 2,
+        "etats": "libres",
+        "exige": [
+          "vapeur"
+        ],
+        "chasses": [
+          {
+            "minX": 400,
+            "minY": -1350,
+            "maxX": 800,
+            "maxY": -1000,
+            "angle": 90,
+            "allure": 130
+          },
+          {
+            "minX": 400,
+            "minY": -1000,
+            "maxX": 800,
+            "maxY": -60,
+            "angle": 90,
+            "allure": 200
+          },
+          {
+            "minX": -800,
+            "minY": -150,
+            "maxX": -400,
+            "maxY": 850,
+            "angle": 90,
+            "allure": 200
+          },
+          {
+            "minX": -400,
+            "minY": -150,
+            "maxX": -120,
+            "maxY": 420,
+            "angle": 180,
+            "allure": 110
+          },
+          {
+            "minX": -400,
+            "minY": 900,
+            "maxX": 450,
+            "maxY": 1180,
+            "angle": 0,
+            "allure": 130
+          }
+        ],
+        "caches": [
+          {
+            "minX": -850,
+            "minY": -900,
+            "maxX": -450,
+            "maxY": -560
+          }
+        ],
+        "condensats": [
+          {
+            "x": -300,
+            "y": -1250,
+            "cl": 2
+          },
+          {
+            "x": 600,
+            "y": -1200,
+            "cl": 2
+          },
+          {
+            "x": 600,
+            "y": -600,
+            "cl": 2
+          },
+          {
+            "x": 600,
+            "y": 0,
+            "cl": 2
+          },
+          {
+            "x": -600,
+            "y": 150,
+            "cl": 2
+          },
+          {
+            "x": -600,
+            "y": 600,
+            "cl": 2
+          },
+          {
+            "x": -300,
+            "y": 1150,
+            "cl": 2
+          },
+          {
+            "x": 300,
+            "y": 1100,
+            "cl": 2
+          },
+          {
+            "x": -650,
+            "y": -700,
+            "cl": 12
+          },
+          {
+            "x": -650,
+            "y": -820,
+            "cl": 6
+          }
+        ],
+        "lumieres": [
+          {
+            "x": -700,
+            "y": -960,
+            "direction": 290
+          },
+          {
+            "x": 600,
+            "y": 440,
+            "couleur": "#ffd9b0",
+            "direction": 250
+          },
+          {
+            "x": -600,
+            "y": 1420,
+            "couleur": "#c9ffe9",
+            "direction": 290
+          }
+        ]
+      }
+    },
+    {
+      "id": "la-noria",
+      "auteur": "JU",
+      "majAt": "2026-12-15T22:32:20.295Z",
+      "codeAuteur": "JU",
+      "codeAt": "2026-12-15T22:32:20.295Z",
+      "level": {
+        "name": "La noria",
+        "code": "303",
+        "journal": "Le courant tourne autour du bloc et ne s’arrête jamais. Il se tait deux fois dans la galerie du haut : la première devant une réserve, la seconde devant la porte du sas, étroite. Qui manque la seconde repart pour un tour. — Quart d’observation",
+        "bounds": {
+          "minX": -1500,
+          "minY": -550,
+          "maxX": 1500,
+          "maxY": 900
+        },
+        "spawn": {
+          "x": -1250,
+          "y": -400,
+          "n": 900
+        },
+        "exit": {
+          "minX": -680,
+          "minY": 640,
+          "maxX": -440,
+          "maxY": 880
+        },
+        "boxes": [
+          {
+            "minX": -700,
+            "minY": -250,
+            "maxX": 700,
+            "maxY": 250,
+            "material": 0
+          },
+          {
+            "minX": -250,
+            "minY": -540,
+            "maxX": 250,
+            "maxY": -250,
+            "material": 11
+          },
+          {
+            "minX": 1000,
+            "minY": -550,
+            "maxX": 1500,
+            "maxY": 610,
+            "material": 0
+          },
+          {
+            "minX": -1500,
+            "minY": -140,
+            "maxX": -1000,
+            "maxY": 900,
+            "material": 0
+          },
+          {
+            "minX": -1000,
+            "minY": 550,
+            "maxX": -470,
+            "maxY": 610,
+            "material": 0
+          },
+          {
+            "minX": -150,
+            "minY": 550,
+            "maxX": 350,
+            "maxY": 610,
+            "material": 0
+          },
+          {
+            "minX": 850,
+            "minY": 550,
+            "maxX": 1000,
+            "maxY": 610,
+            "material": 0
+          },
+          {
+            "minX": 150,
+            "minY": 610,
+            "maxX": 250,
+            "maxY": 900,
+            "material": 0
+          },
+          {
+            "minX": 1300,
+            "minY": 700,
+            "maxX": 1500,
+            "maxY": 900,
+            "forme": 3,
+            "p0": 2,
+            "material": 0
+          },
+          {
+            "minX": 650,
+            "minY": 730,
+            "maxX": 750,
+            "maxY": 830,
+            "forme": 1,
+            "material": 0
+          },
+          {
+            "minX": -1000,
+            "minY": 760,
+            "maxX": -860,
+            "maxY": 900,
+            "forme": 3,
+            "p0": 3,
+            "material": 0
+          },
+          {
+            "minX": -200,
+            "minY": 750,
+            "maxX": -100,
+            "maxY": 850,
+            "forme": 1,
+            "material": 2
+          },
+          {
+            "minX": -1500,
+            "minY": -550,
+            "maxX": -1350,
+            "maxY": -400,
+            "forme": 3,
+            "material": 0
+          },
+          {
+            "minX": -1500,
+            "minY": -290,
+            "maxX": -1350,
+            "maxY": -140,
+            "forme": 3,
+            "p0": 3,
+            "material": 0
+          }
+        ],
+        "sponges": [
+          {
+            "minX": -1000,
+            "minY": 254,
+            "cols": 3,
+            "rows": 6,
+            "cellSize": 24,
+            "capacityPerCell": 5
+          },
+          {
+            "minX": 928,
+            "minY": -250,
+            "cols": 3,
+            "rows": 6,
+            "cellSize": 24,
+            "capacityPerCell": 5
+          }
+        ],
+        "labels": [],
+        "par": 1,
+        "chasses": [
+          {
+            "minX": -990,
+            "minY": -540,
+            "maxX": -400,
+            "maxY": -260,
+            "angle": 0,
+            "allure": 150
+          },
+          {
+            "minX": -400,
+            "minY": -540,
+            "maxX": 400,
+            "maxY": -260,
+            "angle": 0,
+            "allure": 250
+          },
+          {
+            "minX": 400,
+            "minY": -540,
+            "maxX": 750,
+            "maxY": -260,
+            "angle": 0,
+            "allure": 130
+          },
+          {
+            "minX": 700,
+            "minY": -540,
+            "maxX": 1000,
+            "maxY": 300,
+            "angle": 90,
+            "allure": 130
+          },
+          {
+            "minX": 710,
+            "minY": 260,
+            "maxX": 990,
+            "maxY": 540,
+            "angle": 180,
+            "allure": 110
+          },
+          {
+            "minX": -50,
+            "minY": 260,
+            "maxX": 150,
+            "maxY": 540,
+            "angle": 180,
+            "allure": 250
+          },
+          {
+            "minX": -760,
+            "minY": 260,
+            "maxX": -550,
+            "maxY": 540,
+            "angle": 180,
+            "allure": 110
+          },
+          {
+            "minX": -990,
+            "minY": -290,
+            "maxX": -720,
+            "maxY": 540,
+            "angle": 270,
+            "allure": 130
+          }
+        ],
+        "caches": [
+          {
+            "minX": 250,
+            "minY": 610,
+            "maxX": 1500,
+            "maxY": 900
+          }
+        ],
+        "condensats": [
+          {
+            "x": -600,
+            "y": -400,
+            "cl": 2
+          },
+          {
+            "x": 0,
+            "y": -400,
+            "cl": 2
+          },
+          {
+            "x": 850,
+            "y": -100,
+            "cl": 2
+          },
+          {
+            "x": 500,
+            "y": 400,
+            "cl": 2
+          },
+          {
+            "x": -300,
+            "y": 400,
+            "cl": 2
+          },
+          {
+            "x": -850,
+            "y": 100,
+            "cl": 2
+          },
+          {
+            "x": -300,
+            "y": 760,
+            "cl": 2
+          },
+          {
+            "x": 1150,
+            "y": 760,
+            "cl": 12
+          },
+          {
+            "x": 500,
+            "y": 780,
+            "cl": 6
+          }
+        ],
+        "lumieres": [
+          {
+            "x": -1250,
+            "y": -200,
+            "direction": 290
+          },
+          {
+            "x": 0,
+            "y": 500,
+            "couleur": "#ffe3b0",
+            "direction": 270
+          },
+          {
+            "x": 900,
+            "y": 850,
+            "couleur": "#c9e9ff",
+            "direction": 250
+          },
+          {
+            "x": -700,
+            "y": 880,
+            "couleur": "#c9ffe9",
+            "direction": 270
+          }
+        ]
+      }
+    },
+    {
+      "id": "le-triage",
+      "auteur": "JU",
+      "majAt": "2026-12-15T22:32:56.535Z",
+      "codeAuteur": "JU",
+      "codeAt": "2026-12-15T22:32:56.535Z",
+      "level": {
+        "name": "Le triage",
+        "code": "313",
+        "journal": "Deux voies partent de l’étrave. Toutes deux exigent un glaçon au rideau ; celle du haut finit sur une membrane, celle du bas dans une réserve d’où un courant de retour ramène au départ. — Quart d’observation",
+        "bounds": {
+          "minX": -1800,
+          "minY": -900,
+          "maxX": 1800,
+          "maxY": 900
+        },
+        "spawn": {
+          "x": -1500,
+          "y": 0,
+          "n": 900
+        },
+        "exit": {
+          "minX": 1420,
+          "minY": 230,
+          "maxX": 1660,
+          "maxY": 470
+        },
+        "boxes": [
+          {
+            "minX": -1000,
+            "minY": -200,
+            "maxX": 1100,
+            "maxY": 200,
+            "material": 0
+          },
+          {
+            "minX": -1150,
+            "minY": 0,
+            "maxX": -1000,
+            "maxY": 200,
+            "forme": 3,
+            "p0": 1,
+            "material": 0
+          },
+          {
+            "minX": -1150,
+            "minY": -200,
+            "maxX": -1000,
+            "maxY": 0,
+            "forme": 3,
+            "p0": 2,
+            "material": 0
+          },
+          {
+            "minX": -1000,
+            "minY": 500,
+            "maxX": 1160,
+            "maxY": 900,
+            "material": 0
+          },
+          {
+            "minX": -1000,
+            "minY": -600,
+            "maxX": 450,
+            "maxY": -500,
+            "material": 0
+          },
+          {
+            "minX": -600,
+            "minY": 200,
+            "maxX": -540,
+            "maxY": 500,
+            "material": 8
+          },
+          {
+            "minX": -600,
+            "minY": -500,
+            "maxX": -540,
+            "maxY": -200,
+            "material": 8
+          },
+          {
+            "minX": 100,
+            "minY": 200,
+            "maxX": 600,
+            "maxY": 500,
+            "material": 11
+          },
+          {
+            "minX": 1100,
+            "minY": 200,
+            "maxX": 1160,
+            "maxY": 500,
+            "material": 7
+          },
+          {
+            "minX": 1100,
+            "minY": -900,
+            "maxX": 1160,
+            "maxY": -200,
+            "material": 0
+          },
+          {
+            "minX": 1160,
+            "minY": -900,
+            "maxX": 1800,
+            "maxY": -300,
+            "material": 0
+          },
+          {
+            "minX": 900,
+            "minY": -900,
+            "maxX": 1100,
+            "maxY": -700,
+            "forme": 3,
+            "p0": 1,
+            "material": 0
+          },
+          {
+            "minX": 720,
+            "minY": -440,
+            "maxX": 840,
+            "maxY": -320,
+            "forme": 1,
+            "material": 0
+          },
+          {
+            "minX": 1650,
+            "minY": 750,
+            "maxX": 1800,
+            "maxY": 900,
+            "forme": 3,
+            "p0": 2,
+            "material": 0
+          },
+          {
+            "minX": 1160,
+            "minY": 700,
+            "maxX": 1360,
+            "maxY": 900,
+            "forme": 3,
+            "p0": 3,
+            "material": 0
+          },
+          {
+            "minX": 1430,
+            "minY": -170,
+            "maxX": 1570,
+            "maxY": -30,
+            "forme": 1,
+            "material": 2
+          },
+          {
+            "minX": -1800,
+            "minY": 700,
+            "maxX": -1600,
+            "maxY": 900,
+            "forme": 3,
+            "p0": 3,
+            "material": 0
+          },
+          {
+            "minX": -1800,
+            "minY": -900,
+            "maxX": -1600,
+            "maxY": -700,
+            "forme": 3,
+            "material": 0
+          },
+          {
+            "minX": -1480,
+            "minY": 520,
+            "maxX": -1320,
+            "maxY": 680,
+            "forme": 1,
+            "material": 0
+          },
+          {
+            "minX": -1460,
+            "minY": -410,
+            "maxX": -1340,
+            "maxY": -290,
+            "forme": 1,
+            "material": 0
+          }
+        ],
+        "sponges": [],
+        "labels": [],
+        "par": 1,
+        "etats": "libres",
+        "exige": [
+          "glace"
+        ],
+        "chasses": [
+          {
+            "minX": -1120,
+            "minY": 210,
+            "maxX": -700,
+            "maxY": 490,
+            "angle": 0,
+            "allure": 130
+          },
+          {
+            "minX": -700,
+            "minY": 210,
+            "maxX": 1000,
+            "maxY": 490,
+            "angle": 0,
+            "allure": 215
+          },
+          {
+            "minX": -1120,
+            "minY": -490,
+            "maxX": -700,
+            "maxY": -210,
+            "angle": 0,
+            "allure": 130
+          },
+          {
+            "minX": -700,
+            "minY": -490,
+            "maxX": 400,
+            "maxY": -210,
+            "angle": 0,
+            "allure": 215
+          },
+          {
+            "minX": -900,
+            "minY": -880,
+            "maxX": 1000,
+            "maxY": -620,
+            "angle": 180,
+            "allure": 200
+          }
+        ],
+        "caches": [
+          {
+            "minX": 450,
+            "minY": -900,
+            "maxX": 1100,
+            "maxY": -200
+          }
+        ],
+        "condensats": [
+          {
+            "x": -1250,
+            "y": 250,
+            "cl": 2
+          },
+          {
+            "x": -300,
+            "y": 350,
+            "cl": 2
+          },
+          {
+            "x": 350,
+            "y": 350,
+            "cl": 2
+          },
+          {
+            "x": 850,
+            "y": 350,
+            "cl": 2
+          },
+          {
+            "x": 1300,
+            "y": 350,
+            "cl": 2
+          },
+          {
+            "x": -1250,
+            "y": -250,
+            "cl": 2
+          },
+          {
+            "x": -300,
+            "y": -350,
+            "cl": 2
+          },
+          {
+            "x": -300,
+            "y": -750,
+            "cl": 2
+          },
+          {
+            "x": 800,
+            "y": -600,
+            "cl": 12
+          },
+          {
+            "x": 600,
+            "y": -780,
+            "cl": 6
+          }
+        ],
+        "lumieres": [
+          {
+            "x": -1500,
+            "y": 820,
+            "direction": 280
+          },
+          {
+            "x": -1500,
+            "y": -820,
+            "direction": 80
+          },
+          {
+            "x": 750,
+            "y": -250,
+            "couleur": "#ffe3b0",
+            "direction": 270
+          },
+          {
+            "x": 1500,
+            "y": 820,
+            "couleur": "#c9ffe9",
+            "direction": 270
+          }
+        ]
+      }
+    },
+    {
+      "id": "le-tirage",
+      "auteur": "JU",
+      "majAt": "2026-12-15T22:33:46.334Z",
+      "codeAuteur": "JU",
+      "codeAt": "2026-12-15T22:33:46.334Z",
+      "level": {
+        "name": "Le tirage",
+        "code": "323",
+        "journal": "Le courant du bas pousse contre une grille ; passé la grille il s’éteint, et le nuage cale. Un souffle vers le haut rattrape la cheminée, un souffle vers la droite trouve la réserve. — Quart d’observation",
+        "bounds": {
+          "minX": -1500,
+          "minY": -900,
+          "maxX": 1500,
+          "maxY": 900
+        },
+        "spawn": {
+          "x": -1250,
+          "y": -650,
+          "n": 900
+        },
+        "exit": {
+          "minX": -1420,
+          "minY": 560,
+          "maxX": -1180,
+          "maxY": 800
+        },
+        "boxes": [
+          {
+            "minX": -1500,
+            "minY": -400,
+            "maxX": 650,
+            "maxY": 450,
+            "material": 0
+          },
+          {
+            "minX": 300,
+            "minY": -900,
+            "maxX": 360,
+            "maxY": -400,
+            "material": 5
+          },
+          {
+            "minX": 1210,
+            "minY": -440,
+            "maxX": 1500,
+            "maxY": 450,
+            "material": 0
+          },
+          {
+            "minX": 1200,
+            "minY": -500,
+            "maxX": 1500,
+            "maxY": -440,
+            "material": 0
+          },
+          {
+            "minX": 1320,
+            "minY": -880,
+            "maxX": 1420,
+            "maxY": -840,
+            "material": 9
+          },
+          {
+            "minX": 940,
+            "minY": -760,
+            "maxX": 1060,
+            "maxY": -640,
+            "forme": 1,
+            "material": 0
+          },
+          {
+            "minX": 650,
+            "minY": -400,
+            "maxX": 700,
+            "maxY": -350,
+            "forme": 3,
+            "p0": 3,
+            "material": 0
+          },
+          {
+            "minX": -300,
+            "minY": 450,
+            "maxX": 150,
+            "maxY": 890,
+            "material": 11
+          },
+          {
+            "minX": 1300,
+            "minY": 700,
+            "maxX": 1500,
+            "maxY": 900,
+            "forme": 3,
+            "p0": 2,
+            "material": 0
+          },
+          {
+            "minX": -1500,
+            "minY": 750,
+            "maxX": -1350,
+            "maxY": 900,
+            "forme": 3,
+            "p0": 3,
+            "material": 0
+          },
+          {
+            "minX": -560,
+            "minY": 450,
+            "maxX": -500,
+            "maxY": 520,
+            "material": 0
+          },
+          {
+            "minX": -560,
+            "minY": 830,
+            "maxX": -500,
+            "maxY": 900,
+            "material": 0
+          },
+          {
+            "minX": -1500,
+            "minY": -900,
+            "maxX": -1350,
+            "maxY": -750,
+            "forme": 3,
+            "material": 0
+          },
+          {
+            "minX": -1500,
+            "minY": -550,
+            "maxX": -1350,
+            "maxY": -400,
+            "forme": 3,
+            "p0": 3,
+            "material": 0
+          },
+          {
+            "minX": -250,
+            "minY": -910,
+            "maxX": -150,
+            "maxY": -810,
+            "forme": 1,
+            "material": 0
+          },
+          {
+            "minX": -250,
+            "minY": -490,
+            "maxX": -150,
+            "maxY": -390,
+            "forme": 1,
+            "material": 0
+          }
+        ],
+        "sponges": [],
+        "labels": [],
+        "zones": [
+          {
+            "minX": -1500,
+            "minY": 450,
+            "maxX": -500,
+            "maxY": 900,
+            "force": "eau"
+          }
+        ],
+        "par": 1,
+        "dashBudget": 2,
+        "etats": "libres",
+        "exige": [
+          "vapeur"
+        ],
+        "chasses": [
+          {
+            "minX": -1050,
+            "minY": -800,
+            "maxX": -700,
+            "maxY": -500,
+            "angle": 0,
+            "allure": 130
+          },
+          {
+            "minX": -700,
+            "minY": -800,
+            "maxX": 560,
+            "maxY": -500,
+            "angle": 0,
+            "allure": 200
+          },
+          {
+            "minX": 700,
+            "minY": -420,
+            "maxX": 1160,
+            "maxY": 540,
+            "angle": 90,
+            "allure": 200
+          },
+          {
+            "minX": 300,
+            "minY": 500,
+            "maxX": 1200,
+            "maxY": 800,
+            "angle": 180,
+            "allure": 130
+          },
+          {
+            "minX": -800,
+            "minY": 500,
+            "maxX": 300,
+            "maxY": 800,
+            "angle": 180,
+            "allure": 215
+          }
+        ],
+        "caches": [
+          {
+            "minX": 1200,
+            "minY": -900,
+            "maxX": 1500,
+            "maxY": -500
+          }
+        ],
+        "condensats": [
+          {
+            "x": -900,
+            "y": -650,
+            "cl": 2
+          },
+          {
+            "x": -100,
+            "y": -650,
+            "cl": 2
+          },
+          {
+            "x": 500,
+            "y": -650,
+            "cl": 2
+          },
+          {
+            "x": 900,
+            "y": -300,
+            "cl": 2
+          },
+          {
+            "x": 925,
+            "y": 200,
+            "cl": 2
+          },
+          {
+            "x": 700,
+            "y": 650,
+            "cl": 2
+          },
+          {
+            "x": 0,
+            "y": 650,
+            "cl": 2
+          },
+          {
+            "x": -900,
+            "y": 650,
+            "cl": 2
+          },
+          {
+            "x": 1380,
+            "y": -700,
+            "cl": 12
+          },
+          {
+            "x": 1280,
+            "y": -600,
+            "cl": 6
+          }
+        ],
+        "lumieres": [
+          {
+            "x": -1250,
+            "y": -460,
+            "direction": 280
+          },
+          {
+            "x": 925,
+            "y": -850,
+            "couleur": "#ffd9b0",
+            "direction": 90
+          },
+          {
+            "x": 600,
+            "y": 860,
+            "couleur": "#ffd9b0",
+            "direction": 270
+          },
+          {
+            "x": -1000,
+            "y": 860,
+            "couleur": "#c9ffe9",
+            "direction": 270
+          }
+        ]
+      }
+    },
+    {
+      "id": "le-huit",
+      "auteur": "JU",
+      "majAt": "2026-12-15T22:38:48.012Z",
+      "codeAuteur": "JU",
+      "codeAt": "2026-12-15T22:38:48.012Z",
+      "level": {
+        "name": "Le huit",
+        "code": "313",
+        "journal": "Trois tubes de lancement, deux puits. Gelé, l’échantillon ne se pilote plus : c’est le tube choisi qui écrit toute la course. L’un trace un S jusqu’au sas, l’autre un huit entier autour des deux puits. — Quart d’observation",
+        "bounds": {
+          "minX": -2100,
+          "minY": -900,
+          "maxX": 1800,
+          "maxY": 900
+        },
+        "spawn": {
+          "x": -1950,
+          "y": 300,
+          "n": 900
+        },
+        "exit": {
+          "minX": 780,
+          "minY": -700,
+          "maxX": 1020,
+          "maxY": -460
+        },
+        "boxes": [
+          {
+            "minX": -1400,
+            "minY": 760,
+            "maxX": -1000,
+            "maxY": 900,
+            "material": 0
+          },
+          {
+            "minX": -1400,
+            "minY": 410,
+            "maxX": -1000,
+            "maxY": 540,
+            "material": 0
+          },
+          {
+            "minX": -1400,
+            "minY": 110,
+            "maxX": -1000,
+            "maxY": 190,
+            "material": 0
+          },
+          {
+            "minX": -1400,
+            "minY": -900,
+            "maxX": -1000,
+            "maxY": -110,
+            "material": 0
+          },
+          {
+            "minX": -1550,
+            "minY": 760,
+            "maxX": -1400,
+            "maxY": 900,
+            "forme": 3,
+            "p0": 1,
+            "material": 0
+          },
+          {
+            "minX": -1550,
+            "minY": -260,
+            "maxX": -1400,
+            "maxY": -110,
+            "forme": 3,
+            "p0": 2,
+            "material": 0
+          },
+          {
+            "minX": -1000,
+            "minY": -900,
+            "maxX": -150,
+            "maxY": -420,
+            "material": 0
+          },
+          {
+            "minX": -150,
+            "minY": -900,
+            "maxX": 250,
+            "maxY": -420,
+            "forme": 3,
+            "material": 0
+          },
+          {
+            "minX": 1350,
+            "minY": 300,
+            "maxX": 1800,
+            "maxY": 900,
+            "material": 0
+          },
+          {
+            "minX": 1000,
+            "minY": 600,
+            "maxX": 1350,
+            "maxY": 900,
+            "forme": 3,
+            "p0": 2,
+            "material": 0
+          },
+          {
+            "minX": -1000,
+            "minY": 760,
+            "maxX": -700,
+            "maxY": 900,
+            "forme": 3,
+            "p0": 3,
+            "material": 0
+          },
+          {
+            "minX": -1400,
+            "minY": 540,
+            "maxX": -1350,
+            "maxY": 760,
+            "material": 8
+          },
+          {
+            "minX": -1400,
+            "minY": 190,
+            "maxX": -1350,
+            "maxY": 410,
+            "material": 8
+          },
+          {
+            "minX": -1400,
+            "minY": -110,
+            "maxX": -1350,
+            "maxY": 110,
+            "material": 8
+          },
+          {
+            "minX": 1500,
+            "minY": -900,
+            "maxX": 1800,
+            "maxY": -600,
+            "forme": 3,
+            "p0": 1,
+            "material": 0
+          },
+          {
+            "minX": -2100,
+            "minY": 700,
+            "maxX": -1900,
+            "maxY": 900,
+            "forme": 3,
+            "p0": 3,
+            "material": 0
+          },
+          {
+            "minX": -2100,
+            "minY": -900,
+            "maxX": -1900,
+            "maxY": -700,
+            "forme": 3,
+            "material": 0
+          },
+          {
+            "minX": -1840,
+            "minY": -390,
+            "maxX": -1660,
+            "maxY": -210,
+            "forme": 1,
+            "material": 0
+          },
+          {
+            "minX": -2100,
+            "minY": -500,
+            "maxX": -1700,
+            "maxY": -440,
+            "material": 0
+          }
+        ],
+        "sponges": [],
+        "labels": [],
+        "par": 1,
+        "etats": "libres",
+        "exige": [
+          "glace"
+        ],
+        "chasses": [
+          {
+            "minX": -1500,
+            "minY": 545,
+            "maxX": -1000,
+            "maxY": 755,
+            "angle": 0,
+            "allure": 215
+          },
+          {
+            "minX": -1500,
+            "minY": 195,
+            "maxX": -1000,
+            "maxY": 405,
+            "angle": 0,
+            "allure": 215
+          },
+          {
+            "minX": -1500,
+            "minY": -105,
+            "maxX": -1000,
+            "maxY": 105,
+            "angle": 0,
+            "allure": 215
+          }
+        ],
+        "puits": [
+          {
+            "x": -450,
+            "y": 200,
+            "force": 300,
+            "rayon": 450,
+            "portee": 700
+          },
+          {
+            "x": 450,
+            "y": -200,
+            "force": 300,
+            "rayon": 450,
+            "portee": 700
+          }
+        ],
+        "caches": [
+          {
+            "minX": 250,
+            "minY": -900,
+            "maxX": 650,
+            "maxY": -640
+          },
+          {
+            "minX": -2100,
+            "minY": -900,
+            "maxX": -1700,
+            "maxY": -500
+          }
+        ],
+        "condensats": [
+          {
+            "x": -1700,
+            "y": 300,
+            "cl": 2
+          },
+          {
+            "x": -600,
+            "y": 230,
+            "cl": 2
+          },
+          {
+            "x": 150,
+            "y": 140,
+            "cl": 2
+          },
+          {
+            "x": 760,
+            "y": -320,
+            "cl": 2
+          },
+          {
+            "x": -350,
+            "y": 140,
+            "cl": 2
+          },
+          {
+            "x": 250,
+            "y": 400,
+            "cl": 2
+          },
+          {
+            "x": 640,
+            "y": 470,
+            "cl": 2
+          },
+          {
+            "x": 1100,
+            "y": 100,
+            "cl": 2
+          },
+          {
+            "x": 1140,
+            "y": -450,
+            "cl": 2
+          },
+          {
+            "x": 440,
+            "y": -760,
+            "cl": 12
+          },
+          {
+            "x": -1900,
+            "y": -620,
+            "cl": 6
+          }
+        ],
+        "lumieres": [
+          {
+            "x": -1950,
+            "y": 820,
+            "direction": 290
+          },
+          {
+            "x": -450,
+            "y": 820,
+            "couleur": "#d9c9ff",
+            "direction": 270
+          },
+          {
+            "x": 450,
+            "y": -820,
+            "couleur": "#d9c9ff",
+            "direction": 90
+          },
+          {
+            "x": 1250,
+            "y": -820,
+            "couleur": "#c9ffe9",
+            "direction": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "la-cage",
+      "auteur": "JU",
+      "majAt": "2026-12-15T22:40:14.917Z",
+      "codeAuteur": "JU",
+      "codeAt": "2026-12-15T22:40:14.917Z",
+      "level": {
+        "name": "La cage",
+        "code": "303",
+        "journal": "Il naît en orbite, au cœur d’une cage ronde. Pousser dans le sens de la course allonge la ronde un quart de tour plus loin : c’est l’instant de la poussée qui choisit la porte. À l’est le sas, au nord la réserve, à l’ouest un tampon qui boit. — Quart d’observation",
+        "bounds": {
+          "minX": -1500,
+          "minY": -900,
+          "maxX": 1500,
+          "maxY": 900
+        },
+        "spawn": {
+          "x": 300,
+          "y": 0,
+          "n": 900,
+          "impulsion": {
+            "angle": 90,
+            "vitesse": 232
+          }
+        },
+        "exit": {
+          "minX": 520,
+          "minY": -120,
+          "maxX": 760,
+          "maxY": 120
+        },
+        "boxes": [
+          {
+            "minX": 329.332,
+            "minY": 117.02,
+            "maxX": 432.268,
+            "maxY": 644.579,
+            "angle": 45,
+            "forme": 4,
+            "p0": 0.0847457627118647,
+            "p1": 25,
+            "material": 0
+          },
+          {
+            "minX": -581.155,
+            "minY": -660.502,
+            "maxX": -28.743,
+            "maxY": 512.543,
+            "angle": -166.36,
+            "forme": 4,
+            "p0": 0.08474576271186432,
+            "p1": 83.64,
+            "material": 0
+          },
+          {
+            "minX": 260.735,
+            "minY": -728.133,
+            "maxX": 393.274,
+            "maxY": -90.065,
+            "angle": -51.36,
+            "forme": 4,
+            "p0": 0.08474576271186465,
+            "p1": 31.36,
+            "material": 0
+          },
+          {
+            "minX": -1500,
+            "minY": 300,
+            "maxX": -900,
+            "maxY": 900,
+            "forme": 3,
+            "p0": 3,
+            "material": 0
+          },
+          {
+            "minX": -1500,
+            "minY": -900,
+            "maxX": -900,
+            "maxY": -300,
+            "forme": 3,
+            "material": 0
+          },
+          {
+            "minX": 900,
+            "minY": -900,
+            "maxX": 1500,
+            "maxY": -300,
+            "forme": 3,
+            "p0": 1,
+            "material": 0
+          },
+          {
+            "minX": 900,
+            "minY": 300,
+            "maxX": 1500,
+            "maxY": 900,
+            "forme": 3,
+            "p0": 2,
+            "material": 0
+          },
+          {
+            "minX": -210,
+            "minY": 640,
+            "maxX": 210,
+            "maxY": 700,
+            "material": 0
+          },
+          {
+            "minX": -210,
+            "minY": 560,
+            "maxX": -150,
+            "maxY": 640,
+            "material": 0
+          },
+          {
+            "minX": 150,
+            "minY": 560,
+            "maxX": 210,
+            "maxY": 640,
+            "material": 0
+          },
+          {
+            "minX": -1240,
+            "minY": -90,
+            "maxX": -1060,
+            "maxY": 90,
+            "forme": 1,
+            "material": 0
+          },
+          {
+            "minX": -70,
+            "minY": -850,
+            "maxX": 70,
+            "maxY": -710,
+            "forme": 1,
+            "material": 0
+          }
+        ],
+        "sponges": [
+          {
+            "minX": -538,
+            "minY": -96,
+            "cols": 2,
+            "rows": 8,
+            "cellSize": 24,
+            "capacityPerCell": 5
+          }
+        ],
+        "labels": [],
+        "par": 1,
+        "puits": [
+          {
+            "x": 0,
+            "y": 0,
+            "force": 360,
+            "rayon": 600,
+            "portee": 900
+          }
+        ],
+        "caches": [
+          {
+            "minX": -150,
+            "minY": 470,
+            "maxX": 150,
+            "maxY": 640
+          }
+        ],
+        "condensats": [
+          {
+            "x": 0,
+            "y": 300,
+            "cl": 2
+          },
+          {
+            "x": -300,
+            "y": 0,
+            "cl": 2
+          },
+          {
+            "x": 0,
+            "y": -300,
+            "cl": 2
+          },
+          {
+            "x": -320,
+            "y": 320,
+            "cl": 2
+          },
+          {
+            "x": 320,
+            "y": -320,
+            "cl": 2
+          },
+          {
+            "x": 0,
+            "y": 510,
+            "cl": 12
+          },
+          {
+            "x": -90,
+            "y": 490,
+            "cl": 6
+          },
+          {
+            "x": 90,
+            "y": 490,
+            "cl": 6
+          }
+        ],
+        "lumieres": [
+          {
+            "x": 0,
+            "y": 0,
+            "couleur": "#d9c9ff",
+            "direction": 90
+          },
+          {
+            "x": -1200,
+            "y": 700,
+            "direction": 300
+          },
+          {
+            "x": 1300,
+            "y": -700,
+            "couleur": "#c9ffe9",
+            "direction": 120
+          }
+        ]
+      }
+    },
+    {
+      "id": "l-il-du-cyclone",
+      "auteur": "JU",
+      "majAt": "2026-12-15T22:41:24.459Z",
+      "codeAuteur": "JU",
+      "codeAt": "2026-12-15T22:41:24.459Z",
+      "level": {
+        "name": "L’œil du cyclone",
+        "code": "323",
+        "journal": "Derrière la grille, un puits tire tout à lui. L’eau s’y plaque ; le nuage la traverse et tombe en spirale jusqu’à l’œil, où un surchauffeur l’attend. De là, un souffle vers l’un des deux courants de sortie. — Quart d’observation",
+        "bounds": {
+          "minX": -1500,
+          "minY": -900,
+          "maxX": 1500,
+          "maxY": 900
+        },
+        "spawn": {
+          "x": -1250,
+          "y": 0,
+          "n": 900
+        },
+        "exit": {
+          "minX": 1180,
+          "minY": 520,
+          "maxX": 1420,
+          "maxY": 760
+        },
+        "boxes": [
+          {
+            "minX": -430,
+            "minY": -900,
+            "maxX": -370,
+            "maxY": 900,
+            "material": 5
+          },
+          {
+            "minX": 150,
+            "minY": -20,
+            "maxX": 190,
+            "maxY": 20,
+            "material": 9
+          },
+          {
+            "minX": 77.2,
+            "minY": -29.301,
+            "maxX": 336.513,
+            "maxY": 869.587,
+            "angle": 102.5,
+            "forme": 4,
+            "p0": 0.08928571428571419,
+            "p1": 52.5,
+            "material": 0
+          },
+          {
+            "minX": 77.2,
+            "minY": -869.587,
+            "maxX": 336.513,
+            "maxY": 29.301,
+            "angle": -102.5,
+            "forme": 4,
+            "p0": 0.08928571428571429,
+            "p1": 52.5,
+            "material": 0
+          },
+          {
+            "minX": 731.551,
+            "minY": -35.405,
+            "maxX": 928.154,
+            "maxY": 14.595,
+            "angle": 88.88,
+            "forme": 2,
+            "material": 0
+          },
+          {
+            "minX": 794.348,
+            "minY": 48.287,
+            "maxX": 865.356,
+            "maxY": 98.287,
+            "angle": -82.12,
+            "forme": 2,
+            "material": 0
+          },
+          {
+            "minX": 1050,
+            "minY": -120,
+            "maxX": 1380,
+            "maxY": 120,
+            "material": 0
+          },
+          {
+            "minX": 1300,
+            "minY": 750,
+            "maxX": 1500,
+            "maxY": 900,
+            "forme": 3,
+            "p0": 2,
+            "material": 0
+          },
+          {
+            "minX": 1300,
+            "minY": -900,
+            "maxX": 1500,
+            "maxY": -750,
+            "forme": 3,
+            "p0": 1,
+            "material": 0
+          },
+          {
+            "minX": -370,
+            "minY": 600,
+            "maxX": -70,
+            "maxY": 900,
+            "forme": 3,
+            "p0": 3,
+            "material": 0
+          },
+          {
+            "minX": -370,
+            "minY": -900,
+            "maxX": -70,
+            "maxY": -600,
+            "forme": 3,
+            "material": 0
+          },
+          {
+            "minX": -1500,
+            "minY": 700,
+            "maxX": -1300,
+            "maxY": 900,
+            "forme": 3,
+            "p0": 3,
+            "material": 0
+          },
+          {
+            "minX": -1500,
+            "minY": -900,
+            "maxX": -1300,
+            "maxY": -700,
+            "forme": 3,
+            "material": 0
+          },
+          {
+            "minX": -990,
+            "minY": 360,
+            "maxX": -810,
+            "maxY": 540,
+            "forme": 1,
+            "material": 0
+          },
+          {
+            "minX": -990,
+            "minY": -540,
+            "maxX": -810,
+            "maxY": -360,
+            "forme": 1,
+            "material": 0
+          },
+          {
+            "minX": -1500,
+            "minY": -560,
+            "maxX": -1150,
+            "maxY": -500,
+            "material": 0
+          }
+        ],
+        "sponges": [],
+        "labels": [],
+        "zones": [
+          {
+            "minX": 1060,
+            "minY": -900,
+            "maxX": 1500,
+            "maxY": 900,
+            "force": "eau"
+          }
+        ],
+        "par": 1,
+        "dashBudget": 2,
+        "etats": "libres",
+        "exige": [
+          "vapeur"
+        ],
+        "chasses": [
+          {
+            "minX": 560,
+            "minY": 120,
+            "maxX": 1060,
+            "maxY": 480,
+            "angle": 25,
+            "allure": 200
+          },
+          {
+            "minX": 1060,
+            "minY": 250,
+            "maxX": 1300,
+            "maxY": 650,
+            "angle": 60,
+            "allure": 130
+          },
+          {
+            "minX": 560,
+            "minY": -480,
+            "maxX": 1060,
+            "maxY": -120,
+            "angle": -25,
+            "allure": 200
+          },
+          {
+            "minX": 1060,
+            "minY": -650,
+            "maxX": 1300,
+            "maxY": -250,
+            "angle": -60,
+            "allure": 130
+          }
+        ],
+        "puits": [
+          {
+            "x": 300,
+            "y": 0,
+            "force": 300,
+            "rayon": 450,
+            "portee": 1100
+          }
+        ],
+        "caches": [
+          {
+            "minX": 1060,
+            "minY": -900,
+            "maxX": 1500,
+            "maxY": -120
+          },
+          {
+            "minX": -1500,
+            "minY": -900,
+            "maxX": -1150,
+            "maxY": -560
+          }
+        ],
+        "condensats": [
+          {
+            "x": -800,
+            "y": 0,
+            "cl": 2
+          },
+          {
+            "x": -150,
+            "y": 30,
+            "cl": 2
+          },
+          {
+            "x": 300,
+            "y": 150,
+            "cl": 2
+          },
+          {
+            "x": 700,
+            "y": 260,
+            "cl": 2
+          },
+          {
+            "x": 1000,
+            "y": 400,
+            "cl": 2
+          },
+          {
+            "x": 700,
+            "y": -260,
+            "cl": 2
+          },
+          {
+            "x": 1250,
+            "y": -600,
+            "cl": 12
+          },
+          {
+            "x": -1320,
+            "y": -720,
+            "cl": 6
+          }
+        ],
+        "lumieres": [
+          {
+            "x": -1250,
+            "y": 800,
+            "direction": 290
+          },
+          {
+            "x": 300,
+            "y": 0,
+            "couleur": "#ffd9b0",
+            "direction": 90
+          },
+          {
+            "x": 1250,
+            "y": 850,
+            "couleur": "#c9ffe9",
+            "direction": 270
+          }
+        ]
       }
     }
   ]
