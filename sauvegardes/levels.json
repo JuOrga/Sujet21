@@ -25402,7 +25402,7 @@
     {
       "id": "serpentin",
       "auteur": "BOIZ",
-      "majAt": "2026-12-15T17:02:25.505Z",
+      "majAt": "2026-12-21T16:38:35.940Z",
       "codeAuteur": "BOIZ",
       "codeAt": "2026-12-15T16:21:47.223Z",
       "level": {
@@ -25411,8 +25411,8 @@
         "journal": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
         "bounds": {
           "minX": -1599,
-          "minY": -754,
-          "maxX": 1299,
+          "minY": -1600,
+          "maxX": 1700,
           "maxY": 751
         },
         "spawn": {
@@ -25421,10 +25421,10 @@
           "n": 900
         },
         "exit": {
-          "minX": 1024.25,
-          "minY": -75,
-          "maxX": 1174.25,
-          "maxY": 75
+          "minX": 1474.5,
+          "minY": -150,
+          "maxX": 1624.5,
+          "maxY": 0
         },
         "boxes": [
           {
@@ -25440,7 +25440,7 @@
           },
           {
             "minX": -1199.5,
-            "minY": -250,
+            "minY": -556,
             "maxX": -1099.5,
             "maxY": 250,
             "material": 9
@@ -25496,22 +25496,116 @@
             "material": 6
           },
           {
-            "minX": 449.14979832428617,
-            "minY": -700,
-            "maxX": 750.3502016757138,
-            "maxY": -99.62011353787238,
+            "minX": 449.39979832428617,
+            "minY": -703,
+            "maxX": 750.6002016757138,
+            "maxY": -102.62011353787238,
             "angle": -90,
             "forme": 4,
             "p0": 0.33,
             "p2": 1,
             "material": 6
+          },
+          {
+            "minX": 948.8997983242862,
+            "minY": 101,
+            "maxX": 1250.1002016757138,
+            "maxY": 701.3798864621276,
+            "angle": 90,
+            "forme": 4,
+            "p0": 0.33,
+            "p2": 1,
+            "material": 6
+          },
+          {
+            "minX": 1299,
+            "minY": -556,
+            "maxX": 1399,
+            "maxY": 250,
+            "material": 9
+          },
+          {
+            "minX": 1173.1519715523407,
+            "minY": -929.8944578384145,
+            "maxX": 1333.2662552707282,
+            "maxY": -499.11738382454985,
+            "angle": -45.75,
+            "forme": 4,
+            "p0": 0.33,
+            "p1": 45.75,
+            "p2": 1,
+            "material": 6
+          },
+          {
+            "minX": -1134.1967198534028,
+            "minY": -925.7643058060528,
+            "maxX": -975.9593559520406,
+            "maxY": -500.51711359744513,
+            "angle": -135,
+            "forme": 4,
+            "p0": 0.33,
+            "p1": 45,
+            "p2": 1,
+            "material": 6
+          },
+          {
+            "minX": -898,
+            "minY": -859,
+            "maxX": -397,
+            "maxY": -759,
+            "material": 9
+          },
+          {
+            "minX": -319,
+            "minY": -1125,
+            "maxX": -157.62103426363183,
+            "maxY": -690.5772864981818,
+            "angle": 43.75,
+            "forme": 4,
+            "p0": 0.33,
+            "p1": 46.25,
+            "p2": 1,
+            "material": 6
+          },
+          {
+            "minX": -196,
+            "minY": -1569,
+            "maxX": -96,
+            "maxY": -1069,
+            "material": 7
+          },
+          {
+            "minX": 596.5,
+            "minY": -859,
+            "maxX": 1097.5,
+            "maxY": -759,
+            "material": 9
+          },
+          {
+            "minX": 357,
+            "minY": -1122,
+            "maxX": 518.3789657363682,
+            "maxY": -687.5772864981818,
+            "angle": 135,
+            "forme": 4,
+            "p0": 0.33,
+            "p1": 46.25,
+            "p2": 1,
+            "material": 6
+          },
+          {
+            "minX": 292,
+            "minY": -1564,
+            "maxX": 392,
+            "maxY": -1064,
+            "material": 5
           }
         ],
         "sponges": [],
         "labels": [
           {
-            "x": 1099,
-            "y": 0,
+            "x": 1567,
+            "y": -90,
             "text": "SAS",
             "tone": "sas"
           }
@@ -25519,24 +25613,29 @@
         "par": 3,
         "condensats": [
           {
-            "x": -899,
-            "y": 352,
+            "x": -898,
+            "y": 252,
             "cl": 6
           },
           {
-            "x": -400,
-            "y": -354,
+            "x": -401,
+            "y": -254,
             "cl": 9
           },
           {
-            "x": 99,
-            "y": 353,
+            "x": 101,
+            "y": 252,
             "cl": 6
           },
           {
-            "x": 599,
-            "y": -355,
+            "x": 600,
+            "y": -255,
             "cl": 9
+          },
+          {
+            "x": 1101,
+            "y": 253,
+            "cl": 6
           }
         ]
       }
@@ -31104,6 +31203,120 @@
             "direction": 270
           }
         ]
+      }
+    },
+    {
+      "id": "nouveau-tableau-20",
+      "auteur": "BOIZ",
+      "majAt": "2026-12-21T17:05:25.029Z",
+      "codeAuteur": "BOIZ",
+      "codeAt": "2026-12-21T16:50:40.597Z",
+      "level": {
+        "name": "Nouveau tableau",
+        "code": "21-?",
+        "journal": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
+        "bounds": {
+          "minX": -1200,
+          "minY": -750,
+          "maxX": 1200,
+          "maxY": 750
+        },
+        "spawn": {
+          "x": -1100,
+          "y": 500,
+          "n": 900
+        },
+        "exit": {
+          "minX": 1040,
+          "minY": -120,
+          "maxX": 1180,
+          "maxY": 120
+        },
+        "boxes": [
+          {
+            "minX": -800,
+            "minY": 240,
+            "maxX": 200,
+            "maxY": 320,
+            "material": 4
+          },
+          {
+            "minX": -800,
+            "minY": 670,
+            "maxX": 200,
+            "maxY": 750,
+            "material": 4
+          },
+          {
+            "minX": -1200,
+            "minY": 680,
+            "maxX": -800,
+            "maxY": 750,
+            "forme": 3,
+            "p0": 2,
+            "material": 0
+          },
+          {
+            "minX": -1200,
+            "minY": 240,
+            "maxX": -800,
+            "maxY": 310,
+            "forme": 3,
+            "p0": 1,
+            "material": 0
+          },
+          {
+            "minX": 200,
+            "minY": -180,
+            "maxX": 450,
+            "maxY": 320,
+            "forme": 4,
+            "p0": 0.32,
+            "p2": 1,
+            "material": 4
+          },
+          {
+            "minX": 200,
+            "minY": -611,
+            "maxX": 880,
+            "maxY": 750,
+            "forme": 4,
+            "material": 0,
+            "p0": 0.12,
+            "p2": 1
+          },
+          {
+            "minX": 1110,
+            "minY": -611,
+            "maxX": 1460,
+            "maxY": -261,
+            "material": 0
+          },
+          {
+            "minX": -800,
+            "minY": -180,
+            "maxX": 200,
+            "maxY": -100,
+            "material": 4
+          },
+          {
+            "minX": -800,
+            "minY": -611,
+            "maxX": 200,
+            "maxY": -531,
+            "material": 4
+          }
+        ],
+        "sponges": [],
+        "labels": [
+          {
+            "x": 1110,
+            "y": 0,
+            "text": "SAS",
+            "tone": "sas"
+          }
+        ],
+        "par": 3
       }
     }
   ]
