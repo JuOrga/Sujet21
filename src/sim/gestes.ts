@@ -85,6 +85,11 @@ export interface Courant {
   reste: number
 }
 
+/** Un bloc se trouve-t-il dans l'emprise de cette porte ? */
+export function porteCalee(b: FormeBox | null, blocs: readonly BlocFige[]): boolean {
+  return b !== null && blocs.some((c) => c.minX < b.maxX && c.maxX > b.minX && c.minY < b.maxY && c.maxY > b.minY)
+}
+
 /** Un bloc de glace cloué dans la salle, vu de l'extérieur (laser, portes). */
 export interface BlocFige {
   numero: number
@@ -111,7 +116,7 @@ export class Gestes {
   private boulet = 0
   private bras = { actif: false, L: 0, dx: 1, dy: 0, n: 0, accroche: false, ax: 0, ay: 0, servi: false }
   private colles = false
-  private part = { posee: false, x: 0, y: 0, rappel: 0 }
+  private part = { posee: false, x: 0, y: 0, n: 0, rappel: 0 }
   private fissures = 0
   private crampon = { pris: false, vitesse: 0, repos: 0 }
   private vitesseAvant = 0
@@ -128,6 +133,12 @@ export class Gestes {
 
   get partPosee(): boolean {
     return this.part.posee
+  }
+  /** où elle attend, pour le dessin */
+  get partLaissee(): { x: number; y: number; rayon: number; rappel: boolean } | null {
+    const p = this.part
+    if (!p.posee) return null
+    return { x: p.x, y: p.y, rayon: this.sim.params.particleSpacing * Math.sqrt((p.n * 0.866) / Math.PI), rappel: p.rappel > 0 }
   }
   get abrite(): 'coque' | 'capsule' | null {
     return this.abri.sorte
@@ -590,7 +601,7 @@ export class Gestes {
       px += s.posX[i]
       py += s.posY[i]
     }
-    this.part = { posee: true, x: px / n, y: py / n, rappel: 0 }
+    this.part = { posee: true, x: px / n, y: py / n, n, rappel: 0 }
     s.updatePlayerStats()
     return true
   }
@@ -668,6 +679,7 @@ export class Gestes {
         s.velY[i] += (dy * v - s.velY[i]) * k
       }
     }
+    p.n = n
     if (n === 0) p.posee = false
     else if (rappel && p.rappel <= 0) {
       let x = 0
@@ -1121,10 +1133,18 @@ export class Gestes {
   // LA CAPSULE ajoute le gaz au cœur : pressée, l'eau pousse plus fort.
   enCoque(sorte: 'coque' | 'capsule'): boolean {
     const s = this.sim
-    if (!this.ajouts.has(sorte) || this.abri.sorte || !this.entier('eau')) return false
+    // l'appui long commence un gel : un corps encore froid du gel précédent
+    // est déjà pris quand la coque se décide. Seule la vapeur l'interdit.
+    if (!this.ajouts.has(sorte) || this.abri.sorte || !(this.entier('eau', 0.01) || this.entier('glace'))) return false
+    if (this.entier('vapeur', 0.3)) return false
     this.rangeBras()
     this.finAncrage()
     s.updatePlayerStats()
+    for (const i of this.corps()) {
+      s.frozen[i] = 0
+      s.frost[i] = 0
+      s.welded[i] = 0
+    }
     for (const i of this.surface(G.coqueEpaisseur)) {
       s.marque[i] = MARQUE_COQUE
       s.frost[i] = 1

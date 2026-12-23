@@ -306,6 +306,19 @@ describe('les coques', () => {
     expect(s.stats.velX).toBeGreaterThan(235)
   })
 
+  it('un corps déjà pris par le gel qu’on tient garde son eau dedans', () => {
+    const { s, g } = monte({ ajouts: ['coque'] })
+    s.freezeIntent = true
+    avance(s, g, 0.7)
+    s.freezeIntent = false
+    expect(g.enCoque('coque')).toBe(true)
+    avance(s, g, 0.3)
+    let eau = 0
+    for (let i = 0; i < s.count; i++) if (s.frozen[i] === 0) eau++
+    expect(eau / s.count).toBeGreaterThan(0.4)
+    expect(g.abrite).toBe('coque')
+  })
+
   it('elle tient aux petits chocs et se fend au premier gros', () => {
     for (const [v, tient] of [[100, true], [400, false]] as const) {
       const { s, g } = monte({ boites: [mur(200)], ajouts: ['coque'] })

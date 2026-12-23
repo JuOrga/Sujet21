@@ -2,6 +2,8 @@
 // , et . règlent le time warp par crans ; espace = pause ; R = recommencer.
 // Molette : zoom manuel. Clic droit MAINTENU : déplacer la caméra (on
 // « attrape » le monde) ; clic droit bref : vortex de regroupement (sandbox).
+// Dès qu'un geste de l'arbre est en main, le clic droit le fait et la caméra
+// passe au bouton du milieu.
 // Le bouton ⌖ recadre sur le corps (zoom et caméra automatiques).
 //
 // Tactile : un doigt = éjecter ; deux doigts = pincer pour zoomer ET glisser
@@ -100,7 +102,9 @@ export class Input {
   /** Une demande de transformation MANUELLE. Re-demander l'état courant,
    * c'est demander le retour au liquide (le geste historique : F dégèle).
    * Le garde du cycle tranche ; refusée, la demande ne change rien. */
-  demande(vers: EtatManuel): void {
+  demande(vers: EtatManuel, tranchee = false): void {
+    if (!tranchee && this.onDemande?.(vers)) return
+    const de = this.etatManuel()
     const cible = this.etatManuel() === vers ? 'eau' : vers
     if (cible === this.etatManuel()) return // déjà liquide : rien à faire
     if (this.peutDevenir && !this.peutDevenir(cible)) {
@@ -110,7 +114,41 @@ export class Input {
     this.freezeIntent = cible === 'glace'
     this.gasIntent = cible === 'vapeur'
     this.glaceDemandee = this.freezeIntent
+    this.onDevenu?.(de, cible)
   }
+  /** Les gestes de l'arbre lisent les boutons d'état AVANT eux : « vrai » s'ils
+   *  prennent la demande (la coque s'ouvre, la vapeur attend de voir si le gel
+   *  suit). Une demande `tranchee` ne repasse pas devant eux. */
+  onDemande: ((vers: EtatManuel) => boolean) | null = null
+  /** Une demande vient d'aboutir : d'où l'on vient, ce qu'on devient. */
+  onDevenu: ((de: EtatManuel, vers: EtatManuel) => void) | null = null
+
+  // ---- LE SECOND GESTE (game/gestes.ts) ----------------------------------------
+  /** Un geste est-il en main pour l'état courant ? Tant que non, le bouton
+   *  droit reste à la caméra, comme depuis toujours. */
+  secondEnMain: () => boolean = () => false
+  /** compte les appuis : un clic plus court qu'une image n'est pas perdu */
+  secondAppuis = 0
+  /** enfoncé en ce moment, à la souris, au clavier ou au doigt */
+  secondBas = false
+  /** au doigt, le bouton de l'écran l'ARME : le prochain doigt posé le fait */
+  secondArme = false
+  private secondDoigt: number | null = null
+  /** les manœuvres dont la touche est enfoncée (l'appui long de la coque) */
+  readonly touchesTenues = new Set<string>()
+
+  private poseSecond(bas: boolean): void {
+    if (bas && !this.secondBas) this.secondAppuis++
+    this.secondBas = bas
+  }
+  /** la salle recommence, un écran s'ouvre : plus rien n'est enfoncé */
+  lacheTout(): void {
+    this.secondBas = false
+    this.secondArme = false
+    this.secondDoigt = null
+    this.touchesTenues.clear()
+  }
+
   onReset: (() => void) | null = null
   // VERSER LA RÉSERVE (bonbonne) : la touche V, jumelle du toucher sur la
   // fiole du bandeau — le geste ne doit pas exiger de viser un petit bouton
@@ -227,9 +265,28 @@ export class Input {
       const inv = sourisInverse()
       const bAgir = inv ? 2 : 0
       const bCamera = inv ? 0 : 2
+      // LE SECOND GESTE à la souris : le bouton de la caméra le fait dès qu'un
+      // geste est en main, et la caméra passe au bouton du milieu — qui la
+      // déplace toujours, geste ou pas.
+      if (!vitrine && e.pointerType !== 'touch' && e.button === bCamera && this.secondEnMain()) {
+        this.poseSecond(true)
+        this.aimClientX = e.clientX
+        this.aimClientY = e.clientY
+        return
+      }
+      // au doigt, armé : ce doigt-ci fait le geste au lieu d'éjecter
+      if (!vitrine && this.secondArme && e.pointerType === 'touch') {
+        this.secondArme = false
+        this.secondDoigt = e.pointerId
+        this.poseSecond(true)
+        this.aimClientX = e.clientX
+        this.aimClientY = e.clientY
+        return
+      }
       // dans la vitrine, un seul doigt et un seul bouton : éjecter
       if (vitrine && (e.button !== bAgir || this.pointers.size > 0 || this.vortexArmed)) return
-      if (e.button === bCamera) {
+      if (e.button === bCamera || (e.button === 1 && !vitrine)) {
+        if (e.button === 1) e.preventDefault() // pas de défilement automatique
         // Maintenu : déplacement de caméra ; bref : vortex (au relâchement)
         this.rightDrag = {
           id: e.pointerId,
@@ -283,6 +340,16 @@ export class Input {
 
     target.addEventListener('pointermove', (e) => {
       if (this.gelees) return
+      // un DEUXIÈME bouton de souris ne fait pas de pointerdown : il arrive ici.
+      // Éjecter d'une main et lancer le geste de l'autre passe par là.
+      if (e.pointerType === 'mouse' && e.button >= 0 && enJeu()) {
+        const second = sourisInverse() ? 0 : 2
+        if (e.button === second) this.poseSecond((e.buttons & (second === 0 ? 1 : 2)) !== 0 && this.secondEnMain())
+        else if (e.button === (sourisInverse() ? 2 : 0) && this.secondBas) {
+          this.aimActive = (e.buttons & (sourisInverse() ? 2 : 1)) !== 0
+          if (this.aimActive) this.aimAnnulee = false
+        }
+      }
       if (this.rightDrag && e.pointerId === this.rightDrag.id) {
         const dx = e.clientX - this.rightDrag.x
         const dy = e.clientY - this.rightDrag.y
@@ -333,6 +400,13 @@ export class Input {
     })
 
     const release = (e: PointerEvent) => {
+      if (e.pointerId === this.secondDoigt) {
+        this.secondDoigt = null
+        this.poseSecond(false)
+        return
+      }
+      // le dernier bouton de la souris se lève : le geste avec lui
+      if (e.pointerType !== 'touch' && !this.touchesTenues.has('second')) this.poseSecond(false)
       if (this.rightDrag && e.pointerId === this.rightDrag.id) {
         // Relâché sans avoir (presque) bougé : c'était un clic, donc le vortex
         if (this.rightDrag.moved < 6) this.onVortex?.(e.clientX, e.clientY)
@@ -385,7 +459,14 @@ export class Input {
         actionDeTouche(e.key) ??
         (e.key === '<' ? 'ralentir' : e.key === '>' ? 'accelerer' : null)
       if (!id) return
+      if (!e.repeat) this.touchesTenues.add(id)
+      // une touche d'état TENUE se répète : elle gelait et dégelait en boucle.
+      // Tenir le gel a maintenant un sens (la coque), il ne vaut qu'une demande.
+      else if (id === 'glace' || id === 'vapeur' || id === 'eau') return
       switch (id) {
+        case 'second':
+          if (!e.repeat) this.poseSecond(true)
+          break
         case 'pause':
           this.togglePause()
           e.preventDefault()
@@ -417,5 +498,14 @@ export class Input {
           if (this.onCommande?.(id)) e.preventDefault()
       }
     })
+    window.addEventListener('keyup', (e) => {
+      const id = actionDeTouche(e.key)
+      if (!id) return
+      this.touchesTenues.delete(id)
+      if (id === 'second') this.poseSecond(false)
+    })
+    // la fenêtre perdue ne rend pas les touches : sans cela, un geste resterait
+    // tenu au retour
+    window.addEventListener('blur', () => this.lacheTout())
   }
 }

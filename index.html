@@ -5650,6 +5650,40 @@
       #state-eau { order: 1; }
       #state-vapeur { order: 2; }
       #statebar button[hidden] { display: none; }
+      /* LE SECOND GESTE : le geste de l'arbre qu'on a en main (game/gestes.ts).
+         Hors du flux, à droite du cadran : posé dedans, il aurait poussé les
+         trois états hors de l'axe à l'instant où l'on apprend son premier
+         geste. À la teinte de l'état auquel il appartient. */
+      #statebar #state-second {
+        position: absolute;
+        left: calc(100% + 14px);
+        bottom: 0;
+      }
+      #statebar.st-zone #state-second { opacity: 1; }
+      #state-second[data-etat='glace'] { --teinte: var(--glow); }
+      #state-second[data-etat='vapeur'] { --teinte: #f2c98e; }
+      #statebar #state-second .st-ico { width: 46px; height: 46px; }
+      #statebar #state-second .picto {
+        /* la planche du cycle peint les trois états et efface leur trait :
+           elle ne connaît pas les gestes, dont le trait est la seule image */
+        display: block;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.6;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        width: 1.35em;
+        height: 1.35em;
+      }
+      #statebar #state-second .st-label { color: var(--teinte); white-space: nowrap; }
+      /* armé (au doigt) : le prochain toucher fait le geste */
+      #statebar #state-second.st-arme .st-forme { fill: var(--teinte); }
+      #statebar #state-second.st-arme .st-ico { color: var(--void); }
+      #statebar #state-second.st-refus .st-ico { animation: st-refus 0.3s ease; }
+      @keyframes st-refus {
+        25% { transform: translateX(-4px); }
+        75% { transform: translateX(4px); }
+      }
       /* le VERROU : un lien non tissé ne CACHE plus son logement — il le
          grise, cadenas au coin, le nom du lien à tisser dessous. Les trois
          états restent en place quoi qu'on ait tissé : le cadran ne change
@@ -5715,6 +5749,10 @@
           flex-direction: column;
           align-items: center;
           gap: 7px;
+        }
+        #statebar #state-second {
+          left: auto;
+          right: calc(100% + 16px);
         }
         /* sans libellé, le logement redevient la taille de son icône */
         #statebar button {

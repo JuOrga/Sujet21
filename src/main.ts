@@ -744,6 +744,10 @@ import {
   transfoEntre,
   transfoTenue,
 } from './game/cycle'
+import { equipe, estGesteDeLArbre, gesteEnMain, gestesAppris, AJOUTS, GESTES, type AjoutId, type Equipement, type GesteDef, type GesteId } from './game/gestes'
+import { APPUI_COQUE, MainEtats, MainSecond } from './game/mainGestes'
+import { Gestes, porteCalee } from './sim/gestes'
+import { GLYPHE_DE, traitsPhases } from './arbre/glyphes'
 import { GEL_PARTOUT, glaceResiste, zoneChasseGlace, zoneLaisse } from './game/gelPartout'
 import type { EtatManuel } from './game/input'
 import {
@@ -1588,6 +1592,14 @@ const leconParAide = new URLSearchParams(location.search).get('lecon') === 'glac
 if (leconParAide) voieIntercalaire = TABLEAU_LECON_GLACE
 // Aide au réglage : ?gel=partout donne la glace VI (gelPartoutTenu)
 const gelPartoutParAide = new URLSearchParams(location.search).get('gel') === 'partout'
+// Aide au réglage : ?gestes=tout donne tous les gestes de l'arbre, essais de
+// l'éditeur compris, sans rien écrire ; ?gestes=dash,boulet n'en donne que
+// quelques-uns (game/gestes.ts)
+const gestesParAide = ((): readonly string[] | null => {
+  const q = new URLSearchParams(location.search).get('gestes')
+  if (q === null) return null
+  return q === 'tout' ? [...GESTES.map((g) => g.id), ...AJOUTS] : q.split(',').filter(estGesteDeLArbre)
+})()
 // Aide au level design : ?tableau=1&choix=2,1 (ou 2-1) ouvre directement la salle du
 // choix, montrée comme à 2 miroirs posés et 1 élément de capsule (le décor
 // seulement — le geste, lui, remplit les vrais compteurs de ce poste).
@@ -10173,6 +10185,15 @@ window.addEventListener('keydown', (e) => {
 })
 
 let sim = createSim(level)
+// LES GESTES DE L'ARBRE (sim/gestes.ts), un jeu par simulation : la cuve de la
+// pause et la partie mise de côté ne se mélangent pas, et une salle relancée
+// repart sans bras tendu ni part laissée.
+const gestesParSim = new WeakMap<FluidSim, Gestes>()
+function gestesDe(s: FluidSim): Gestes {
+  let g = gestesParSim.get(s)
+  if (!g) gestesParSim.set(s, (g = new Gestes(s)))
+  return g
+}
 // Sonde de débogage : accès à la simulation depuis la console du navigateur
 const exposeSim = (): void => {
   ;(window as unknown as { __sim: FluidSim }).__sim = sim
@@ -10656,7 +10677,8 @@ function majVideAuPas(dt: number): void {
   // l'impulsion de départ attend : le corps n'est pas encore lâché
   if (impulsionEnAttente) return
   if (!vide.prise) {
-    if (sim.dispersed || sim.playerCount === 0) return
+    // sous sa coque, le corps ne donne aucune prise au vide
+    if (sim.dispersed || sim.playerCount === 0 || sim.abrite) return
     const x = sim.stats.centroidX
     const y = sim.stats.centroidY
     if (majVide(vide, audessusDuVide(videBlocs, x, y), x, y, dt)) {
@@ -11277,6 +11299,8 @@ function drawMecanismes(vw: number, vh: number, dpr: number): void {
       rails.length +
       caches.length +
       (level.chasses?.length ?? 0) + // un tableau qui n'a QU'une chasse se dessine aussi
+      gestesDe(sim).courants.length + // le courant d'air laissé par le souffle
+      (gestesDe(sim).partPosee ? 1 : 0) +
       (level.puits?.length ?? 0) + // les puits et la ligne prédite
       (level.mires?.length ?? 0) + // les cibles à points
       (level.coupelles?.length ?? 0) + // les péages en volume
@@ -11917,6 +11941,54 @@ function drawMecanismes(vw: number, vh: number, dpr: number): void {
       g.lineWidth = 1.5
       g.strokeRect(a.sx, a.sy, w, h)
       g.setLineDash([])
+    }
+  }
+
+  // LES GESTES EN COURS (game/gestes.ts). Le courant d'air se lit comme une
+  // chasse — c'en est une, que le joueur a soufflée — mais sans cadre : il n'a
+  // pas de conduit, et ses chevrons pâlissent avec lui. La part laissée porte
+  // un anneau pointillé : une flaque à soi ne doit pas se confondre avec une
+  // goutte perdue.
+  {
+    const gestes = gestesDe(sim)
+    for (const c of gestes.courants) {
+      const f = Math.min(1, c.reste / 0.6)
+      const o = S(c.x, c.y)
+      g.save()
+      g.translate(o.sx, o.sy)
+      g.rotate(-Math.atan2(c.dy, c.dx))
+      const L = c.long * z
+      const demi = (c.large / 2) * z
+      const pas = Math.max(14, 90 * z)
+      const taille = Math.max(5, 22 * z)
+      const decal = (elapsed * 300 * z) % pas
+      g.lineWidth = 2
+      for (let x = decal; x < L; x += pas) {
+        // il naît et meurt en fondu, aux deux bouts comme dans le temps
+        const bout = Math.min(1, x / (pas * 1.5), (L - x) / (pas * 1.5))
+        g.strokeStyle = `rgba(242,214,170,${(0.62 * f * bout).toFixed(3)})`
+        g.beginPath()
+        for (let y = -demi + taille; y <= demi - taille * 0.5; y += pas) {
+          g.moveTo(x - taille, y - taille * 0.6)
+          g.lineTo(x, y)
+          g.lineTo(x - taille, y + taille * 0.6)
+        }
+        g.stroke()
+      }
+      g.restore()
+    }
+    const p = gestes.partLaissee
+    if (p) {
+      const o = S(p.x, p.y)
+      g.save()
+      g.setLineDash([5, 7])
+      g.lineDashOffset = -elapsed * 12
+      g.lineWidth = 1.6
+      g.strokeStyle = p.rappel ? 'rgba(170,230,255,0.9)' : 'rgba(150,205,240,0.6)'
+      g.beginPath()
+      g.arc(o.sx, o.sy, Math.max(14, (p.rayon + 16) * z), 0, Math.PI * 2)
+      g.stroke()
+      g.restore()
     }
   }
 
@@ -16662,13 +16734,13 @@ function majPortes(dt: number): void {
   // un tableau SANS émetteur n'attend rien d'un faisceau : ses portes se
   // posent dès la première image (voir posePortes)
   if (!laserEtat.portesPose && (level.lasers?.length ?? 0) === 0) posePortes()
+  const cales = gestesDe(sim).blocs
   for (let i = 0; i < portes.length; i++) {
-    laserEtat.portesAvance[i] = porteAvance(
-      portes[i],
-      laserEtat.portesAvance[i],
-      laserEtat.portesOuvertes[i],
-      dt,
-    )
+    const avant = laserEtat.portesAvance[i]
+    const apres = porteAvance(portes[i], avant, laserEtat.portesOuvertes[i], dt)
+    // UNE CALE DANS LE PASSAGE retient la porte : elle ne se referme pas sur
+    // la glace, elle bute dessus, et reprend sa course quand la glace fond
+    laserEtat.portesAvance[i] = apres > avant && cales.length > 0 && porteCalee(porteBoite(portes[i], apres), cales) ? avant : apres
   }
   const closes: FormeBox[] = []
   for (let i = 0; i < portes.length; i++) {
@@ -21557,6 +21629,7 @@ function restart(): void {
   // la cuve de la pause s'efface d'abord : la salle qu'on recharge (ou
   // qu'on quitte) est celle de la partie, pas la vitrine
   rendPartie()
+  lacheGestes()
   // un rejeu ne survit qu'à SA salle : toute autre salle chargée y met fin
   // (avant sauveRun, qui graverait sinon une réserve à zéro)
   if (rejeu && testLevel !== rejeu.niveau) finRejeu()
@@ -22508,9 +22581,233 @@ if (typeof ResizeObserver !== 'undefined') {
 }
 publieHauteurCadran()
 
-stateEau.addEventListener('click', () => input.demande('eau'))
-stateGlace.addEventListener('click', () => input.demande('glace'))
-stateVapeur.addEventListener('click', () => input.demande('vapeur'))
+// Au doigt, l'appui LONG sur le cadran fait la coque (logement glace) et la
+// capsule (logement eau) : le clic qui le suit ne doit pas défaire le geste.
+const doigtCadran = { etat: null as EtatManuel | null, t0: 0, avale: false }
+for (const [el, etat] of [[stateEau, 'eau'], [stateGlace, 'glace'], [stateVapeur, 'vapeur']] as const) {
+  el.addEventListener('pointerdown', () => {
+    doigtCadran.etat = etat
+    doigtCadran.t0 = performance.now() / 1000
+    doigtCadran.avale = false
+  })
+  for (const fin of ['pointerup', 'pointercancel', 'pointerleave'] as const)
+    el.addEventListener(fin, () => {
+      doigtCadran.etat = null
+    })
+  el.addEventListener('click', () => {
+    if (doigtCadran.avale) doigtCadran.avale = false
+    else input.demande(etat)
+  })
+}
+
+// ---- LES GESTES DE L'ARBRE, dans les mains (game/gestes.ts, mainGestes.ts) ----
+// Le moteur sait les faire (sim/gestes.ts), l'arbre les apprend : ici, les
+// boutons. Un seul est neuf, le SECOND GESTE — RB, clic droit, D, ou le
+// logement de droite du cadran au doigt. Le reste s'ajoute aux boutons d'état.
+const mainSecond = new MainSecond()
+const mainEtats = new MainEtats()
+/** la manette, relevée dans la boucle : l'appui, et ce qu'elle tient */
+const secondPad = { appuis: 0, bas: false }
+/** Ce que le joueur a appris. Jamais à l'essai d'un tableau ni dans un
+ *  mini-jeu : la salle s'y juge telle que tout le monde la jouera, et les
+ *  scores s'y comparent (même règle que la glace VI). */
+function gestesTenus(): readonly string[] {
+  if (gestesParAide) return gestesParAide
+  if (testLevel !== null || level.minijeu) return []
+  return gestesAppris(records.ameliorations())
+}
+/** Le geste choisi pour chaque état. Sous ?gestes=, il ne s'écrit nulle part :
+ *  on essaie tout l'arbre sans toucher à ses propres registres. */
+let equipementAide: Equipement = {}
+const equipementTenu = (): Equipement => (gestesParAide ? equipementAide : records.equipement())
+function prendEnMain(id: GesteId): boolean {
+  if (!gestesParAide) return records.equipeGeste(id)
+  if (!gestesParAide.includes(id)) return false
+  equipementAide = equipe(equipementAide, id)
+  return true
+}
+;(window as unknown as { __prendEnMain: typeof prendEnMain }).__prendEnMain = prendEnMain
+/** La salle recommence, ou un écran s'ouvre : plus rien n'est tenu. Un bras
+ *  étiré ou un crampon resté serré aurait repris tout seul au retour. */
+function lacheGestes(): void {
+  input.lacheTout()
+  mainSecond.oublie()
+  mainEtats.oublie()
+  gestesDe(sim).relache()
+}
+let gesteCourant: GesteDef | null = null
+input.secondEnMain = () => gesteCourant !== null
+
+const AIDES_SECOND: Record<GesteId, string> = {
+  dash: 'visez où part l’eau : le corps file de l’autre côté',
+  filament: 'maintenez : un bras s’étire vers le point visé',
+  part: 'laisse une part de vous derrière ; un second appui la rappelle',
+  miroir: 'maintenez : le faisceau reçu repart où vous visez',
+  fissure: 'votre trajectoire tourne vers le point visé',
+  crampon: 'maintenez : le bloc prend la paroi qu’il touche',
+  eclat: 'tire un éclat de glace vers le point visé',
+  virage: 'pendant un dash : un angle net vers le point visé',
+  souffle: 'pousse ce qui est libre devant ; coûte un dash',
+  aspiration: 'maintenez : le nuage boit les gouttes autour de lui',
+}
+const secondBtn = document.createElement('button')
+secondBtn.type = 'button'
+secondBtn.id = 'state-second'
+secondBtn.hidden = true
+secondBtn.innerHTML =
+  '<span class="st-ico"><svg class="st-bulle" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><circle class="st-forme" cx="24" cy="24" r="21"/></svg><svg class="picto" viewBox="0 0 24 24" aria-hidden="true" focusable="false"></svg></span><span class="st-label"></span><kbd></kbd>'
+statebarEl.appendChild(secondBtn)
+secondBtn.addEventListener('click', () => {
+  // un bouton n'a pas de direction : il ARME, et le prochain doigt posé vise
+  input.secondArme = !input.secondArme
+})
+let secondSignature = ''
+const secondRefus = { jusqua: 0 }
+function majSecondBouton(): void {
+  const manetteActive = manette.lastActivity > input.lastPointerAt
+  const refus = performance.now() / 1000 < secondRefus.jusqua
+  const sig = `${gesteCourant?.id}|${manetteActive}|${input.secondArme}|${refus}|${toucheDe('second')}|${boutonDe('second')}`
+  if (sig === secondSignature) return
+  secondSignature = sig
+  const g = gesteCourant
+  secondBtn.hidden = g === null
+  if (!g) return
+  secondBtn.dataset.etat = g.etat
+  secondBtn.classList.toggle('st-arme', input.secondArme)
+  secondBtn.classList.toggle('st-refus', refus)
+  secondBtn.querySelector('.picto')!.innerHTML = traitsPhases(GLYPHE_DE[g.id])
+  secondBtn.querySelector('.st-label')!.textContent = g.nom.toUpperCase()
+  secondBtn.querySelector('kbd')!.textContent = manetteActive ? nomBouton(boutonDe('second')) : nomTouche(toucheDe('second'))
+  secondBtn.title = `${g.nom} : ${AIDES_SECOND[g.id]}. Clic droit, ${nomTouche(toucheDe('second'))}, ou ${nomBouton(boutonDe('second'))} à la manette.`
+}
+
+/** Où la main vise, en unités du monde. Le stick n'a pas de point : il a une
+ *  direction, et le dash d'eau suit la convention du jet (le stick dit où l'on
+ *  veut ALLER, donc la matière part derrière). */
+function viseSecond(g: GesteDef, aim: { x: number; y: number }): { x: number; y: number } {
+  if (!(input.touchCount === 0 && manette.lastActivity > input.lastPointerAt)) return aim
+  const r = (0.25 + 0.75 * manette.force) * 560 * (g.stick === 'pousse' ? -1 : 1)
+  return { x: sim.stats.centroidX + manette.dirX * r, y: sim.stats.centroidY - manette.dirY * r }
+}
+
+/** Le son d'un geste : les voix du jeu, choisies pour ce qu'elles disent. */
+function sonneGeste(id: GesteId): void {
+  if (id === 'dash') bande.bruitage('ejection-2', 0.9, 0.7)
+  else if (id === 'filament') bande.bruitage('ejection-1', 0.45, 0.6)
+  else if (id === 'part') bande.bruitage('goutte-rosee', 0.7, 0.8)
+  else if (id === 'fissure') audio.craque()
+  else if (id === 'eclat') bande.bruitage('impact-glace', 0.6, 1.25)
+  else if (id === 'souffle') bande.bruitage('souffle-vapeur', 0.6)
+}
+
+input.onDemande = (vers) => {
+  const g = gestesDe(sim)
+  const sait = { coque: g.ajouts.has('coque'), capsule: g.ajouts.has('capsule'), abrite: g.abrite !== null }
+  switch (mainEtats.demande(vers, input.etatManuel(), performance.now() / 1000, sait)) {
+    case 'passe':
+      return false
+    case 'retient':
+      return true
+    case 'ouvre':
+      g.ouvreCoque()
+      audio.craque()
+      return true
+    case 'capsule':
+      couvre('capsule')
+      return true
+  }
+}
+/** la coque se referme : le gel qui venait d'être demandé lui cède */
+function couvre(sorte: 'coque' | 'capsule'): boolean {
+  if (input.paused || vide.prise || !gestesDe(sim).enCoque(sorte)) return false
+  input.impose('eau')
+  sim.freezeIntent = false
+  prevision = null
+  manette.rumble(0.4, 80)
+  bande.bruitage('gel', 0.7, sorte === 'capsule' ? 0.85 : 1.1)
+  return true
+}
+input.onDevenu = (de, vers) => {
+  // LA PRÉCIPITATION : redevenir liquide en visant, c'est tomber là
+  if (de !== 'vapeur' || vers !== 'eau') return
+  const pad = input.touchCount === 0 && manette.lastActivity > input.lastPointerAt
+  const auDoigt = !pad && input.sourisAt < 0 && !input.aimActive
+  const aim = camera.screenToWorld(input.aimClientX, input.aimClientY, window.innerWidth, window.innerHeight)
+  const r = pad ? manette.force * 300 : 0
+  const x = pad ? sim.stats.centroidX + manette.dirX * r : auDoigt ? sim.stats.centroidX : aim.x
+  const y = pad ? sim.stats.centroidY - manette.dirY * r : auDoigt ? sim.stats.centroidY : aim.y
+  if (gestesDe(sim).precipite(x, y)) prevision = null
+}
+
+let cramponTenait = false
+/** À chaque image, avant les pas : ce que les mains demandent aux gestes. */
+function majGestes(libre: boolean, aim: { x: number; y: number }): void {
+  const gestes = gestesDe(sim)
+  const t = performance.now() / 1000
+  const tenus = gestesTenus()
+  const etat = input.etatManuel()
+  gestes.ajouts.clear()
+  for (const id of tenus) if ((AJOUTS as readonly string[]).includes(id)) gestes.ajouts.add(id as AjoutId)
+  const g = tenus.length > 0 ? gesteEnMain(etat, tenus, equipementTenu()) : null
+  if (g?.id !== gesteCourant?.id) reveilleAth()
+  gesteCourant = g
+  if (!g) input.secondArme = false
+
+  // le second geste
+  const ordres = mainSecond.avance({
+    appuis: input.secondAppuis + secondPad.appuis,
+    bas: input.secondBas || secondPad.bas,
+    geste: libre && !gestes.abrite ? g : null,
+    partEtReveil: gestes.partPosee && gestes.ajouts.has('reveil'),
+    t,
+  })
+  for (const o of ordres) {
+    if (o === 'relache') {
+      gestes.relache()
+      if (cramponTenait) manette.rumble(0.35, 60)
+    } else if (o === 'rappelle') gestes.rappelle()
+    else if (g) {
+      const p = viseSecond(g, aim)
+      if (gestes.appuie(g.id, p.x, p.y)) {
+        prevision = null // la trajectoire vient de changer : la ligne exacte ne vaut plus
+        sonneGeste(g.id)
+        if (!g.tenu) manette.rumble(0.5, 80)
+        camera.cancelIntro()
+      } else {
+        // le geste est là, mais pas maintenant : le bouton le dit
+        secondRefus.jusqua = t + 0.35
+        audio.tic()
+      }
+    }
+  }
+  if (g) {
+    const p = viseSecond(g, aim)
+    gestes.vise(p.x, p.y)
+  }
+  // les crochets prennent : ça se sent et ça s'entend
+  if (gestes.cramponPris && !cramponTenait) {
+    audio.iceImpact(260)
+    manette.rumble(0.7, 90)
+  }
+  cramponTenait = gestes.cramponPris
+
+  // les boutons d'état
+  const doigt = doigtCadran.etat !== null && !doigtCadran.avale && t - doigtCadran.t0 >= APPUI_COQUE ? doigtCadran.etat : null
+  if (libre && etat === 'eau' && doigt && !gestes.abrite) {
+    const sorte = doigt === 'glace' ? 'coque' : doigt === 'eau' ? 'capsule' : null
+    if (sorte && couvre(sorte)) doigtCadran.avale = true
+  }
+  const bGlace = boutonDe('glace')
+  const decide = mainEtats.avance(
+    t,
+    input.touchesTenues.has('glace') || (bGlace !== null && manette.tenu(bGlace)),
+    params.timeWarp,
+  )
+  if (decide === 'vapeur') input.demande('vapeur', true)
+  else if (decide === 'coque' && libre) couvre('coque')
+  // une zone, la chaudière ou la fin de course imposent un état : la coque cède
+  if (gestes.abrite && (sim.freezeIntent || sim.gasIntent)) gestes.ouvreCoque()
+}
 
 // Le GARDE du cycle : en descente (hors tableau d'atelier et tableaux
 // « états libres »), une transformation MANUELLE exige son lien tissé.
@@ -23317,6 +23614,7 @@ function corpsImage(now: number): boolean {
   manettePolls++
   manettePollNow = performance.now() / 1000
   manette.poll(manettePollNow)
+  secondPad.bas = false
   if (manette.connectee) {
     const enJeu = document.body.classList.contains('playing')
     // (l'écoute d'un bouton pour REDÉFINIR une commande ne passe pas par
@@ -23380,6 +23678,10 @@ function corpsImage(now: number): boolean {
       // DEMANDE : le cycle des mémoires tranche, le cadran montre le verrou.
       if (manetteFait('glace')) input.demande('glace')
       if (manetteFait('vapeur')) input.demande('vapeur')
+      // le second geste : l'appui et la tenue, lus ici (majGestes en décide)
+      if (manetteFait('second')) secondPad.appuis++
+      const bSecond = boutonDe('second')
+      secondPad.bas = bSecond !== null && manette.tenu(bSecond)
       if (!bConsomme && manetteFait('eau')) {
         // retour à l'eau, quel que soit l'état — sauf si B vient de
         // refermer un panneau léger (légende, états, instruments)
@@ -23605,7 +23907,8 @@ function corpsImage(now: number): boolean {
     const etatDeDepart =
       departEnVapeur && zoneActive === 'vapeur' && run.tableauTime < 3
     departEnVapeur = false
-    if (!etatDeDepart) sim.transfoVapeur()
+    // LA MUE remplace la gerbe du péage : la coque reste, entière, sur place
+    if (!etatDeDepart && !gestesDe(sim).mue()) sim.transfoVapeur()
   }
   gasIntentAvant = input.gasIntent
 
@@ -23645,6 +23948,7 @@ function corpsImage(now: number): boolean {
           EV_DASH,
           Math.atan2(aim.y - sim.stats.centroidY, aim.x - sim.stats.centroidX),
         )
+      if (spent > 0) gestesDe(sim).dashParti() // le virage s'y greffe
       if (spent > 0) manette.rumble(0.6, 90) // le dash se voit, il ne souffle plus
     }
   }
@@ -23659,6 +23963,9 @@ function corpsImage(now: number): boolean {
     }
   }
   tir.aiming = tirAiming
+
+  majGestes(vif && !impulsionEnAttente && !vide.prise && !vitrinePause && !ceremonieEveil, aim)
+  const couve = gestesDe(sim).abrite
 
   // ---- Impulsion SANS direction : le geste se retourne vers soi ----
   // Stick au neutre (manette), ou doigt/pointeur posé SUR le corps : au lieu
@@ -23750,8 +24057,14 @@ function corpsImage(now: number): boolean {
           // le dash part au relâchement (voir plus haut), rien ne se pilote.
           // Sans direction (stick neutre, doigt sur le corps) : on se reforme.
           if (rassembler) {
-            if (rassembleAuCentre) sim.rassemble(params.dt)
-            else sim.rassemble(params.dt, aim.x, aim.y)
+            if (couve) {
+              // déjà d'un seul tenant : rien à rassembler sous la coque
+            } else if (rassembleAuCentre) sim.rassemble(params.dt)
+            else if (!gestesDe(sim).ancrage(params.dt, aim.x, aim.y)) sim.rassemble(params.dt, aim.x, aim.y)
+          }
+          else if (couve) {
+            // la coque pleine n'éjecte rien ; la capsule, elle, a une tuyère
+            if (gestesDe(sim).jetCapsule(aim.x, aim.y, params.dt)) prevision = null
           }
           else {
             sim.eject(aim.x, aim.y, params.dt)
@@ -23787,7 +24100,9 @@ function corpsImage(now: number): boolean {
         // Rien ne freine le corps figé : dans le vide, une dérive reste une
         // trajectoire. Elle peut encore rencontrer une paroi, rebondir, et
         // finir dans le sas — c'est au joueur de décider quand y renoncer.
+        gestesDe(sim).avantPas(params.dt)
         sim.step(params.dt)
+        gestesDe(sim).apresPas()
         run.tableauTime += params.dt // temps simulé : le time warp ne fausse pas les records
         if (sim.dansEmprise) endgame.empriseJusqua = run.tableauTime
         echantillonneFantome()
@@ -24160,6 +24475,9 @@ function corpsImage(now: number): boolean {
       )
       if (b) fermees.push(b)
     }
+    // une cale ou une mue coupe le faisceau : c'est un bloc de la salle
+    for (const b of gestesDe(sim).blocs) fermees.push(b)
+    const miroir = gestesDe(sim).miroir
     const rIce = params.particleSpacing * 1.3
     // le rayon du champ qui DÉFINIT la surface du liquide (dioptres)
     const rEau = params.laserMirrorSmooth * 0.6
@@ -24200,6 +24518,7 @@ function corpsImage(now: number): boolean {
         milieu: (x, y) => sim.milieuAt(x, y, rIce, rEau),
         rails: level.rails ?? [],
         railRadius: params.plasmaRailRadius,
+        miroir,
       }),
     )
     laserRaw = performance.now() - laserT0
@@ -25081,6 +25400,7 @@ function corpsImage(now: number): boolean {
   btnVortex.classList.toggle('active', input.vortexArmed)
   btnVortex.style.display = params.vortexEnabled >= 0.5 ? '' : 'none'
   majCadranEtats(zoneActive)
+  majSecondBouton()
   document.body.classList.toggle(
     'ath-repos',
     athAuRepos({

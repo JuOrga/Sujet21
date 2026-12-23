@@ -50,8 +50,9 @@ describe('commandes — les défauts', () => {
     expect(boutonDe('conclure')).toBe(13) // croix ↓
     expect(boutonDe('curseur')).toBe(4) // LB tenu : le curseur de regroupement
     expect(boutonDe('ralentir')).toBe(14) // croix ← (LB est pris)
-    expect(boutonDe('accelerer')).toBe(15) // croix → (RB est libre)
-    expect(actionDeBouton(5)).toBeNull() // RB ne commande plus rien
+    expect(boutonDe('accelerer')).toBe(15) // croix →
+    expect(actionDeBouton(5)).toBe('second') // RB : le geste appris sur l'arbre
+    expect(actionDeTouche('d')).toBe('second')
     expect(toucheDe('curseur')).toBeNull() // la souris a déjà son clic
     expect(actionDeTouche('f')).toBe('glace')
     expect(actionDeTouche('F')).toBe('glace') // la casse ne compte pas
