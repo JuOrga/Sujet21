@@ -37,15 +37,17 @@ describe('les rayons du marchand', () => {
     // aucun orbe mystère n'est à l'étal
     // la solidification non plus : elle se gagne au nœud 1 (03/12)
     expect(articlesDuRayon('orbes', vide).some((a) => a.id === 'solidification')).toBe(false)
+    // ni la vaporisation, au nœud 2 (23/12)
+    expect(articlesDuRayon('orbes', vide).some((a) => a.id === 'vaporisation')).toBe(false)
     expect(articlesDuRayon('orbes', vide).some((a) => a.nom.includes('???'))).toBe(false)
   })
 
   it('un orbe se lit dans l’ordre : tissé, en poche, offert d’origine, sinon à vendre', () => {
     const etat = (s: Partial<EtatRegistres>, id: string) =>
       articlesDuRayon('orbes', { ...riche, ...s }).find((a) => a.id === id)!.etat
-    expect(etat({ tissees: ['vaporisation'] }, 'vaporisation')).toBe('tissee')
-    expect(etat({ orbes: ['vaporisation'] }, 'vaporisation')).toBe('en-poche')
-    expect(etat({}, 'vaporisation')).toBe('a-vendre')
+    expect(etat({ tissees: ['sublimation'] }, 'sublimation')).toBe('tissee')
+    expect(etat({ orbes: ['sublimation'] }, 'sublimation')).toBe('en-poche')
+    expect(etat({}, 'sublimation')).toBe('a-vendre')
     // la fusion est offerte d'origine — sauf verrou du scénario
     expect(etat({}, 'fusion')).toBe('offerte')
     expect(etat({ verrous: ['fusion'] }, 'fusion')).toBe('a-vendre')

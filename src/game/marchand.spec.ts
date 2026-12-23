@@ -14,8 +14,8 @@ function memoryStorage(): StorageLike {
 
 describe('le marchand du hub — le catalogue', () => {
   it('le prix d’un orbe est celui de sa transformation ; le mystère et les états ne sont pas en vente', () => {
-    expect(prixOrbe('vaporisation')).toBe(15)
     expect(prixOrbe('sublimation')).toBe(60)
+    expect(prixOrbe('condensation')).toBe(60)
     expect(prixOrbe('ionisation')).toBeNull()
     expect(prixOrbe('solide')).toBeNull()
     expect(prixOrbe('inconnu')).toBeNull()
@@ -25,7 +25,13 @@ describe('le marchand du hub — le catalogue', () => {
     expect(prixOrbe('solidification')).toBeNull()
     expect(orbesEnVente().some((o) => o.id === 'solidification')).toBe(false)
     expect(ouSeGagne('solidification')).toBe('AU NŒUD DES COURSIVES')
-    expect(ouSeGagne('vaporisation')).toBeNull()
+  })
+
+  it('la vaporisation aussi, au nœud 2 (« ok pour la vapeur au second nœud », 23/12)', () => {
+    expect(prixOrbe('vaporisation')).toBeNull()
+    expect(orbesEnVente().some((o) => o.id === 'vaporisation')).toBe(false)
+    expect(ouSeGagne('vaporisation')).toBe('AU SECOND NŒUD DES COURSIVES')
+    expect(ouSeGagne('sublimation')).toBeNull()
   })
 
   it('l’étal des orbes suit l’ordre du cycle, sans les mystères ni ceux qui se gagnent en run', () => {

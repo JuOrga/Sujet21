@@ -53,6 +53,16 @@ export const MANOEUVRES: Manoeuvre[] = [
     manette: 4, // LB (L1)
   },
   {
+    // LE SECOND GESTE (game/gestes.ts) : un seul bouton neuf pour tout ce que
+    // l'arbre apprend. À la souris, c'est le bouton qui n'éjecte pas.
+    id: 'second',
+    nom: 'Second geste (appris sur l’arbre)',
+    aide: 'Le geste pris en main sur l’arbre des mémoires, un par état. Certains partent d’un appui, d’autres se tiennent. À la souris : le clic droit, dès qu’un geste est en main — la caméra se déplace alors au bouton du milieu.',
+    section: 'Le geste',
+    clavier: 'd',
+    manette: 5, // RB (R1)
+  },
+  {
     id: 'glace',
     nom: 'Se changer en GLACE',
     aide: 'Le bloc garde son élan et glisse ; il ne se rassemble plus.',

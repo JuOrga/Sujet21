@@ -111,10 +111,17 @@ const NOMS: Record<string, string> = {
   'meta-eclat.webp': 'Méta — éclat de mémoire',
   'meta-icones.webp': 'Méta — planche d’icônes (4×2)',
   // L'ARBRE DES MÉMOIRES (public/assets/arbre) — rendu dans Blender
-  // (tools/images/blender/arbre.py, puis tools/images/arbre_planches.py)
-  'alveoles.webp': 'Arbre des mémoires — planche des alvéoles (6×3)',
-  'plateau.webp': 'Arbre des mémoires — le plateau',
-  'coeur.webp': 'Arbre des mémoires — le cœur dans son berceau',
+  // (tools/images/blender/arbre*.py, puis tools/images/arbre_planches.py)
+  'alveoles.webp': 'Arbre des mémoires — planche des alvéoles, look « cuve » (6×3)',
+  'plateau.webp': 'Arbre des mémoires — le plateau, look « cuve »',
+  'da-goutte.webp': 'Arbre des mémoires — plateau, look « dans la goutte »',
+  'n-goutte.webp': 'Arbre des mémoires — nœuds, look « dans la goutte »',
+  'da-relief.webp': 'Arbre des mémoires — plateau, look « vu du ciel »',
+  'n-relief.webp': 'Arbre des mémoires — nœuds, look « vu du ciel »',
+  'da-planche.webp': 'Arbre des mémoires — plateau, look « planche de labo »',
+  'n-planche.webp': 'Arbre des mémoires — nœuds, look « planche de labo »',
+  'da-verrerie.webp': 'Arbre des mémoires — plateau, look « verrerie »',
+  'n-verrerie.webp': 'Arbre des mémoires — nœuds, look « verrerie »',
   'cadre.webp': 'Arbre des mémoires — cadre de la fiche',
   'pupitre.webp': 'Arbre des mémoires — tôle du pupitre',
   // LA CÉRÉMONIE STATION — rendue dans Blender (docs/assets-ia.md § 36)
@@ -175,7 +182,7 @@ export function rubriqueDe(url: string): string {
   // tombaient dans « Autres » le jour de leur livraison
   if (url.includes('/serre-scenes/')) return 'Serre & cultures'
   // les rendus de l'arbre des mémoires (src/arbre) : « plateau », « cadre »,
-  // « coeur »… aucun préfixe ne les attraperait — le dossier fait foi
+  // « da-goutte »… aucun préfixe ne les attraperait — le dossier fait foi
   if (url.includes('/arbre/')) return 'Méta & commerce'
   if (/^(wall|paroi|phile|phobe|conduite|chaudiere|filtres|sponge|legende-surfaces)/.test(f))
     return 'Surfaces & matériaux'

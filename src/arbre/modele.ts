@@ -1,487 +1,265 @@
-// L'ARBRE DES MÉMOIRES — le modèle, pur.
+// L'ARBRE DES MÉMOIRES : le modèle, pur.
 //
-// La demande du concepteur (05/12) : à la place de l'écran du cycle, un
-// ARBRE DE COMPÉTENCES en rosace — le volume au centre, et QUATRE branches
-// qui partent vers les bords : en haut le LIQUIDE, à droite la GLACE, en bas
-// le GÉNÉRAL, à gauche la VAPEUR.
+// L'arbre EST le diagramme de phases de l'eau. La pression monte, la
+// température va vers la droite : la glace tient la gauche, le liquide le
+// haut, la vapeur le bas. D'où trois familles, et le joueur lit la règle
+// dans la place du nœud :
+//   · un TERRITOIRE donne des GESTES, faits par le second geste (un seul
+//     bouton), ou ce qui s'y ajoute ;
+//   · une FRONTIÈRE donne un passage d'un état à l'autre, toujours actif, sur
+//     les boutons d'état ;
+//   · un SOMMET (le point triple, le point critique, le bout du liquide)
+//     reste voilé tant que l'histoire ne l'a pas ouvert.
 //
-// Ce fichier ne sait rien du DOM : il dit ce qu'est un nœud, où il se pose
-// sur le disque, où il en est pour un joueur donné, et vers quel voisin mène
-// une pression de la croix. L'écran (ecran.ts) ne fait que peindre ce qu'il
-// lit ici, et le contenu (noeuds.ts) n'est qu'une table — c'est ce qui
-// permet de REMPLIR l'arbre sans toucher au dessin.
+// Ce fichier ne sait rien du DOM, ni des registres : ce qu'est un nœud, où
+// il en est pour un joueur donné, et vers quel voisin mène la croix. Le
+// contenu est dans noeuds.ts, le jeu dans pont.ts, le dessin dans ecran.ts.
 
-/** Les quatre branches, dans le sens des aiguilles depuis le haut. */
-export type BrancheId = 'liquide' | 'glace' | 'general' | 'vapeur'
+import type { CoteFin } from '../game/fins'
+import type { GesteId } from '../game/gestes'
+import type { GlyphePhases } from './glyphes'
 
-/** La silhouette d'un nœud : une par branche, pour que la famille se lise
- *  SANS la couleur (le bleu du liquide et le bleu pâle de la glace sont
- *  voisins, et un écran de Deck au soleil les confond). */
-export type FormeNoeud = 'rond' | 'hexagone' | 'octogone' | 'nuee'
+export type Territoire = 'liquide' | 'glace' | 'vapeur' | 'frontiere' | 'sommet'
 
-export interface Branche {
-  id: BrancheId
-  nom: string
-  sous: string
-  /** l'axe de la branche, en degrés à l'écran : 0 = droite, 90 = bas */
-  angle: number
-  teinte: string
-  forme: FormeNoeud
-}
-
-export const BRANCHES: readonly Branche[] = [
-  { id: 'liquide', nom: 'LIQUIDE', sous: 'L’ORIGINE', angle: -90, teinte: '#63b7e6', forme: 'rond' },
-  { id: 'glace', nom: 'GLACE', sous: 'LE SOLIDE', angle: 0, teinte: '#c6eeff', forme: 'hexagone' },
-  { id: 'general', nom: 'GÉNÉRAL', sous: 'LE CORPS', angle: 90, teinte: '#b9a4ff', forme: 'octogone' },
-  { id: 'vapeur', nom: 'VAPEUR', sous: 'LE GAZ', angle: 180, teinte: '#f2c98e', forme: 'nuee' },
+export const TERRITOIRES: readonly { id: Territoire; nom: string }[] = [
+  { id: 'glace', nom: 'GLACE' },
+  { id: 'frontiere', nom: 'FRONTIÈRE' },
+  { id: 'liquide', nom: 'LIQUIDE' },
+  { id: 'sommet', nom: 'SOMMET' },
+  { id: 'vapeur', nom: 'VAPEUR' },
 ]
 
-export function branche(id: BrancheId): Branche {
-  return BRANCHES.find((b) => b.id === id)!
-}
-
-/** Les glyphes au trait de l'écran (icones.ts). */
-export type Glyphe =
-  | 'goutte'
-  | 'flocon'
-  | 'vapeur'
-  | 'mystere'
-  | 'jet'
-  | 'regroupement'
-  | 'cohesion'
-  | 'adherence'
-  | 'peau'
-  | 'ancre'
-  | 'bascule'
-  | 'patins'
-  | 'semelles'
-  | 'eclat'
-  | 'sas'
-  | 'detente'
-  | 'nuage'
-  | 'visee'
-  | 'buse'
-  | 'rosee'
-  | 'bonbonne'
-  | 'fiole'
-  | 'soupape'
-  | 'oeil'
-  | 'tri'
-  | 'logement'
-  | 'carte'
-  | 'tourbillon'
-  | 'scission'
-  | 'fissure'
-  | 'crampon'
-  | 'glacons'
-  | 'virage'
-  | 'aspiration'
-  | 'souffle'
-  | 'eclaireur'
-  | 'prevision'
-  | 'fantome'
-  | 'filament'
-  | 'miroir'
-  | 'coque'
-  | 'point'
-
-/** L'icône d'un nœud : un glyphe, ou une transformation (d'où → vers quoi). */
-export type IconeNoeud = Glyphe | { de: Glyphe; vers: Glyphe }
+/** Ce qu'un nœud veut dire dans le jeu. */
+export type Source =
+  /** su depuis la sortie de cuve */
+  | { sorte: 'origine' }
+  /** une transformation du cycle (game/cycle.ts) */
+  | { sorte: 'transfo'; id: string }
+  /** une amélioration durable de l'Aîné (game/marchand.ts) */
+  | { sorte: 'amelioration'; id: string }
+  /** un geste ou un ajout (game/gestes.ts), au prix du nœud */
+  | { sorte: 'geste' }
+  /** rien encore : le nœud reste voilé */
+  | { sorte: 'scelle' }
 
 export interface NoeudArbre {
   id: string
-  branche: BrancheId
-  /** l'anneau, du cœur (1) au bord (4). L'anneau 5 est HORS du disque, sur
-   *  la lunette : la place du mystère, et de lui seul. */
-  rang: 1 | 2 | 3 | 4 | 5
-  /** l'écart à l'axe de la branche, en crans d'angle : 0 = sur l'axe,
-   *  positif = dans le sens des aiguilles. Un nœud posé « sous » son parent
-   *  porte le même cran que lui : ils sont sur le même rayon. */
-  cran: number
-  /** les nœuds d'où part un trait vers celui-ci — vide : le cœur. UN SEUL
-   *  parent entamé (un rang suffit) ouvre la voie. */
-  parents: readonly string[]
-  /** ce qu'il faut tenir EN PLUS, où que ce soit dans l'arbre (TOUS) —
-   *  aucun trait n'est tiré : la fiche le dit. */
-  exige?: readonly string[]
   nom: string
-  /** la ligne sous le nom (« SOLIDE → LIQUIDE ») */
-  sous?: string
-  desc: string
-  /** ce que donne CHAQUE rang, quand ce n'est pas « le même effet en plus
-   *  fort » mais des paliers différents d'un même geste — la fiche les
-   *  montre alors un par un */
-  paliers?: readonly string[]
-  icone: IconeNoeud
-  /** le prix de CHAQUE rang, en mémoire — un nœud simple n'en a qu'un. Vide
-   *  ou absent : le nœud ne s'achète pas (offert d'origine, gagné en run,
-   *  mystère). */
-  couts?: readonly number[]
-  /** tenu dès la sortie de cuve — la fiche le dit autrement qu'un achat */
-  origine?: boolean
-  /** le nœud SE GAGNE EN RUN : où (« AU NŒUD DES COURSIVES »). Sans prix,
-   *  il ne se gagne que là ; avec un prix, c'est l'autre chemin. */
-  gagne?: string
-  /** le MAÎTRE de sa branche : plus gros, il la couronne */
-  maitre?: boolean
-  /** voilé : il se devine, rien ne s'y tisse */
-  mystere?: boolean
-  /** le geste N'EXISTE PAS ENCORE dans le jeu : le nœud se montre, annonce
-   *  ce qu'il donnera, et ne se tisse pas (on ne vend pas ce qui n'est pas
-   *  construit). Retirer le drapeau le jour où le geste est jouable. */
-  aVenir?: boolean
-}
-
-/** Le nombre de rangs d'un nœud (au moins un). */
-export function rangsDe(n: NoeudArbre): number {
-  return Math.max(1, n.couts?.length ?? 1)
-}
-
-// ---- LA GÉOMÉTRIE DU DISQUE ----------------------------------------------------
-// Tout est en unités du dessin : le disque tient dans un carré de 1000, le
-// cœur en (0, 0). L'écran n'a qu'à poser le viewBox.
-
-export const GEO = {
-  // LA DISPOSITION EST AÉRÉE EXPRÈS. Le premier jet serrait : 14 unités entre deux gestes
-  // voisins, 3 entre le cœur et une racine (une dizaine de pixels sur un Steam Deck), et
-  // l'arbre se lisait comme un bloc. Les alvéoles ont rétréci, les anneaux se sont écartés,
-  // et `ECART_MIN` (plus bas) empêche la table de resserrer tout ça sans qu'on le décide.
-  /** le rayon de chaque anneau (l'indice 0 est le cœur ; le 5 est la lunette) —
-   *  à tenir d'accord avec les anneaux gravés du plateau (tools/images/blender/arbre.py) */
-  rayons: [0, 128, 236, 326, 388, 468] as readonly number[],
-  /** un cran, en degrés : seize gestes d'entrée font le tour, à égale distance */
-  cran: 22.5,
-  /** le rayon d'un nœud, d'un maître, du cœur */
-  noeud: 29,
-  maitre: 34,
-  hublot: 25,
-  coeur: 48,
-  /** les bords de la lunette graduée */
-  bord: 441,
-  dehors: 496,
-  /** le demi-angle d'un secteur : au-delà, un nœud mord sur la branche voisine */
-  demiSecteur: 42,
-} as const
-
-export const COEUR = 'coeur'
-
-/** Le vide à garder entre deux alvéoles, bord à bord, en unités du dessin
- *  (~22 px sur un Steam Deck) : en dessous, l'arbre redevient un bloc. */
-export const ECART_MIN = 30
-
-export interface Point {
+  territoire: Territoire
+  /** au centre, sur le plateau de 1200 × 1000 */
   x: number
   y: number
+  r: number
+  /** ce qu'il faut savoir avant : TOUS */
+  parents: readonly string[]
+  icone: GlyphePhases
+  source: Source
+  /** en mémoire ; null : ne s'achète pas (su d'origine, ou gagné en run) */
+  prix: number | null
+  /** où il se gagne, s'il ne s'achète pas */
+  gagne?: string
+  /** le geste qu'il met en main : il s'équipe */
+  geste?: GesteId
+  /** voilé tant qu'aucune fin de ce côté n'a été atteinte */
+  fin?: CoteFin
+  /** par quel bouton on le fait */
+  acte: string
+  /** ce qu'il fait, en une phrase */
+  dit: string
+  /** ce qu'on en fait */
+  plus: string
 }
 
-const rad = (deg: number): number => (deg * Math.PI) / 180
+/** Le plateau, tel que Blender l'a rendu (tools/images/blender/phases.py). */
+export const PLATEAU = { largeur: 1200, hauteur: 1000 } as const
+/** Le vide à garder entre deux nœuds, bord à bord : en dessous, l'arbre
+ *  redevient un bloc (la demande d'espacement du concepteur). */
+export const ECART_MIN = 34
 
-export function rayonNoeud(n: Pick<NoeudArbre, 'maitre' | 'rang'>): number {
-  // sur la lunette, le nœud tient dans l'épaisseur de la bague
-  if (n.rang === 5) return GEO.hublot
-  return n.maitre ? GEO.maitre : GEO.noeud
+export interface EtatArbre {
+  memoire: number
+  /** les nœuds sus */
+  sus: ReadonlySet<string>
+  /** ceux dont l'orbe est en poche : ils se tissent sans mémoire ni voie */
+  orbes: ReadonlySet<string>
+  /** les gestes en main, un par état */
+  enMain: ReadonlySet<string>
+  /** les côtés dont une fin a été atteinte */
+  fins: ReadonlySet<CoteFin>
 }
 
-/** L'angle (radians, écran) et le rayon d'un nœud. */
-export function polaire(n: Pick<NoeudArbre, 'branche' | 'rang' | 'cran'>): { a: number; r: number } {
-  return { a: rad(branche(n.branche).angle + n.cran * GEO.cran), r: GEO.rayons[n.rang] }
+/** Où en est un nœud. */
+export type Suite =
+  | 'su'
+  | 'pret' // il se tisse maintenant
+  | 'cher' // la voie est ouverte, la mémoire manque
+  | 'gagne' // il se prend en run
+  | 'ferme' // il manque quelque chose avant lui
+  | 'voile'
+
+export interface Statut {
+  suite: Suite
+  /** ce qu'il en coûte de le tisser maintenant (0 : un orbe en poche) */
+  prix: number
+  /** les nœuds qui manquent avant lui */
+  manque: string[]
 }
 
-export function position(n: Pick<NoeudArbre, 'branche' | 'rang' | 'cran'>): Point {
-  const { a, r } = polaire(n)
-  return { x: Math.cos(a) * r, y: Math.sin(a) * r }
+export function statut(n: NoeudArbre, e: EtatArbre): Statut {
+  const manque = n.parents.filter((p) => !e.sus.has(p))
+  const s = (suite: Suite, prix = n.prix ?? 0): Statut => ({
+    suite,
+    prix,
+    manque,
+  })
+  if (e.sus.has(n.id)) return s('su')
+  if (n.source.sorte === 'scelle' || (n.fin && !e.fins.has(n.fin))) return s('voile')
+  // l'orbe en main, rien ne retient : c'est la règle du cycle depuis toujours
+  if (e.orbes.has(n.id)) return s('pret', 0)
+  if (n.prix === null) return s('gagne')
+  if (manque.length > 0) return s('ferme')
+  return s(e.memoire >= n.prix ? 'pret' : 'cher')
 }
+
+export function noeud(noeuds: readonly NoeudArbre[], id: string): NoeudArbre | null {
+  return noeuds.find((n) => n.id === id) ?? null
+}
+
+// ---- LES LIENS ----------------------------------------------------------------
 
 export interface Lien {
-  de: string // un id de nœud, ou COEUR
+  de: string
   vers: string
 }
 
+/** Les conduites que le plateau montre. Une FRONTIÈRE n'en a pas : elle est
+ *  déjà posée sur la ligne qui sépare ses deux états, et la doubler de deux
+ *  tuyaux brouillait le dessin. Restent les deux premières, qui disent par où
+ *  l'on entre dans chaque territoire. */
 export function liens(noeuds: readonly NoeudArbre[]): Lien[] {
   const out: Lien[] = []
   for (const n of noeuds) {
-    if (n.parents.length === 0) out.push({ de: COEUR, vers: n.id })
-    else for (const p of n.parents) out.push({ de: p, vers: n.id })
+    const montre = n.territoire !== 'frontiere' && n.territoire !== 'sommet'
+    const entree = n.id === 'solidification' || n.id === 'vaporisation' || n.id === 'miroir'
+    if (montre || entree) for (const p of n.parents) out.push({ de: p, vers: n.id })
   }
   return out
 }
 
-/** Le tracé d'un lien, bord à bord. Entre deux nœuds d'une même branche le
- *  trait SUIT LES ANNEAUX : il passe par le milieu en polaire (rayon moyen,
- *  angle moyen) — un capillaire qui épouse le disque plutôt qu'une corde
- *  tirée à la règle. */
-export function traceLien(noeuds: readonly NoeudArbre[], l: Lien): string {
-  const vers = noeuds.find((n) => n.id === l.vers)!
-  const b = position(vers)
-  const f = (v: number): string => v.toFixed(1)
-  if (l.de === COEUR) {
-    const d = Math.hypot(b.x, b.y)
-    const ux = b.x / d
-    const uy = b.y / d
-    const fin = d - rayonNoeud(vers) - 5
-    return `M${f(ux * (GEO.coeur + 5))} ${f(uy * (GEO.coeur + 5))}L${f(ux * fin)} ${f(uy * fin)}`
+/** Le tracé d'une conduite, bord à bord, à peine cintrée. */
+export function traceLien(a: Pick<NoeudArbre, 'x' | 'y' | 'r'>, b: Pick<NoeudArbre, 'x' | 'y' | 'r'>): string {
+  const dx = b.x - a.x
+  const dy = b.y - a.y
+  const l = Math.hypot(dx, dy) || 1
+  const u = dx / l
+  const v = dy / l
+  const fleche = Math.min(16, l * 0.07)
+  const x0 = a.x + u * a.r
+  const y0 = a.y + v * a.r
+  const x1 = b.x - u * b.r
+  const y1 = b.y - v * b.r
+  const f = (n: number): string => n.toFixed(1)
+  return `M${f(x0)} ${f(y0)}Q${f((x0 + x1) / 2 - v * fleche)} ${f((y0 + y1) / 2 + u * fleche)} ${f(x1)} ${f(y1)}`
+}
+
+/** Les trois frontières du diagramme, du point triple vers leurs bords : les
+ *  mêmes points que le rendu du plateau (phases.py), pour que la lumière
+ *  coule exactement dans la rainure. */
+const TRIPLE = [455, 600]
+const CRITIQUE = [965, 300]
+const FRONTIERES: Readonly<Record<string, readonly (readonly number[])[]>> = {
+  fusion: [TRIPLE, [437, 440], [408, 250], [380, 40]],
+  vapo: [TRIPLE, [640, 562], [820, 455], CRITIQUE],
+  subli: [TRIPLE, [372, 700], [250, 800], [40, 892]],
+}
+/** Quel savoir allume quelle frontière. */
+export const ALLUME: Readonly<Record<string, readonly string[]>> = {
+  fusion: ['solidification'],
+  vapo: ['vaporisation'],
+  subli: ['sublimation', 'condensation'],
+}
+
+export function traceFrontiere(nom: string): string {
+  const q = FRONTIERES[nom]
+  const p = [q[0], ...q, q[q.length - 1]]
+  let d = `M${q[0].join(' ')}`
+  for (let i = 1; i < p.length - 2; i++) {
+    const c1 = [0, 1].map((j) => (p[i][j] + (p[i + 1][j] - p[i - 1][j]) / 6).toFixed(1))
+    const c2 = [0, 1].map((j) => (p[i + 1][j] - (p[i + 2][j] - p[i][j]) / 6).toFixed(1))
+    d += `C${c1.join(' ')} ${c2.join(' ')} ${p[i + 1].join(' ')}`
   }
-  const de = noeuds.find((n) => n.id === l.de)!
-  const a = position(de)
-  const pa = polaire(de)
-  const pb = polaire(vers)
-  const am = (pa.a + pb.a) / 2
-  const rm = (pa.r + pb.r) / 2
-  // pour que la courbe PASSE par le milieu polaire m (et non qu'elle s'en
-  // approche), son point de contrôle est c = 2·m − (a + b)/2
-  const c = { x: 2 * Math.cos(am) * rm - (a.x + b.x) / 2, y: 2 * Math.sin(am) * rm - (a.y + b.y) / 2 }
-  const rogne = (p: Point, rayon: number): Point => {
-    const d = Math.hypot(c.x - p.x, c.y - p.y) || 1
-    const k = (rayon + 5) / d
-    return { x: p.x + (c.x - p.x) * k, y: p.y + (c.y - p.y) * k }
-  }
-  const a2 = rogne(a, rayonNoeud(de))
-  const b2 = rogne(b, rayonNoeud(vers))
-  return `M${f(a2.x)} ${f(a2.y)}Q${f(c.x)} ${f(c.y)} ${f(b2.x)} ${f(b2.y)}`
+  return d
 }
 
-// ---- OÙ EN EST UN NŒUD ---------------------------------------------------------------
-
-/** Ce que l'arbre lit des registres du joueur. */
-export interface EtatArbre {
-  /** les rangs tenus de chaque nœud (id → rangs ; absent : aucun) */
-  rangs: Readonly<Record<string, number>>
-  memoire: number
-  /** les nœuds dont on a L'ORBE EN POCHE (le jeu d'aujourd'hui : une transformation se tisse
-   *  avec son orbe, trouvé en cache ou acheté chez l'Aîné). Un tel nœud se tisse tout de
-   *  suite, sans mémoire et sans condition de voie : l'orbe en main, rien ne le retient. */
-  orbes?: readonly string[]
-}
-
-/** Ce qui attend le joueur sur un nœud. */
-export type Suite =
-  | 'pleine' // tout est tenu
-  | 'pret' // le prochain rang est payable
-  | 'cher' // la voie est ouverte, la mémoire manque
-  | 'run' // la voie est ouverte, mais ce nœud se gagne en run
-  | 'ferme' // la voie n'est pas ouverte
-  | 'avenir' // le geste n'est pas encore construit
-  | 'mystere'
-
-export interface StatutNoeud {
-  /** les rangs tenus, et leur nombre total */
-  tenus: number
-  max: number
-  suite: Suite
-  /** le prix du prochain rang — null : rien à payer ici */
-  prix: number | null
-}
-
-export function tenus(n: NoeudArbre, e: EtatArbre): number {
-  return Math.max(0, Math.min(rangsDe(n), e.rangs[n.id] ?? 0))
-}
-
-/** La voie vers un nœud est-elle ouverte : un parent entamé (ou le cœur),
- *  et toutes ses exigences ? */
-export function voieOuverte(n: NoeudArbre, e: EtatArbre, noeuds: readonly NoeudArbre[]): boolean {
-  const tient = (id: string): boolean => (e.rangs[id] ?? 0) > 0
-  // Un parent « à venir » ne peut pas être tissé : s'il fermait la voie, tout ce
-  // qui pend sous lui — et qui EXISTE, lui — resterait hors d'atteinte jusqu'à ce
-  // qu'il soit construit. La voie le traverse donc, et s'ouvre comme la sienne.
-  const passe = (id: string): boolean => {
-    if (tient(id)) return true
-    const p = noeuds.find((x) => x.id === id)
-    return !!p?.aVenir && (p.parents.length === 0 || p.parents.some(passe))
-  }
-  return (n.parents.length === 0 || n.parents.some(passe)) && (n.exige ?? []).every(tient)
-}
-
-export function statut(n: NoeudArbre, e: EtatArbre, noeuds: readonly NoeudArbre[]): StatutNoeud {
-  const max = rangsDe(n)
-  if (n.mystere) return { tenus: 0, max, suite: 'mystere', prix: null }
-  const t = tenus(n, e)
-  // ce qu'on tient, on le tient — même si la voie qui y mène ne l'est pas
-  // (la glace se gagne en pleine run, quoi que dise l'arbre)
-  if (t >= max) return { tenus: t, max, suite: 'pleine', prix: null }
-  if (e.orbes?.includes(n.id)) return { tenus: t, max, suite: 'pret', prix: 0 }
-  const prix = n.couts?.[t] ?? null
-  if (n.aVenir) return { tenus: t, max, suite: 'avenir', prix }
-  if (!voieOuverte(n, e, noeuds)) return { tenus: t, max, suite: 'ferme', prix }
-  if (prix === null) return { tenus: t, max, suite: 'run', prix: null }
-  return { tenus: t, max, suite: e.memoire >= prix ? 'pret' : 'cher', prix }
-}
-
-/** Une branche est GELÉE tant que sa racine se gagne en run et qu'on ne l'a
- *  pas : elle se voit, rien ne s'y tisse (la règle du 22/11 : ne rien
- *  proposer d'un état qu'on n'a pas). Une branche dont la racine S'ACHÈTE
- *  n'est jamais gelée — elle attend seulement son premier achat. */
-export function brancheGelee(noeuds: readonly NoeudArbre[], b: BrancheId, e: EtatArbre): boolean {
-  const racines = noeuds.filter((n) => n.branche === b && n.parents.length === 0)
-  if (racines.length === 0 || racines.some((n) => tenus(n, e) > 0)) return false
-  return racines.every((n) => !n.couts || n.couts.length === 0)
-}
-
-/** Un lien COULE quand ses deux bouts sont entamés (le cœur l'est toujours). */
-export function lienCoule(l: Lien, e: EtatArbre): boolean {
-  return (l.de === COEUR || (e.rangs[l.de] ?? 0) > 0) && (e.rangs[l.vers] ?? 0) > 0
-}
-
-/** Un lien est AMORCÉ quand sa source est entamée et que sa cible attend :
- *  c'est par là que la prochaine mémoire passera. */
-export function lienAmorce(noeuds: readonly NoeudArbre[], l: Lien, e: EtatArbre): boolean {
-  if (!(l.de === COEUR || (e.rangs[l.de] ?? 0) > 0)) return false
-  if ((e.rangs[l.vers] ?? 0) > 0) return false
-  const n = noeuds.find((x) => x.id === l.vers)
-  if (!n) return false
-  const s = statut(n, e, noeuds).suite
-  return s === 'pret' || s === 'cher' || s === 'run'
-}
-
-/** Le chemin du cœur à un nœud, par ses parents ENTAMÉS de préférence — la
- *  route que prend la mémoire quand on tisse. Du cœur vers le nœud. */
-export function cheminDepuisCoeur(noeuds: readonly NoeudArbre[], id: string, e: EtatArbre): Lien[] {
-  const par = new Map(noeuds.map((n) => [n.id, n]))
-  const out: Lien[] = []
-  let n = par.get(id)
-  for (let garde = 0; n && garde < 12; garde++) {
-    if (n.parents.length === 0) {
-      out.unshift({ de: COEUR, vers: n.id })
-      break
-    }
-    const p = n.parents.find((x) => (e.rangs[x] ?? 0) > 0) ?? n.parents[0]
-    out.unshift({ de: p, vers: n.id })
-    n = par.get(p)
+/** Le chemin que la mémoire suit pour atteindre un nœud, depuis le
+ *  regroupement : de parent en parent, par le premier. */
+export function cheminVers(noeuds: readonly NoeudArbre[], id: string): string[] {
+  const out: string[] = []
+  let n = noeud(noeuds, id)
+  while (n && !out.includes(n.id)) {
+    out.unshift(n.id)
+    n = n.parents.length > 0 ? noeud(noeuds, n.parents[0]) : null
   }
   return out
 }
 
-/** L'avancement d'une branche, en RANGS : ce qu'on tient sur ce qui peut se
- *  tenir (le mystère ne compte pas). */
-export function avancement(
-  noeuds: readonly NoeudArbre[],
-  b: BrancheId | null,
-  e: EtatArbre,
-): { tenus: number; total: number; prets: number } {
-  let t = 0
-  let total = 0
-  let prets = 0
-  for (const n of noeuds) {
-    if ((b !== null && n.branche !== b) || n.mystere) continue
-    const s = statut(n, e, noeuds)
-    total += s.max
-    t += s.tenus
-    if (s.suite === 'pret') prets++
-  }
-  return { tenus: t, total, prets }
-}
-
-// ---- LA CROIX ------------------------------------------------------------------------
+// ---- LA CROIX -------------------------------------------------------------------
 
 export type Direction = 'haut' | 'bas' | 'gauche' | 'droite'
-
-const VECTEURS: Record<Direction, Point> = {
-  haut: { x: 0, y: -1 },
-  bas: { x: 0, y: 1 },
-  gauche: { x: -1, y: 0 },
-  droite: { x: 1, y: 0 },
+const VECTEUR: Readonly<Record<Direction, readonly [number, number]>> = {
+  haut: [0, -1],
+  bas: [0, 1],
+  gauche: [-1, 0],
+  droite: [1, 0],
 }
 
-// le cône d'une direction : au-delà, le nœud est « sur le côté », pas devant
-const CONE = rad(64)
-
-function lieu(noeuds: readonly NoeudArbre[], id: string): Point | null {
-  if (id === COEUR) return { x: 0, y: 0 }
-  const n = noeuds.find((x) => x.id === id)
-  return n ? position(n) : null
-}
-
-/** Le voisin d'un nœud dans une direction : le plus proche DEVANT, un écart
- *  à l'axe coûtant plus cher qu'un peu de distance — la main attend que
- *  « droite » aille à droite, pas au plus près. null : rien de ce côté. */
-export function voisin(noeuds: readonly NoeudArbre[], depuis: string, dir: Direction): string | null {
-  const o = lieu(noeuds, depuis)
-  if (!o) return null
-  const v = VECTEURS[dir]
+/** Le voisin dans une direction : le plus près, l'écart de côté comptant
+ *  double (sinon « droite » partait volontiers en diagonale). */
+export function voisin(noeuds: readonly NoeudArbre[], id: string, dir: Direction): string | null {
+  const a = noeud(noeuds, id)
+  if (!a) return noeuds[0]?.id ?? null
+  const [ux, uy] = VECTEUR[dir]
   let mieux: string | null = null
-  let note = Infinity
-  const essaie = (id: string, p: Point): void => {
-    if (id === depuis) return
-    const dx = p.x - o.x
-    const dy = p.y - o.y
-    const devant = dx * v.x + dy * v.y
-    if (devant < 12) return
-    const cote = Math.abs(dx * v.y - dy * v.x)
-    const ecart = Math.atan2(cote, devant)
-    if (ecart > CONE) return
-    const n = Math.hypot(dx, dy) * (1 + 2.2 * (ecart / CONE) ** 2)
-    if (n < note - 1e-6) {
-      note = n
-      mieux = id
+  let score = Infinity
+  for (const b of noeuds) {
+    if (b.id === id) continue
+    const dx = b.x - a.x
+    const dy = b.y - a.y
+    const devant = dx * ux + dy * uy
+    const cote = Math.abs(dx * uy + dy * ux)
+    const s = devant + cote * 2.1
+    if (devant > 12 && s < score) {
+      score = s
+      mieux = b.id
     }
   }
-  essaie(COEUR, { x: 0, y: 0 })
-  for (const n of noeuds) essaie(n.id, position(n))
   return mieux
 }
 
-/** La branche voisine, dans le sens des aiguilles (+1) ou à rebours (−1). */
-export function brancheVoisine(b: BrancheId, sens: 1 | -1): BrancheId {
-  const i = BRANCHES.findIndex((x) => x.id === b)
-  return BRANCHES[(i + sens + BRANCHES.length) % BRANCHES.length].id
+/** Le territoire suivant (LB / RB), et par où l'on y entre : ce qui s'y
+ *  tisse, sinon son premier nœud. */
+export function territoireVoisin(noeuds: readonly NoeudArbre[], id: string, sens: 1 | -1, e: EtatArbre): string | null {
+  const ici = TERRITOIRES.findIndex((t) => t.id === (noeud(noeuds, id)?.territoire ?? 'liquide'))
+  const t = TERRITOIRES[(ici + sens + TERRITOIRES.length) % TERRITOIRES.length].id
+  const la = noeuds.filter((n) => n.territoire === t)
+  return (la.find((n) => statut(n, e).suite === 'pret') ?? la[0])?.id ?? null
 }
 
-/** Où poser le viseur en arrivant sur une branche : ce qui peut se tisser
- *  tout de suite, sinon ce qui attend son prix, sinon l'entrée de la branche. */
-export function entreeBranche(noeuds: readonly NoeudArbre[], b: BrancheId, e: EtatArbre): string | null {
-  const siens = noeuds
-    .filter((n) => n.branche === b)
-    .sort((x, y) => x.rang - y.rang || Math.abs(x.cran) - Math.abs(y.cran) || x.cran - y.cran)
-  for (const voulu of ['pret', 'cher'] as const) {
-    const n = siens.find((x) => statut(x, e, noeuds).suite === voulu)
-    if (n) return n.id
-  }
-  return siens[0]?.id ?? null
-}
-
-// ---- LE GARDE-FOU DU CONTENU ------------------------------------------------------------
-
-/** Ce qui cloche dans une table de nœuds — vide : elle tient debout. Le test
- *  du contenu l'appelle : qui remplit l'arbre sait tout de suite si deux
- *  nœuds se marchent dessus ou si un trait part de nulle part. */
+/** La table tient-elle debout ? Une ligne par défaut : un nœud qui en touche
+ *  un autre, un parent inconnu, une boucle, un nœud hors du plateau. */
 export function verifieArbre(noeuds: readonly NoeudArbre[]): string[] {
-  const err: string[] = []
-  const ids = new Set<string>()
-  for (const n of noeuds) {
-    if (n.id === COEUR) err.push(`« ${COEUR} » est le nom du centre : un nœud ne peut pas le porter`)
-    if (ids.has(n.id)) err.push(`deux nœuds portent l'id « ${n.id} »`)
-    ids.add(n.id)
-  }
-  const par = new Map(noeuds.map((n) => [n.id, n]))
-  for (const n of noeuds) {
-    if (Math.abs(n.cran) * GEO.cran > GEO.demiSecteur)
-      err.push(`« ${n.id} » sort de son secteur (cran ${n.cran})`)
-    if (n.rang === 5 && !n.mystere) err.push(`« ${n.id} » est sur la lunette (anneau 5) : seul un mystère s'y pose`)
-    for (const p of n.parents) {
-      const parent = par.get(p)
-      if (!parent) {
-        err.push(`« ${n.id} » part d'un nœud inconnu : « ${p} »`)
-        continue
-      }
-      if (parent.branche !== n.branche)
-        err.push(`« ${n.id} » part de « ${p} », qui est d'une autre branche — cela se dit dans « exige »`)
-      if (parent.rang >= n.rang)
-        err.push(`« ${n.id} » (anneau ${n.rang}) part de « ${p} » (anneau ${parent.rang}) : un trait va du cœur vers le bord`)
+  const out: string[] = []
+  const ids = new Set(noeuds.map((n) => n.id))
+  if (ids.size !== noeuds.length) out.push('deux nœuds portent le même id')
+  for (const [i, n] of noeuds.entries()) {
+    for (const p of n.parents) if (!ids.has(p)) out.push(`${n.id} : parent inconnu « ${p} »`)
+    if (cheminVers(noeuds, n.id).length > noeuds.length) out.push(`${n.id} : boucle`)
+    if (n.x - n.r < 40 || n.x + n.r > PLATEAU.largeur - 40 || n.y - n.r < 40 || n.y + n.r > PLATEAU.hauteur - 40)
+      out.push(`${n.id} : hors du plateau`)
+    for (const m of noeuds.slice(i + 1)) {
+      const vide = Math.hypot(n.x - m.x, n.y - m.y) - n.r - m.r
+      if (vide < ECART_MIN) out.push(`${n.id} et ${m.id} : ${vide.toFixed(0)} unités entre eux, il en faut ${ECART_MIN}`)
     }
-    if (n.parents.length === 0 && n.rang !== 1)
-      err.push(`« ${n.id} » part du cœur depuis l'anneau ${n.rang} : seul l'anneau 1 touche le cœur`)
-    for (const x of n.exige ?? []) if (!par.has(x)) err.push(`« ${n.id} » exige un nœud inconnu : « ${x} »`)
-    if (!n.mystere && !n.origine && !n.gagne && !(n.couts && n.couts.length > 0))
-      err.push(`« ${n.id} » n'a ni prix, ni lieu où se gagner`)
-    if ((n.couts ?? []).some((c) => !(c > 0))) err.push(`« ${n.id} » a un rang gratuit ou négatif`)
-    if (n.paliers && n.paliers.length !== rangsDe(n))
-      err.push(`« ${n.id} » décrit ${n.paliers.length} paliers pour ${rangsDe(n)} rangs`)
   }
-  for (let i = 0; i < noeuds.length; i++)
-    for (let j = i + 1; j < noeuds.length; j++) {
-      const a = position(noeuds[i])
-      const b = position(noeuds[j])
-      if (Math.hypot(a.x - b.x, a.y - b.y) < rayonNoeud(noeuds[i]) + rayonNoeud(noeuds[j]) + ECART_MIN)
-        err.push(`« ${noeuds[i].id} » et « ${noeuds[j].id} » sont trop serrés (moins de ${ECART_MIN} entre eux)`)
-    }
-  return err
+  return out
 }

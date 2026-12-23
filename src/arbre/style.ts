@@ -1,332 +1,272 @@
-// LES STYLES DE L'ARBRE DES MÉMOIRES — portés par l'écran, pas par
-// index.html : tant que l'arbre n'a pas remplacé l'écran du cycle, il ne
-// pèse rien sur la feuille du jeu (même parti que la carte, carteNeo/style.ts).
+// LES STYLES DE L'ARBRE DES MÉMOIRES : portés par l'écran, pas par index.html.
 //
-// CE QUI EST RENDU ET CE QUI EST DESSINÉ. Le pupitre, le plateau, les alvéoles, le cœur
-// et le cadre de la fiche sont des images (tools/images/blender/arbre.py) : de l'acier,
-// du verre, de la lumière. La feuille ne fait que poser dessus ce qui change. Le premier
-// jet était tout en dégradés translucides et en filets d'un pixel : lisible, mais il
-// ressemblait à une page web, pas à un objet du jeu. D'où les règles d'ici : des
-// matières pleines, des reliefs (un bord clair en haut, une ombre en bas), des voyants.
+// CE QUI EST RENDU ET CE QUI EST DESSINÉ. Le pupitre, le plateau, les
+// alvéoles et le cadre de la fiche sont des images (tools/images/blender/) :
+// de l'acier, du verre, de la lumière. La feuille ne pose dessus que ce qui
+// change, avec des matières pleines et des reliefs. Jamais de dégradé plat en
+// guise d'objet : le premier jet de l'arbre ressemblait à une page web.
 //
-// Les tailles DANS le disque sont en unités du dessin (le disque fait 1000
-// de côté) ; sur un Steam Deck, une unité vaut à peu près 0,7 px — d'où des
-// nombres qui paraissent gros. Hors du disque, les textes suivent --ui comme
-// partout dans le jeu.
+// Les tailles DANS le plateau sont en unités du dessin (1200 × 1000) ; sur un
+// Steam Deck, une unité vaut à peu près 0,7 px, d'où des nombres qui
+// paraissent gros. Hors du plateau, les textes suivent --ui (--ab-u).
 
-export const STYLE = `
-#arbre { position: fixed; inset: 0; z-index: 59; color: #d9ecf7; --ab-t: #63b7e6; background: #05080d;
-  font-family: var(--font-mono, 'IBM Plex Mono', ui-monospace, monospace);
-  user-select: none; -webkit-user-select: none; }
-#arbre[hidden] { display: none; }
-/* le pupitre : la tôle sur laquelle tout est monté, et la lueur de la branche visée qui y tombe */
+import type { LookId } from './looks'
+
+const BASE = `
+/* 60 : au-dessus de l'étal de l'Aîné (59), qui l'ouvre et reste dessous */
+#arbre { position: fixed; inset: 0; z-index: 60; color: #d9ecf7; --t: #63b7e6; background: #05080d;
+  font-family: var(--font-mono, 'IBM Plex Mono', ui-monospace, monospace); user-select: none; -webkit-user-select: none; }
+#arbre[hidden], #arbre [hidden] { display: none !important; }
 #arbre .ab-pupitre { position: absolute; inset: 0; background: #0a0e14 url(/assets/arbre/pupitre.webp) center / cover no-repeat; }
-#arbre .ab-pupitre::after { content: ''; position: absolute; inset: 0; background:
-  radial-gradient(ellipse 52% 70% at 36% 50%, color-mix(in srgb, var(--ab-t) 20%, transparent), transparent 72%),
-  radial-gradient(ellipse 90% 90% at 38% 50%, rgba(3, 6, 11, 0.5) 30%, rgba(2, 4, 8, 0.9) 100%); }
-/* la colonne est bornée : sans minmax(0, …), un titre qui ne se replie pas élargissait toute la
-   grille au-delà d'un écran étroit, et le plateau débordait à droite */
-#arbre .ab-ecran { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+#arbre .ab-ecran { position: absolute; inset: 0; display: grid;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) minmax(300px, calc(372px * var(--ab-k, 1))); column-gap: 14px; }
+#arbre .ab-ecran > .ab-tete, #arbre .ab-ecran > .ab-legende { grid-column: 1 / -1; }
 
-/* ---- la tête : POSÉE SUR la scène — le plateau est rond, ses coins sont
-   libres, et il gagne toute la hauteur de l'écran ---- */
-#arbre .ab-tete { position: absolute; z-index: 3; top: 0; left: 0; right: 0; display: flex; align-items: flex-start; gap: 14px; padding: 16px 22px 8px; pointer-events: none; }
-#arbre .ab-tete button { pointer-events: auto; }
-#arbre .ab-titres { display: flex; flex-direction: column; gap: 4px; margin-right: auto; min-width: 0; }
-#arbre .ab-titres small { font-size: calc(9.5px * var(--ab-u, 1)); letter-spacing: 0.3em; color: #7890a6; white-space: nowrap; text-shadow: 0 1px 0 #000; }
-/* le titre est frappé dans l'acier : un métal clair, son ombre portée */
-#arbre .ab-titres h2 { margin: 0; font-family: var(--font-display, 'Michroma', sans-serif); font-weight: 400;
-  font-size: calc(22px * var(--ab-u, 1)); letter-spacing: 0.2em; white-space: nowrap;
-  background: linear-gradient(180deg, #ffffff 12%, #b9c8d8 52%, #7c8ea2 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
-  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.85)) drop-shadow(0 0 14px rgba(99, 183, 230, 0.3)); }
-#arbre .ab-compte { display: flex; flex-direction: column-reverse; align-items: flex-start; gap: 6px; margin-top: 5px; }
-#arbre .ab-compte span { font-family: var(--font-display, 'Michroma', sans-serif); font-size: calc(8.5px * var(--ab-u, 1)); letter-spacing: 0.18em; color: #8a9db0; text-shadow: 0 1px 0 #000; white-space: nowrap; }
-#arbre .ab-compte span b { font-weight: 400; color: #f2faff; font-size: calc(11.5px * var(--ab-u, 1)); }
-#arbre .ab-compte span em { font-style: normal; }
-/* une rainure dans la tôle, et ce qui la remplit */
-#arbre .ab-compte i { display: block; width: calc(120px * var(--ab-k, 1)); height: 7px; border-radius: 4px; background: #04070b;
-  box-shadow: inset 0 2px 3px #000, 0 1px 0 rgba(255, 255, 255, 0.1); overflow: hidden; }
-#arbre .ab-compte i u { display: block; height: 100%; width: calc(var(--p, 0) * 100%); border-radius: 4px;
-  background: linear-gradient(180deg, #d9f3ff, #63b7e6 55%, #2f7fb5); box-shadow: 0 0 8px #63b7e6; transition: width 0.6s cubic-bezier(0.3, 0.9, 0.3, 1); }
-/* la réserve de mémoire : un afficheur encastré */
-#arbre .ab-bourse { display: flex; align-items: center; gap: 11px; padding: 7px 15px 7px 12px; border-radius: 7px;
-  border: 2px solid #3a4554; border-top-color: #66758a; border-bottom-color: #1a2029;
-  background: linear-gradient(180deg, #05070c, #0c1220); box-shadow: inset 0 3px 8px #000, 0 3px 0 rgba(0, 0, 0, 0.55), 0 8px 18px rgba(0, 0, 0, 0.5); }
-#arbre .ab-bourse svg { width: 20px; height: 20px; color: #cdbcff; filter: drop-shadow(0 0 6px #b9a4ff); }
-#arbre .ab-bourse div { display: flex; flex-direction: column; gap: 1px; }
-#arbre .ab-bourse span { font-family: var(--font-display, 'Michroma', sans-serif); font-size: calc(8px * var(--ab-u, 1)); letter-spacing: 0.22em; color: #9a8ad0; }
-#arbre .ab-bourse b { font-family: var(--font-display, 'Michroma', sans-serif); font-weight: 400; font-size: calc(19px * var(--ab-u, 1));
-  color: #efe8ff; text-shadow: 0 0 12px rgba(185, 164, 255, 0.85); font-variant-numeric: tabular-nums; }
-/* une touche : elle a une épaisseur, et elle s'enfonce */
-#arbre #arbre-fermer { flex: none; width: 40px; height: 40px; border-radius: 8px; border: 0; color: #c9d6e2; font: inherit; font-size: calc(14px * var(--ab-u, 1)); cursor: pointer;
-  background: linear-gradient(180deg, #3b4656, #232b37); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), inset 0 -2px 0 rgba(0, 0, 0, 0.4), 0 4px 0 #080b10, 0 8px 14px rgba(0, 0, 0, 0.55); }
-#arbre #arbre-fermer:hover { color: #fff; background: linear-gradient(180deg, #4a586b, #2a3442); }
-#arbre #arbre-fermer:active { transform: translateY(3px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 1px 0 #080b10; }
+/* ---- la tête ---- */
+#arbre .ab-tete { display: flex; align-items: center; gap: 16px; padding: 12px 22px 8px; }
+#arbre .ab-titres { margin-right: auto; min-width: 0; }
+#arbre h2 { margin: 0; font-family: var(--font-display, 'Michroma', sans-serif); font-weight: 400; font-size: calc(20px * var(--ab-u, 1)); letter-spacing: 0.18em; color: #eef6fd; white-space: nowrap; text-shadow: 0 2px 0 #000; }
+#arbre .ab-compte { margin: 0; font-size: calc(12px * var(--ab-u, 1)); letter-spacing: 0.1em; color: #8a9db0; white-space: nowrap; }
+#arbre .ab-compte b { color: #f2faff; font-size: calc(15px * var(--ab-u, 1)); }
+#arbre .ab-bourse { display: flex; align-items: center; gap: 10px; padding: 7px 14px; border-radius: 7px; background: #05070c; border: 2px solid #3a4554; border-bottom-color: #1a2029; box-shadow: inset 0 3px 8px #000, 0 3px 0 #0008; }
+#arbre .ab-bourse svg { width: 18px; height: 18px; color: #cdbcff; }
+#arbre .ab-bourse span { font-size: calc(10px * var(--ab-u, 1)); letter-spacing: 0.18em; color: #9a8ad0; }
+#arbre .ab-bourse b { font-family: var(--font-display, 'Michroma', sans-serif); font-weight: 400; font-size: calc(18px * var(--ab-u, 1)); color: #efe8ff; font-variant-numeric: tabular-nums; }
+#arbre #arbre-fermer { flex: none; width: 44px; height: 44px; border: 0; border-radius: 8px; color: #c9d6e2; font: inherit; font-size: calc(14px * var(--ab-u, 1)); cursor: pointer;
+  background: #2f3947; box-shadow: inset 0 1px 0 #fff4, inset 0 -2px 0 #0006, 0 4px 0 #080b10; }
+#arbre #arbre-fermer:hover { color: #fff; background: #3d4a5b; }
+#arbre #arbre-fermer:active { transform: translateY(3px); box-shadow: inset 0 1px 0 #fff4, 0 1px 0 #080b10; }
+/* les outils du concepteur : des étiquettes en pointillé, ils ne font pas partie du jeu */
+#arbre .ab-outil { display: none; flex: none; padding: 7px 10px; border-radius: 6px; border: 1px dashed rgba(255, 201, 142, 0.55); background: #0b0f16; color: #d9b98a; font: inherit; font-size: calc(10px * var(--ab-u, 1)); letter-spacing: 0.1em; cursor: pointer; }
+body.concepteur #arbre .ab-outil:not([hidden]) { display: inline-block; }
+#arbre .ab-outil:hover { border-style: solid; color: #ffd9a8; }
 
-/* l'outil du concepteur : une étiquette en pointillé, pas une touche — il ne fait pas partie du jeu */
-#arbre #arbre-detisser { display: none; flex: none; padding: 7px 10px; border-radius: 6px; border: 1px dashed rgba(255, 201, 142, 0.45); background: none; color: #d9b98a;
-  font: inherit; font-size: calc(9px * var(--ab-u, 1)); letter-spacing: 0.16em; cursor: pointer; }
-body.concepteur #arbre #arbre-detisser:not([hidden]) { display: inline-block; }
-#arbre #arbre-detisser:hover { border-style: solid; color: #ffd9a8; }
+/* ---- le plateau ---- */
+#arbre .ab-scene { container-type: size; display: flex; overflow: auto; scrollbar-width: none; overscroll-behavior: contain; }
+#arbre .ab-scene::-webkit-scrollbar { display: none; }
+/* sous 660 unités de large les noms ne se lisent plus : il défile, et le nœud visé reste en vue */
+#arbre .ab-plateau { position: relative; flex: none; margin: auto; width: max(660px, min(100cqw, 120cqh)); aspect-ratio: 1.2; }
+#arbre .ab-plateau > * { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#arbre .ab-plateau > svg { overflow: visible; }
+#arbre .ab-plateau path { fill: none; }
+#arbre .ab-plateau text { text-anchor: middle; pointer-events: none; }
+#arbre .ab-terr text { font: 30px var(--font-display, 'Michroma', sans-serif); letter-spacing: 0.16em; fill: #ffffff3d; }
+#arbre .ab-axes text { font: 13.5px var(--font-display, 'Michroma', sans-serif); letter-spacing: 0.2em; fill: #9db6cc; dominant-baseline: middle; }
+/* une frontière s'allume quand on sait la passer */
+#arbre .ab-front path { stroke-linecap: round; }
+#arbre .ab-front .veine { stroke: #0a1017; stroke-width: 6; }
+#arbre .ab-front .lueur, #arbre .ab-front .file { opacity: 0; }
+#arbre .ab-front.on .veine { stroke: #a78cff; }
+#arbre .ab-front.on .lueur { opacity: 0.26; stroke: #a78cff; stroke-width: 22; }
+#arbre .ab-front.on .file { opacity: 0.9; stroke: #fff; stroke-width: 3; stroke-dasharray: 2 26; animation: ab-file 2s linear infinite; }
+@keyframes ab-file { from { stroke-dashoffset: 28; } }
+/* une conduite : son ombre, son acier, sa gorge, ce qui y coule, et la mémoire qui passe */
+#arbre .ab-lien path { stroke-linecap: round; }
+#arbre .ab-lien .ombre { stroke: #0007; stroke-width: 13; transform: translate(3px, 5px); }
+#arbre .ab-lien .tube { stroke: #5a6980; stroke-width: 9; }
+#arbre .ab-lien .gorge { stroke: #060a10; stroke-width: 5; }
+#arbre .ab-lien .veine { stroke: none; }
+#arbre .ab-lien.on .veine { stroke: color-mix(in srgb, var(--t) 82%, #fff); stroke-width: 3.4; }
+#arbre .ab-lien.amorce .veine { stroke: var(--t); stroke-width: 2.6; stroke-dasharray: 5 8; animation: ab-file 1.6s linear infinite; }
+#arbre .ab-lien .comete { stroke: #fff; stroke-width: 7; stroke-dasharray: 24 200; stroke-dashoffset: 24; opacity: 0; }
+#arbre .ab-lien .comete.va { opacity: 1; animation: ab-comete var(--dur, 260ms) linear both; }
+@keyframes ab-comete { to { stroke-dashoffset: -100; } }
 
-/* ---- le corps : le plateau, puis la fiche ---- */
-#arbre .ab-corps { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, calc(372px * var(--ab-k, 1))); min-height: 0; }
-#arbre .ab-scene { min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: flex-end; padding: 8px 4px 8px 12px; container-type: size; }
-/* le plateau est un carré, calé à droite contre la fiche : le titre tient
-   dans le coin qu'il laisse en haut à gauche */
-#arbre .ab-disque { position: relative; flex: none; width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); }
-/* son ombre sur le pupitre : c'est elle qui le pose */
-#arbre .ab-disque::before { content: ''; position: absolute; inset: 1.2%; border-radius: 50%; box-shadow: 10px 18px 46px 10px rgba(0, 0, 0, 0.8); }
-#arbre .ab-disque > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; touch-action: manipulation; }
-#arbre .ab-scene text { font-family: var(--font-display, 'Michroma', sans-serif); }
-#arbre .ab-plateau, #arbre .ab-sprite { pointer-events: none; }
-
-/* le secteur visé : sa couleur tombe sur l'acier du plateau */
-#arbre .ab-sect { opacity: 0; transition: opacity 0.35s; mix-blend-mode: screen; }
-#arbre .ab-sect.actif { opacity: 1; }
-#arbre .ab-sect.gele { fill: rgba(150, 170, 190, 0.07); }
-#arbre .ab-givre { fill: none; stroke: rgba(190, 210, 228, 0.22); stroke-width: 1.2; stroke-dasharray: 1 6; opacity: 0; transition: opacity 0.4s; }
-#arbre .ab-givre.gele { opacity: 1; }
-
-/* ce qui flotte au-dessus du plateau : quelques poussières, lentes */
-#arbre .ab-poussiere { fill: #a7ddf5; opacity: 0; animation: ab-flotte var(--d, 14s) ease-in-out var(--r, 0s) infinite; }
-@keyframes ab-flotte { 0%, 100% { opacity: 0; transform: translate(0, 0); } 20% { opacity: var(--o, 0.5); } 50% { transform: translate(var(--dx), var(--dy)); opacity: var(--o, 0.5); } 80% { opacity: 0; } }
-
-/* la lunette : le rendu porte les glyphes et les plaques ; ici, le nom gravé
-   sur chaque plaque et le filet qui s'allume au bord du secteur visé */
-#arbre .ab-lun-arc { opacity: 0; transition: opacity 0.35s; }
-#arbre .ab-lun-arc.actif { opacity: 1; }
-#arbre .ab-lun-arc path { fill: none; stroke: color-mix(in srgb, var(--t) 70%, #fff); stroke-width: 2.6; stroke-linecap: round; }
-#arbre .ab-lun-arc .ab-lun-arc-lueur { stroke: var(--t); stroke-width: 13; opacity: 0.3; }
-#arbre .ab-lun-nom { font-size: 14px; letter-spacing: 3.4px; fill: color-mix(in srgb, var(--t) 50%, #55657a);
-  paint-order: stroke; stroke: rgba(0, 0, 0, 0.7); stroke-width: 2.4px; transition: fill 0.35s; pointer-events: none; }
-#arbre .ab-lun-nom.actif { fill: color-mix(in srgb, var(--t) 78%, #fff); }
-#arbre .ab-lun-nom .ab-lun-n { font-size: 11px; letter-spacing: 1.4px; fill: #8a9db0; }
-#arbre .ab-lun-nom.actif .ab-lun-n { fill: #e6f2fb; }
-#arbre .ab-lun-nom.gele { fill: #5b6a7c; }
-#arbre .ab-lun-touche { fill: none; stroke: transparent; stroke-width: 46; pointer-events: stroke; cursor: pointer; }
-
-/* les conduites : un tube d'acier posé sur le plateau, une gorge, et ce qui y coule */
-#arbre .ab-l path { fill: none; stroke-linecap: round; }
-#arbre .ab-l-ombre { stroke: rgba(0, 0, 0, 0.45); stroke-width: 11.5; transform: translate(3px, 4.5px); }
-#arbre .ab-l-tube { stroke: #4b596d; stroke-width: 9; }
-/* l'arête éclairée : la lumière vient d'en haut à gauche, comme dans les rendus */
-#arbre .ab-l-arete { stroke: rgba(214, 228, 242, 0.55); stroke-width: 1.3; transform: translate(-2.2px, -2.2px); }
-#arbre .ab-l-gorge { stroke: #05080d; stroke-width: 4.6; }
-#arbre .ab-l-lueur { stroke: var(--t); stroke-width: 16; opacity: 0; transition: opacity 0.4s; }
-#arbre .ab-l-veine { stroke: #0e151f; stroke-width: 2.6; transition: stroke 0.4s, stroke-width 0.4s; }
-#arbre .ab-l.amorce .ab-l-veine { stroke: color-mix(in srgb, var(--t) 62%, #121a25); stroke-dasharray: 5 7; animation: ab-file-12 1.5s linear infinite; }
-#arbre .ab-l.coule .ab-l-veine { stroke: color-mix(in srgb, var(--t) 80%, #fff); stroke-width: 3.3; }
-#arbre .ab-l.coule .ab-l-lueur { opacity: 0.2; }
-#arbre .ab-l-flux { stroke: #fff; stroke-width: 2.4; stroke-dasharray: 2 22; opacity: 0; }
-#arbre .ab-l.coule .ab-l-flux { opacity: 0.9; animation: ab-file-24 1.5s linear infinite; }
-#arbre .ab-l.mystere .ab-l-veine { stroke: rgba(201, 154, 255, 0.5); stroke-dasharray: 2 7; }
-#arbre .ab-l-comete { stroke: #fff; stroke-width: 6.5; stroke-dasharray: 30 200; stroke-dashoffset: 30; opacity: 0;
-  filter: drop-shadow(0 0 6px var(--t)); }
-#arbre .ab-l-comete.va { opacity: 1; animation: ab-comete var(--dur, 0.24s) linear forwards; }
-@keyframes ab-file-12 { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
-@keyframes ab-file-24 { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
-@keyframes ab-comete { from { stroke-dashoffset: 30; } to { stroke-dashoffset: -100; } }
-
-/* le cœur : le volume dans son berceau, et ce qu'il lui reste de mémoire */
-#arbre .ab-coeur { cursor: pointer; }
-#arbre .ab-coeur image { pointer-events: none; }
-#arbre .ab-coeur-halo { animation: ab-souffle 4.2s ease-in-out infinite; transform-origin: 0 0; }
-#arbre .ab-coeur-etoile { fill: #0a2c47; opacity: 0.85; }
-/* le nombre se lit en SOMBRE : le verre est presque blanc en son milieu */
-#arbre .ab-coeur-n { font-size: 30px; fill: #05213a; text-anchor: middle; font-variant-numeric: tabular-nums;
-  paint-order: stroke; stroke: rgba(236, 250, 255, 0.5); stroke-width: 5px; stroke-linejoin: round; }
-#arbre .ab-coeur.bat .ab-coeur-corps { animation: ab-bat 0.45s cubic-bezier(0.2, 1.5, 0.4, 1); transform-origin: 0 0; }
-@keyframes ab-souffle { 0%, 100% { opacity: 0.5; transform: scale(0.92); } 50% { opacity: 1; transform: scale(1.06); } }
-@keyframes ab-bat { 0% { transform: scale(1); } 35% { transform: scale(0.9); } 100% { transform: scale(1); } }
-
-/* une alvéole : le rendu éteint, le rendu plein rogné au niveau, le symbole par-dessus */
+/* ---- un nœud ---- */
 #arbre .ab-n { cursor: pointer; }
-#arbre .ab-n-corps { transform-origin: 0 0; transition: transform 0.16s cubic-bezier(0.2, 0.9, 0.3, 1); }
-#arbre .ab-n.vise .ab-n-corps { transform: scale(1.1); }
-#arbre .ab-cible { fill: transparent; }
-#arbre .ab-halo { opacity: 0; transition: opacity 0.45s; }
-#arbre .ab-ico { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
-#arbre .ab-ico-clair { color: #5f6f82; stroke-width: 1.9; transition: color 0.35s; }
-#arbre .ab-ico-lueur { color: var(--t); stroke-width: 6; opacity: 0; transition: opacity 0.35s; }
-#arbre .ab-ico-sombre { color: #06243d; stroke-width: 2.4; }
-/* la mémoire MONTE dans le verre, rang après rang, et le symbole s'inverse là où il trempe */
-#arbre .ab-bain { clip-path: inset(calc(var(--coupe, 1) * 100%) 0 0 0); transition: clip-path 0.75s cubic-bezier(0.3, 0.9, 0.3, 1); }
-#arbre .ab-bain-cadre { fill: none; stroke: none; }
-#arbre .ab-tour { fill: none; stroke: color-mix(in srgb, var(--t) 80%, #fff); stroke-width: 2.6; stroke-linejoin: round; opacity: 0; transition: opacity 0.35s; }
-#arbre .ab-badge { opacity: 0; transition: opacity 0.3s; }
-#arbre .ab-badge-run { display: none; }
-#arbre .ab-badge-fond { fill: #0b1119; stroke: #536277; stroke-width: 1.5; }
-#arbre .ab-badge-trait { fill: none; stroke: var(--t); stroke-width: 1.9; }
-#arbre .ab-badge-point { fill: var(--t); }
-/* les paliers : deux voyants sertis à côté de l'alvéole */
-#arbre .ab-pip-monture { fill: #0a0f16; stroke: #56657a; stroke-width: 1.4; }
-#arbre .ab-pip-feu { fill: #18212d; transition: fill 0.4s; }
-#arbre .ab-pip.on .ab-pip-feu { fill: color-mix(in srgb, var(--t) 70%, #fff); filter: drop-shadow(0 0 4px var(--t)); }
+#arbre .ab-touche { fill: transparent; }
+#arbre .ab-halo { opacity: 0; }
+#arbre .e-su .ab-halo { opacity: 0.42; }
+#arbre .e-pret .ab-halo { opacity: 0.4; animation: ab-pouls 2.2s ease-in-out infinite; }
+@keyframes ab-pouls { 50% { opacity: 0.85; } }
+#arbre .ab-corps { transition: transform 0.16s cubic-bezier(0.2, 0.9, 0.3, 1); }
+#arbre .ab-n:hover .ab-corps, #arbre .ab-n.vise .ab-corps { transform: scale(1.09); }
+#arbre .ab-n.eveil .ab-corps { animation: ab-eveil 0.6s cubic-bezier(0.2, 1.5, 0.4, 1); }
+@keyframes ab-eveil { 40% { transform: scale(1.35); } }
+#arbre .ab-n.refus .ab-corps { animation: ab-refus 0.3s ease; }
+@keyframes ab-refus { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+#arbre .ab-ico { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; color: #7e90a4; }
+#arbre .ab-ico path { fill: none; }
+#arbre .ab-ico.plein { color: #06243d; stroke-width: 2.4; }
+#arbre .e-pret .ab-ico, #arbre .e-gagne .ab-ico { color: color-mix(in srgb, var(--t) 80%, #fff); }
+#arbre .e-cher .ab-ico { color: color-mix(in srgb, var(--t) 65%, #46566a); }
+#arbre .e-voile .ab-ico { color: #ecd9ff; }
+#arbre .ab-nom, #arbre .ab-prix { font: 600 17px var(--font-mono, monospace); fill: #cfdeec; paint-order: stroke; stroke: #060b12; stroke-width: 5px; stroke-linejoin: round; }
+#arbre .e-su .ab-nom, #arbre .vise .ab-nom { fill: #fff; }
+#arbre .e-voile .ab-nom { fill: #d9c2ff; }
+#arbre .ab-prix { fill: #c9b8ff; }
+#arbre .e-pret .ab-prix { fill: #6dffb8; }
+/* le geste en main : une couronne de points */
+#arbre .ab-main { fill: none; stroke: #fff; stroke-width: 3.4; stroke-dasharray: 3 7; stroke-linecap: round; }
+#arbre .ab-viseur { pointer-events: none; }
+#arbre .ab-viseur path { stroke: #fff; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 5px var(--t)); }
 
-#arbre .ab-n.s-pret .ab-ico-clair { color: color-mix(in srgb, var(--t) 78%, #fff); }
-#arbre .ab-n.s-pret .ab-ico-lueur { opacity: 0.32; }
-#arbre .ab-n.s-pret .ab-tour { opacity: 1; animation: ab-pouls 2.4s ease-in-out infinite; }
-#arbre .ab-n.s-pret .ab-halo { opacity: 0.5; animation: ab-pouls 2.4s ease-in-out infinite; }
-#arbre .ab-n.s-cher .ab-ico-clair { color: color-mix(in srgb, var(--t) 60%, #3a4656); }
-#arbre .ab-n.s-run .ab-ico-clair { color: color-mix(in srgb, var(--t) 62%, #3a4656); }
-#arbre .ab-n.s-run .ab-tour { opacity: 0.85; stroke-width: 1.9; stroke-dasharray: 6 6; }
-#arbre .ab-n.s-run .ab-badge, #arbre .ab-n.s-ferme .ab-badge, #arbre .ab-n.s-avenir .ab-badge { opacity: 1; }
-#arbre .ab-n.s-run .ab-badge-run { display: inline; }
-#arbre .ab-n.s-run .ab-badge-verrou { display: none; }
-#arbre .ab-n.s-ferme .ab-ico-clair { color: #56647a; }
-/* « à venir » : le geste n'est pas construit. Il porte un CADENAS comme toute voie fermée (c'est
-   la consigne : présent, sous clé, lisible) et son symbole garde sa couleur, on doit voir ce que
-   le geste promet. Il portait aussi un tour en pointillé : dix-sept tours de plus sur le plateau,
-   c'était du bruit entre les alvéoles — la fiche dit « À VENIR », cela suffit. */
-#arbre .ab-n.s-avenir .ab-ico-clair { color: color-mix(in srgb, var(--t) 58%, #3a4656); }
-#arbre .ab-n.entame .ab-halo { opacity: 0.4; }
-#arbre .ab-n.s-pleine .ab-halo { opacity: 0.6; animation: none; }
-#arbre .ab-n.s-mystere .ab-ico-clair { color: #ecd9ff; animation: ab-voile 3.6s ease-in-out infinite; }
-#arbre .ab-n.s-mystere .ab-halo { opacity: 0.4; }
-@keyframes ab-pouls { 0%, 100% { opacity: 0.3; } 50% { opacity: 0.95; } }
-@keyframes ab-voile { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
-
-#arbre .ab-n.eveil .ab-n-corps { animation: ab-eveil 0.6s cubic-bezier(0.2, 1.5, 0.4, 1); }
-#arbre .ab-n.reveil .ab-n-corps { animation: ab-eveil 0.5s cubic-bezier(0.2, 1.5, 0.4, 1); }
-#arbre .ab-n.refus .ab-n-corps { animation: ab-refus 0.36s; }
-@keyframes ab-eveil { 0% { transform: scale(1); } 40% { transform: scale(1.24); } 100% { transform: scale(1); } }
-@keyframes ab-refus { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-7px); } 45% { transform: translateX(6px); } 70% { transform: translateX(-4px); } }
-
-/* le viseur : il GLISSE d'une alvéole à l'autre, et sa jauge se remplit tant qu'on tient */
-#arbre .ab-viseur { color: var(--ab-t); pointer-events: none; transform: translate(var(--x, 0px), var(--y, 0px)) scale(var(--s, 1));
-  transition: transform 0.17s cubic-bezier(0.2, 0.9, 0.3, 1), color 0.3s; filter: drop-shadow(0 0 5px currentColor); }
-#arbre .ab-viseur path { fill: none; stroke: color-mix(in srgb, currentColor 35%, #fff); stroke-width: 5.6; stroke-linecap: round; }
-#arbre .ab-viseur-tour { transform-origin: 0 0; animation: ab-tour 9s linear infinite; }
-#arbre .ab-viseur circle { fill: none; stroke: #fff; stroke-width: 5.5; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: calc(100 - var(--tenue, 0) * 100);
-  transform: rotate(-90deg); transform-origin: 0 0; opacity: calc(var(--tenue, 0) * 4); }
-@keyframes ab-tour { to { transform: rotate(360deg); } }
-
-/* ce qui jaillit quand une mémoire se tisse */
-#arbre .ab-fx-onde { fill: none; stroke: var(--t); stroke-width: 3.5; transform-origin: 0 0; animation: ab-onde 0.75s cubic-bezier(0.2, 0.7, 0.3, 1) forwards; }
-#arbre .ab-fx-onde.b { animation-delay: 0.12s; stroke: #fff; stroke-width: 1.8; opacity: 0; }
-#arbre .ab-fx-goutte { fill: color-mix(in srgb, var(--t) 70%, #fff); animation: ab-goutte 0.7s cubic-bezier(0.15, 0.7, 0.3, 1) forwards; }
-@keyframes ab-onde { 0% { transform: scale(0.9); opacity: 1; } 100% { transform: scale(2.7); opacity: 0; } }
-@keyframes ab-goutte { 0% { transform: translate(0, 0) scale(1); opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(0.2); opacity: 0; } }
-
-/* ---- la fiche : un écran dans un cadre d'acier boulonné au pupitre ---- */
-#arbre .ab-fiche { --t: var(--ab-t); display: flex; flex-direction: column; padding: calc(80px * var(--ab-k, 1)) 16px 10px 2px; min-height: 0; }
-#arbre .ab-f-carte { position: relative; flex: 1; min-height: 0; overflow: hidden auto; display: flex; flex-direction: column; gap: calc(11px * var(--ab-k, 1));
-  border: calc(27px * var(--ab-k, 1)) solid transparent; border-image: url(/assets/arbre/cadre.webp) 74 fill / calc(31px * var(--ab-k, 1)) stretch;
-  padding: 4px 6px 6px; filter: drop-shadow(8px 14px 16px rgba(0, 0, 0, 0.6)); }
-#arbre .ab-f-tete { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-#arbre .ab-f-famille { display: flex; align-items: center; gap: 8px; font-family: var(--font-display, 'Michroma', sans-serif);
-  font-size: calc(9.5px * var(--ab-u, 1)); letter-spacing: 0.2em; color: var(--t); text-shadow: 0 0 10px color-mix(in srgb, var(--t) 60%, transparent); }
-#arbre .ab-f-famille svg { width: 16px; height: 16px; }
-#arbre .ab-f-famille svg path { fill: color-mix(in srgb, var(--t) 35%, transparent); stroke: var(--t); stroke-width: 7; stroke-linejoin: round; }
-/* l'état : un voyant, puis son mot — pas une étiquette encadrée */
-#arbre .ab-f-etat { display: flex; align-items: center; gap: 7px; font-family: var(--font-display, 'Michroma', sans-serif); font-size: calc(8.5px * var(--ab-u, 1)); letter-spacing: 0.13em;
-  color: #8496a8; white-space: nowrap; }
-#arbre .ab-f-etat i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #1d2632; box-shadow: 0 0 0 2px #05080c, 0 0 0 3px #4a586a; }
-#arbre .ab-f-etat.e-pleine { color: var(--t); }
-#arbre .ab-f-etat.e-pret { color: #6dffb8; }
-#arbre .ab-f-etat.e-cher { color: #ffb37a; }
-#arbre .ab-f-etat.e-run { color: var(--t); }
-#arbre .ab-f-etat.e-mystere { color: #c99aff; }
-#arbre .ab-f-etat.e-pleine i, #arbre .ab-f-etat.e-pret i, #arbre .ab-f-etat.e-cher i, #arbre .ab-f-etat.e-run i, #arbre .ab-f-etat.e-mystere i {
-  background: radial-gradient(circle at 36% 30%, #fff, currentColor 60%); box-shadow: 0 0 0 2px #05080c, 0 0 0 3px #4a586a, 0 0 10px 2px currentColor; }
-#arbre .ab-f-etat.e-pret i { animation: ab-pouls 1.6s ease-in-out infinite; }
-/* le nom, à côté de l'alvéole elle-même : la fiche montre l'objet qu'on vise */
-#arbre .ab-f-nom { display: grid; grid-template-columns: calc(92px * var(--ab-k, 1)) minmax(0, 1fr); gap: 6px; align-items: center;
-  padding-bottom: calc(9px * var(--ab-k, 1)); border-bottom: 2px solid #020406; box-shadow: 0 1px 0 rgba(160, 196, 230, 0.12); }
-#arbre .ab-f-nom > svg { width: 100%; aspect-ratio: 1; overflow: visible; margin-left: -6px; }
-#arbre .ab-f-nom h3 { margin: 0; font-family: var(--font-display, 'Michroma', sans-serif); font-weight: 400;
-  font-size: calc(14.5px * var(--ab-u, 1)); line-height: 1.3; letter-spacing: 0.06em; color: #fff; overflow-wrap: anywhere; text-shadow: 0 0 14px color-mix(in srgb, var(--t) 55%, transparent); }
-#arbre .ab-f-nom p { margin: 5px 0 0; font-size: calc(10.5px * var(--ab-u, 1)); letter-spacing: 0.14em; color: var(--t); }
-#arbre .ab-f-desc { margin: 0; font-size: calc(12.5px * var(--ab-u, 1)); line-height: 1.55; color: #cddcea; }
-/* paliers et conditions : des logements creusés dans l'écran, un voyant par ligne */
-#arbre .ab-f-rangs { display: flex; gap: 7px; }
-#arbre .ab-f-rangs span, #arbre .ab-f-paliers li { border-radius: 5px; background: #04070b; box-shadow: inset 0 2px 5px #000, 0 1px 0 rgba(160, 196, 230, 0.1); color: #8496a8; }
-#arbre .ab-f-rangs span { flex: 1; display: flex; flex-direction: column; gap: 3px; padding: 7px 9px 6px; }
-#arbre .ab-f-rangs span small { font-family: var(--font-display, 'Michroma', sans-serif); font-size: calc(8px * var(--ab-u, 1)); letter-spacing: 0.16em; color: #6f8296; }
-#arbre .ab-f-rangs span b { font-family: var(--font-display, 'Michroma', sans-serif); font-weight: 400; font-size: calc(12px * var(--ab-u, 1)); }
-#arbre .ab-f-paliers { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-#arbre .ab-f-paliers li { position: relative; display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 9px; align-items: center; padding: 7px 10px 7px 13px;
-  font-size: calc(11.5px * var(--ab-u, 1)); line-height: 1.4; overflow: hidden; }
-#arbre .ab-f-paliers li::before, #arbre .ab-f-rangs span::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: #17202b; }
-#arbre .ab-f-rangs span { position: relative; overflow: hidden; padding-left: 13px; }
-#arbre .ab-f-paliers small { font-family: var(--font-display, 'Michroma', sans-serif); font-size: calc(9px * var(--ab-u, 1)); color: #6f8296; text-align: center; }
-#arbre .ab-f-paliers b { font-family: var(--font-display, 'Michroma', sans-serif); font-weight: 400; font-size: calc(11px * var(--ab-u, 1)); }
-#arbre .ab-f-paliers li.on, #arbre .ab-f-rangs span.on { color: #f2faff; background: linear-gradient(90deg, color-mix(in srgb, var(--t) 30%, #04070b), #04070b 80%); }
-#arbre .ab-f-paliers li.on::before, #arbre .ab-f-rangs span.on::before { background: var(--t); box-shadow: 0 0 10px 1px var(--t); }
-#arbre .ab-f-paliers li.on small, #arbre .ab-f-paliers li.on b, #arbre .ab-f-rangs span.on small, #arbre .ab-f-rangs span.on b { color: #fff; }
-#arbre .ab-f-paliers li.suite, #arbre .ab-f-rangs span.suite { color: #cddcea; }
-#arbre .ab-f-paliers li.suite::before, #arbre .ab-f-rangs span.suite::before { background: color-mix(in srgb, var(--t) 55%, #17202b); animation: ab-pouls 1.6s ease-in-out infinite; }
-#arbre .ab-f-paliers li.suite b, #arbre .ab-f-rangs span.suite b { color: var(--t); }
-#arbre .ab-f-cond { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-#arbre .ab-f-cond li { display: flex; gap: 9px; align-items: center; font-size: calc(11.5px * var(--ab-u, 1)); line-height: 1.4; color: #a3b6c9; }
-/* le signe reste écrit (✓ ✕) : la couleur seule ne suffirait pas à qui la distingue mal */
-#arbre .ab-f-cond li i { flex: none; width: 17px; height: 17px; display: grid; place-items: center; border-radius: 4px; font-style: normal; font-size: 10px; line-height: 1;
-  background: #04070b; box-shadow: inset 0 1px 3px #000, 0 1px 0 rgba(160, 196, 230, 0.12); color: #5f7084; }
-#arbre .ab-f-cond li b { font-weight: 600; color: #e6f3ff; letter-spacing: 0.04em; }
-#arbre .ab-f-cond li.ok i { color: #6dffb8; text-shadow: 0 0 8px #6dffb8; }
-#arbre .ab-f-cond li.non i { color: #ff8f85; text-shadow: 0 0 8px #ff8f85; }
-#arbre .ab-f-cond li.non b { color: #ffc2bb; }
-/* LE BOUTON. Une vraie touche : une épaisseur dessous, un bord clair dessus, et elle s'enfonce
-   quand on la tient. Éteinte, c'est une plaque d'acier ; prête, elle est allumée de l'intérieur. */
-#arbre .ab-f-action { position: relative; overflow: hidden; margin-top: auto; flex: none; display: flex; align-items: center; justify-content: center; gap: 11px;
-  min-height: calc(50px * var(--ab-k, 1)); padding: 8px 14px; border-radius: 8px; margin-bottom: 5px;
-  background: linear-gradient(180deg, #2c3643, #1a212b); color: #8697a9;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -2px 0 rgba(0, 0, 0, 0.45), 0 4px 0 #04060a;
-  font-family: var(--font-display, 'Michroma', sans-serif); font-size: calc(10px * var(--ab-u, 1)); letter-spacing: 0.13em;
-  line-height: 1.5; text-align: center; cursor: default; touch-action: none; transition: transform 0.08s, box-shadow 0.08s; }
+/* ---- la fiche ---- */
+#arbre .ab-fiche { display: flex; flex-direction: column; gap: calc(9px * var(--ab-k, 1)); min-height: 0; margin: 0 18px 10px 0; padding: 2px 4px; overflow: hidden auto; scrollbar-width: none;
+  border: calc(25px * var(--ab-k, 1)) solid transparent; border-image: url(/assets/arbre/cadre.webp) 74 fill / calc(29px * var(--ab-k, 1)) stretch; }
+#arbre .ab-fiche p, #arbre .ab-fiche h3 { margin: 0; }
+#arbre .ab-f-tete { display: flex; justify-content: space-between; gap: 10px; font-size: calc(12px * var(--ab-u, 1)); letter-spacing: 0.08em; color: var(--t); }
+#arbre [data-f='etat'] { color: #9db0c3; }
+#arbre .e-pret [data-f='etat'] { color: #6dffb8; }
+#arbre .e-su [data-f='etat'] { color: var(--t); }
+#arbre .ab-f-nom { display: grid; grid-template-columns: calc(66px * var(--ab-k, 1)) 1fr; gap: 8px; align-items: center; }
+#arbre .ab-f-nom svg { width: 100%; display: block; }
+#arbre .ab-f-nom h3 { font-family: var(--font-display, 'Michroma', sans-serif); font-weight: 400; font-size: calc(17px * var(--ab-u, 1)); line-height: 1.25; color: #fff; overflow-wrap: anywhere; }
+#arbre [data-f='film'] { flex: none; display: block; width: 100%; aspect-ratio: 420 / 190; border-radius: 6px; background: #0c131c; box-shadow: 0 0 0 2px #04070b, 0 0 0 3px #4a586a; }
+#arbre .ab-f-textes { display: grid; gap: calc(6px * var(--ab-k, 1)); }
+#arbre [data-f='acte'] { font-size: calc(12px * var(--ab-u, 1)); letter-spacing: 0.06em; color: var(--t); }
+#arbre [data-f='dit'] { font-size: calc(14.5px * var(--ab-u, 1)); line-height: 1.4; color: #fff; }
+#arbre [data-f='plus'] { font-size: calc(12.5px * var(--ab-u, 1)); line-height: 1.45; color: #aebfd0; }
+#arbre .ab-f-action { position: relative; overflow: hidden; flex: none; margin-top: auto; min-height: 46px; padding: 6px 14px; border: 0; border-radius: 8px; display: flex; align-items: center; justify-content: center; gap: 12px;
+  background: #212a36; box-shadow: inset 0 1px 0 #fff2, 0 4px 0 #04060a; color: #a3b4c5; font: inherit; font-size: calc(13px * var(--ab-u, 1)); font-weight: 600; letter-spacing: 0.04em; text-align: center; cursor: default; }
+#arbre .a-su { color: var(--t); }
+#arbre .a-pret, #arbre .a-prendre { cursor: pointer; color: #04192b; background: color-mix(in srgb, var(--t) 82%, #fff); box-shadow: inset 0 1px 0 #fffc, 0 5px 0 color-mix(in srgb, var(--t) 34%, #000); }
+#arbre .ab-f-action small { display: block; font-size: 0.78em; font-weight: 400; }
 #arbre .ab-f-action > * { position: relative; }
-#arbre .ab-f-action > u { position: absolute; inset: 0; width: calc(var(--tenue, 0) * 100%); background: rgba(255, 255, 255, 0.6); text-decoration: none; }
-#arbre .ab-f-action.pret { cursor: pointer; color: #04192b; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--t) 55%, #fff), var(--t) 48%, color-mix(in srgb, var(--t) 72%, #062038));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), inset 0 -3px 0 rgba(0, 20, 40, 0.3), 0 5px 0 color-mix(in srgb, var(--t) 34%, #000), 0 0 26px color-mix(in srgb, var(--t) 50%, transparent); }
-#arbre .ab-f-action.pret b { font-weight: 400; }
-#arbre .ab-f-action.tient { transform: translateY(4px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 1px 0 color-mix(in srgb, var(--t) 34%, #000), 0 0 34px color-mix(in srgb, var(--t) 70%, transparent); }
-#arbre .ab-f-geste { text-align: left; white-space: nowrap; }
-#arbre .ab-f-geste small { font-family: var(--font-mono, 'IBM Plex Mono', monospace); font-weight: 600; font-size: calc(9.5px * var(--ab-u, 1)); letter-spacing: 0.22em; opacity: 0.8; display: block; margin-bottom: 2px; }
-#arbre .ab-f-action.rappel .ab-f-geste small { animation: ab-rappel 0.6s; }
-@keyframes ab-rappel { 0%, 40%, 80% { opacity: 1; color: #fff; text-shadow: 0 0 10px #fff; } 20%, 60%, 100% { opacity: 0.8; } }
-#arbre .ab-f-action.cher { color: #ffb37a; }
-#arbre .ab-f-action.pleine { color: var(--t); text-shadow: 0 0 10px color-mix(in srgb, var(--t) 50%, transparent); }
-#arbre .ab-f-action.refus { animation: ab-refus 0.36s; color: #ffc2bb; box-shadow: inset 0 0 0 2px #ff8f85, 0 4px 0 #04060a; }
-#arbre .ab-f-action kbd { flex: none; min-width: 24px; height: 24px; padding: 0 6px; display: inline-grid; place-items: center; border-radius: 12px;
-  background: #6dffb8; color: #06101a; font: inherit; font-size: calc(9.5px * var(--ab-u, 1)); text-shadow: none;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 2px 0 rgba(0, 0, 0, 0.55); }
-#arbre .ab-f-action kbd.clavier { border-radius: 5px; background: #0b2238; color: #f2faff; }
+/* la jauge : elle se remplit tant qu'on tient */
+#arbre .ab-f-action u { position: absolute; inset: 0; background: #6dffb8; transform-origin: left; transform: scaleX(var(--tenue, 0)); }
+#arbre .ab-f-action kbd { min-width: 24px; height: 24px; display: grid; place-items: center; border-radius: 12px; background: #04192b; color: #fff; font: inherit; }
+#arbre .ab-f-action.rappel small { animation: ab-rappel 0.35s ease 2; }
+@keyframes ab-rappel { 50% { opacity: 0.15; } }
+#arbre .ab-f-action.refus { animation: ab-refus 0.3s ease; }
 
-/* la légende : le bandeau du bas du pupitre */
-#arbre .ab-legende { position: relative; z-index: 2; background: linear-gradient(180deg, #19202a, #0c1016); border-top: 1px solid #36414f;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 -8px 20px rgba(0, 0, 0, 0.55); }
+/* ---- les trois gestes en main ---- */
+#arbre .ab-mains { flex: none; }
+#arbre .ab-mains > p { font-size: calc(11px * var(--ab-u, 1)); letter-spacing: 0.14em; color: #9db0c3; margin-bottom: 5px; }
+#arbre .ab-mains > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+#arbre .ab-mains button { display: grid; justify-items: center; align-content: start; padding: 4px 3px 7px; border: 0; border-radius: 7px; background: #04070b; box-shadow: inset 0 2px 5px #000, 0 1px 0 #a0c4e022; font: inherit; color: inherit; cursor: pointer; }
+#arbre .ab-mains button:disabled { cursor: default; }
+#arbre .ab-mains svg { width: calc(46px * var(--ab-k, 1)); height: calc(46px * var(--ab-k, 1)); }
+#arbre .ab-mains small { font-size: calc(10.5px * var(--ab-u, 1)); color: var(--t); }
+#arbre .ab-mains b { font-size: calc(11px * var(--ab-u, 1)); line-height: 1.25; color: #fff; }
+#arbre .ab-mains button:disabled b { color: #7c8d9f; font-weight: 400; }
 
-/* ---- l'entrée en scène : le plateau se cale, les branches poussent du cœur ---- */
-#arbre.ab-entre .ab-plateau, #arbre.ab-entre .ab-lunette { animation: ab-cale 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; transform-origin: 0 0; }
-#arbre.ab-entre .ab-coeur { animation: ab-eclot 0.5s 0.25s cubic-bezier(0.2, 1.4, 0.4, 1) backwards; transform-origin: 0 0; }
-#arbre.ab-entre .ab-l { animation: ab-fondu 0.35s ease-out backwards; animation-delay: calc(var(--rang) * 85ms + 260ms); }
-#arbre.ab-entre .ab-n-corps { animation: ab-eclot 0.42s cubic-bezier(0.2, 1.4, 0.4, 1) backwards; animation-delay: calc(var(--rang) * 85ms + 310ms); }
-#arbre.ab-entre .ab-viseur { animation: ab-fondu 0.3s 0.8s backwards; }
-#arbre.ab-entre .ab-fiche { animation: ab-glisse 0.5s 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
-#arbre.ab-entre .ab-tete { animation: ab-fondu 0.5s backwards; }
-@keyframes ab-cale { from { transform: rotate(-32deg) scale(1.05); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes ab-fondu { from { opacity: 0; } }
-@keyframes ab-eclot { from { transform: scale(0.2); opacity: 0; } }
-@keyframes ab-glisse { from { transform: translateX(26px); opacity: 0; } }
+/* ---- l'entrée ---- */
+#arbre.ab-entre .ab-plateau { animation: ab-entre 0.35s ease-out; }
+#arbre.ab-entre .ab-fiche { animation: ab-entre 0.35s ease-out; }
+@keyframes ab-entre { from { opacity: 0; transform: translateY(14px); } }
 
-/* ---- l'écran étroit ou en hauteur : la fiche passe sous le plateau ---- */
-@media (max-width: 860px), (max-aspect-ratio: 1/1) {
-  #arbre .ab-ecran { grid-template-rows: auto minmax(0, 1fr) auto; }
-  #arbre .ab-tete { position: static; padding: 12px 14px 4px; align-items: center; }
-  #arbre .ab-titres small { display: none; }
-  #arbre .ab-titres h2 { font-size: calc(15px * var(--ab-u, 1)); letter-spacing: 0.14em; }
-  #arbre .ab-corps { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1.25fr) minmax(0, 1fr); }
-  #arbre .ab-scene { justify-content: center; padding: 4px; }
-  #arbre .ab-fiche { padding: 4px 10px 8px; }
-  #arbre .ab-compte { display: none; }
-  #arbre .ab-f-nom { grid-template-columns: 72px minmax(0, 1fr); }
-  #arbre .ab-legende { flex-wrap: wrap; row-gap: 4px; }
+/* ---- un écran bas et large (téléphone couché) : la fiche garde l'essentiel ---- */
+@media (max-height: 560px) {
+  #arbre .ab-tete { padding: 6px 14px 4px; }
+  #arbre .ab-legende { display: none; }
+  #arbre .ab-fiche { border-width: 14px; border-image-width: 17px; margin-bottom: 6px; }
+  #arbre [data-f='film'] { display: none; }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  #arbre *, #arbre *::before, #arbre *::after { animation: none !important; transition: none !important; }
+/* ---- un écran étroit (téléphone debout) : la fiche passe dessous ---- */
+@media (max-width: 760px) {
+  #arbre .ab-ecran { grid-template: auto minmax(0, 1fr) minmax(0, 1.1fr) / minmax(0, 1fr); }
+  #arbre .ab-legende, #arbre .ab-compte { display: none; }
+  #arbre .ab-tete { gap: 10px; padding: 10px 12px 6px; }
+  #arbre h2 { font-size: 15px; letter-spacing: 0.08em; }
+  #arbre .ab-bourse span { display: none; }
+  #arbre .ab-fiche { margin: 0 8px 8px; }
+  /* le bouton reste sous le pouce pendant qu'on fait défiler le texte */
+  #arbre .ab-f-action { position: sticky; bottom: 0; z-index: 1; }
 }
-#arbre.ab-calme *, #arbre.ab-calme *::before, #arbre.ab-calme *::after { animation: none !important; transition: none !important; }
+#arbre.ab-calme *, #arbre.ab-calme { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) { #arbre * { animation: none !important; transition: none !important; } }
 `
+
+/** Ce que chaque look change. « # » y tient lieu de « #arbre[data-look=…] ». */
+const PAR_LOOK: Readonly<Record<LookId, string>> = {
+  cuve: '',
+  goutte: `
+# .ab-pupitre { background: #04060d; }
+# .ab-fiche { border: 1.5px solid #a5e4ff8c; border-image: none; border-radius: 40px; padding: 22px; background: #0a2440; box-shadow: inset 0 0 34px #63c7ff4d, inset 10px 12px 22px -12px #e6f8ffa6; }
+# [data-f='film'], # .ab-f-action, # .ab-mains button { border-radius: 18px; }
+# [data-f='film'] { box-shadow: 0 0 0 1.5px #a5e4ff66; }
+# .ab-mains button { background: #04101f99; box-shadow: inset 0 0 12px #63c7ff33; }
+# .ab-lien .ombre, # .ab-lien .tube, # .ab-front .veine { stroke: none; }
+# .ab-lien .gorge { stroke: #bfeaff5c; stroke-width: 4; }
+# .ab-lien.on .veine { stroke-width: 5; }
+# .ab-front.on .veine { stroke: #cfc4ff; stroke-width: 4; }`,
+  ciel: `
+# .ab-pupitre { background: #0a4460; }
+# .ab-fiche { border: 0; border-image: none; border-radius: 20px; padding: 20px; background: #f6fbfd; }
+# .ab-fiche h3, # [data-f='dit'], # .ab-mains b { color: #0b2c40; }
+# [data-f='plus'] { color: #3d5f72; }
+# [data-f='etat'], # .ab-mains > p { color: #527080; }
+# .e-pret [data-f='etat'] { color: #0b7a4b; }
+# .ab-mains button { background: #e3eff4; box-shadow: none; border-radius: 14px; }
+# .ab-mains button:disabled b { color: #6b8795; }
+# [data-f='film'] { box-shadow: none; border-radius: 14px; }
+# .ab-f-action { border-radius: 14px; background: #dbe9ef; color: #3d5f72; box-shadow: none; }
+# .a-su { color: var(--t); }
+# .a-pret, # .a-prendre { background: var(--t); color: #fff; }
+# .ab-nom, # .e-su .ab-nom, # .vise .ab-nom { fill: #0a2b3f; stroke: #fbfeff; stroke-width: 6.5px; }
+# .ab-prix { fill: #4b33b8; stroke: #fbfeff; stroke-width: 6px; }
+# .e-pret .ab-prix { fill: #08703f; }
+# .e-voile .ab-nom { fill: #6a3a9c; }
+# .ab-terr text { fill: #0a2b3f; opacity: 0.42; }
+# .ab-axes text { fill: #0a2b3f; paint-order: stroke; stroke: #ffffffb3; stroke-width: 5px; }
+# .ab-lien .ombre { stroke: #04263a4d; stroke-width: 9; }
+# .ab-lien .tube { stroke: #fff; stroke-width: 8; }
+# .ab-lien .gorge { stroke: #c5d6de; stroke-width: 3.4; }
+# .ab-lien.on .veine { stroke: var(--t); stroke-width: 4; }
+# .ab-front .veine { stroke: #fff; stroke-width: 3; stroke-dasharray: 1 9; }
+# .ab-front.on .veine { stroke: #6a52e0; stroke-width: 6; stroke-dasharray: none; }
+# .ab-front.on .lueur { opacity: 0.8; stroke: #fff; stroke-width: 12; }
+# .ab-n .ab-ico { color: #d6edf6; }
+# .ab-n .ab-ico.plein { color: #052437; }
+# .ab-viseur path { stroke: #ff5a1f; stroke-width: 4.4; filter: none; }
+# .ab-main { stroke: #ff5a1f; }
+# .ab-halo { display: none; }
+# .e-pret .ab-halo { display: block; }`,
+  planche: `
+@font-face { font-family: 'Fell'; src: url(/assets/fonts/im-fell-english-latin-400-normal.woff2); font-display: swap; }
+# .ab-pupitre { background: #5a4636 url(/assets/arbre/pupitre.webp) center / cover; background-blend-mode: multiply; }
+# .ab-fiche { border: 0; border-image: none; padding: 20px; background: #ebe1ca; box-shadow: inset 0 0 40px #b0925855; color: #2a2019; font-family: Fell, Georgia, serif; }
+# .ab-fiche h3 { font: calc(24px * var(--ab-u, 1)) / 1.1 Fell, Georgia, serif; color: #22180f; }
+# [data-f='dit'] { font-size: calc(17px * var(--ab-u, 1)); line-height: 1.3; color: #22180f; }
+# [data-f='plus'] { font-size: calc(14.5px * var(--ab-u, 1)); color: #4b3b2b; }
+# [data-f='acte'], # .ab-f-tete, # [data-f='etat'], # .ab-mains > p { color: #5d4a36; }
+# .e-pret [data-f='etat'] { color: #2e6b35; }
+# [data-f='film'] { border-radius: 0; box-shadow: 0 0 0 6px #fbf7ea, 1px 3px 12px #0008; filter: sepia(0.35) saturate(0.8); }
+# .ab-f-action { border-radius: 2px; background: none; box-shadow: inset 0 0 0 1.5px #2a2019; color: #4b3b2b; }
+# .a-pret, # .a-prendre { background: #2a2019; color: #f6eeda; }
+# .a-pret u { background: #2e6b35; }
+# .a-su { color: var(--t); }
+# .ab-mains button { background: none; box-shadow: none; }
+# .ab-mains b { color: #22180f; }
+# .ab-mains button:disabled b { color: #7a6750; }
+# .ab-nom, # .e-su .ab-nom, # .vise .ab-nom { font: 19px Fell, Georgia, serif; fill: #1f150c; stroke: #f1e8d2; stroke-width: 5.5px; }
+# .ab-prix { fill: #5b4394; stroke: #f1e8d2; }
+# .e-pret .ab-prix { fill: #24602c; }
+# .e-voile .ab-nom { fill: #5a2f6e; }
+# .ab-terr text { font: italic 40px Fell, Georgia, serif; fill: #2a2019; opacity: 0.5; }
+# .ab-axes text { font: 18px Fell, Georgia, serif; fill: #2a2019; }
+# .ab-lien .ombre { stroke: none; }
+# .ab-lien .tube { stroke: #2a2019; stroke-width: 6.5; }
+# .ab-lien .gorge { stroke: #f1e8d2; stroke-width: 3.8; }
+# .ab-lien.on .veine { stroke: var(--t); stroke-width: 4.4; }
+# .ab-lien.amorce .veine { stroke: #2a2019; stroke-width: 1.8; }
+# .ab-front .veine, # .ab-front.on .lueur { stroke: none; }
+# .ab-front.on .veine { stroke: #6b51a8; stroke-width: 7; }
+# .ab-front.on .file { opacity: 0.8; stroke: #f1e8d2; stroke-width: 2; }
+# .ab-ico, # .ab-n .ab-ico { color: #4a3828; }
+# .ab-ico.plein, # .ab-n .ab-ico.plein { color: #fbf3df; stroke-width: 2.2; }
+# .ab-halo { display: none; }
+# .ab-viseur path { stroke: #a3231c; filter: none; }
+# .ab-main { stroke: #a3231c; }`,
+  verrerie: `
+# .ab-pupitre { background: #0a0b0f; }
+# .ab-fiche { border: 2px solid color-mix(in srgb, var(--t) 60%, #1a1d24); border-image: none; border-radius: 20px; padding: 20px; background: #0b0d12; box-shadow: inset 0 0 0 7px #14171e, inset 0 0 46px color-mix(in srgb, var(--t) 13%, transparent); }
+# [data-f='film'], # .ab-f-action, # .ab-mains button { border-radius: 12px; }
+# [data-f='film'] { box-shadow: 0 0 0 1.5px #39414f; }
+# .ab-mains button { background: #14171e; box-shadow: none; }
+# .ab-lien .ombre { stroke: #0009; stroke-width: 14; }
+# .ab-lien .tube { stroke: #d9e6f5; stroke-width: 12; opacity: 0.62; }
+# .ab-lien .gorge { stroke: #0b0e14; stroke-width: 9; }
+# .ab-lien.on .veine { stroke: var(--t); stroke-width: 7; }
+# .ab-lien.amorce .veine { stroke-width: 4; stroke-dasharray: 2 9; }
+# .ab-front .veine { stroke: none; }
+# .ab-front.on .veine { stroke: #9c86ff; stroke-width: 9; }`,
+}
+
+export const STYLE =
+  BASE +
+  Object.entries(PAR_LOOK)
+    // « # » n'est un sélecteur que suivi d'une espace : les couleurs n'en ont pas
+    .map(([id, css]) => css.replace(/(^|\n|, )# /g, `$1#arbre[data-look='${id}'] `))
+    .join('\n')

@@ -1,202 +1,173 @@
 import { describe, expect, it } from 'vitest'
-import { TRANSFOS_CYCLE, transfoCycle } from '../game/cycle'
-import { AMELIORATIONS, amelioration, prixOrbe } from '../game/marchand'
-import { rangsDe, statut, verifieArbre, type NoeudArbre } from './modele'
-import { NOEUDS_ARBRE } from './noeuds'
-import { SOURCES, etatEnJeu, noeudsEnJeu, tisseEnJeu, transfoSurLArbre, type RegistresArbre } from './pont'
+import { TRANSFOS_CYCLE } from '../game/cycle'
+import { cleGeste, type Equipement } from '../game/gestes'
+import { amelioration, ouSeGagne, prixOrbe } from '../game/marchand'
+import { Records } from '../game/records'
+import { statut } from './modele'
+import { etatEnJeu, noeudsEnJeu, prendEnJeu, tisseEnJeu, transfoSurLArbre, type RegistresArbre } from './pont'
 
-// Des registres de poche, qui obéissent aux mêmes règles que game/records.ts :
-// un achat refuse si la mémoire manque ou si on tient déjà, tisser consomme
-// l'orbe. Le journal garde ce que le pont a demandé, dans l'ordre.
-function registres(depart: Partial<{ memoire: number; acquis: string[]; verrous: string[]; orbes: string[]; ameliorations: string[] }> = {}) {
-  const r = { memoire: 0, acquis: [] as string[], verrous: [] as string[], orbes: [] as string[], ameliorations: [] as string[], ...depart }
-  const journal: string[] = []
+// Les VRAIS registres (game/records.ts), sur une mémoire de poche : un double
+// aurait laissé passer un achat que le jeu refuse.
+function registres(
+  depart: Partial<{
+    memoire: number
+    eveil: string[]
+    orbes: string[]
+    ameliorations: string[]
+    gestesEquipes: Equipement
+  }> = {},
+  fins = { devoir: 0, liberte: 0 },
+) {
+  const boite = new Map<string, string>()
+  const r = new Records({
+    getItem: (k) => boite.get(k) ?? null,
+    setItem: (k, v) => void boite.set(k, v),
+    removeItem: (k) => void boite.delete(k),
+  })
+  if (depart.memoire) r.gagneMemoire(depart.memoire)
+  for (const id of depart.eveil ?? []) r.recoitTransfo(id)
+  for (const id of depart.orbes ?? []) r.gagneOrbe(id)
+  for (const id of depart.ameliorations ?? []) r.acheteAmelioration(id, 0)
   const reg: RegistresArbre = {
-    memoire: () => r.memoire,
-    eveilAcquis: () => [...r.acquis],
-    verrousCycle: () => [...r.verrous],
-    orbes: () => [...r.orbes],
-    ameliorations: () => [...r.ameliorations],
-    acheteOrbe(id, prix) {
-      journal.push(`acheteOrbe ${id} ${prix}`)
-      if (r.orbes.includes(id) || r.memoire < prix) return false
-      r.memoire -= prix
-      r.orbes.push(id)
-      return true
-    },
-    tisseAvecOrbe(id) {
-      journal.push(`tisseAvecOrbe ${id}`)
-      if (!r.orbes.includes(id) || r.acquis.includes(id)) return false
-      r.orbes = r.orbes.filter((o) => o !== id)
-      r.acquis.push(id)
-      return true
-    },
-    acheteAmelioration(id, prix) {
-      journal.push(`acheteAmelioration ${id} ${prix}`)
-      if (r.ameliorations.includes(id) || r.memoire < prix) return false
-      r.memoire -= prix
-      r.ameliorations.push(id)
-      return true
-    },
+    memoire: () => r.memoire(),
+    eveilAcquis: () => r.eveilAcquis(),
+    verrousCycle: () => r.verrousCycle(),
+    orbes: () => r.orbes(),
+    ameliorations: () => r.ameliorations(),
+    equipement: () => r.equipement(),
+    fins: () => fins,
+    acheteOrbe: (id, prix) => r.acheteOrbe(id, prix),
+    tisseAvecOrbe: (id) => r.tisseAvecOrbe(id),
+    acheteAmelioration: (id, prix) => r.acheteAmelioration(id, prix),
+    equipeGeste: (id) => r.equipeGeste(id),
   }
-  return { r, reg, journal }
+  return { r, reg }
 }
 
-const EN_JEU = noeudsEnJeu(NOEUDS_ARBRE)
-const par = (id: string): NoeudArbre => {
-  const n = EN_JEU.find((x) => x.id === id)
-  if (!n) throw new Error(`pas de nœud « ${id} »`)
-  return n
-}
+const N = noeudsEnJeu()
+const par = (id: string) => N.find((n) => n.id === id)!
+const suite = (reg: RegistresArbre, id: string): string => statut(par(id), etatEnJeu(reg, N)).suite
 
-describe("le pont de l'arbre — ce que le jeu sait déjà faire", () => {
-  it('chaque source désigne un nœud de la table, et une chose que le jeu connaît', () => {
-    for (const [id, s] of Object.entries(SOURCES)) {
-      expect(NOEUDS_ARBRE.some((n) => n.id === id), `nœud « ${id} »`).toBe(true)
-      if (s.sorte === 'transfo') expect(transfoCycle(s.id), `transformation « ${s.id} »`).toBeDefined()
-      if (s.sorte === 'amelioration') expect(amelioration(s.id), `amélioration « ${s.id} »`).toBeDefined()
+describe("le pont de l'arbre — un seul prix par chose", () => {
+  it('les transformations et la Glace VI portent le prix du jeu', () => {
+    expect(par('sublimation').prix).toBe(prixOrbe('sublimation'))
+    expect(par('condensation').prix).toBe(prixOrbe('condensation'))
+    expect(par('glace-six').prix).toBe(amelioration('froid-interieur')!.prix)
+    expect(par('glace-six').prix).toBe(60)
+  })
+
+  it('la glace et la vapeur n’ont pas de prix : elles disent à quel nœud elles se gagnent', () => {
+    for (const id of ['solidification', 'vaporisation']) {
+      expect(par(id).prix).toBeNull()
+      expect(par(id).gagne).toBe(ouSeGagne(id))
     }
+    expect(par('vaporisation').gagne).toContain('SECOND NŒUD')
   })
 
-  it('aucune transformation qui se tisse aujourd’hui ne reste sans nœud', () => {
-    // ce que l'ancien écran laissait tisser doit avoir sa place sur l'arbre : fusion et
-    // liquéfaction sont offertes d'origine (elles ne se tissent que sous verrou de régie)
-    const transfos = Object.values(SOURCES).flatMap((s) => (s.sorte === 'transfo' ? [s.id] : []))
-    const attendues = TRANSFOS_CYCLE.filter((t) => t.etat !== 'mystere' && t.etat !== 'acquis-depart').map((t) => t.id)
-    expect(transfos.sort()).toEqual(attendues.sort())
+  it('tout l’arbre coûte 1 650 de mémoire', () => {
+    expect(N.reduce((s, n) => s + (n.prix ?? 0), 0)).toBe(1650)
   })
 
-  it('ce qui n’a pas de source est « à venir », quoi qu’en dise la table', () => {
-    for (const n of EN_JEU) {
-      if (n.mystere) continue
-      expect(!!n.aVenir, n.id).toBe(!SOURCES[n.id])
-    }
-    // deux gestes que la table croit jouables et que le jeu ne sait pas encore faire
-    expect(par('rappel').aVenir).toBe(true)
-    expect(par('quatrieme-carte').aVenir).toBe(true)
-  })
-
-  it('les dix-sept gestes neufs restent sous cadenas', () => {
-    for (const n of NOEUDS_ARBRE) if (n.aVenir) expect(par(n.id).aVenir, n.id).toBe(true)
-    expect(NOEUDS_ARBRE.filter((n) => n.aVenir)).toHaveLength(17)
-  })
-
-  it('le prix est celui du jeu, pas celui de la table', () => {
-    expect(par('vaporisation').couts).toEqual([prixOrbe('vaporisation')])
-    expect(par('sublimation').couts).toEqual([prixOrbe('sublimation')])
-    expect(par('condensation').couts).toEqual([prixOrbe('condensation')])
-    expect(par('second-echantillon').couts).toEqual([amelioration('souffle')?.prix])
-    expect(par('flair-de-cachette').couts).toEqual([amelioration('flair')?.prix])
-    expect(par('soupape-de-secours').couts).toEqual([amelioration('secours')?.prix])
-  })
-
-  it('la solidification ne s’achète pas : elle se gagne là où le marchand le dit', () => {
-    expect(par('solidification').couts).toBeUndefined()
-    expect(par('solidification').gagne).toBe('AU NŒUD DES COURSIVES')
-  })
-
-  it('la vaporisation s’achète : la table la dit « au second nœud », le jeu la vend', () => {
-    expect(par('vaporisation').gagne).toBeUndefined()
-  })
-
-  it('les orbes de cache gardent leur cache', () => {
-    expect(par('sublimation').gagne).toBe('DANS LA CACHE DU CRYOSTAT')
-    expect(par('condensation').gagne).toBe('DANS LA CACHE DU TOKAMAK')
-  })
-
-  it('la table du jeu tient debout', () => {
-    expect(verifieArbre(EN_JEU)).toEqual([])
+  it('aucune transformation qui se tisse ne reste sans nœud', () => {
+    for (const t of TRANSFOS_CYCLE) expect(transfoSurLArbre(t.id), t.id).toBe(t.etat !== 'mystere' && t.etat !== 'acquis-depart')
   })
 })
 
-describe("le pont de l'arbre — rien n'est retiré au joueur", () => {
-  it('un joueur tout neuf tient déjà tout ce que le jeu donne', () => {
-    const { reg } = registres()
-    const e = etatEnJeu(reg, EN_JEU)
-    for (const id of ['liquide', 'regroupement', 'eclat', 'prevision', 'tri-du-tirage', 'fantome']) {
-      expect(statut(par(id), e, EN_JEU).suite, id).toBe('pleine')
-      expect(e.rangs[id], id).toBe(rangsDe(par(id)))
-    }
+describe('apprendre', () => {
+  it('le premier geste : 40 de mémoire, et il est en main sans rien régler', () => {
+    const { r, reg } = registres({ memoire: 45 })
+    expect(tisseEnJeu(reg, N, 'dash')).toBe(true)
+    expect(r.memoire()).toBe(5)
+    expect(r.ameliorations()).toContain(cleGeste('dash'))
+    expect(etatEnJeu(reg, N).enMain.has('dash')).toBe(true)
+    // deux fois : non, et rien ne se débite
+    expect(tisseEnJeu(reg, N, 'dash')).toBe(false)
+    expect(r.memoire()).toBe(5)
   })
 
-  it('rien de ce qui est donné ne peut se payer', () => {
-    const { reg, r, journal } = registres({ memoire: 999 })
-    for (const [id, s] of Object.entries(SOURCES)) {
-      if (s.sorte !== 'donne' && s.sorte !== 'origine') continue
-      expect(tisseEnJeu(reg, par(id)), id).toBe(false)
-    }
-    expect(r.memoire).toBe(999)
-    expect(journal).toEqual([])
+  it('l’ÉCLAT n’est plus montré comme donné : le tir vaut 0 sans lui, il s’apprend à 40', () => {
+    const { reg } = registres({ memoire: 40, eveil: ['solidification'] })
+    expect(suite(reg, 'eclat')).toBe('pret')
+    expect(par('eclat').prix).toBe(40)
   })
 
-  it('ce qu’on tient chez l’Aîné est tenu sur l’arbre', () => {
-    const { reg } = registres({ ameliorations: ['souffle', 'secours'], acquis: ['solidification'] })
-    const e = etatEnJeu(reg, EN_JEU)
-    expect(statut(par('second-echantillon'), e, EN_JEU).suite).toBe('pleine')
-    expect(statut(par('soupape-de-secours'), e, EN_JEU).suite).toBe('pleine')
-    expect(statut(par('solidification'), e, EN_JEU).suite).toBe('pleine')
-    expect(statut(par('flair-de-cachette'), e, EN_JEU).suite).not.toBe('pleine')
+  it('refuse ce que l’écran n’aurait pas dû proposer : voie fermée, voilé, sans mémoire, inconnu', () => {
+    const { r, reg } = registres({ memoire: 1000 })
+    for (const id of ['boulet', 'fissure', 'capsule', 'miroir', 'plasma', 'vaporisation', 'rien'])
+      expect(tisseEnJeu(reg, N, id), id).toBe(false)
+    expect(r.memoire()).toBe(1000)
+    const pauvre = registres({ memoire: 39 })
+    expect(tisseEnJeu(pauvre.reg, N, 'dash')).toBe(false)
   })
 
-  it('un geste à venir ne se vend pas, même la bourse pleine', () => {
-    const { reg, r } = registres({ memoire: 999 })
-    for (const n of EN_JEU.filter((x) => x.aVenir)) expect(tisseEnJeu(reg, n), n.id).toBe(false)
-    expect(r.memoire).toBe(999)
-  })
-})
-
-describe("le pont de l'arbre — tisser", () => {
-  it('l’orbe en poche se tisse sans rien payer, même la voie fermée', () => {
-    // la sublimation exige la vaporisation et pend sous la glace : rien de tout cela n'est tenu
-    const { reg, r, journal } = registres({ orbes: ['sublimation'] })
-    const e = etatEnJeu(reg, EN_JEU)
-    expect(e.orbes).toEqual(['sublimation'])
-    expect(statut(par('sublimation'), e, EN_JEU)).toMatchObject({ suite: 'pret', prix: 0 })
-    expect(tisseEnJeu(reg, par('sublimation'))).toBe(true)
-    expect(journal).toEqual(['tisseAvecOrbe sublimation'])
-    expect(r.acquis).toEqual(['sublimation'])
-    expect(statut(par('sublimation'), etatEnJeu(reg, EN_JEU), EN_JEU).suite).toBe('pleine')
+  it('une transformation : l’orbe s’achète et se tisse dans le même geste ; en poche, il ne coûte rien', () => {
+    const a = registres({
+      memoire: 60,
+      eveil: ['solidification', 'vaporisation'],
+    })
+    expect(tisseEnJeu(a.reg, N, 'sublimation')).toBe(true)
+    expect(a.r.memoire()).toBe(0)
+    expect(a.r.eveilAcquis()).toContain('sublimation')
+    // une vaporisation achetée à l'étal avant qu'elle ne se gagne au nœud 2 : gardée
+    const b = registres({ orbes: ['vaporisation'] })
+    expect(suite(b.reg, 'vaporisation')).toBe('pret')
+    expect(tisseEnJeu(b.reg, N, 'vaporisation')).toBe(true)
+    expect(b.r.orbes()).not.toContain('vaporisation')
   })
 
-  it('sans orbe, la mémoire achète l’orbe au prix de l’étal et le tisse dans le même geste', () => {
-    const prix = prixOrbe('vaporisation') as number
-    const { reg, r, journal } = registres({ memoire: prix + 3 })
-    expect(statut(par('vaporisation'), etatEnJeu(reg, EN_JEU), EN_JEU)).toMatchObject({ suite: 'pret', prix })
-    expect(tisseEnJeu(reg, par('vaporisation'))).toBe(true)
-    expect(journal).toEqual([`acheteOrbe vaporisation ${prix}`, 'tisseAvecOrbe vaporisation'])
-    expect(r).toMatchObject({ memoire: 3, acquis: ['vaporisation'], orbes: [] })
+  it('la Glace VI achetée chez l’Aîné se montre sue, et réciproquement', () => {
+    const a = registres({
+      eveil: ['solidification'],
+      ameliorations: ['froid-interieur'],
+    })
+    expect(suite(a.reg, 'glace-six')).toBe('su')
+    const b = registres({ memoire: 60, eveil: ['solidification'] })
+    expect(tisseEnJeu(b.reg, N, 'glace-six')).toBe(true)
+    expect(b.r.aAmelioration('froid-interieur')).toBe(true)
   })
 
-  it('la mémoire manque : rien ne bouge', () => {
-    const { reg, r } = registres({ memoire: 1 })
-    expect(statut(par('vaporisation'), etatEnJeu(reg, EN_JEU), EN_JEU).suite).toBe('cher')
-    expect(tisseEnJeu(reg, par('vaporisation'))).toBe(false)
-    expect(r).toMatchObject({ memoire: 1, acquis: [], orbes: [] })
+  it('« souffle » de l’Aîné (second échantillon) n’est pas le souffle de l’arbre', () => {
+    const { reg } = registres({
+      eveil: ['vaporisation'],
+      ameliorations: ['souffle'],
+    })
+    expect(suite(reg, 'souffle')).toBe('cher')
   })
 
-  it('la solidification ne s’achète nulle part : sans son orbe, elle attend la run', () => {
-    const { reg, r, journal } = registres({ memoire: 999 })
-    expect(statut(par('solidification'), etatEnJeu(reg, EN_JEU), EN_JEU).suite).toBe('run')
-    expect(tisseEnJeu(reg, par('solidification'))).toBe(false)
-    expect(r.memoire).toBe(999)
-    expect(journal).toEqual([])
-  })
-
-  it('une amélioration s’achète au prix de l’Aîné, une seule fois', () => {
-    const a = AMELIORATIONS.find((x) => x.id === 'souffle')
-    if (!a) throw new Error('pas de « souffle » chez l’Aîné')
-    const { reg, r, journal } = registres({ memoire: a.prix * 2 })
-    expect(tisseEnJeu(reg, par('second-echantillon'))).toBe(true)
-    expect(tisseEnJeu(reg, par('second-echantillon'))).toBe(false)
-    expect(journal[0]).toBe(`acheteAmelioration souffle ${a.prix}`)
-    expect(r).toMatchObject({ memoire: a.prix, ameliorations: ['souffle'] })
+  it('les sommets s’ouvrent avec les fins', () => {
+    const { reg } = registres({ memoire: 150, eveil: ['solidification', 'vaporisation'] }, { devoir: 0, liberte: 1 })
+    expect(tisseEnJeu(reg, N, 'capsule')).toBe(true)
   })
 })
 
-describe("le pont de l'arbre — ce qui reste à l'ancien écran", () => {
-  it('fusion et liquéfaction n’ont pas de nœud : sous verrou, elles se retissent ailleurs', () => {
-    expect(transfoSurLArbre('fusion')).toBe(false)
-    expect(transfoSurLArbre('liquefaction')).toBe(false)
-    expect(transfoSurLArbre('sublimation')).toBe(true)
+describe('prendre en main', () => {
+  it('un geste par état, gratuit, sans toucher aux deux autres', () => {
+    const { r, reg } = registres({
+      memoire: 7,
+      eveil: ['solidification'],
+      ameliorations: ['dash', 'filament', 'fissure'].map(cleGeste),
+    })
+    expect([...etatEnJeu(reg, N).enMain].sort()).toEqual(['dash', 'fissure'])
+    expect(prendEnJeu(reg, par('filament'))).toBe(true)
+    expect([...etatEnJeu(reg, N).enMain].sort()).toEqual(['filament', 'fissure'])
+    expect(r.memoire()).toBe(7)
+  })
+
+  it('jamais un geste qu’on ne sait pas, ni un ajout', () => {
+    const { reg } = registres({ ameliorations: [cleGeste('dash')] })
+    expect(prendEnJeu(reg, par('filament'))).toBe(false)
+    expect(prendEnJeu(reg, par('boulet'))).toBe(false)
+  })
+})
+
+describe('l’outil du concepteur', () => {
+  it('désapprendre rend la mémoire, et ne touche pas aux améliorations de l’Aîné', () => {
+    const { r } = registres({
+      ameliorations: ['reserve', cleGeste('dash'), cleGeste('boulet')],
+    })
+    r.oublieGestes((id) => par(id).prix ?? 0)
+    expect(r.memoire()).toBe(100)
+    expect(r.ameliorations()).toEqual(['reserve'])
+    expect(r.equipement()).toEqual({})
   })
 })

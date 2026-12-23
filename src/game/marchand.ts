@@ -99,9 +99,11 @@ export function manquePour(
  *  dit. La solidification se prend au NŒUD 1 (décision du 03/12,
  *  docs/mecaniques-biomes.md §4 bis) : restée à l'étal, le nœud n'aurait
  *  plus rien offert à qui l'avait achetée avant d'y passer. Ceux qui la
- *  tiennent déjà la gardent — rien ne se reprend, l'étal seul change. */
+ *  tiennent déjà la gardent — rien ne se reprend, l'étal seul change.
+ *  La vaporisation a suivi le même chemin au NŒUD 2 (décision du 23/12). */
 export const ORBES_HORS_ETAL: Readonly<Record<string, string>> = {
   solidification: 'AU NŒUD DES COURSIVES',
+  vaporisation: 'AU SECOND NŒUD DES COURSIVES',
 }
 
 /** Où se trouve un orbe qui n'est pas à l'étal — null : il se vend. */

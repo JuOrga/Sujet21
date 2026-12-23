@@ -10,8 +10,6 @@ import {
   RIDEAU_ROUTE,
   TABLEAU_LECON_GLACE as T,
   estLeconGlace,
-  estNoeud1,
-  leconDue,
 } from './leconGlace'
 
 // LA LEÇON DE GLACE du nœud 1 (docs/mecaniques-biomes.md §4 bis). Le moteur
@@ -26,17 +24,7 @@ const croise = (
   b: { minX: number; minY: number; maxX: number; maxY: number },
 ): boolean => a.minX < b.maxX && b.minX < a.maxX && a.minY < b.maxY && b.minY < a.maxY
 
-describe('la leçon de glace — quand elle se joue', () => {
-  it('au nœud 1 seulement, tant que la glace manque (en poche ou tissée, c’est acquis)', () => {
-    expect(estNoeud1('N1')).toBe(true)
-    for (const id of ['N2', 'N3', 'HUB', 'T1', 'T2', 'C1', 'ANTI', 'OBS']) expect(estNoeud1(id)).toBe(false)
-    expect(leconDue('N1', ['liquide'])).toBe(true)
-    expect(leconDue('N1', ['liquide', ORBE_DU_NOEUD_1])).toBe(false)
-    expect(leconDue('N2', ['liquide'])).toBe(false)
-    expect(leconDue(null, [])).toBe(false)
-    expect(ORBE_DU_NOEUD_1).toBe('solidification')
-  })
-
+describe('la leçon de glace — son tableau', () => {
   it('le tableau se reconnaît à son code, que la pioche ne lit pas', () => {
     expect(estLeconGlace(T)).toBe(true)
     expect(estLeconGlace({ code: '21-08' })).toBe(false)

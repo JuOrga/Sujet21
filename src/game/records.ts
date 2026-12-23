@@ -5,6 +5,8 @@
 // l'expérience qui dérape. Persistance en localStorage, silencieuse si le
 // stockage manque.
 
+import { cleGeste, equipe, gestesAppris, litEquipement, type Equipement, type GesteId } from './gestes'
+
 export interface TableauRecord {
   liters: number
   time: number // secondes simulées entre l'entrée du tableau et la collecte
@@ -87,6 +89,9 @@ interface RecordsData {
   // LES AMÉLIORATIONS DURABLES achetées au marchand (ids de marchand.ts) :
   // elles valent à chaque descente, pour toujours.
   ameliorations: string[]
+  // LE SECOND GESTE PRIS EN MAIN, un par état (gestes.ts). Les gestes appris,
+  // eux, sont des améliorations durables, sous leur préfixe.
+  gestesEquipes: Equipement
   // LES CACHES VIDÉES : les modules de la carte dont l'orbe a été pris
   // (ids de modules) — une cache ne se pille qu'une fois.
   cachesVidees: string[]
@@ -152,6 +157,7 @@ function blank(): RecordsData {
     decouvertes: [],
     orbes: [],
     ameliorations: [],
+    gestesEquipes: {},
     cachesVidees: [],
     offresEssayees: [],
   }
@@ -220,6 +226,7 @@ export class Records {
             .filter((id) => !FINS_REMPLACEES.includes(id))
           if (!Array.isArray(d.orbes)) d.orbes = [] // avant les orbes
           if (!Array.isArray(d.ameliorations)) d.ameliorations = []
+          d.gestesEquipes = litEquipement(d.gestesEquipes) // avant les gestes
           if (!Array.isArray(d.cachesVidees)) d.cachesVidees = []
           if (!Array.isArray(d.offresEssayees)) d.offresEssayees = [] // avant les offres voilées
           // Migration : les registres d'avant la refonte (un seul record par
@@ -437,6 +444,32 @@ export class Records {
     this.data.ameliorations.push(id)
     this.save()
     return true
+  }
+
+  // ---- LE SECOND GESTE ------------------------------------------------------
+
+  equipement(): Equipement {
+    return this.data.gestesEquipes
+  }
+
+  /** Prend un geste en main, s'il est appris. Gratuit, et sans toucher à ceux
+   *  des deux autres états. */
+  equipeGeste(id: GesteId): boolean {
+    if (!this.data.ameliorations.includes(cleGeste(id))) return false
+    this.data.gestesEquipes = equipe(this.data.gestesEquipes, id)
+    this.save()
+    return true
+  }
+
+  /** OUTIL CONCEPTEUR : désapprend tous les gestes de l'arbre et rend la
+   *  mémoire qu'ils ont coûté (`prix`), pour rejouer la progression. */
+  oublieGestes(prix: (id: string) => number): void {
+    const appris = gestesAppris(this.data.ameliorations)
+    if (appris.length === 0) return
+    for (const id of appris) this.data.memoire += prix(id)
+    this.data.ameliorations = this.data.ameliorations.filter((a) => !appris.some((id) => cleGeste(id) === a))
+    this.data.gestesEquipes = {}
+    this.save()
   }
 
   // ---- LES CACHES de la carte ------------------------------------------------

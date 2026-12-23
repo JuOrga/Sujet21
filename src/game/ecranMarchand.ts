@@ -53,6 +53,9 @@ export interface HooksMarchand {
   /** tente l'achat : débite, applique, sonne — false : la caisse a refusé */
   achete(a: ArticleMarchand): boolean
   fermer(): void
+  /** ouvre l'arbre des mémoires PAR-DESSUS l'étal : on tisse, on referme,
+   *  l'étal est toujours là, la bourse à jour */
+  memoires(): void
   /** une manette est branchée : la légende parle ses boutons */
   manette(): boolean
 }
@@ -189,6 +192,7 @@ export class EcranMarchand {
         { b: 'CROIX', t: 'PARCOURIR' },
         { b: 'A', t: sel && achetable(sel) ? 'ACHETER' : '' },
         { b: 'X', t: 'FILTRE' },
+        { b: 'Y', t: 'LES MÉMOIRES' },
         { b: 'B', t: 'QUITTER' },
       ],
       manette,
@@ -202,6 +206,10 @@ export class EcranMarchand {
     if (!b) return
     if (b.id === 'marchand-fermer') {
       this.hooks.fermer()
+      return
+    }
+    if (b.id === 'mr-memoires') {
+      this.hooks.memoires()
       return
     }
     if (b.dataset.rayon) {
@@ -248,7 +256,8 @@ export class EcranMarchand {
         this.render()
         return
       case 'Y':
-        return // pas de renouvellement d'étal ici : l'étal du hub est fixe
+        this.hooks.memoires() // l'étal du hub est fixe : Y n'y renouvelait rien
+        return
       case 'LB':
       case 'RB': {
         const i = RAYONS_MARCHAND.findIndex((r) => r.id === this.rayon)
@@ -303,7 +312,8 @@ function gabarit(): string {
     `<header class="mr-tete">` +
     `<div class="mr-identite"><span class="mr-avatar"><i>◉</i></span>` +
     `<div class="mr-titres"><div class="mr-titre-ligne"><h2>L’AÎNÉ</h2><span>SUJET 1 · LE COMPTOIR</span></div>` +
-    `<p>« Le condensat ne survit pas à la run. Ce qui dure se paie en mémoire. »</p></div></div>` +
+    `<p>« Le condensat ne survit pas à la run. Ce qui dure se paie en mémoire. »</p></div></div>` +
+    `<button type="button" id="mr-memoires">LES MÉMOIRES</button>` +
     `<div class="mr-bourses">` +
     `<div class="mr-bourse mr-bourse--memoire">${iconeCeremonieHTML('memoire')}<div><span>MÉMOIRE</span><b id="mr-memoire">0</b></div></div>` +
     `<div class="mr-bourse mr-bourse--orbes"><i>🔮</i><div><span>ORBES EN POCHE</span><b id="mr-orbes">0</b></div></div>` +

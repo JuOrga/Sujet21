@@ -205,6 +205,29 @@ fois (le moment perd son sens pour qui a acheté avant).
 s'ouvre avant 1A ; la symétrie serait de le donner au nœud 2 (proposé, sans
 réponse).
 
+## 4 ter. La vapeur se débloque au nœud 2 — décidé le 23/12 (17 h 14)
+
+« ok pour la vapeur au second nœud ». La VAPORISATION suit la glace : elle se
+gagne en route, une fois pour toutes, et ne s'achète plus chez l'Aîné. Qui
+l'avait déjà (tissée, ou l'orbe en poche) la garde.
+
+Le tableau s'appelle `N2-GAZ` (`src/game/leconVapeur.ts`). Il prend la place
+du nœud de la deuxième colonne tant que la transformation manque, comme la
+leçon de glace prend celle du nœud 1 ; `src/game/lecons.ts` décide laquelle
+est due, et une seule porte s'en occupe dans `main.ts`.
+
+Ce qu'il fait comprendre, dans l'ordre :
+
+1. **Hors de la route, sans danger**, une grille d'essai où l'eau bute et une
+   conduite d'essai où l'on devient nuage.
+2. **On la subit.** La grille barre toute la route, au cœur d'une conduite
+   rompue : le corps y passe en vapeur sans rien demander, et la traverse.
+3. **On la boit.** L'orbe d'éveil attend passé la grille, ambre au lieu de
+   givre. La boire donne la transformation et un goût de vapeur immédiat.
+4. **On la commande.** Une galerie libre, la phrase au mur, puis le sas.
+
+Voir la leçon sans jouer jusque-là : `?tableau=1&lecon=vapeur`.
+
 ## 5. Trois colonnes, et l'antichambre regroupe tout — décidé
 
 On démarre à **trois colonnes**. L'**antichambre** reste un biome unique,
