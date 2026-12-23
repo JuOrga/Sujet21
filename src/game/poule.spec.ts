@@ -1,6 +1,7 @@
 // Le contrat du pool : les candidats se trouvent par l'ordre du code, les
 // deux propositions privilégient le moment de la phase puis la diversité
 // des mécaniques — et un rang sans pool laisse l'enchaînement linéaire.
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { LevelDef } from './level'
 import {
@@ -16,6 +17,7 @@ import {
   piocheEcrite,
   propositionsSalles,
   tientLaRampe,
+  vientTropTot,
 } from './poule'
 import type { CodeAtelier } from './levelIO'
 import { salleEligible } from './carteNeoRegles'
@@ -300,6 +302,21 @@ describe('UNE SALLE GÉNÉRÉE HORS RÈGLE CÈDE SA PORTE', () => {
     expect(tientLaRampe(ecrite, debut)).toBe(true)
     expect(tientLaRampe(niveau('303', 'La noria'), debut)).toBe(false)
     expect(tientLaRampe(niveau('21-?', 'sans cahier'), debut)).toBe(false)
+  })
+  it('une salle d’un moment plus tardif vient trop tôt ; une salle sans cahier n’est pas jugée', () => {
+    const debut: CodeAtelier = { moment: 1, mecanique: 3, difficulte: 0 }
+    expect(vientTropTot(niveau('303', 'La noria'), debut)).toBe(true)
+    expect(vientTropTot(niveau('201', 'L’œil'), debut)).toBe(true)
+    expect(vientTropTot(ecrite, debut)).toBe(false)
+    expect(vientTropTot(niveau('303', 'La noria'), { ...debut, moment: 3 })).toBe(false)
+    expect(vientTropTot(niveau('21-?', 'sans cahier'), debut)).toBe(false)
+  })
+  it('la porte « tableau du pool » prend d’abord la salle du moment, et jamais une salle de fin', () => {
+    const src = readFileSync(new URL('../main.ts', import.meta.url), 'utf-8')
+    const de = src.indexOf('  const pioche = (): LevelDef | null => {')
+    const corps = src.slice(de, src.indexOf('\n  }\n', de))
+    expect(corps).toContain('rangeeStricte ? piocheConforme(difficulte) : null')
+    expect(corps).toContain('conforme(x) && !(rangeeStricte && vientTropTot(x, vise))')
   })
   it('une générée conforme garde sa porte, sans toucher à la pioche', () => {
     let tires = 0

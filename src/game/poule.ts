@@ -56,6 +56,14 @@ export function tientLaRampe(lv: LevelDef, vise: CodeAtelier): boolean {
   return decodeCodeAtelier(lv.code)?.moment === vise.moment
 }
 
+/** La salle arrive-t-elle TROP TÔT ? Son cahier la range dans un moment plus
+ *  tardif que le rang visé. Une salle sans cahier n'est pas jugée : rien ne
+ *  dit à quel moment elle appartient. */
+export function vientTropTot(lv: LevelDef, vise: CodeAtelier): boolean {
+  const cahier = decodeCodeAtelier(lv.code)
+  return cahier !== null && cahier.moment > vise.moment
+}
+
 /** La phase de la run (1 début · 2 milieu · 3 fin) au rang donné. */
 export function phaseRun(rang: number, total: number): 1 | 2 | 3 {
   const t = Math.max(1, total)

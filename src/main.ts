@@ -84,7 +84,7 @@ import {
   type CodeAtelier,
 } from './game/levelIO'
 import { dessineMiniCarte } from './game/carte'
-import { cleSalle, conformeOuEcrite, dejaVue, indexDeSalle, indexNonVu, piocheEcrite, propositionsSalles, tientLaRampe } from './game/poule'
+import { cleSalle, conformeOuEcrite, dejaVue, indexDeSalle, indexNonVu, piocheEcrite, propositionsSalles, tientLaRampe, vientTropTot } from './game/poule'
 import { accordAPaire, disponiblesDe, placeDe, salleEligible, tirePlan, type PlanMecaniques } from './game/carteNeoRegles'
 import { lieuMusical, morceauDuLieu } from './game/musiquesLieux'
 import {
@@ -19751,11 +19751,6 @@ function propositionsVoie(seq: LevelDef[]): CarteVoie[] | null {
     }
     return null
   }
-  const pioche = (): LevelDef | null => {
-    const lv = enPaliers((f) => piocheEcrite(seq, { moment, mecanique: 3, difficulte }, new Set([...voieVues, ...prisIci]), (x) => jouable(x) && f(x), alea, jouee, voiePlan.poids))
-    if (lv) prisIci.add(cleSalle(lv))
-    return lv
-  }
   // LA SALLE GÉNÉRÉE AUSSI SUIT LA RÈGLE DE LA RANGÉE DU MILIEU (docs/
   // mecaniques-biomes.md, §7). Elle passait à côté : mesuré le 23/12 sur 240
   // tirages de la Serre, 240 portaient une membrane, que cette rangée exclut.
@@ -19775,6 +19770,29 @@ function propositionsVoie(seq: LevelDef[]): CarteVoie[] | null {
       }
     }
     return null
+  }
+  // LE TABLEAU DU POOL. Au milieu, la salle du bon moment d'abord : la paire du
+  // biome passait avant la rampe, et une fois les salles du début jouées, La
+  // noria (303) tombait en quatrième salle parce qu'elle porte de
+  // l'hydrophobe (vu en jouant, 23/12). Une salle d'un moment plus tardif ne
+  // se prend plus : la porte se génère, à la difficulté du rang.
+  const pioche = (): LevelDef | null => {
+    const vise: CodeAtelier = { moment, mecanique: 3, difficulte }
+    const duMoment = rangeeStricte ? piocheConforme(difficulte) : null
+    if (duMoment) return duMoment
+    const lv = enPaliers((f) =>
+      piocheEcrite(
+        seq,
+        vise,
+        new Set([...voieVues, ...prisIci]),
+        (x) => jouable(x) && f(x) && conforme(x) && !(rangeeStricte && vientTropTot(x, vise)),
+        alea,
+        jouee,
+        voiePlan.poids,
+      ),
+    )
+    if (lv) prisIci.add(cleSalle(lv))
+    return lv
   }
   // SANS SALLES GÉNÉRÉES (le réglage du plan coupé) : la mini-carte est la
   // même — mêmes nœuds, mêmes mécaniques, mêmes figures —, seule la SOURCE
