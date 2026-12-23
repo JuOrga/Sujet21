@@ -423,7 +423,7 @@ export class FluidSim {
   perteGrilleFactor = 1 // vapeur perdue dans les mailles d'un évent
   priseSasGlaceFactor = 1 // prise du courant du sas sur un palet
   glisseGlaceFactor = 1 // prise de l'hydrophile sur la glace
-  // LE FROID INTÉRIEUR (game/gelPartout.ts) : la glace VOULUE prend et tient
+  // LA GLACE VI (game/gelPartout.ts) : la glace VOULUE prend et tient
   // aussi dans l'aura d'une chaudière, qui l'empêchait et la faisait fondre.
   gelTenace = false
   // LE JET LUI-MÊME (« tuyère », « surpresseur ») : le geste unique n'avait
@@ -4002,7 +4002,7 @@ export class FluidSim {
       }
       const wantGas =
         this.gasIntent && this.kind[i] === KIND_PLAYER && this.frozen[i] === 0
-      // le froid intérieur ignore la chaudière : sans cela l'eau qui chauffe
+      // la glace VI ignore la chaudière : sans cela l'eau qui chauffe
       // garde sa vapeur au-dessus du seuil du givre, et rien ne prend
       const brave = this.gelTenace && intent && this.kind[i] === KIND_PLAYER
       let dv: number

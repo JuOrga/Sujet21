@@ -98,7 +98,7 @@ describe('FluidSim — le radiateur : la chaleur vaporise, dégèle, évapore', 
     expect(sim.frozen[i]).toBe(0)
   })
 
-  describe('le froid intérieur (gelTenace) devant la chaudière', () => {
+  describe('la glace VI (gelTenace) devant la chaudière', () => {
     const DUREE = DEFAULT_PARAMS.condenseTime + DEFAULT_PARAMS.freezeSelfTime * 3
 
     it('la glace voulue prend dans l’aura, même sur une eau déjà brûlante', () => {

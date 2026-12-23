@@ -16,7 +16,7 @@ function image(i: Input, zone: ZoneForce, droit: boolean): EtatManuel {
 // (ni sublimation, ni condensation)
 const cycle = (de: EtatManuel, vers: EtatManuel): boolean => de === 'eau' || vers === 'eau'
 
-describe('le froid intérieur — geler là où la zone impose autre chose', () => {
+describe('la glace VI — geler là où la zone impose autre chose', () => {
   for (const zone of ['eau', 'vapeur'] as const) {
     it(`en zone « ${zone} », la glace demandée prend et tient`, () => {
       const i = new Input()
@@ -81,7 +81,7 @@ describe('le froid intérieur — geler là où la zone impose autre chose', () 
   })
 })
 
-describe('le froid intérieur à l’étal', () => {
+describe('la glace VI à l’étal', () => {
   it('ne se vend qu’à qui sait déjà geler', () => {
     const a = amelioration(GEL_PARTOUT)!
     expect(manquePour(a, [])).toBe('SOLIDIFICATION')
@@ -92,7 +92,7 @@ describe('le froid intérieur à l’étal', () => {
 })
 
 // main.ts ne s'importe pas en test : on lit sa source (comme main-depot.spec.ts)
-describe('le froid intérieur dans la boucle', () => {
+describe('la glace VI dans la boucle', () => {
   const SRC = readFileSync(new URL('../main.ts', import.meta.url), 'utf-8')
   it('ne vaut pas à l’essai d’un tableau : la salle s’y juge comme tout le monde la jouera', () => {
     const f = SRC.match(/function gelPartoutTenu\(\)[^{]*\{([\s\S]*?)\n\}/)?.[1] ?? ''

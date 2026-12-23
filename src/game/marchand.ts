@@ -68,11 +68,11 @@ export const AMELIORATIONS: readonly Amelioration[] = [
     prix: 15,
   },
   {
-    // LE FROID INTÉRIEUR (game/gelPartout.ts, demande du 23/12) : au prix des
-    // deux grandes transformations, parce qu'il lève des obstacles de salle
+    // LA GLACE VI (game/gelPartout.ts, demande du 23/12) : au prix des
+    // deux grandes transformations, parce qu'elle lève des obstacles de salle
     // là où les autres améliorations ne donnent qu'une provision de plus.
     id: GEL_PARTOUT,
-    nom: 'FROID INTÉRIEUR',
+    nom: 'GLACE VI',
     detail: 'la glace prend et tient partout : zones d’eau ou de vapeur imposées, chaudières',
     icone: '❄️',
     prix: 60,

@@ -1586,7 +1586,7 @@ function poseSalleChoix(): void {
 // nœud 1 (game/leconGlace.ts) — son sas ne rend rien hors d'une run.
 const leconParAide = new URLSearchParams(location.search).get('lecon') === 'glace'
 if (leconParAide) voieIntercalaire = TABLEAU_LECON_GLACE
-// Aide au réglage : ?gel=partout donne le froid intérieur (gelPartoutTenu)
+// Aide au réglage : ?gel=partout donne la glace VI (gelPartoutTenu)
 const gelPartoutParAide = new URLSearchParams(location.search).get('gel') === 'partout'
 // Aide au level design : ?tableau=1&choix=2,1 (ou 2-1) ouvre directement la salle du
 // choix, montrée comme à 2 miroirs posés et 1 élément de capsule (le décor
@@ -22523,7 +22523,7 @@ const CYCLE_PAR_ETAT = {
 function cycleGateActif(): boolean {
   return testLevel === null && level.etats !== 'libres'
 }
-// LE FROID INTÉRIEUR (game/gelPartout.ts) : la glace que le joueur choisit
+// LA GLACE VI (game/gelPartout.ts) : la glace que le joueur choisit
 // tient là où le décor impose autre chose. Jamais à l'essai d'un tableau : la
 // salle s'y juge telle que tout le monde la jouera, et son auteur, qui a
 // l'amélioration, validerait une salle infranchissable sans elle.
@@ -22612,7 +22612,7 @@ function majCadranEtats(zoneActive: ZoneForce): void {
     const t = estCur
       ? null
       : transfoEntre(CYCLE_PAR_ETAT[cur], CYCLE_PAR_ETAT[s.etat])
-    // le froid intérieur rouvre, dans une zone, les seuls logements qu'elle
+    // la glace VI rouvre, dans une zone, les seuls logements qu'elle
     // lui laisse : la glace, et le retour à l'état qu'elle impose
     const laisse = zoneLaisse(s.etat, cur, zoneActive, droit)
     const tenue =
@@ -23572,7 +23572,7 @@ function corpsImage(now: number): boolean {
   }
   zoneImposee = zoneActive
   sim.gelTenace = gelPartoutTenu() // acheté en cours de route, il vaut aussitôt
-  // la glace choisie résiste à la zone pour qui a le froid intérieur : tout
+  // la glace choisie résiste à la zone pour qui a la glace VI : tout
   // le reste s'impose comme avant
   if (zoneActive !== 'libre' && !glaceResiste(zoneActive, input.glaceChoisie, sim.gelTenace))
     input.impose(zoneActive)

@@ -1,4 +1,4 @@
-// LE FROID INTÉRIEUR : l'amélioration durable qui laisse le corps se changer
+// LA GLACE VI : l'amélioration durable qui laisse le corps se changer
 // en GLACE partout, même là où le décor impose un autre état.
 //
 // Demande du concepteur (23/12) : « une amélioration qui permet de se glacer
@@ -26,7 +26,9 @@
 import type { EtatManuel } from './input'
 import type { ZoneForce } from './level'
 
-/** Son identifiant dans les améliorations durables (records.aAmelioration). */
+/** Son identifiant dans les améliorations durables (records.aAmelioration).
+ *  Il garde le premier nom de travail, « froid intérieur » : c'est lui que les
+ *  registres et l'arbre désignent, le nom montré au joueur est dans marchand.ts. */
 export const GEL_PARTOUT = 'froid-interieur'
 
 /** Cette zone impose-t-elle un état qui CHASSE la glace ? */
