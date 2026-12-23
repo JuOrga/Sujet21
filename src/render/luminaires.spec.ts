@@ -3,6 +3,15 @@ import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import {
   CADRE_NEON,
+  DEMI_QUAD_COURSIVE,
+  DEPART_CABLE,
+  ECART_MAX,
+  LARGE_CABLE,
+  MAILLE_CABLE,
+  PLATINE,
+  SOL,
+  TROU,
+  type Appui,
   CADRE_TUBE,
   DEMI_NEON,
   DEMI_QUAD_NEON,
@@ -14,20 +23,23 @@ import {
   demiQuadTube,
   dosLuminaire,
   forceVerre,
+  maillesDuCable,
   pieceLuminaire,
+  poseCoursive,
   poseLuminaire,
   teinteVerre,
   tubesDuBandeau,
 } from './luminaires'
 
-// LE CORPS D'UNE LAMPE, quatrième façon (23/12). Le capot (retiré le 03/12 :
+// LE CORPS D'UNE LAMPE, cinquième façon (23/12). Le capot (retiré le 03/12 :
 // « on croit que c'est des obstacles, des parois »), rien du tout (« je
-// n'aime pas non plus sans les assets », 04/12) puis la cloche de verre (« on
-// dirait des éléments du décor avec lesquels on peut interagir », 23/12) ont
-// précédé les NÉONS : un court pour la lampe ronde, une rangée de tubes pour
-// le bandeau, qu'on voit À TRAVERS. Ces tests tiennent ce qui les sépare d'un
-// obstacle — et tombent si le capot, la barre continue, le trait de la
-// monture ou le disque de la cloche reviennent.
+// n'aime pas non plus sans les assets », 04/12), la cloche de verre (« on
+// dirait des éléments du décor avec lesquels on peut interagir », 23/12) puis
+// le néon court (« je n'aime pas, le fait qu'elle flotte comme ça », 23/12)
+// ont précédé la LAMPE DE COURSIVE, vissée au fond avec son câble. Un bandeau
+// est une rangée de tubes qu'on voit À TRAVERS. Ces tests tiennent ce qui les
+// sépare d'un obstacle — et tombent si le capot, la barre continue, le trait
+// de la monture, le disque de la cloche ou une lampe sans attache reviennent.
 
 const source = readFileSync(fileURLToPath(new URL('./renderer.ts', import.meta.url)), 'utf8')
 const assets = (nom: string): string => fileURLToPath(new URL(`../../public/assets/${nom}`, import.meta.url))
@@ -58,11 +70,18 @@ describe('ce qui a été retiré ne revient pas', () => {
     // les pièces de la lampe ronde se bâtissent sans disque ni cerclage : le
     // rond cerclé est la forme de ce qui sert (iris, vannes, mires)
     const blender = outil('blender/lampes.py')
-    for (const piece of ['neon', 'neon_nu', 'applique']) {
+    for (const piece of ['coursive', 'neon_nu', 'applique']) {
       const i = blender.indexOf(`def ${piece}(at`)
       expect(i, piece).toBeGreaterThanOrEqual(0)
       expect(blender.slice(i, blender.indexOf('\ndef ', i + 1)), piece).not.toMatch(/at\.(disque|anneau|prisme)\(/)
     }
+  })
+
+  it('ni le néon court, pendu en pleine salle sans rien qui le tienne', () => {
+    expect(source).not.toMatch(/lampe-neon/)
+    expect(existsSync(assets('lampe-neon.webp'))).toBe(false)
+    // la passe des tubes, par-dessus le liquide, saute les lampes vissées
+    expect(passe).toContain("if (piece === 'coursive') continue")
   })
 
   it('le shader de composition ne peint ni capot, ni pattes, ni « monture »', () => {
@@ -79,16 +98,19 @@ describe('ce qui a été retiré ne revient pas', () => {
 })
 
 describe('une lampe se voit à travers', () => {
-  it('les deux images sont livrées, en deux moitiés (le corps, la carte de lumière)', () => {
-    expect(existsSync(assets('lampe-neon.webp'))).toBe(true)
-    expect(existsSync(assets('lampe-tube.webp'))).toBe(true)
-    expect(source).toContain("'/assets/lampe-neon.webp'")
-    expect(source).toContain("'/assets/lampe-tube.webp'")
-    expect(shader).toContain('texture(uTexLuminaire, vec2(vUv.x * 0.5, vUv.y))')
-    expect(shader).toContain('texture(uTexLuminaire, vec2(0.5 + vUv.x * 0.5, vUv.y)).r * uForce')
+  it('les images sont livrées, en deux moitiés (le corps, la carte de lumière)', () => {
+    for (const nom of ['lampe-coursive.webp', 'lampe-cable.webp', 'lampe-tube.webp']) {
+      expect(existsSync(assets(nom)), nom).toBe(true)
+      expect(source).toContain(`'/assets/${nom}'`)
+    }
+    expect(shader).toContain('texture(uTexLuminaire, vec2(u * 0.5, vUv.y))')
+    expect(shader).toContain('texture(uTexLuminaire, vec2(0.5 + u * 0.5, vUv.y)).r * uForce')
+    // et chacune s'arrête avant la couture : sans cette marge, la carte de
+    // lumière (alpha plein) bavait en un trait noir au bord droit du corps
+    expect(shader).toContain('float u = clamp(vUv.x, bord, 1.0 - bord);')
   })
 
-  it('le verre S’AJOUTE à ce qu’il y a dessous : seul le corps couvre', () => {
+  it('le verre d’un tube S’AJOUTE à ce qu’il y a dessous : seul le corps couvre', () => {
     // sortie prémultipliée : couleur = corps + (1 − alpha du corps) · lumière,
     // alpha = celui du corps seul — la lumière n'en a pas, elle ne cache rien
     expect(shader).toContain('outColor = vec4(corps.rgb + (1.0 - corps.a) * lum, corps.a);')
@@ -110,7 +132,7 @@ describe('une lampe se voit à travers', () => {
     expect(forceVerre(2)).toBe(1)
   })
 
-  it('elle se dessine par-dessus le sol et le liquide, et pas sans lumière', () => {
+  it('un tube se dessine par-dessus le sol et le liquide, et pas sans lumière', () => {
     const rendu = entre('this.drawDecals(decals, camera, viewportW, viewportH, params, timeSec)', 'this.drawModule2d(camera, viewportW, viewportH, timeSec, 1)')
     expect(rendu).toContain('if (lumiere > 0.5) this.drawLuminaires(lampes, boxes, boxCount, camera, viewportW, viewportH)')
     expect(rendu.indexOf('this.drawSponges(')).toBeLessThan(rendu.indexOf('this.drawLuminaires('))
@@ -162,7 +184,7 @@ describe('un bandeau est une rangée de tubes, jamais une barre', () => {
     expect(passe).not.toMatch(/demiLong \+/)
   })
 
-  it('le néon d’une lampe ronde est le même tube, plus court', () => {
+  it('le néon d’une applique est le même tube, plus court', () => {
     expect(DEMI_QUAD_NEON * CADRE_NEON).toBeCloseTo(DEMI_NEON, 12)
     // assez court pour ne pas se lire comme un bandeau, assez long pour
     // rester un tube et non un point
@@ -180,7 +202,14 @@ describe('les cadres sont les mêmes dans le moteur et dans les outils', () => {
       expect(src).toMatch(new RegExp(`^CADRE_TUBE = ${CADRE_TUBE}\\b`, 'm'))
       expect(src).toMatch(new RegExp(`^DEMI_NEON = ${DEMI_NEON}\\.0\\b`, 'm'))
       expect(src).toMatch(new RegExp(`^DEMI_TUBE = ${DEMI_TUBE}\\.0\\b`, 'm'))
+      expect(src).toMatch(new RegExp(`^DEMI_QUAD_COURSIVE = ${DEMI_QUAD_COURSIVE}\\.0\\b`, 'm'))
+      expect(src).toMatch(new RegExp(`^MAILLE_CABLE = ${MAILLE_CABLE}\\.0\\b`, 'm'))
     }
+    expect(blender).toMatch(new RegExp(`^LARGE_CABLE = ${LARGE_CABLE}\\.0\\b`, 'm'))
+    // la platine et le boîtier que la pose fait tenir sont ceux qu'on a bâtis
+    expect(blender).toContain(`gelule(at, 'plat', c, c, ${PLATINE.demiLong} * k, ${PLATINE.demiLarge} * k,`)
+    expect(blender).toContain(`pave('capot', -${PLATINE.demiBoitier}, ${PLATINE.demiBoitier}, 14, 27,`)
+    expect(blender).toContain(`pave('plat', -4.5, 4.5, 25, ${PLATINE.boitier},`)
   })
 })
 
@@ -211,6 +240,91 @@ describe('quand une lampe montre son corps', () => {
   })
 })
 
+// LA LAMPE DE COURSIVE (23/12). Le néon court « flottait » : ces tests
+// tiennent ce qui l'ancre — un appui sous toute la platine, un câble qui va
+// jusqu'à une paroi, le liquide devant.
+describe('une lampe ronde est fixée au décor', () => {
+  // une salle de 2000 × 1200 ; `pieces` : des rectangles et leur appui, le
+  // dernier l'emporte (comme à l'écran)
+  type Piece = [number, number, number, number, number]
+  const salle =
+    (...pieces: Piece[]): Appui =>
+    (x, y) => {
+      if (Math.abs(x) > 1000 || Math.abs(y) > 600) return Infinity
+      let a = SOL
+      for (const [x0, y0, x1, y1, appui] of pieces) if (x >= x0 && x <= x1 && y >= y0 && y <= y1) a = appui
+      return a
+    }
+
+  it('vissée où elle éclaire, son câble monte jusqu’à la paroi du dessus', () => {
+    const libre = poseCoursive(100, 0, salle())
+    expect(libre).toMatchObject({ x: 100, y: 0, sens: [0, 1] })
+    expect(libre!.cable).toBeCloseTo(600, 0)
+    // il s'arrête à la face du premier solide, au quart d'unité près
+    const mur = poseCoursive(100, 0, salle([-1000, 333.3, 1000, 400, 140]))
+    expect(Math.abs(mur!.cable - 333.3)).toBeLessThanOrEqual(0.25)
+  })
+
+  it('jamais de câble devant une baie : il part vers la plus proche des autres parois', () => {
+    const pose = poseCoursive(700, 0, salle([-1000, 200, 1000, 400, TROU]))
+    expect(pose).toMatchObject({ x: 700, y: 0, sens: [1, 0] })
+    expect(pose!.cable).toBeCloseTo(300, 0)
+    // cernée de trous, elle reste vissée, sans câble
+    const cernee = salle([-300, -300, 300, 300, TROU], [-100, -100, 100, 100, SOL])
+    expect(poseCoursive(0, 0, cernee)).toEqual({ x: 0, y: 0, sens: [0, 1], cable: 0 })
+  })
+
+  it('à cheval sur un bord, elle se décale sans changer d’appui', () => {
+    // un mur dont la face est à 12 u de la lumière : la platine en fait 40
+    const appui = salle([112, -600, 300, 600, 140])
+    const pose = poseCoursive(100, 0, appui)!
+    expect(pose.x).toBeLessThan(100)
+    expect(Math.hypot(pose.x - 100, pose.y)).toBeLessThanOrEqual(ECART_MAX + 1e-9)
+    expect(appui(pose.x + PLATINE.demiLong, pose.y)).toBe(SOL)
+    expect(pose.sens).toEqual([0, 1])
+  })
+
+  it('sur un solide : sur son dessus s’il la porte en entier, sinon pas de corps', () => {
+    expect(poseCoursive(0, 0, salle([-200, -100, 200, 100, 140]))).toEqual({ x: 0, y: 0, sens: [0, 1], cable: 0 })
+    // un mur debout, trop mince pour elle couchée : elle se met debout
+    expect(poseCoursive(0, 0, salle([-30, -300, 30, 300, 140]))!.sens[1]).toBe(0)
+    // un tampon de 60 u : elle déborderait — elle éclaire sans corps
+    expect(poseCoursive(0, 0, salle([-30, -30, 30, 30, 90]))).toBeNull()
+  })
+
+  it('rien où visser : le vide, une baie, l’enceinte', () => {
+    expect(poseCoursive(0, 0, salle([-200, -200, 200, 200, TROU]))).toBeNull()
+    expect(poseCoursive(1100, 0, salle())).toBeNull()
+  })
+
+  it('les mailles du câble se suivent, entières côté paroi, de la paroi au boîtier', () => {
+    for (const long of [DEPART_CABLE + 5, 88, 300, 601.3]) {
+      const m = maillesDuCable(long)
+      expect(m[0][1]).toBe(long)
+      expect(m[m.length - 1][0]).toBe(DEPART_CABLE)
+      m.forEach(([debut, fin], i) => {
+        if (i > 0) expect(fin).toBeCloseTo(m[i - 1][0], 9)
+        if (i < m.length - 1) expect(fin - debut).toBeCloseTo(MAILLE_CABLE, 9)
+        expect(fin).toBeGreaterThan(debut)
+      })
+    }
+    expect(maillesDuCable(0)).toEqual([])
+  })
+
+  it('le liquide passe DEVANT, et le relief la cache comme un décalque du sol', () => {
+    expect(shader).toContain('if (uFixee > 0.5) {')
+    expect(shader).toMatch(/outColor = vec4\(corps\.rgb \+ lum, corps\.a\) \* \(1\.0 - smoothstep\(uThreshold - sfn/)
+    const fixees = entre('private drawLampesFixees(', '// LES LUMINAIRES PENDUS OU ADOSSÉS')
+    expect(fixees).toContain('this.passeSousSommets(h < 0)')
+    // le même programme peint ensuite les tubes : il est rendu à leur règle
+    expect(fixees).toContain("gl.uniform1f(lu['uFixee'], 0)")
+    // le câble derrière la machinerie, la lampe devant
+    const decor = source.indexOf('this.drawDecals(decals, camera')
+    expect(source.indexOf("this.drawLampesFixees(fixees, 'cable'")).toBeLessThan(decor)
+    expect(source.indexOf("this.drawLampesFixees(fixees, 'coursive'")).toBeGreaterThan(decor)
+  })
+})
+
 // LES PIÈCES ORIENTÉES (04/12 : « est-ce que ce serait possible de choisir la
 // direction de la lumière et que l'asset s'adapte, même s'il faut le
 // changer »). Un tube nu éclaire des deux côtés : rien n'y dit vers où. Une lampe orientée prend donc une pièce qui a un DOS et un DEVANT
@@ -219,7 +333,7 @@ describe('une lampe orientée change de pièce, et la tourne avec elle', () => {
   const rad = (d: number): number => (d * Math.PI) / 180
 
   it('quatre pièces : libre ou orientée, ronde ou bandeau', () => {
-    expect(pieceLuminaire(false, false)).toBe('neon')
+    expect(pieceLuminaire(false, false)).toBe('coursive')
     expect(pieceLuminaire(true, false)).toBe('tube')
     expect(pieceLuminaire(false, true)).toBe('applique')
     expect(pieceLuminaire(true, true)).toBe('reglette')
@@ -231,17 +345,13 @@ describe('une lampe orientée change de pièce, et la tourne avec elle', () => {
       expect(existsSync(assets(nom))).toBe(true)
       expect(source).toContain(`'/assets/${nom}'`)
     }
-    // l'outil les assemble avec les deux autres, et le script Blender les rend
-    expect(outil('lampes.py')).toContain(
-      "PIECES = (('neon', neon), ('tube', tube), ('applique', applique), ('reglette', reglette))",
-    )
-    expect(outil('blender/lampes.py')).toContain("LAMPES = ['neon', 'tube', 'applique', 'reglette']")
+    // l'outil les assemble avec les autres, et le script Blender les rend
+    for (const piece of ['coursive', 'cable', 'tube', 'applique', 'reglette'])
+      expect(outil('lampes.py')).toContain(`('${piece}', ${piece}),`)
+    expect(outil('blender/lampes.py')).toContain("LAMPES = ['coursive', 'cable', 'tube', 'applique', 'reglette']")
   })
 
-  it('une lampe libre garde sa pose d’avant : le néon court couché, le tube sur son axe', () => {
-    expect(poseLuminaire(false, 0, null)).toEqual({ u: [1, 0], v: [0, 1] })
-    // (l'angle d'une lampe ronde ne compte pas)
-    expect(poseLuminaire(false, rad(40), null)).toEqual({ u: [1, 0], v: [0, 1] })
+  it('un bandeau libre garde sa pose d’avant : le tube sur son axe', () => {
     const t = poseLuminaire(true, rad(90), null)
     expect(t.u[0]).toBeCloseTo(0, 12)
     expect(t.u[1]).toBeCloseTo(1, 12)

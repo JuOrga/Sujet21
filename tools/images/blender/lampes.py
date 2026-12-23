@@ -1,9 +1,10 @@
-"""LES LUMINAIRES, QUATRIÈME FAÇON (23/12) — des NÉONS : un néon court pour la
-lampe ronde, une rangée de tubes nus pour le bandeau. Et, pour une lampe
-ORIENTÉE (elle n'éclaire que dans une direction, retombee.ts), les mêmes avec
-un réflecteur au dos : l'APPLIQUE et la RÉGLETTE.
+"""LES LUMINAIRES, CINQUIÈME FAÇON (23/12) — une LAMPE DE COURSIVE vissée sur
+la tôle du fond, avec son CÂBLE, pour la lampe ronde ; une rangée de tubes nus
+pour le bandeau. Et, pour une lampe ORIENTÉE (elle n'éclaire que dans une
+direction, retombee.ts), un néon à réflecteur au dos : l'APPLIQUE et la
+RÉGLETTE.
 
-Trois façons ont été retirées avant celle-ci, et il faut s'en souvenir :
+Quatre façons ont été retirées avant celle-ci, et il faut s'en souvenir :
 
   · le CAPOT (16/11, retiré le 03/12) : un acier sombre cerclé d'un liseré
     clair, dessiné par-dessus l'eau. À l'échelle du jeu — quinze pixels de
@@ -15,12 +16,20 @@ Trois façons ont été retirées avant celle-ci, et il faut s'en souvenir :
   · la CLOCHE DE VERRE de la lampe ronde (04/12 → 23/12) : un disque cerclé,
     un moyeu, trois rayons — « on dirait des éléments du décor avec lesquels
     on peut interagir » (le concepteur, 23/12). Le rond cerclé est, dans ce
-    jeu, la forme de ce qui sert : iris, vannes, mires, tampons. Le tube, lui,
-    n'a jamais été pris pour autre chose qu'une lampe : la ronde le reprend.
+    jeu, la forme de ce qui sert : iris, vannes, mires, tampons ;
+  · le NÉON COURT (quelques heures, le 23/12) : le tube des bandeaux, seul,
+    pendu au milieu de la salle — « je n'aime pas, le fait qu'elle flotte
+    comme ça surtout » (le concepteur). Rien ne la tenait, elle n'avait pas
+    d'ombre, et elle passait devant le liquide.
 
-Ce qui fait qu'un néon ne se lit pas comme un mur :
+D'où la LAMPE DE COURSIVE : une platine vissée, un hublot allongé sous une
+cage, un boîtier d'où part un câble que le moteur déroule jusqu'à la paroi
+(luminaires.ts : poseCoursive). Elle est AU FOND de la salle : le liquide
+passe devant. Allongée, jamais ronde.
 
-  · elle est de VERRE ET DE LUMIÈRE. Son verre S'AJOUTE à ce qu'il y a
+Ce qui fait qu'un tube ne se lit pas comme un mur :
+
+  · il est de VERRE ET DE LUMIÈRE. Son verre S'AJOUTE à ce qu'il y a
     dessous au lieu de le couvrir : le sol, le liquide se voient à travers.
     Il ne reste d'opaque que peu d'acier — des culots, des étriers, des
     haubans fins ;
@@ -30,7 +39,8 @@ Ce qui fait qu'un néon ne se lit pas comme un mur :
 
 Chaque pièce sort DEUX FOIS, de la même scène :
 
-  · « plein » : tout — sert à relever la lumière du tube ;
+  · « plein » : tout — sert à relever la lumière du tube (celle de la lampe
+    de coursive se dessine à l'assemblage) ;
   · « corps » : le verre allumé caché À LA CAMÉRA seulement (il éclaire
     toujours l'acier autour de lui) — les culots, les étriers, les haubans. C'est la part opaque que le jeu pose.
 
@@ -54,7 +64,7 @@ un DOS et un DEVANT, et le moteur les tourne vers la direction choisie :
 Mêmes règles que leurs aînées : du verre et de la lumière, presque rien
 d'opaque, jamais une barre d'un seul tenant plus longue qu'un tube.
 
-Le cadrage laisse de la place à la lueur : le néon court tient dans
+Le cadrage laisse de la place à la lueur : l'applique tient dans
 les 4/10 de l'image (CADRE_NEON), le tube dans les 6/10 de sa longueur
 (CADRE_TUBE) — mêmes nombres dans luminaires.ts.
 
@@ -71,11 +81,14 @@ _src = os.path.join(DOSSIER, 'surfaces.py')
 exec(compile(open(_src, encoding='utf-8').read(), _src, 'exec'), globals())
 
 PREFIXE = 'lampe-'
-LAMPES = ['neon', 'tube', 'applique', 'reglette']
-CADRE_NEON = 0.4          # la demi-longueur du néon court, en part de la demi-image
+LAMPES = ['coursive', 'cable', 'tube', 'applique', 'reglette']
+CADRE_NEON = 0.4          # la demi-longueur du néon d'une applique, en part de la demi-image
 DEMI_NEON = 36.0          # la même, en unités du jeu
 DEMI_TUBE = 62.0          # celle du tube d'un bandeau : la même section pour les deux
 CADRE_TUBE = 0.6          # la demi-longueur du tube, en part de la demi-image
+DEMI_QUAD_COURSIVE = 90.0 # la demi-image de la lampe de coursive, en unités du jeu
+LARGE_CABLE = 24.0        # l'image du câble, en unités du jeu
+MAILLE_CABLE = 60.0       # et sa hauteur : un collier par maille
 # ce qui est allumé : caché à la caméra dans la passe « corps »
 ALLUME = ('verre', 'verre2', 'coeur')
 
@@ -130,24 +143,51 @@ def piece(sc, mats, nom, bati, x1, z1):
     declare(nom, P, 0, x1, 0, z1, alpha=True)
 
 
-def neon(at):
-    """la lampe ronde (un point de lumière) : UN néon court, seul, le petit
-    frère du tube des bandeaux — même section, mêmes étriers, un peu plus de
-    la moitié de sa longueur. Rien de rond : un disque cerclé à moyeu se
-    lisait comme une vanne, un bouton (la cloche, retirée le 23/12)"""
+def au_jeu(at, k, xc, zc):
+    """un pavé et une vis cotés en UNITÉS DU JEU autour du centre de l'image,
+    `k` valant une unité ; la profondeur va de `yf` (vers l'œil) à `yb`"""
+    def pave(mat, x0, x1, z0, z1, yf, yb, var=0.0):
+        at.boite(mat, xc + x0 * k, xc + x1 * k, zc + z0 * k, zc + z1 * k, yf * k, yb * k, var)
+
+    def vis(x, z, r, yf, yb):
+        at.cylindre('ecrou', xc + x * k, zc + z * k, r * k, yf * k, yb * k, 0, seg=6)
+
+    return pave, vis
+
+
+def coursive(at):
+    """la lampe ronde (un point de lumière) : une LAMPE DE COURSIVE vissée au
+    fond de la salle. Une platine, un hublot ALLONGÉ (jamais rond : le disque
+    cerclé se lisait comme une vanne), deux barreaux de cage, et en haut le
+    boîtier d'où part le câble."""
     c = 0.25                       # le centre de l'image (0,5 de côté)
-    L = 0.25 * CADRE_NEON          # la demi-longueur du néon
-    H = L * DEMI_TUBE / DEMI_NEON * 0.26   # le travers du tube des bandeaux
-    neon_nu(at, c, c, L, H)
-    for sx in (-1, 1):
-        x = c + sx * L * 0.62
-        at.boite('capot', x - H * 0.13, x + H * 0.13, c - H * 0.46, c + H * 0.46, -0.022, -0.008, 0)
-        at.cylindre('ecrou', x, c, H * 0.08, -0.027, -0.022, 0, seg=6)
-        at.boite('cable', x - H * 0.028, x + H * 0.028, c - H * 2.0, c + H * 2.0, -0.020, -0.018, 0)
+    k = 0.25 / DEMI_QUAD_COURSIVE
+    pave, vis = au_jeu(at, k, c, c)
+    gelule(at, 'plat', c, c, 40 * k, 16 * k, -5 * k, 0)
+    pave('capot', -8, 8, 14, 27, -9, 0)              # le boîtier
+    pave('plat', -4.5, 4.5, 25, 31, -7, 0, 0.2)      # le presse-étoupe
+    gelule(at, 'capot', c, c, 34 * k, 11.5 * k, -7 * k, -4 * k)
+    gelule(at, 'verre2', c, c, 31 * k, 8.5 * k, -10 * k, -6 * k)
+    for x in (-12, 12):
+        pave('plat', x - 1.2, x + 1.2, -12, 12, -13, -5, 0.2)
+    for x in (-36.5, 36.5):
+        vis(x, 0, 1.7, -6.5, -5)
+
+
+def cable(at):
+    """une maille du câble de la lampe de coursive : le conduit, d'un bord à
+    l'autre de l'image (les mailles se suivent), et un collier vissé"""
+    k = 0.25 / MAILLE_CABLE
+    xc, zc = LARGE_CABLE / 2 * k, 0.125
+    pave, vis = au_jeu(at, k, xc, zc)
+    at.cylindre('plat', xc, zc, 2.7 * k, -3 * k, 0, 0, seg=20, axe='Z', long=64 * k)
+    pave('capot', -6.5, 6.5, -3, 3, -6.3, 0)
+    for x in (-5, 5):
+        vis(x, 0, 1, -7.2, -6.3)
 
 
 def neon_nu(at, xc, zc, L, H):
-    """le verre et les deux culots d'un néon court, couché le long de x"""
+    """le verre et les deux culots du néon d'une applique, couché le long de x"""
     gelule(at, 'verre2', xc, zc, L, H * 0.30, -0.013, -0.006)
     gelule(at, 'verre', xc, zc, L - H * 0.08, H * 0.22, -0.0145, -0.006)
     gelule(at, 'coeur', xc, zc, L - H * 0.2, H * 0.09, -0.0152, -0.006)
@@ -179,7 +219,7 @@ def tube(at):
 
 
 def applique(at):
-    """la lampe ronde ORIENTÉE : le néon court, doublé d'un réflecteur sur son
+    """la lampe ronde ORIENTÉE : un néon court, doublé d'un réflecteur sur son
     dos. Il éclaire vers le HAUT de l'image, comme la réglette. Le centre de
     l'image est la SOURCE (là où le fichier pose la lampe, au ras de sa
     paroi) : le dos du réflecteur y passe, le néon est devant."""
@@ -239,7 +279,8 @@ def lampes():
     sc.name = 'lampes'
     PIECES.clear()
     mats = matieres_lampes()
-    piece(sc, mats, 'neon', neon, 0.5, 0.5)
+    piece(sc, mats, 'coursive', coursive, 0.5, 0.5)
+    piece(sc, mats, 'cable', cable, 0.25 * LARGE_CABLE / MAILLE_CABLE, 0.25)
     piece(sc, mats, 'tube', tube, 0.5, 0.25)
     piece(sc, mats, 'applique', applique, 0.5, 0.5)
     piece(sc, mats, 'reglette', reglette, 0.5, 0.25)
