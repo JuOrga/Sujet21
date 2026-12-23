@@ -16,6 +16,13 @@
 > (le volume derrière la buée, plus de méduse), et les planches passées
 > en **2560 × 1440** (§4).
 
+>
+> **23/12/2026.** L'ouverture est **un film en 3D** (§6), plus une suite
+> d'images fixes : même script, même chanson, mêmes instants. Seule la scène
+> des enfants change : une **ville sans nuit**, puis **la foule sur les
+> toits**. Les planches restent dessous, pour les répliques, les sauts, et
+> comme images de secours.
+
 ## 1. Pourquoi l'ouverture change (05/12)
 
 L'ouverture du 29/11 racontait la prémisse en petites phrases qui
@@ -69,8 +76,8 @@ d'une même image alternent zoom avant et zoom arrière : la seconde reprend
 | 5 | 0:19,48 | `premisse-1` la Terre de nuit, qui ne sait pas encore | zoom avant, fondu noir | La lumière de son explosion nous est parvenue un an après sa mort. |
 | 6 | 0:24,46 | `blanc` le flash, 2 s, la montée du premier sommet | fixe, coupe franche | *(muette)* |
 | 7 | 0:26,49 | `premisse-2` les deux soleils | panoramique vers le haut, **fondu blanc** | Ce soir-là, le Soleil s'est couché comme il le faisait depuis que le monde est monde.<br>Et pourtant, l'obscurité n'est pas venue. |
-| 8 | 0:37,66 | `dessin` le dessin d'enfant aux deux soleils, la basse rentre | zoom avant, fondu noir | Pendant des semaines, il n'y a plus eu de nuit. Dans les écoles, les enfants se sont mis à dessiner deux soleils. |
-| 9 | 0:46,20 | `dessin` | zoom arrière | Leurs parents, eux, savaient ce que le second soleil annonçait. |
+| 8 | 0:37,66 | `ville-sans-nuit` les fenêtres qui s'éteignent, les oiseaux, la basse rentre | zoom avant, fondu noir | Pendant des semaines, il n'y a plus eu de nuit. Les villes ont éteint leurs lumières, et les oiseaux ont chanté à minuit. |
+| 9 | 0:46,20 | `toits` la foule montée sur les toits | zoom arrière | Et sur les toits, tous savaient ce que le second soleil annonçait. |
 | | | **II. Ce qui vient derrière** | | |
 | 10 | 0:51,92 | `noir` | fixe, fondu noir | « Ce n'est pas la lumière qui nous inquiète. » |
 | 11 | 0:56,18 | `noir` | fixe | « C'est ce qui vient derrière. » |
@@ -108,9 +115,11 @@ Quelques partis pris :
 - **Les adultes savent** (plans 8 et 9). Le concepteur, le 05/12 : « tout
   le monde savait que le front de matière allait arriver ». Les draps
   cloués aux fenêtres et la radio qui rassurait (« cette lumière ne
-  présente aucun danger ») sont partis : les enfants dessinent deux
-  soleils, leurs parents savent ce que le second annonce, et l'astronome
-  ne révèle rien, il dit tout haut ce qu'ils redoutent.
+  présente aucun danger ») sont partis. Le dessin d'enfant qui les avait
+  remplacés est parti à son tour le 23/12 (le concepteur : « change la partie
+  avec les enfants, c'est un peu nul ») : tout le monde est sur les toits,
+  tout le monde sait, et l'astronome ne révèle rien, il dit tout haut ce
+  qu'ils redoutent.
 - **La réplique du miroir tombe sur le hublot**, derrière lequel luit la
   cuve : l'image répond avant que le joueur ne comprenne. Le montage
   muet qui suit finit de répondre, sans le dire.
@@ -189,8 +198,8 @@ noire (un temps toutes les 0,71 s).
 
 **Le calage.** Les grands moments du récit sont posés sur ces changements
 (l'étoile à 7,34 s, la Terre de nuit à 19,48 s, le flash à 24,46 s, le blanc qui s'ouvre sur le
-second soleil à 26,49 s, au plus fort du premier sommet, le dessin aux
-deux soleils à 37,66 s, la station à 140,03 s, « un miroir » à 148,74 s, la cuve sur le
+second soleil à 26,49 s, au plus fort du premier sommet, la ville
+sans nuit à 37,66 s, la station à 140,03 s, « un miroir » à 148,74 s, la cuve sur le
 dernier coup à 154,53 s, le volume au plus près à 166 s). Entre ces
 points, chaque coupe est placée **sur un temps** du morceau, en
 équilibrant le temps de lecture : environ 15 caractères par seconde, plus
@@ -252,7 +261,7 @@ son WebP de 1600 : elle est agrandie depuis lui.
 | --- | --- |
 | `premisse-1` à `premisse-5`, `approche-5`, `approche-6`, `ouverture-1` | le concepteur ; refaites par lui le 05/12 au soir : `approche-6` (le volume à la place de la méduse), `approche-5` (le télescope au loin), `premisse-3` (le front). Livrées par `python3 tools/images/prepare.py cine/<nom>` depuis `masters/images/cine/`. |
 | `etoile`, `etoile-mourante` | le concepteur, le 05/12 au soir (générées sur des prompts écrits pour lui) : HD 7521, bleue et seule, devant elle un arc de choc rouge (le gaz entre les étoiles qu'elle comprime en filant, comme celui de Zeta Ophiuchi) ; puis la même, gonflée, qui se dérègle. Elles remplacent une première étoile faite au calcul (`tools/cine/etoile.py`, retiré). |
-| `dessin` | **Blender**, `tools/cine/dessin.py` : un dessin d'enfant aux deux soleils sur un pupitre d'école, en pleine nuit, dans le carré de lumière que le second soleil fait entrer par la fenêtre ; des crayons de cire autour. Le dessin lui-même est tracé par `tools/cine/dessin_enfant.py` : la cire n'accroche que le grain du papier, la main tremble, déborde et repasse. Elle remplace le 05/12 la planche `chambre` (le drap cloué, la radio). |
+| `ville-sans-nuit`, `toits` | `tools/cine/film3d/secours.py` : deux images des plans 6 et 7 du film, rendues au format des planches. Elles remplacent `dessin` (retiré le 23/12, avec ses scripts). |
 | `rebours-fond` | `tools/cine/rebours.cjs` : la paroi sombre et le halo ambré du panneau, sans le panneau, que le lecteur peint en direct (§2 ter). Il remplace `rebours-1` à `rebours-3`. |
 | `noir`, `blanc` | `tools/cine/ouverture-planches.py` : deux aplats légèrement grainés (sans quoi le WebP les découpe en bandes). Le blanc est **celui du fondu blanc du lecteur** (`#eaf6fa`) : le flash et le fondu qui en sort ne font qu'un. |
 | `volume-1`, `volume-2` | le même script : `ouverture-1` recadrée sur le volume, deux puis 3,2 fois. Le zoom du lecteur ne pousse qu'à 1,1 : pour finir sur le volume, il faut des planches déjà rapprochées. Elles resteront floues tant que la cuve n'a pas de master plus grand : le concepteur la refait (05/12). |
@@ -260,7 +269,7 @@ son WebP de 1600 : elle est agrandie depuis lui.
 Pour les refaire :
 
 ```bash
-python3 tools/cine/dessin.py public/assets/cine/dessin.webp 2560 96     # Blender (pip install bpy)
+python3 tools/cine/film3d/secours.py public/assets/cine                  # voir tools/cine/film3d/LISEZ-MOI.md
 node tools/cine/rebours.cjs public/assets/cine                            # Playwright
 python3 tools/cine/ouverture-planches.py public/assets/cine
 python3 tools/images/prepare.py cine/premisse-1 cine/etoile …           # celles du concepteur
@@ -276,7 +285,62 @@ python3 tools/images/prepare.py cine/premisse-1 cine/etoile …           # cell
   hub devra les masquer jusqu'au moment où le télescope les donne.
 - **La cuve** (`ouverture-1`, et donc `volume-1`, `volume-2`) : le
   concepteur la refait pour qu'on y voie le volume, plus une méduse.
-- **Des planches animées.** Le concepteur teste un générateur de vidéo
-  sur la première scène (la Terre de nuit, puis l'étoile) ; le lecteur ne montre encore
-  que des images fixes. Un clip retenu demandera d'apprendre au lecteur à
-  jouer une vidéo à la place d'une image.
+
+## 6. Le film
+
+Le concepteur, le 23/12 : « refaire la cinématique d'introduction en vraie
+cinématique 3D, pas un enchaînement d'images ». `public/assets/cine/ouverture.mp4`
+est ce film : 174 s, 1920 × 800 (2,40:1), 24 images par seconde, muet.
+
+### Les plans
+
+| Plan | de | à | Ce que fait la caméra |
+| --- | --- | --- | --- |
+| 1 | 0:00,0 | 0:07,3 | le noir, une lueur, une goutte tombe dans l'eau |
+| 2 | 0:07,3 | 0:14,9 | elle traverse l'arc de choc de HD 7521 et vient à l'étoile |
+| 3 | 0:14,9 | 0:19,5 | l'étoile se dérègle, se contracte, et s'éteint en un point |
+| 4 | 0:19,5 | 0:26,5 | l'Europe la nuit, d'une orbite basse ; un point s'allume, tout devient blanc |
+| 5 | 0:26,5 | 0:37,7 | la mer, un phare, le Soleil se couche ; elle lève les yeux : le second est là |
+| 6 | 0:37,7 | 0:46,2 | **la ville sans nuit** : elle vole entre les tours, les fenêtres s'éteignent par quartiers, les oiseaux tournent |
+| 7 | 0:46,2 | 0:51,9 | **les toits** : une grue s'élève derrière une foule immobile, tournée vers la lumière |
+| 8 | 0:51,9 | 0:59,0 | la coupole : l'astronome de dos, puis elle passe par la fente, droit sur l'étoile |
+| 9 | 0:59,0 | 1:20,3 | la lumière : une coquille qui passe sur Saturne, puis allume la Terre ; la matière : elle sort du mur de filaments en reculant, et la Terre paraît devant |
+| 10 | 1:20,3 | 1:28,8 | le front passe sur la Terre et lui arrache son air |
+| 11 | 1:28,8 | 1:36,4 | le compte à rebours en panneau géant, la foule à ses pieds, une année qui défile |
+| 12 | 1:36,4 | 1:47,5 | les villes se relient une à une, jusqu'à l'aube |
+| 13 | 1:47,5 | 1:56,0 | dans l'anneau du tokamak éteint, puis le plasma s'allume et court autour d'elle |
+| 14 | 1:56,0 | 2:12,3 | le bouclier se tisse ; puis au ras du maillage, il s'embrase et retombe devant un ciel vide |
+| 11 | 2:12,3 | 2:20,0 | le compte à rebours encore : elle glisse des jours aux cases vides de l'heure |
+| 15 | 2:20,0 | 2:34,5 | la station longée à contre-jour, le télescope, le hublot ; elle passe entre les bras de la croix |
+| 16 | 2:34,5 | 2:54,0 | la même salle, sans coupe : la cuve, le volume ; la goutte ; il se tend, et reflète le hublot |
+
+**La fin répond sans le dire.** À 166 s la goutte parcourt le volume, sa peau
+se lisse, et la salle s'y reflète, la fenêtre et la Terre au milieu. C'est un
+reflet, pas une réplique : « il ne lui manque qu'un miroir » vient d'être dit.
+
+### Dans le jeu
+
+Une cinématique montée sur une chanson peut porter un champ **`film`**
+(un `.mp4` du dossier `/assets`). Le lecteur (`cinelecteur.ts`, `filmCine.ts`) :
+
+- **cale l'image sur le son**, jamais l'inverse : un petit écart se rattrape
+  en jouant jusqu'à 8 % plus vite ou plus lentement, un grand se saute.
+  Mesuré dans Chromium, à trois instants du film : 0,03 s d'écart au plus ;
+- **saute dans le film** quand on touche : une image clé est posée à chaque
+  borne de planche, exprès ;
+- **écrit les répliques lui-même**, mot à mot comme avant : elles ne sont pas
+  dans la vidéo. Elles descendent dans la bande noire du bas ;
+- **attend le film 3,5 s au plus** sur le noir. S'il tarde, les planches
+  commencent et il les relève au changement suivant, une fois calé. S'il
+  lâche (réseau, lecture refusée par un iPhone en économie d'énergie), la
+  planche en cours revient aussitôt.
+
+Une copie de l'ouverture faite dans la table de montage garde le film : son
+champ **FILM** se vide pour revoir les images des planches.
+
+### Le refaire
+
+Tout est dans [tools/cine/film3d](../tools/cine/film3d/LISEZ-MOI.md) : des
+scènes en GLSL, rendues image par image sur le processeur. **Changer la durée
+d'une planche décale le texte du film** : il faut alors rendre à nouveau les
+plans touchés.

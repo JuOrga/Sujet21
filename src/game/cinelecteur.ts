@@ -13,6 +13,12 @@
 // les planches auraient filé sans la musique. Un toucher saute à la planche
 // suivante ET reprend la chanson à l'instant où elle commence : l'image et
 // le son restent un seul film.
+//
+// UN FILM À LA PLACE DES PLANCHES (champ `film`, avec une chanson) : la vidéo
+// couvre les images, calée sur le morceau (filmCine.ts), et les planches
+// continuent de se dérouler dessous pour les répliques, les bruitages et les
+// sauts. S'il tarde, on commence avec les planches et il les relève au
+// prochain changement ; s'il lâche, elles reviennent aussitôt.
 
 import {
   blocsTexte,
@@ -23,6 +29,7 @@ import {
   type PlancheDef,
 } from './cinematique'
 import { dessinePanneauRebours } from './compteAReboursVue'
+import { FilmCine } from './filmCine'
 import { casesCompteur, panneauCompteur, parseCompteur } from './compteurCine'
 
 // Le son passe par des rappels : le lecteur ne connaît ni AudioFx ni la
@@ -47,6 +54,11 @@ const CLIC_MS = 350 // en deçà : c'est un toucher (planche suivante)
 // Au-delà (réseau lent), le montage part à la montre et la chanson le
 // rejoint en route, à l'instant où il en est.
 const ATTENTE_CHANSON_MS = 2500
+// Le film, lui, s'attend sur le noir AVANT de lancer la chanson : lancée sans
+// lui, elle ne reviendrait pas en arrière, et l'ouverture commencerait par
+// des images fixes.
+const ATTENTE_FILM_MS = 3500
+const PAS_FILM_MS = 50
 
 // La durée du fondu qui efface un sous-titre quand le suivant arrive.
 const EFFACE_S = 0.35
@@ -106,6 +118,8 @@ export class LecteurCinematique {
   private readonly sceneEl: HTMLDivElement
   private readonly imgEl: HTMLImageElement
   private readonly compteurEl: HTMLCanvasElement
+  private readonly filmEl: HTMLVideoElement
+  private readonly film: FilmCine
   private readonly rougeEl: HTMLDivElement
   private readonly voileEl: HTMLDivElement
   private readonly sousTitresEl: HTMLDivElement
@@ -130,6 +144,9 @@ export class LecteurCinematique {
   private parti = false
   private attente = 0
   private jetonChanson = 0
+  private filme = false // le film est à l'écran, les planches dessous
+  private veille = 0
+  private jetonFilm = 0
 
   constructor(
     private readonly root: HTMLElement,
@@ -140,12 +157,15 @@ export class LecteurCinematique {
         <canvas class="cn-compteur" width="${COMPTEUR_L}" height="${COMPTEUR_H}" hidden></canvas>
         <div class="cn-rouge"></div></div>
       <div class="cn-voile"></div>
+      <video class="cn-film" muted playsinline disablepictureinpicture preload="auto" hidden></video>
       <div class="cn-sous-titres"></div>
       <div class="cn-pied"><span>TOUCHER — SUITE</span><b>MAINTENIR — PASSER</b></div>
       <div class="cn-jauge"><i></i></div>`
     this.sceneEl = root.querySelector('.cn-scene') as HTMLDivElement
     this.imgEl = root.querySelector('.cn-img') as HTMLImageElement
     this.compteurEl = root.querySelector('.cn-compteur') as HTMLCanvasElement
+    this.filmEl = root.querySelector('.cn-film') as HTMLVideoElement
+    this.film = new FilmCine(this.filmEl)
     this.rougeEl = root.querySelector('.cn-rouge') as HTMLDivElement
     this.voileEl = root.querySelector('.cn-voile') as HTMLDivElement
     this.sousTitresEl = root.querySelector('.cn-sous-titres') as HTMLDivElement
@@ -189,9 +209,54 @@ export class LecteurCinematique {
         this.origine = performance.now()
         this.avance()
       }
-      void this.lanceChanson().then(part)
-      this.attente = window.setTimeout(part, ATTENTE_CHANSON_MS)
+      const chante = (): void => {
+        if (!this.fin) return
+        void this.lanceChanson().then(part)
+        this.attente = window.setTimeout(part, ATTENTE_CHANSON_MS)
+      }
+      if (!cine.film) {
+        chante()
+        return
+      }
+      this.film.prepare(cine.film)
+      const jeton = ++this.jetonFilm
+      const limite = performance.now() + ATTENTE_FILM_MS
+      const guette = (): void => {
+        if (!this.fin || jeton !== this.jetonFilm) return
+        if (this.film.pret || this.film.absent || performance.now() >= limite) chante()
+        else window.setTimeout(guette, PAS_FILM_MS)
+      }
+      guette()
     })
+  }
+
+  /** Le film et le morceau, plusieurs fois par seconde. Il est suivi même
+   *  hors de l'écran : c'est ainsi qu'il se cale avant de relever les
+   *  planches, au lieu d'apparaître sur sa première image. */
+  private suisFilm = (): void => {
+    clearTimeout(this.veille)
+    if (!this.fin || !this.parti || this.film.absent) {
+      this.quitteFilm()
+      return
+    }
+    if (!this.film.suit(this.position(), performance.now())) this.quitteFilm()
+    this.veille = window.setTimeout(this.suisFilm, PAS_FILM_MS)
+  }
+
+  /** Le film relève les planches, à un changement de planche, s'il est calé. */
+  private prendFilm(): void {
+    if (this.filme || !this.parti || !this.film.cale(this.position())) return
+    this.filme = true
+    this.filmEl.hidden = false
+  }
+
+  /** Le film ne suit plus : la planche en cours reprend l'écran. */
+  private quitteFilm(): void {
+    if (!this.filme) return
+    this.filme = false
+    this.filmEl.hidden = true
+    const p = this.planches[this.index]
+    if (p) this.montrePlanche(p, false)
   }
 
   /** L'instant du morceau où en est le montage, en s. */
@@ -251,6 +316,24 @@ export class LecteurCinematique {
       return
     }
     const p = this.planches[this.index]
+    this.debutPlanche = performance.now()
+    this.arreteTrame()
+    this.prendFilm()
+    this.suisFilm()
+    // sous le film, rien à montrer ni à charger : il porte déjà l'image, son
+    // mouvement, ses fondus et le compte à rebours
+    if (!this.filme) this.montrePlanche(p, true)
+    // le texte : des éléments neufs, leurs animations repartent de zéro
+    poseSousTitres(this.sousTitresEl, p.texte, p.duree)
+    // les sons de la planche
+    if (p.piste) this.sons.piste(p.piste)
+    if (p.bruitage) this.sons.bruitage(p.bruitage)
+    if (p.ponctuation) this.sons.ponctuation(p.ponctuation)
+    this.programme()
+  }
+
+  /** L'image d'une planche, son mouvement, son fondu, son compteur. */
+  private montrePlanche(p: PlancheDef, entree: boolean): void {
     // l'image et son mouvement : la classe repart de zéro (reflow forcé)
     this.imgEl.src = p.image
     this.sceneEl.className = 'cn-scene'
@@ -260,25 +343,16 @@ export class LecteurCinematique {
     this.rougeEl.classList.toggle('cn-alerte', p.effet === 'battement-rouge')
     // le fondu d'entrée
     this.voileEl.className = 'cn-voile'
-    if (p.fondu !== 'aucun') {
+    if (entree && p.fondu !== 'aucun') {
       void this.voileEl.offsetWidth
       this.voileEl.classList.add(`cn-fondu-${p.fondu}`)
     }
-    // le texte : des éléments neufs, leurs animations repartent de zéro
-    poseSousTitres(this.sousTitresEl, p.texte, p.duree)
     // le compte à rebours, peint à chaque image tant que la planche dure
-    this.debutPlanche = performance.now()
-    this.arreteTrame()
     this.compteurEl.hidden = !p.compteur
     if (p.compteur) this.peint()
-    // les sons de la planche
-    if (p.piste) this.sons.piste(p.piste)
-    if (p.bruitage) this.sons.bruitage(p.bruitage)
-    if (p.ponctuation) this.sons.ponctuation(p.ponctuation)
     // la suivante se précharge pendant que celle-ci se joue
     const prochaine = this.planches[this.index + 1]
     if (prochaine?.image) new Image().src = prochaine.image
-    this.programme()
   }
 
   /** Une image du compte à rebours. Sur une chanson, l'instant vient du
@@ -305,6 +379,11 @@ export class LecteurCinematique {
     this.compteurEl.hidden = true
     clearTimeout(this.maintien)
     clearTimeout(this.attente)
+    clearTimeout(this.veille)
+    this.jetonFilm++
+    this.filme = false
+    this.filmEl.hidden = true
+    this.film.lache()
     if (this.chanson) {
       // passée en cours de route, la chanson retombe en fondu ; finie, elle
       // s'est déjà tue

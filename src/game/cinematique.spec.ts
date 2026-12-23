@@ -195,6 +195,8 @@ describe('l’ouverture raconte la prémisse du lore', () => {
         if (!p.image.startsWith('/assets/')) continue
         expect(existsSync(join('public', p.image)), `${c.code} : ${p.image}`).toBe(true)
       }
+    for (const c of CINEMATIQUES_LIVREES)
+      if (c.film) expect(existsSync(join('public', c.film)), `${c.code} : ${c.film}`).toBe(true)
   })
 
   it('raconte, dans l’ordre, l’étoile, sa mort, les deux vagues, le compte à rebours, le bouclier, la station et le miroir', () => {
@@ -295,8 +297,16 @@ describe('l’ouverture, retouchée le 05/12', () => {
     const tout = blocs.join(' ')
     expect(tout).not.toMatch(/clou|radio|aucun danger/)
     expect(tout).not.toMatch(/puis .*puis /)
-    expect(tout).toMatch(/deux soleils/)
     expect(tout).toMatch(/savaient ce que le second soleil annonçait/)
+  })
+
+  // Le concepteur, 23/12 : « change la partie avec les enfants ». La ville
+  // sans nuit et la foule sur les toits ont pris la place de la classe.
+  it('plus de classe ni de dessin : la ville sans nuit, puis les toits', () => {
+    const tout = blocs.join(' ')
+    expect(tout).not.toMatch(/écoles?|dessin|Leurs parents/)
+    expect(tout).toMatch(/Les villes ont éteint leurs lumières/)
+    expect(tout).toMatch(/sur les toits, tous savaient/)
   })
 
   // Le bouclier tire une seule fois (docs/lore.md) : tiré trop tôt, il
@@ -383,9 +393,24 @@ describe('l’ouverture est montée sur sa chanson', () => {
     expect(debut('etoile')).toBeCloseTo(7.34, 2) // l'étoile, après l'intro
     expect(debut('premisse-1')).toBeCloseTo(19.48, 2) // la Terre, qui ne sait pas encore
     expect(debut('blanc')).toBeCloseTo(24.46, 2) // le flash, le premier sommet
-    expect(debut('dessin')).toBeCloseTo(37.66, 2) // la basse rentre
+    expect(debut('ville-sans-nuit')).toBeCloseTo(37.66, 2) // la basse rentre
     expect(debut('approche-5')).toBeCloseTo(140.03, 2) // le sommet final
     expect(debut('ouverture-1')).toBeCloseTo(154.53, 2) // le dernier coup
+  })
+
+  // Le film (tools/cine/film3d) est tourné sur ces bornes : une durée retouchée
+  // sans le rendre à nouveau décalerait le texte de l'image, en silence.
+  it('garde les bornes sur lesquelles le film est tourné', () => {
+    let t = 0
+    const bornes = planches.map((p) => {
+      const d = t
+      t += p.duree
+      return Number(d.toFixed(2))
+    })
+    expect(bornes).toEqual([
+      0, 3.76, 7.34, 14.86, 19.48, 24.46, 26.49, 37.66, 46.2, 51.92, 56.18, 59.03, 68.95, 80.28, 88.76, 93.72,
+      96.44, 107.52, 115.98, 125.21, 132.26, 140.03, 148.74, 154.53, 161.38, 166,
+    ])
   })
 
   it('laisse la chanson seule : ni lit, ni ponctuation par-dessus', () => {

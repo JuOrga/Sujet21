@@ -4241,6 +4241,19 @@
         object-fit: cover;
         pointer-events: none;
       }
+      /* le film (filmCine.ts) couvre les planches. En entier, jamais rogné :
+         il est tourné en 2,40:1, et ses bandes noires sont la place des
+         sous-titres */
+      #cine .cn-film {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        background: #000;
+        pointer-events: none;
+      }
+      #cine .cn-film[hidden] { display: none; }
       #cine .cn-scene { --cn-duree: 5s; }
       .cn-effet-zoom-avant { animation: cn-zoom-avant var(--cn-duree) ease-out forwards; }
       .cn-effet-zoom-arriere { animation: cn-zoom-arriere var(--cn-duree) ease-out forwards; }
@@ -4340,6 +4353,19 @@
         color: rgba(150, 175, 192, 0.55);
       }
       #cine .cn-pied b { font-weight: normal; color: rgba(150, 175, 192, 0.8); }
+      /* SOUS LE FILM, les répliques descendent dans sa bande noire : à leur
+         place habituelle, elles étaient à cheval sur le bord de l'image. Le
+         pied leur laisse le bas et passe en haut */
+      #cine:has(.cn-film:not([hidden])) .cn-texte {
+        bottom: clamp(12px, 2.4vh, 40px);
+        /* plus large qu'ailleurs, pour tenir en deux lignes : posé à
+           left: 50 %, un bloc ne dépasse jamais la moitié de l'écran */
+        left: max(4vw, calc(50vw - 700px));
+        right: max(4vw, calc(50vw - 700px));
+        max-width: none;
+        transform: none;
+      }
+      #cine:has(.cn-film:not([hidden])) .cn-pied { top: 12px; bottom: auto; }
       #cine .cn-jauge {
         position: absolute;
         left: 0;
