@@ -180,3 +180,28 @@ describe('la fiche dans index.html et main.ts', () => {
     }
   })
 })
+
+// REVOIR LA CINÉMATIQUE (le concepteur, 05/12 : « il me faut un bouton
+// revoir la cinématique »).
+describe('REVOIR LA CINÉMATIQUE', () => {
+  const bouton = /<button id="home-ouverture"[^>]*>[\s\S]*?<\/button>/.exec(HTML)?.[0] ?? ''
+
+  it('est un lieu du rail, pour tous, visible dès le premier lancement', () => {
+    expect(bouton).toContain('class="acc-lieu"')
+    expect(bouton).toContain('<span>REVOIR LA CINÉMATIQUE</span>')
+    expect(bouton).not.toMatch(/\shidden[\s>]/)
+    expect(bouton).not.toContain('data-dev')
+    // hors de LIEUX_ACCUEIL : la progression ne le cache jamais (comme
+    // MULTI), sans quoi une adresse d'aperçu ne le montrait pas
+    expect(LIEUX_ACCUEIL as readonly string[]).not.toContain('home-ouverture')
+    // dans le rail, donc dans la navigation à la manette de la fiche
+    const rail = /<nav class="acc-lieux"[\s\S]*?<\/nav>/.exec(HTML)?.[0] ?? ''
+    expect(rail).toContain('id="home-ouverture"')
+  })
+
+  it('rejoue l’ouverture du scénario, et la manette la pilote', () => {
+    expect(MAIN).toMatch(/getElementById\('home-ouverture'\)[\s\S]{0,120}cineOuverture\(scenario\)[\s\S]{0,80}lireCineParCode\(code\)/)
+    // pendant une cinématique, A et B vont au lecteur, jamais à la fiche dessous
+    expect(MAIN).toMatch(/if \(lecteurCine\.actif\) \{[\s\S]{0,400}lecteurCine\.suite\(\)[\s\S]{0,120}lecteurCine\.passe\(\)/)
+  })
+})

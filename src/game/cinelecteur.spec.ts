@@ -169,6 +169,38 @@ describe('le lecteur monté sur une chanson', () => {
     expect(appels.at(-1)?.nom).toBeNull()
   })
 
+  // la manette : l'ouverture revue depuis la fiche se pilote au Steam Deck
+  it('à la manette, A passe à la planche suivante et B passe tout', async () => {
+    const root = new FauxEl()
+    const { sons, horloge, appels } = sonsAvec(true)
+    const lecteur = new LecteurCinematique(root as unknown as HTMLElement, sons)
+    const fin = lecteur.joue(cine([2, 3, 4]))
+    await vi.advanceTimersByTimeAsync(0)
+    horloge.t = 0.5
+    lecteur.suite()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(affichee(root)).toBe('/p1.webp')
+    lecteur.passe()
+    await fin
+    expect(lecteur.actif).toBe(false)
+    expect(appels.at(-1)?.nom).toBeNull()
+    // plus rien à piloter : les gestes suivants ne font rien
+    lecteur.suite()
+    lecteur.passe()
+    expect(lecteur.actif).toBe(false)
+  })
+
+  it('le pied dit les gestes de la manette quand elle est branchée', () => {
+    const root = new FauxEl()
+    const lecteur = new LecteurCinematique(root as unknown as HTMLElement, sonsAvec(true).sons)
+    lecteur.indiceManette(true)
+    expect(root.querySelector('.cn-pied span').textContent).toBe('A — SUITE')
+    expect(root.querySelector('.cn-pied b').textContent).toBe('B — PASSER')
+    lecteur.indiceManette(false)
+    expect(root.querySelector('.cn-pied span').textContent).toBe('TOUCHER — SUITE')
+    expect(root.querySelector('.cn-pied b').textContent).toBe('MAINTENIR — PASSER')
+  })
+
   it('une cinématique sans chanson ne la demande jamais', async () => {
     const root = new FauxEl()
     const { sons, appels } = sonsAvec(true)

@@ -1,4 +1,4 @@
-import { SCENARIO_LIVRE, avecScenarioLivre } from './scenario'
+import { SCENARIO_LIVRE, avecScenarioLivre, cineOuverture } from './scenario'
 import { describe, expect, it } from 'vitest'
 import {
   type EtatScenario,
@@ -192,5 +192,29 @@ describe('le scénario LIVRÉ — le filet sous la bibliothèque', () => {
     expect(fusion.regles.length).toBe(2)
     expect(fusion.regles[0].cine).toBe('AUTRE') // la publiée d'abord
     expect(fusion.regles[1].id).toBe('livre-depart')
+  })
+})
+
+// REVOIR LA CINÉMATIQUE depuis la fiche (le concepteur, 05/12) : on revoit
+// l'ouverture que ce scénario jouerait au tout premier lancement, même
+// déjà vue, même si sa condition ne tient plus.
+describe('le scénario — l’ouverture à revoir', () => {
+  it('est l’ouverture livrée, sans rien publié', () => {
+    expect(cineOuverture(avecScenarioLivre({ regles: [] }))).toBe('ESSAI')
+  })
+
+  it('suit le montage publié : la première règle allumée du premier lancement', () => {
+    const s: ScenarioDef = {
+      regles: [
+        regle({ id: 'a', moment: 'premier-lancement', cine: 'VIEILLE', actif: false }),
+        regle({ id: 'b', moment: 'avant-hub', cine: 'HUB' }),
+        regle({ id: 'c', moment: 'premier-lancement', cine: 'NOUVELLE', condition: 'premiere-partie', uneFois: true }),
+      ],
+    }
+    expect(cineOuverture(avecScenarioLivre(s))).toBe('NOUVELLE')
+  })
+
+  it('rien à revoir quand aucune ouverture n’est montée', () => {
+    expect(cineOuverture({ regles: [regle({ id: 'x', moment: 'premier-lancement', cine: '  ' })] })).toBeNull()
   })
 })

@@ -344,6 +344,31 @@ export class LecteurCinematique {
     this.jaugeEl.classList.remove('cn-remplit')
   }
 
+  // ---- LA MANETTE (main.ts la sonde à chaque image et appelle ici) ----
+  // Sans elle, l'ouverture revue depuis la fiche ne se passait qu'au doigt
+  // ou au clavier : sur le Steam Deck, A et B tombaient sur la fiche restée
+  // DESSOUS, et ouvraient un autre écran sous la cinématique.
+
+  /** A : la planche suivante, comme un toucher ou Espace. */
+  suite(): void {
+    if (this.fin) this.suivante()
+  }
+
+  /** B : passer toute la cinématique, comme le maintien ou Échap. */
+  passe(): void {
+    if (this.fin) this.termine()
+  }
+
+  /** Le pied dit les gestes de ce qu'on tient en main : le doigt, ou la
+   *  manette quand elle est branchée. */
+  indiceManette(oui: boolean): void {
+    const suite = this.root.querySelector<HTMLElement>('.cn-pied span')
+    const passer = this.root.querySelector<HTMLElement>('.cn-pied b')
+    if (!suite || !passer) return
+    suite.textContent = oui ? 'A — SUITE' : 'TOUCHER — SUITE'
+    passer.textContent = oui ? 'B — PASSER' : 'MAINTENIR — PASSER'
+  }
+
   private surTouche = (e: KeyboardEvent): void => {
     if (!this.fin) return
     if (e.key === 'Escape') {
