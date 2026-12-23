@@ -6,11 +6,10 @@ import { HAUTEUR_DE_RANG, RANG_DE_MATIERE } from './volume'
 import { MAT_GRILLE, MAT_MEMBRANE, MAT_RIDEAU } from '../game/level'
 import { COQUE_EST, COQUE_NORD, FORME_ARC, coinSommets, coqueSdfLocal, formeContact, type FormeContact } from '../game/formes'
 import {
-  DEVINE_FOND,
-  DEVINE_LISERE,
   MATIERES_PERMEABLES,
   RELIEF_PAROIS_GLSL,
-  corpsDevine,
+  corpsSousSommets,
+  TRAVERS_PERMEABLE,
   devantTranche,
   facteurRelief,
   fonduRelief,
@@ -150,7 +149,9 @@ describe('les règles pures du relief', () => {
     // et la TRANCHE de la chaudière, du surchauffeur et de la conduite
     // (17/11) : elle cache le sol comme le flanc d'un mur
     const versements = occurrencesDans(composeFs, 'solSousSommets = max(')
-    expect(versements.length).toBe(7)
+    // (et la réunion des deux masques, étanches et perméables)
+    versements.push(...occurrencesDans(composeFs, 'solSousPermeable = max('))
+    expect(versements.length).toBe(9)
     for (const v of versements) {
       expect(v.entetes.some((e) => e.includes('uRelief > 0.0')), composeFs.slice(v.position, v.position + 90)).toBe(true)
     }
@@ -317,54 +318,63 @@ describe('le shader : les flancs absents (hydro, miroir)', () => {
   })
 })
 
-describe('le corps deviné : sous un sommet, le fluide ne disparaît plus', () => {
+describe('le corps sous un sommet : un mur plein le cache, une paroi qu’il traverse le laisse voir', () => {
   it('rien de caché : le corps d’avant, exactement (relief éteint, tout l’écran)', () => {
-    for (const l of [0, 0.3, 1]) expect(corpsDevine(0, l)).toBe(1)
+    expect(corpsSousSommets(0, 0)).toBe(1)
   })
 
-  it('caché : un fond dans la masse, un contour franc au bord — jamais effacé, jamais plein', () => {
-    expect(corpsDevine(1, 0)).toBeCloseTo(DEVINE_FOND, 12)
-    expect(corpsDevine(1, 1)).toBeCloseTo(DEVINE_LISERE, 12)
-    // le défaut : 1 − cache valait 0 ici, le corps s'effaçait dans la membrane
-    expect(corpsDevine(1, 0)).toBeGreaterThan(0.2)
-    // la paroi reste devant : même au contour, on la voit au travers
-    expect(corpsDevine(1, 1)).toBeLessThan(1)
-    expect(DEVINE_LISERE).toBeGreaterThan(DEVINE_FOND + 0.3)
+  it('sous un étanche, il ne reste RIEN — ni fond, ni contour', () => {
+    // le défaut (JuC137, 23/12, « on dirait que ça bugue ») : un fond à 0,5 et
+    // un contour à 0,95 restaient peints en cyan clair par-dessus le mur
+    expect(corpsSousSommets(1, 0)).toBe(0)
+    // même là où il recouvre un perméable
+    expect(corpsSousSommets(1, 1)).toBe(0)
+    // sous un verre (cache partiel), l'eau se voit à son opacité près
+    expect(corpsSousSommets(0.32, 0)).toBeCloseTo(0.68, 12)
   })
 
-  it('monotone : plus le sommet cache, moins il reste ; le contour en garde toujours plus', () => {
+  it('sous un perméable, le corps ne se perd pas : on le voit au travers, la paroi reste devant', () => {
+    // « continuer à le voir » (le concepteur, 16/11)
+    expect(corpsSousSommets(0, 1)).toBeCloseTo(TRAVERS_PERMEABLE, 12)
+    expect(TRAVERS_PERMEABLE).toBeGreaterThan(0.3)
+    expect(TRAVERS_PERMEABLE).toBeLessThan(0.8)
+  })
+
+  it('monotone et bornée', () => {
     let avant = 1
     for (let c = 0; c <= 1.0001; c += 0.1) {
-      const v = corpsDevine(c, 0.4)
+      const v = corpsSousSommets(0, c)
       expect(v).toBeLessThanOrEqual(avant + 1e-12)
-      expect(corpsDevine(c, 1)).toBeGreaterThanOrEqual(v)
+      expect(corpsSousSommets(c, 0)).toBeLessThanOrEqual(v + 1e-12)
       avant = v
     }
-    // sous un verre (cache partiel), le fondu est continu
-    expect(corpsDevine(0.5, 0)).toBeCloseTo(1 - 0.5 * (1 - DEVINE_FOND), 12)
-    // bornée : des entrées hors de 0..1 ne débordent pas
-    expect(corpsDevine(2, -1)).toBeCloseTo(DEVINE_FOND, 12)
+    expect(corpsSousSommets(2, -1)).toBe(0)
+    expect(corpsSousSommets(-1, 2)).toBeCloseTo(TRAVERS_PERMEABLE, 12)
   })
 
-  it('le jumeau GLSL dit la même règle, avec les mêmes constantes', () => {
-    const g = blocApres(RELIEF_PAROIS_GLSL, 'float corpsDevine(float cache, float lisere) {')
-    expect(g).toContain(`mix(${String(DEVINE_FOND)}, ${String(DEVINE_LISERE)}, l)`)
-    expect(g).toContain('return 1.0 - c * (1.0 - mix(')
+  it('le jumeau GLSL dit la même règle, avec la même constante', () => {
+    const g = blocApres(RELIEF_PAROIS_GLSL, 'float corpsSousSommets(float etanche, float permeable) {')
+    expect(g).toContain(
+      `return (1.0 - clamp(etanche, 0.0, 1.0)) * (1.0 - clamp(permeable, 0.0, 1.0) * (1.0 - ${String(TRAVERS_PERMEABLE)}));`,
+    )
   })
 
-  it('le shader : le masque passe par la règle, et le corps caché devient une lueur', () => {
-    // plus aucun effacement net du fluide
-    expect(composeFs).not.toContain('body *= 1.0 - solSousSommets;')
-    expect(occurrencesDans(composeFs, 'body *= corpsDevine(solSousSommets, lisereCorps);').length).toBe(1)
-    // le contour se lit sur le champ gonflé (ondes, respiration), comme body
-    expect(composeFs).toContain('float lisereCorps = 1.0 - smoothstep(th + s, th * 3.0, field2);')
-    // la lueur : dans le bloc de l'eau, APRÈS l'éclairage de la pièce (elle
-    // n'en dépend pas) et avant le mélange
+  it('le shader : les deux masques passent par la règle, et le corps garde sa couleur', () => {
+    expect(occurrencesDans(composeFs, 'body *= corpsSousSommets(solSousEtanche, solSousPermeable);').length).toBe(1)
+    // chaque solide verse dans le masque de sa matière
+    expect(boucle).toMatch(
+      /if \(matPermeable\(mat\)\) solSousPermeable = max\(solSousPermeable, solPropre\);\s*else solSousSommets = max\(solSousSommets, solPropre\);/,
+    )
+    // les étanches seuls sont retenus AVANT la réunion, et la réunion (que
+    // lisent la profondeur et l'ombre du corps) avant le masque du fluide
+    const seuls = composeFs.indexOf('float solSousEtanche = solSousSommets;')
+    const reunis = composeFs.indexOf('solSousSommets = max(solSousSommets, solSousPermeable);')
+    expect(seuls).toBeGreaterThan(0)
+    expect(reunis).toBeGreaterThan(seuls)
+    expect(reunis).toBeLessThan(composeFs.indexOf('dansEau *= 1.0 - solSousSommets;'))
+    // plus de lueur peinte à la place de l'eau cachée
     const eau = blocApres(composeFs, 'if (body > 0.001 && uPasse < 2.5) {')
-    const lueur = eau.indexOf('water = mix(water, spectre, solSousSommets);')
-    expect(lueur).toBeGreaterThan(eau.indexOf('if (uLumiereEau > 0.5)\n      water *= clamp('))
-    expect(lueur).toBeGreaterThan(eau.lastIndexOf('lmEau'))
-    expect(lueur).toBeLessThan(eau.indexOf('col = mix(col, water, body);'))
+    expect(eau).not.toContain('solSousSommets')
   })
 })
 
@@ -381,7 +391,7 @@ describe('le shader : le fluide passe sous les sommets', () => {
   })
 
   it('le fluide (et ses ondes, reflets, éclaboussures : tout passe par body) est masqué avant d’être peint', () => {
-    const masque = composeFs.indexOf('body *= corpsDevine(solSousSommets, lisereCorps);')
+    const masque = composeFs.indexOf('body *= corpsSousSommets(solSousEtanche, solSousPermeable);')
     expect(masque).toBeGreaterThan(0)
     // avant la sortie de la couche d'eau seule, et avant le mélange de l'eau
     expect(masque).toBeLessThan(composeFs.indexOf('if (uPasse > 1.5 && uPasse < 2.5 && body <= 0.001)'))
