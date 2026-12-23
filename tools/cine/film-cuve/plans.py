@@ -812,7 +812,7 @@ def p15():
         titre.maj(ti, t)
         oeil(C + v3(0, -2.0 + 0.10 * u, 0.62), C + v3(0, 0, 0.62), 40, None)
 
-    return s, maj, 9.6, 12
+    return s, maj, 9.6, 24
 
 
 PLANS = {f.__name__: f for f in (p01, p02, p03, p04, p05, p06, p07, p08, p09, p10, p11, p12, p13, p14, p15)}

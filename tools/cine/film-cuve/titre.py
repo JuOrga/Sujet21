@@ -77,7 +77,7 @@ def reflets():
     r.color_ramp.elements.new(0.52).color = (0.03, 0.34, 0.62, 1)
     lk(tr, n.outputs[0], r.inputs[0])
     em = N("ShaderNodeEmission")
-    em.inputs[1].default_value = 1.5
+    em.inputs[1].default_value = 1.25
     lk(tr, r.outputs[0], em.inputs[0])
     lk(tr, em.outputs[0], o.inputs[0])
     m.cycles.emission_sampling = "NONE"
@@ -90,19 +90,24 @@ def reflets():
 def maj(o, t):
     from plans import pas
 
+    # Chaque colonne a sa propre horloge : des points naissent, grossissent, se
+    # rejoignent, de gauche à droite. Avec une seule horloge, le titre surgissait
+    # déjà à moitié formé, d'une image à l'autre.
+    gx = np.arange(NX) / NX
+    v = np.clip((t - 2.2 - 1.3 * gx) / 2.7, 0, 1)
+    v = (v * v * (3 - 2 * v)).astype(np.float32)
     u = pas(t, 2.2, 6.2)
-    a = (1 - u) * 13
+    a = (1 - v) * 13
     c = (
         phi
         + (B * 1.15 - 1.0) * a * (0.75 + 0.25 * np.sin(B * 3 + t * 1.5))
         + 0.35 * np.sin(B * 4 + t * 1.3) * u
     )
-    gx = np.arange(NX) / NX
-    c = c - (np.clip(gx * 1.0 - u * 1.6 + 0.35, 0, 1) * 9)[None, None]  # il se forme de gauche à droite
+    c = c - (np.clip(1 - v / 0.30, 0, 1) * 46)[None, None]
     c[0] = c[-1] = -1
     c[:, 0] = c[:, -1] = -1
     c[:, :, 0] = c[:, :, -1] = -1
-    o.hide_render = c.max() <= 0.02 or t < 2.2
+    o.hide_render = bool(c.max() <= 0.02)
     if o.hide_render:
         return
     V, Fa, _, _ = marching_cubes(c, 0.0)

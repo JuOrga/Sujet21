@@ -30,7 +30,7 @@ de l'accident, le vrai numéro du sujet. Le seul texte est celui que la station
 | p13 | 4 s | le couloir, de dos ; la Terre dans l'iris qui se ferme |
 | p14 | 5,6 s | l'écrasement sur l'iris, puis la pompe |
 | txt | 6,6 s | le terminal : « REMISE EN CUVE » |
-| p15 | 9,6 s | le croissant, et le titre en gouttes d'eau |
+| p15 | 9,6 s | le croissant, et le titre qui naît goutte à goutte |
 
 ## Refaire le film
 
@@ -71,7 +71,7 @@ Pour juger sans attendre : `plans.py brouillon p05`, puis
 - **Le coût, c'est le nombre d'échantillons.** Moins de lampes ou
   l'échantillonnage adaptatif n'ont rien fait gagner ; passer de 8 à 6
   échantillons, si.
-- **Les plans calmes sont calculés à 12 images/s** et complétés par flot
+- **Les plans calmes sont calculés à 12 images/s** (le titre à 24) et complétés par flot
   optique au montage ; les plans rapides à 24, sinon les gouttes se déchirent.
 - **Livrer en 1080p à qualité constante** (crf 20 à 23). À 300 kbit/s, un
   film 3D devient illisible sur téléphone (vécu avec la première version).

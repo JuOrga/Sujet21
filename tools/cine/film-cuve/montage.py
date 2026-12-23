@@ -14,7 +14,7 @@ EXPO = dict(
     p02=1.35,
     p03=1.3,
     p04=1.3,
-    p05=1.2,
+    p05=1.32,
     p06=1.35,
     p07=1.25,
     p08=1.1,
@@ -100,6 +100,10 @@ def plan(p):
     )
     F = sorted(glob.glob(IM + p + "/f_????.exr"))
     cad = len(F) / dict(D)[p] if F else 24
+    # une durée qui ne tombe pas juste (3,4 s = 81,6 images) donnait 24,12 images/s :
+    # tout le plan passait au flot optique pour rien, et les bords se déchiraient
+    if abs(cad - 24) < 0.5:
+        cad = 24
     c = {}
 
     def im(i):
@@ -127,6 +131,8 @@ def plan(p):
                 e *= min(1, t / 1.2)
             if p == "p10":
                 e *= min(1, t / 0.7)
+                # le filet qui se resserre mange la lumière du décor : on rouvre l'objectif
+                e *= 1 + 0.35 * float(np.clip((t - 4.3) / 1.2, 0, 1) - 0.45 * np.clip((t - 7.2) / 0.6, 0, 1))
             if p == "p14":
                 e *= float(np.clip((5.55 - t) / 0.35, 0, 1))
             if p == "p15":
