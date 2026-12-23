@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
-// LA LEÇON DE GLACE du nœud 1, câblée dans main.ts (docs/mecaniques-biomes.md
+// LES LEÇONS des nœuds 1 (glace) et 2 (vapeur), câblées dans main.ts (docs/mecaniques-biomes.md
 // §4 bis). main.ts ne s'importe pas en test : on lit sa source, comme
 // main-depot.spec.ts.
 
@@ -10,12 +10,12 @@ const SRC = readFileSync(new URL('./main.ts', import.meta.url), 'utf-8')
 const corps = (nom: string): string =>
   SRC.match(new RegExp(`function ${nom}\\([^)]*\\)[^{]*\\{([\\s\\S]*?)\\n\\}`))?.[1] ?? ''
 
-describe('la porte du nœud 1', () => {
-  it('tant que la glace manque, la leçon est la SEULE porte — avant toute pioche', () => {
+describe('la porte des nœuds 1 et 2', () => {
+  it('tant que l’état du nœud manque, sa leçon est la SEULE porte — avant toute pioche', () => {
     const f = corps('propositionsVoie')
-    const lecon = f.indexOf('leconDue(module.id, orbesAcquis())')
+    const lecon = f.indexOf('leconPour(module.id, orbesAcquis())')
     expect(lecon).toBeGreaterThan(-1)
-    expect(f.slice(lecon, lecon + 600)).toContain('lv: TABLEAU_LECON_GLACE')
+    expect(f.slice(lecon, lecon + 600)).toContain('lv: lecon.tableau')
     expect(f.slice(lecon, lecon + 600)).toContain('lecon: true')
     // la leçon passe avant le dépôt et la pioche du pool
     expect(lecon).toBeLessThan(f.indexOf('salleDuDepot('))
@@ -68,7 +68,9 @@ describe('l’orbe d’éveil', () => {
 
   it('la cérémonie gèle le corps, puis désigne le bouton — au rythme de SA phrase', () => {
     expect(SRC).toContain('tempsEveil(performance.now() / 1000 - ceremonieEveil.t0, phraseEveil(ceremonieEveil.transfo).length)')
-    expect(SRC).toContain("if (ceremonie?.gel && ceremonieEveil && etatGoute(ceremonieEveil.transfo) === 'glace') sim.freezeIntent = true")
+    expect(SRC).toContain("if (goute === 'glace') sim.freezeIntent = true")
+    // la vapeur se goûte SANS péage : posée sur le solveur, jamais sur les boutons
+    expect(SRC).toContain("else if (goute === 'vapeur') sim.gasIntent = true")
     expect(corps('majBoutonEveil')).toContain("stateGlace.classList.toggle('st-eveil', etat === 'glace')")
   })
 

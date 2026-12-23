@@ -24,7 +24,6 @@
 // trouvée, tissée) retrouve au nœud son tableau ordinaire.
 
 import { MAT_RIDEAU, MAT_WALL, type LevelDef, type ObstacleBox } from './level'
-import { placeDe } from './carteNeoRegles'
 
 /** L'orbe que le nœud 1 donne. */
 export const ORBE_DU_NOEUD_1 = 'solidification'
@@ -35,22 +34,6 @@ export const CODE_LECON_GLACE = 'N1-GEL'
 
 export function estLeconGlace(level: { code: string }): boolean {
   return level.code === CODE_LECON_GLACE
-}
-
-/** Le module est-il le NŒUD 1 ? Lu par l'identifiant, comme le reste de la
- *  grille (carteNeoRegles.placeDe) : une carte publiée depuis l'éditeur
- *  remplace carteStation.json, et une donnée posée sur le module n'y
- *  serait qu'après republication — l'identifiant, lui, y est déjà. */
-export function estNoeud1(id: string): boolean {
-  const p = placeDe(id)
-  return p.genre === 'noeud' && p.colonne === 1
-}
-
-/** La leçon se joue-t-elle à l'entrée de ce module ? Au nœud 1, tant que
- *  la glace n'est pas acquise — en poche ou tissée (`orbesAcquis` : la
- *  liste que lisent les cadenas de la carte). */
-export function leconDue(moduleId: string | null | undefined, orbesAcquis: readonly string[]): boolean {
-  return !!moduleId && estNoeud1(moduleId) && !orbesAcquis.includes(ORBE_DU_NOEUD_1)
 }
 
 function box(minX: number, minY: number, maxX: number, maxY: number, material: number): ObstacleBox {

@@ -775,7 +775,7 @@ import {
   type ArticleEconomat,
 } from './game/economat'
 import { ouSeGagne } from './game/marchand'
-import { TABLEAU_LECON_GLACE, leconDue } from './game/leconGlace'
+import { leconParNom, leconPour } from './game/lecons'
 import { RAYON_ORBE_EVEIL, etatGoute, phraseEveil, posePhrase, tempsEveil } from './game/orbeEveil'
 import {
   fetchSharedBoard,
@@ -1586,10 +1586,10 @@ function poseSalleChoix(): void {
   salleChoixIntercalaire = salleDuChoix(compteursSalleChoix)
   engagementChoix = ENGAGEMENT_NUL
 }
-// Aide au level design : ?tableau=1&lecon=glace ouvre la leçon de glace du
-// nœud 1 (game/leconGlace.ts) — son sas ne rend rien hors d'une run.
-const leconParAide = new URLSearchParams(location.search).get('lecon') === 'glace'
-if (leconParAide) voieIntercalaire = TABLEAU_LECON_GLACE
+// Aide au level design : ?tableau=1&lecon=glace (ou vapeur) ouvre la leçon du
+// nœud 1 (ou 2, game/lecons.ts) — son sas ne rend rien hors d'une run.
+const leconParAide = leconParNom(new URLSearchParams(location.search).get('lecon'))
+if (leconParAide) voieIntercalaire = leconParAide.tableau
 // Aide au réglage : ?gel=partout donne la glace VI (gelPartoutTenu)
 const gelPartoutParAide = new URLSearchParams(location.search).get('gel') === 'partout'
 // Aide au réglage : ?gestes=tout donne tous les gestes de l'arbre, essais de
@@ -10937,20 +10937,42 @@ function dessineIconeArticle(
   g.fillText(emoji, cx, cy)
 }
 
+/** Les teintes de la cérémonie : le givre pour la glace, l'ambre de la vapeur
+ *  (celle de son logement au cadran) pour la vaporisation. */
+interface TeintesEveil {
+  halo: string
+  rai: string
+  coeur: readonly [string, string, string]
+  onde: string
+  lueur: string
+  lettre: string
+  trait: string
+}
+const GIVRE_EVEIL: TeintesEveil = {
+  halo: '110,200,255', rai: '200,240,255', coeur: ['#c9f0ff', '#5fb8ec', '#2d79b8'],
+  onde: '190,236,255', lueur: '#5fc8ff', lettre: '#c6ecff', trait: '#9fdcff',
+}
+const AMBRE_EVEIL: TeintesEveil = {
+  halo: '255,190,110', rai: '255,232,200', coeur: ['#ffeed2', '#eeb26a', '#a8662a'],
+  onde: '255,226,186', lueur: '#ffb45f', lettre: '#ffe8c8', trait: '#ffcf94',
+}
+const teintesEveil = (transfo: string): TeintesEveil => (etatGoute(transfo) === 'vapeur' ? AMBRE_EVEIL : GIVRE_EVEIL)
+
 /** L'ORBE D'ÉVEIL (game/orbeEveil.ts) : une sphère de givre qui rayonne.
  *  Plus grosse qu'une pastille de condensat (et d'une autre famille : la
  *  pastille est une goutte qui respire, l'orbe est un astre froid) — un
  *  halo qui bat, une couronne de rais qui tourne, un flocon à six bras qui
  *  tourne en sens contraire dans le cœur, et des paillettes en orbite. Tout
  *  au vecteur, en attendant une image livrée. */
-function dessineOrbeEveil(g: CanvasRenderingContext2D, cx: number, cy: number, r: number, t: number): void {
+function dessineOrbeEveil(g: CanvasRenderingContext2D, cx: number, cy: number, r: number, t: number, transfo: string): void {
+  const T = teintesEveil(transfo)
   const pouls = 0.5 + 0.5 * Math.sin(t * 2.2)
   g.save()
   // le halo : le froid se voit de loin
   const halo = g.createRadialGradient(cx, cy, r * 0.4, cx, cy, r * (3.2 + pouls * 0.5))
-  halo.addColorStop(0, 'rgba(170,230,255,0.42)')
-  halo.addColorStop(0.45, 'rgba(110,200,255,0.14)')
-  halo.addColorStop(1, 'rgba(110,200,255,0)')
+  halo.addColorStop(0, `rgba(${T.halo},0.42)`)
+  halo.addColorStop(0.45, `rgba(${T.halo},0.14)`)
+  halo.addColorStop(1, `rgba(${T.halo},0)`)
   g.fillStyle = halo
   g.beginPath()
   g.arc(cx, cy, r * (3.2 + pouls * 0.5), 0, Math.PI * 2)
@@ -10968,16 +10990,16 @@ function dessineOrbeEveil(g: CanvasRenderingContext2D, cx: number, cy: number, r
     g.lineTo(cx + ca * long, cy + sa * long)
     g.lineTo(cx + ca * r * 0.8 + sa * larg, cy + sa * r * 0.8 - ca * larg)
     g.closePath()
-    g.fillStyle = `rgba(200,240,255,${(0.28 + 0.18 * pouls).toFixed(3)})`
+    g.fillStyle = `rgba(${T.rai},${(0.28 + 0.18 * pouls).toFixed(3)})`
     g.fill()
   }
   g.globalCompositeOperation = 'source-over'
   // le cœur : la sphère de glace
   const coeur = g.createRadialGradient(cx - r * 0.3, cy - r * 0.35, r * 0.1, cx, cy, r)
   coeur.addColorStop(0, '#ffffff')
-  coeur.addColorStop(0.35, '#c9f0ff')
-  coeur.addColorStop(0.8, '#5fb8ec')
-  coeur.addColorStop(1, '#2d79b8')
+  coeur.addColorStop(0.35, T.coeur[0])
+  coeur.addColorStop(0.8, T.coeur[1])
+  coeur.addColorStop(1, T.coeur[2])
   g.fillStyle = coeur
   g.beginPath()
   g.arc(cx, cy, r, 0, Math.PI * 2)
@@ -10985,11 +11007,24 @@ function dessineOrbeEveil(g: CanvasRenderingContext2D, cx: number, cy: number, r
   g.lineWidth = Math.max(1.5, r * 0.06)
   g.strokeStyle = 'rgba(235,250,255,0.9)'
   g.stroke()
-  // le flocon, à rebours de la couronne
+  // le flocon, à rebours de la couronne ; en vapeur, trois volutes qui montent
   g.strokeStyle = 'rgba(255,255,255,0.85)'
   g.lineWidth = Math.max(1, r * 0.07)
   g.lineCap = 'round'
-  for (let k = 0; k < 6; k++) {
+  const volutes = T === AMBRE_EVEIL
+  for (let k = 0; volutes && k < 3; k++) {
+    const x = cx + (k - 1) * r * 0.38
+    const h = r * (k === 1 ? 0.62 : 0.44)
+    g.beginPath()
+    for (let j = 0; j <= 10; j++) {
+      const y = cy + h - (j / 10) * 2 * h
+      const dx = Math.sin((j / 10) * Math.PI * 2 + t * 2.4 + k) * r * 0.12
+      if (j === 0) g.moveTo(x + dx, y)
+      else g.lineTo(x + dx, y)
+    }
+    g.stroke()
+  }
+  for (let k = 0; !volutes && k < 6; k++) {
     const a = -t * 0.6 + (k * Math.PI) / 3
     const ca = Math.cos(a)
     const sa = Math.sin(a)
@@ -11011,7 +11046,7 @@ function dessineOrbeEveil(g: CanvasRenderingContext2D, cx: number, cy: number, r
     const d = r * (1.35 + 0.25 * Math.sin(t + k))
     g.beginPath()
     g.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.8, Math.max(1, r * 0.07), 0, Math.PI * 2)
-    g.fillStyle = 'rgba(230,248,255,0.9)'
+    g.fillStyle = `rgba(${T.rai},0.9)`
     g.fill()
   }
   g.restore()
@@ -11019,7 +11054,7 @@ function dessineOrbeEveil(g: CanvasRenderingContext2D, cx: number, cy: number, r
 
 /** L'ONDE DE L'ABSORPTION : un anneau de givre qui s'élargit depuis le point
  *  où l'orbe a été bue, et s'éteint en s'éloignant. */
-function dessineOndeEveil(g: CanvasRenderingContext2D, cx: number, cy: number, z: number, onde: number): void {
+function dessineOndeEveil(g: CanvasRenderingContext2D, cx: number, cy: number, z: number, onde: number, transfo: string): void {
   const e = 1 - (1 - onde) * (1 - onde) // part vite, ralentit
   g.save()
   for (const [k, retard] of [
@@ -11030,7 +11065,7 @@ function dessineOndeEveil(g: CanvasRenderingContext2D, cx: number, cy: number, z
     if (u <= 0) continue
     g.beginPath()
     g.arc(cx, cy, (60 + u * 900 * k) * z, 0, Math.PI * 2)
-    g.strokeStyle = `rgba(190,236,255,${((1 - u) * 0.8).toFixed(3)})`
+    g.strokeStyle = `rgba(${teintesEveil(transfo).onde},${((1 - u) * 0.8).toFixed(3)})`
     g.lineWidth = Math.max(1.5, (1 - u) * 14 * z)
     g.stroke()
   }
@@ -11052,6 +11087,7 @@ function dessinePhraseEveil(
   lettres: number,
   alpha: number,
   t: number,
+  T: TeintesEveil,
 ): void {
   const fs = Math.max(10, Math.round(46 * z))
   g.save()
@@ -11068,16 +11104,16 @@ function dessinePhraseEveil(
     // un vacillement de projection, très léger, propre à chaque lettre
     const vac = vive ? 0.88 + 0.12 * Math.sin(t * 23 + i * 2.7) : 1
     g.globalAlpha = alpha * vac
-    g.shadowColor = derniere ? '#ffffff' : '#5fc8ff'
+    g.shadowColor = derniere ? '#ffffff' : T.lueur
     g.shadowBlur = (derniere ? 26 : 14) * Math.max(0.5, z) * (vive ? 1 : 0.5)
-    g.fillStyle = derniere ? '#ffffff' : '#c6ecff'
+    g.fillStyle = derniere ? '#ffffff' : T.lettre
     g.fillText(ch, x, cy + (derniere ? Math.sin(t * 40) * 1.5 : 0))
     x += w
   }
   // le trait de givre, sous ce qui est écrit
   g.shadowBlur = 0
   g.globalAlpha = alpha * 0.7
-  g.strokeStyle = '#9fdcff'
+  g.strokeStyle = T.trait
   g.lineWidth = Math.max(1, 2 * z)
   g.beginPath()
   g.moveTo(cx - largeur / 2, cy + fs * 0.75)
@@ -13331,17 +13367,17 @@ function drawMecanismes(vw: number, vh: number, dpr: number): void {
   // L'ORBE D'ÉVEIL et la PHRASE gravée (game/orbeEveil.ts)
   if (orbeEveilEssai) {
     const p = S(orbeEveilEssai.x, orbeEveilEssai.y)
-    dessineOrbeEveil(g, p.sx, p.sy, Math.max(8, RAYON_ORBE_EVEIL * 0.62 * z), nowPastilles)
+    dessineOrbeEveil(g, p.sx, p.sy, Math.max(8, RAYON_ORBE_EVEIL * 0.62 * z), nowPastilles, orbeEveilEssai.transfo)
   }
   if (ceremonieEveil) {
     const te = tempsEveil(nowPastilles - ceremonieEveil.t0, phraseEveil(ceremonieEveil.transfo).length)
     if (te.onde < 1) {
       const p = S(ceremonieEveil.x, ceremonieEveil.y)
-      dessineOndeEveil(g, p.sx, p.sy, z, te.onde)
+      dessineOndeEveil(g, p.sx, p.sy, z, te.onde, ceremonieEveil.transfo)
     }
     if (te.phrase > 0) {
       const p = S(ceremonieEveil.phrase.x, ceremonieEveil.phrase.y)
-      dessinePhraseEveil(g, p.sx, p.sy, z, phraseEveil(ceremonieEveil.transfo), te.lettres, te.phrase, nowPastilles)
+      dessinePhraseEveil(g, p.sx, p.sy, z, phraseEveil(ceremonieEveil.transfo), te.lettres, te.phrase, nowPastilles, teintesEveil(ceremonieEveil.transfo))
     }
   }
 
@@ -19353,7 +19389,7 @@ function prendOrbeDuModule(): string | null {
 
 /** L'ORBE D'ÉVEIL EST BUE (game/orbeEveil.ts) : la transformation se tisse
  *  pour de bon — sauf sous un outil ou par l'aide de conception
- *  (?lecon=glace), où la cérémonie se joue sans rien écrire —, puis la
+ *  (?lecon=…), où la cérémonie se joue sans rien écrire —, puis la
  *  cérémonie part : gel, dégel, bouton, phrase au mur. Le plan suivant
  *  animera les coursives que la transformation ouvre. */
 function absorbeOrbeEveil(o: { x: number; y: number; transfo: string; phrase?: { x: number; y: number } }): void {
@@ -19597,7 +19633,7 @@ interface CarteVoie {
   manqueNote?: Omit<Manque, 'fois' | 'dernier'>
   /** la porte du DÉPÔT de la dernière mort (game/depotCondensat.ts) */
   depot?: boolean
-  /** LA LEÇON DE GLACE du nœud 1 (game/leconGlace.ts) : un tableau en dur,
+  /** UNE LEÇON de nœud (game/lecons.ts) : un tableau en dur,
    *  qui ne va ni au butin ni au registre de la pioche */
   lecon?: boolean
 }
@@ -19731,19 +19767,21 @@ function propositionsVoie(seq: LevelDef[]): CarteVoie[] | null {
   // et le pool en quatrième
   const mini = miniCarteDuModule()
   const portes: NoeudVoie[] = mini ? portesDuRang(mini, carteRun.niveau, derniereVoie(carteRun)) : []
-  // LA LEÇON DE GLACE (game/leconGlace.ts, docs/mecaniques-biomes.md §4 bis) :
-  // au nœud 1, tant que la glace manque, il n'y a qu'une porte — la sienne.
-  // Pas de choix à faire : c'est là que la run prend la glace, et 2A n'est
-  // jouable qu'avec elle. Elle tient la voie du milieu quand le rang en a
-  // une (la mini-carte peinte veut une voie par porte).
-  if (module && carteRun.niveau === 0 && leconDue(module.id, orbesAcquis())) {
+  // LES LEÇONS (game/lecons.ts, docs/mecaniques-biomes.md §4 bis et ter) : au
+  // nœud 1 tant que la glace manque, au nœud 2 tant que la vapeur manque, il
+  // n'y a qu'une porte — la leçon. Pas de choix à faire : c'est là que la run
+  // prend l'état, et la suite (2A, 3C) n'est jouable qu'avec lui. Elle tient
+  // la voie du milieu quand le rang en a une (la mini-carte peinte veut une
+  // voie par porte).
+  const lecon = module && carteRun.niveau === 0 ? leconPour(module.id, orbesAcquis()) : null
+  if (lecon) {
     const voie = portes.find((p) => p.voie === 1)?.voie ?? portes[0]?.voie
     return [
       {
-        lv: TABLEAU_LECON_GLACE,
+        lv: lecon.tableau,
         cahier: null,
         generee: false,
-        etiquette: 'LA LEÇON DE GLACE — L’ORBE DE SOLIDIFICATION ATTEND AU SAS',
+        etiquette: lecon.etiquette,
         ...(voie !== undefined ? { voie } : {}),
         lecon: true,
       },
@@ -23889,7 +23927,14 @@ function corpsImage(now: number): boolean {
   // LA CÉRÉMONIE D'ÉVEIL : le corps goûte l'état qu'il vient de gagner — il
   // gèle de lui-même, puis l'intention redevient la sienne et il dégèle
   const ceremonie = ceremonieEveil ? tempsEveil(performance.now() / 1000 - ceremonieEveil.t0, phraseEveil(ceremonieEveil.transfo).length) : null
-  if (ceremonie?.gel && ceremonieEveil && etatGoute(ceremonieEveil.transfo) === 'glace') sim.freezeIntent = true
+  // La vapeur se goûte pareil, posée sur le solveur et non sur les boutons : la
+  // bascule qui prélève son cinquième du corps lit les boutons, et l'on ne fait
+  // pas payer au joueur un cadeau qu'il n'a pas demandé
+  if (ceremonie?.gel && ceremonieEveil) {
+    const goute = etatGoute(ceremonieEveil.transfo)
+    if (goute === 'glace') sim.freezeIntent = true
+    else if (goute === 'vapeur') sim.gasIntent = true
+  }
   majBoutonEveil(ceremonie?.bouton ? etatGoute(ceremonieEveil!.transfo) : null)
   // La BASCULE en vapeur — G, chaudière à 95 %, zone forcée : toute cause —
   // se règle à l'instant du basculement : péage de 20 % du volume actif
