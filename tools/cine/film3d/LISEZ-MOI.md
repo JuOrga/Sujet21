@@ -27,7 +27,7 @@ node compteur.mjs /tmp/film3d/compteur     # une fois
 
 python essai.py /tmp/e.jpg 43 45 --plan 06-ville       # regarder avant de rendre
 python film.py rend /tmp/brouillon --l 640 --n 1       # tout le film en petit : 8 min
-python film.py rend /tmp/film                          # la pleine qualité : ~2 h 30 sur 4 cœurs
+python film.py rend /tmp/film                          # la pleine qualité : 2 h 20 le 23/12, sur 4 cœurs
 python film.py assemble /tmp/film ../../../public/assets/cine/ouverture.mp4
 ```
 

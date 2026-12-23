@@ -4,10 +4,12 @@ const float RF=60.;
 float front(vec3 p,float t,out float f,out float prof){
  float l=length(p);vec3 n=p/l;float g=fbm(n*7.,3)-.45;
  prof=(l-RF+g*9.);                                   // <0 : derrière le front
+ float e=exp(-pow(prof/2.2,2.))+.45*exp(-pow((prof+6.)/4.,2.))+.16*exp(-pow((prof+14.)/6.,2.));
+ if(e<.004){f=0.;return e;}                          // rien ici : inutile de tisser des filaments (le plan le plus lourd)
  vec3 q=p*.17;
  vec3 w=vec3(fbm(q*.8+t*.02,3),fbm(q*.8+9.,3),fbm(q*.8-5.,3))-.45;
  f=cretes(q+w*2.2+vec3(t*.03,0,0),5);
- return exp(-pow(prof/2.2,2.))+.45*exp(-pow((prof+6.)/4.,2.))+.16*exp(-pow((prof+14.)/6.,2.));}
+ return e;}
 vec3 plan(vec2 u,float t){
  float a=t-68.95,k=a/11.33,z=lisse(-.30,1.12,k);
  // on part DANS le mur, au ras des filaments, et on en sort en reculant : sa
