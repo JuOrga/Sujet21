@@ -2,7 +2,7 @@
 // étoiles, les volumes élémentaires. T est l'instant du FILM en secondes
 // (celui de la chanson), le même pour tous les plans.
 uniform vec2 R, JIT; uniform float T, POIDS, GR;
-out vec4 sortie;
+layout(location=0) out vec4 sortie;layout(location=1) out vec4 doux;
 #define PI 3.14159265359
 #define sat(x) clamp(x,0.,1.)
 #define S(a,b,x) smoothstep(a,b,x)

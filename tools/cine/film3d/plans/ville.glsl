@@ -52,10 +52,18 @@ vec3 coulR(Coup k,vec3 rd,float t,vec3 amb,float px){
  float uu=abs(n.x)>.5?p.z:p.x;vec2 g=vec2(uu*40.,p.y*30.);vec2 id=floor(g),f=fract(g);float et=max(px*33.,.02);
  float w=S(.12-et,.12+et,f.x)*S(.88+et,.88-et,f.x)*S(.18-et,.18+et,f.y)*S(.82+et,.82-et,f.y);
  float tour=step(1.8,k.h);w=mix(w,S(.04-et,.04+et,f.x)*S(.16-et,.16+et,f.y),tour*step(.4,h21(k.c+8.)));
+ // des piles entre les travées, et l'acrotère, sans fenêtres
+ float pil=step(.5,h21(k.c+61.))*step(fract(id.x/4.),.1);w*=1.-pil*.9;float acr=S(.045,.03,k.h-p.y);w*=1.-acr;
  vec3 r=reflect(rd,n);r.y=abs(r.y)+.02;float fr=.06+.94*pow(1.-sat(dot(n,-rd)),5.);
  vec3 refl=mix(amb*1.5,amb*.6,sat(r.y));refl+=S0*D_GGX(sat(dot(normalize(l-rd),n)),.13)*.030*om;
- float hz=h21(id*1.31+k.c*17.3+n.xz*5.);float li=step(hz,.36)*al*step(.02,al-hz*.3);
- vec3 lum=mix(vec3(1.,.60,.26),vec3(.85,.92,1.),step(.82,h21(id+k.c*3.)))*(.5+.9*h21(id*3.7+k.c));
+ // on éclaire des BUREAUX, pas des carreaux : par étage et par groupe de
+ // travées. Tirées une à une, les fenêtres faisaient de la neige de télévision.
+ float bu=floor(id.x/(2.+floor(4.*h21(k.c+41.))));float eta=h21(vec2(id.y*1.7,3.)+k.c*7.1);
+ float hz=mix(h21(vec2(bu,id.y)*1.31+k.c*17.3+n.xz*5.),h21(id*1.31+k.c*11.+n.xz*5.),.30);hz=sat(hz+.30*(eta-.5));
+ float tech=step(.93,fract(id.y/17.+h21(k.c+51.)));                // les étages techniques, aveugles
+ float li=step(hz,.34)*step(.02,al-hz*.3)*(1.-tech);
+ li=mix(li,.30,S(.35,.95,px*36.))*al;                              // au loin, la moyenne : plus rien ne scintille
+ vec3 lum=mix(vec3(1.,.60,.26),vec3(.85,.92,1.),step(.80,h21(vec2(bu*.13,floor(id.y/3.))+k.c*3.)))*(.55+.75*h21(vec2(bu,id.y)*3.7+k.c));
  vec3 mur=b*(amb*(.35+.25*sat(p.y))+S0*sat(dot(n,l))*.32*om);
  vec3 vit=vec3(.012,.018,.026)*(amb*2.+S0*sat(dot(n,l))*om*.2)+refl*(fr+.10)*1.1+lum*li*.95;
  c=mix(mur,vit,w);

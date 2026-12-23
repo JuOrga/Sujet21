@@ -30,13 +30,17 @@ vec3 plan(vec2 u,float t){
  vec3 amb=ciel(normalize(vec3(.1,1.,.1)),vec3(0,-1.,0),vec3(0),l,ES)*1.15+vec3(.01,.016,.03);
  vec3 brume=ciel(normalize(vec3(rd.x,.03,rd.z)),vec3(0,-1.,0),vec3(0),l,ES);
  float d=.05,h;bool to=false;int q0=0;
- for(int i=0;i<130;i++){vec3 p=ro+rd*d;h=min(p.y,1e3);float b=toit(p);h=min(h,b);if(p.y<2.3&&p.z<BORD)h=min(h,foule(p));
+ for(int i=0;i<200;i++){vec3 p=ro+rd*d;h=min(p.y,1e3);float b=toit(p);h=min(h,b);if(p.z<BORD)h=min(h,p.y<2.3?foule(p):rd.y<-1e-4?max(p.y-1.95,(2.28-p.y)/rd.y):1e3);   // droit au sommet de la foule, sans sauter les têtes
+ 
   if(p.z>BORD+.3)break;if(h<.0012*d+.0008){to=true;break;}d+=h*.92;if(d>70.)break;}
  vec3 c;
- if(to){vec3 p=ro+rd*d;float f=p.y<2.3?foule(p):1.,b=toit(p);vec2 e=vec2(.004,0);vec3 n=vec3(0,1,0);bool sol=p.y<.012&&f>.02&&b>.02;
+ if(to){vec3 p=ro+rd*d;float f=p.y<2.3?foule(p):1.,b=toit(p);vec2 e=vec2(.004,0);vec3 n=vec3(0,1,0);bool sol=p.y<.0012*d+.005&&f>.02&&b>.02;
+  if(sol){d=-ro.y/rd.y;p=ro+rd*d;}               // posé au sol ; la marge suit celle de l'arrêt du rayon, sinon des bandes de sol prennent la matière du parapet
   #define MT(q) min(min((q).y<2.3?foule(q):1.,toit(q)),(q).y)
   if(!sol)n=normalize(vec3(MT(p+e.xyy)-MT(p-e.xyy),MT(p+e.yxy)-MT(p-e.yxy),MT(p+e.yyx)-MT(p-e.yyx)));
-  float om=1.;{float s=.02+.09*fract(h21(gl_FragCoord.xy)+GR);for(int i=0;i<44;i++){vec3 q=p+n*.01+l*s;float m=min(q.y<2.3?foule(q):q.y-2.,toit(q));om=min(om,sat(60.*m/s));if(om<.02||q.y>6.5)break;s+=clamp(m,.02,1.);}}
+  float om=1.;{float s=.02+.09*fract(h21(gl_FragCoord.xy)+GR);float m0=1e9;for(int i=0;i<44;i++){vec3 q=p+n*.01+l*s;float m=min(q.y<2.3?foule(q):q.y-2.,toit(q));
+   // la pénombre se mesure ENTRE deux pas : au pas même, le sol se couvrait de rides
+   float yy=m*m/(2.*m0),dd=sqrt(max(m*m-yy*yy,0.));om=min(om,sat(60.*dd/max(.001,s-yy)));m0=max(m,1e-4);if(om<.02||q.y>6.5)break;s+=clamp(m,.02,1.);}}
   float ao=sol?sat(.35+foule(p+vec3(0,.15,0))*1.3):.8;
   vec3 m;if(sol){m=vec3(.15,.15,.16)*(.65+.6*fbm2(p.xz*5.,4));m*=1.-.5*S(.03,.0,abs(fract(p.x*.33)-.5)*3.);}
   else if(f<b){vec3 g=h33(vec3(floor(p.xz/vec2(PASX,PASZ)+.5)*1.37+.5,4.3));m=mix(vec3(.05,.055,.07),mix(vec3(.16,.07,.05),vec3(.10,.12,.15),g.y),g.z*.8);if(p.y>1.45)m=mix(vec3(.05,.035,.025),vec3(.26,.17,.12),step(.5,g.x)*S(.0,.05,n.z));}

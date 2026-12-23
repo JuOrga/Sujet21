@@ -13,25 +13,25 @@ DUREE = 174.0
 # plan, début, passage vers le suivant ('coupe', 'fondu' ou 'noir'), sa durée,
 # sous-images par image (les plans calmes ou lourds en demandent moins)
 PLANS = [
-    ('01-goutte', 0.00, 'fondu', .9, 3),
-    ('02-etoile', 7.34, 'coupe', 0, 3),
-    ('03-agonie', 14.86, 'coupe', 0, 3),
-    ('04-terre-de-nuit', 19.48, 'coupe', 0, 3),
-    ('05-deux-soleils', 26.49, 'fondu', .5, 3),
-    ('06-ville', 37.66, 'coupe', 0, 3),
-    ('07-toits', 46.20, 'fondu', .7, 3),
-    ('08-coupole', 51.92, 'fondu', .8, 3),
-    ('09-lumiere', 59.03, 'coupe', 0, 3),
-    ('09-terre-allumee', 63.29, 'coupe', 0, 3),
-    ('09-matiere', 68.95, 'fondu', 1.0, 3),
-    ('10-souffle', 80.28, 'noir', .6, 3),
-    ('11-rebours', 88.76, 'fondu', .8, 3),
-    ('12-un-seul-ciel', 96.44, 'noir', .5, 3),
-    ('13-tokamak', 107.52, 'fondu', .8, 3),
-    ('14-bouclier', 115.98, 'noir', .5, 3),
-    ('11-rebours', 132.26, 'fondu', .6, 3),
-    ('15-station', 140.03, 'fondu', .6, 3),
-    ('16-volume', 153.0, 'noir', 0, 3),
+    ('01-goutte', 0.00, 'fondu', .9, 6),
+    ('02-etoile', 7.34, 'coupe', 0, 6),
+    ('03-agonie', 14.86, 'coupe', 0, 6),
+    ('04-terre-de-nuit', 19.48, 'coupe', 0, 12),
+    ('05-deux-soleils', 26.49, 'fondu', .5, 6),
+    ('06-ville', 37.66, 'coupe', 0, 6),
+    ('07-toits', 46.20, 'fondu', .7, 6),
+    ('08-coupole', 51.92, 'fondu', .8, 6),
+    ('09-lumiere', 59.03, 'coupe', 0, 12),
+    ('09-terre-allumee', 63.29, 'coupe', 0, 12),
+    ('09-matiere', 68.95, 'fondu', 1.0, 6),
+    ('10-souffle', 80.28, 'noir', .6, 6),
+    ('11-rebours', 88.76, 'fondu', .8, 6),
+    ('12-un-seul-ciel', 96.44, 'noir', .5, 6),
+    ('13-tokamak', 107.52, 'fondu', .8, 6),
+    ('14-bouclier', 115.98, 'noir', .5, 12),
+    ('11-rebours', 132.26, 'fondu', .6, 6),
+    ('15-station', 140.03, 'fondu', .6, 6),
+    ('16-volume', 153.0, 'noir', 0, 6),
 ]
 
 
@@ -79,7 +79,7 @@ def rend(m, t, n=None, seul=None):
     return m.image(cs, t, n or nn, graine=round(t * FPS), noir=noir, blanc=0 if seul else blanc(t))
 
 
-def ffmpeg(sortie, L, H, crf='12', preset='veryfast'):
+def ffmpeg(sortie, L, H, crf='10', preset='veryfast'):
     return subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{L}x{H}',
                              '-r', str(FPS), '-i', '-', '-vf', 'scale=out_color_matrix=bt709:out_range=tv',
                              '-c:v', 'libx264', '-preset', preset, '-crf', crf, '-pix_fmt', 'yuv420p',

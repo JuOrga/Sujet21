@@ -74,9 +74,12 @@ vec3 plan(vec2 u,float t){
   vec3 lu=vec3(.10,.42,.50)*(.5+.5*S(.9,-.6,pv.y));
   c=mix(c,lu*(.35+.5*n),gi*.55*S(.25,.9,dv+.0));c+=lu*gt*.30*S(.2,.9,dv);
   float fr=.04+.9*pow(1.-abs(rd.z),5.);vec3 rr=reflect(rd,vec3(0,0,1));c+=vec3(.03,.05,.09)*fr*2.;
- }else if(to){vec3 p=ro+rd*d;station(p);int m=SM;vec3 n=statN(p,max(.0025,.0006*d)),v=-rd;float g=fbm(p*1.7,4),g2=fbm(p*9.,4);
+ }else if(to){vec3 p=ro+rd*d;station(p);int m=SM;vec3 n=statN(p,max(.0025,.0015*d)),v=-rd;float g=fbm(p*1.7,4),g2=fbm(p*9.,4);
   float dt=m==1||m==2?1.:0.;vec2 pan=vec2(atan(p.x,p.z)*3.,p.y*1.28);float ta_=h21(floor(m==0?vec2(p.x*1.17,atan(p.y,p.z)*2.):pan));
   vec3 b=vec3(.20,.205,.215)*(.45+.55*ta_+.6*(g-.5));float ru=.30+.35*g2,me=.80;b=mix(b,vec3(.16,.085,.05),S(.60,.78,g2+.25*(g-.5))*.55);
+  // un joint plus fin que le pixel : on élargit l'éclat selon la courbure, sinon
+  // il sort en pointillés qui scintillent
+  {vec3 nn=statN(p,max(.005,.004*d));ru=min(.8,ru+.9*length(nn-n));n=normalize(mix(n,nn,S(4.,14.,d)));}
   if(m==1&&length(p.xz)>2.1&&length(p.xy)>1.5&&(abs(p.y-2.75)<.13||abs(p.y+2.75)<.13))b=vec3(.02,.12,.22);
   if(m==3){vec2 q=vec2(p.x+.4,p.y)*vec2(1.6,1.6);vec2 z=abs(fract(q)-.5);float l=S(.46,.49,max(z.x,z.y));b=mix(vec3(.012,.020,.060)*(1.+h21(floor(q))),vec3(.18),l);ru=.22;me=.5;}
   if(m==4){b=vec3(.42,.42,.44)*(.7+.5*g);ru=.26;me=.9;}

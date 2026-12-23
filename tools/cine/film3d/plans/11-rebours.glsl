@@ -24,7 +24,9 @@ float scene(vec3 p,bool gens){float d=p.y,h;MAT=0;
  vec3 c=p;c.z=rep(c.z+3.,9.);c.x=abs(c.x)-23.;vec2 w=abs(c.xz);h=min(h,max(min(max(w.x-.9,abs(w.y-.62)-.12),max(w.y-.62,w.x-.10)),-p.y));
  h=min(h,25.-abs(p.x)-.12*step(.5,fract(p.z*.35)));if(h<d){d=h;MAT=2;}
  h=22.-p.y;{float z=rep(p.z,4.5);h=min(h,boite2(vec2(p.y-20.6,z),vec2(.7,.12)));}if(h<d){d=h;MAT=2;}
- if(gens&&p.y<2.3&&p.z<.2&&p.z>-19.){h=foule(p);if(h<d){d=h;MAT=3;}}
+ // au-dessus de la foule, on s'arrête à sa hauteur : un pas mesuré jusqu'au sol
+ // traversait les têtes, et les crânes sortaient coupés à plat
+ if(gens&&p.z<1.&&p.z>-20.){if(p.y<2.3){h=foule(p);if(h<d){d=h;MAT=3;}}else d=min(d,p.y-2.05);}
  return d;}
 // l'écran éclaire comme une grande plaque : quatre points suffisent
 vec3 recoit(vec3 p,vec3 n,vec3 v,vec3 b,float ru,float me){vec3 c=vec3(0);

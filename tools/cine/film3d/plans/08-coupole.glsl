@@ -40,7 +40,7 @@ float scene(vec3 p){
   for(int i=0;i<4;i++){h=min(h,boite(p-vec3(1.65,.18+.23*float(i)*1.,-1.35-.27*float(3-i)-0.6),vec3(.32,.025,.13)));}if(h<d){d=h;MAT=2;}}}
  {vec3 w=p-vec3(-4.6,.62,-1.2);w.xz=rot(-.55)*w.xz;h=boite(w,vec3(.5,.62,1.7));vec3 v=w-vec3(.18,.86,0);v.xy=rot(.5)*v.xy;h=min(h,boite(v,vec3(.05,.42,1.6)));if(h<d){d=h;MAT=5;}}
  // la personne se découpe sur la fente, pas sur la fourche du télescope
- {vec3 w=p-QUI;h=boite(w-vec3(0,.9,0),vec3(.35,.95,.3));if(h<.25)h=homme(w,vec3(.5,.62,.30));if(h<d){d=h;MAT=6;}}
+ {vec3 w=p-QUI;h=boite(w-vec3(0,.9,0),vec3(.35,.95,.3));if(h<.25)h=homme(w,vec3(.5,.62,.50));if(h<d){d=h;MAT=6;}}
  return d;}
 // ce qui fait de l'ombre DANS la poussière : le télescope seul, en gros
 float masse(vec3 p){vec3 q=tube(p);float l=length(q.xz);

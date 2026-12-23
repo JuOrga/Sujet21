@@ -62,6 +62,7 @@ void main(){ vec2 u=gl_FragCoord.xy/R, d=u-.5; float r2=dot(d*vec2(1,.7),d*vec2(
  // une aberration chromatique d'objectif, nulle au centre
  vec2 e=d*r2*.006;
  vec3 c=vec3(texture(src,u+e).r,texture(src,u).g,texture(src,u-e).b);
+ c/=max(1.-max(c.r,max(c.g,c.b))/8.,.02);           // on rend l'éclat retenu
  vec3 b=texture(b0,u).rgb*.30+texture(b1,u).rgb*.27+texture(b2,u).rgb*.24+texture(b3,u).rgb*.19;
  c=mix(c,b,halo)+texture(trait,u).rgb*vec3(.35,.6,1.)*halo*.55;
  c*=expo*(1.-1.15*r2); c=aces(c);
@@ -79,7 +80,11 @@ class Moteur:
         self.tri = self.ctx.buffer(np.array([-1, -1, 3, -1, -1, 3], 'f4'))
         self.progs, self.tex = {}, {}
         mk = lambda l, h, d='f2': self._cible(l, h, d)
-        self.acc = mk(L, H, 'f4')
+        tx = [self.ctx.texture((L, H), 4, dtype='f4') for _ in range(2)]
+        for t in tx:
+            t.filter = (moderngl.LINEAR, moderngl.LINEAR)
+            t.repeat_x = t.repeat_y = False
+        self.acc = self.ctx.framebuffer(tx)
         self.niv = []
         l, h = L, H
         for _ in range(6):
@@ -119,7 +124,11 @@ class Moteur:
             texs = re.findall(r'uniform sampler2D (\w+); *// *(\S+)', src)
             fs = '#version 330\n' + com + '\n#line 1\n' + src + '''
 void main(){ vec2 u=(2.*(gl_FragCoord.xy+JIT)-R)/R.y; vec3 c=plan(u,T);
- if(any(isnan(c))||any(isinf(c)))c=vec3(0); sortie=vec4(max(c,0.)*POIDS,1); }'''
+ if(any(isnan(c))||any(isinf(c)))c=vec3(0); c=max(c,0.);
+ // deux moyennes : la vraie, pour le halo, et une où l'éclat est retenu, pour
+ // l'image. Sans elle, un bord en plein soleil restait en escalier : une seule
+ // sous-image très lumineuse suffisait à blanchir tout le pixel.
+ sortie=vec4(c*POIDS,1); doux=vec4(c/(1.+max(c.r,max(c.g,c.b))/8.)*POIDS,1); }'''
             self.progs[nom] = (*self._prog(fs), texs)
         return self.progs[nom]
 
@@ -181,7 +190,7 @@ void main(){ vec2 u=(2.*(gl_FragCoord.xy+JIT)-R)/R.y; vec3 c=plan(u,T);
         self._passe(self.trait, b.color_attachments[0], (0, 1), 1, .6)
         self.fin.use()
         p, vao = self.p_fin
-        for i, (u, tx) in enumerate([('src', self.acc.color_attachments[0])] +
+        for i, (u, tx) in enumerate([('src', self.acc.color_attachments[1])] +
                                     [(f'b{k}', self.niv[k + 1][0].color_attachments[0]) for k in range(4)] +
                                     [('trait', self.trait.color_attachments[0])]):
             tx.use(i); p[u] = i
