@@ -249,11 +249,11 @@ describe('une lampe orientée change de pièce, et la tourne avec elle', () => {
     expect(t.v[1]).toBeCloseTo(0, 12)
   })
 
-  it('le devant de l’applique (le haut de son image) regarde sa direction', () => {
+  it('le devant de l’applique (la droite de son image) regarde sa direction', () => {
     for (let d = 0; d < 360; d += 15) {
       const { u, v } = poseLuminaire(false, 0, rad(d))
-      expect(v[0]).toBeCloseTo(Math.cos(rad(d)), 12)
-      expect(v[1]).toBeCloseTo(Math.sin(rad(d)), 12)
+      expect(u[0]).toBeCloseTo(Math.cos(rad(d)), 12)
+      expect(u[1]).toBeCloseTo(Math.sin(rad(d)), 12)
       // une rotation, pas un miroir : l'image n'est jamais retournée
       expect(u[0] * v[1] - u[1] * v[0]).toBeCloseTo(1, 12)
     }
@@ -283,8 +283,8 @@ describe('une lampe orientée change de pièce, et la tourne avec elle', () => {
 
   it('une pièce adossée suit le sommet de sa paroi, une pièce en pleine salle ne bouge pas', () => {
     // le dos : ce peu derrière la pièce, à l'opposé de son devant
-    expect(dosLuminaire(100, 50, poseLuminaire(false, 0, 0))).toEqual([100 - RECUL_ADOSSE, 50])
-    const versLeBas = dosLuminaire(0, 588, poseLuminaire(true, 0, rad(270)))
+    expect(dosLuminaire(100, 50, false, poseLuminaire(false, 0, 0))).toEqual([100 - RECUL_ADOSSE, 50])
+    const versLeBas = dosLuminaire(0, 588, true, poseLuminaire(true, 0, rad(270)))
     expect(versLeBas[0]).toBeCloseTo(0, 9)
     expect(versLeBas[1]).toBeCloseTo(588 + RECUL_ADOSSE, 9)
     // (une applique se pose à 4 u de sa paroi, une réglette à 12 : le recul

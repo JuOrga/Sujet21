@@ -113,7 +113,7 @@ export function coteReglette(angleRad: number, dirRad: number): 1 | -1 {
 /** LA POSE D'UNE PIÈCE : les deux axes (unitaires, monde) de son image —
  *  `u` vers sa droite, `v` vers son haut.
  *  - le néon court ne tourne pas : couché ;
- *  - l'applique regarde sa direction : le haut de son image (son devant) ;
+ *  - l'applique regarde sa direction : la droite de son image (son devant) ;
  *  - le tube suit l'axe du bandeau ;
  *  - la réglette aussi, et le haut de son image (son devant) passe du côté
  *    que la direction regarde. */
@@ -126,7 +126,7 @@ export function poseLuminaire(
     if (dirRad === null) return { u: [1, 0], v: [0, 1] }
     const c = Math.cos(dirRad)
     const s = Math.sin(dirRad)
-    return { u: [s, -c], v: [c, s] }
+    return { u: [c, s], v: [-s, c] }
   }
   const c = Math.cos(angleRad)
   const s = Math.sin(angleRad)
@@ -141,8 +141,9 @@ export function poseLuminaire(
 export const RECUL_ADOSSE = 14
 
 /** LE POINT DERRIÈRE LE DOS d'une pièce orientée posée en (x, y) : là où
- *  doit être sa paroi si elle y est ADOSSÉE : à l'opposé du haut de son
- *  image, qui est son devant (l'applique comme la réglette). Relief allumé, une pièce
+ *  doit être sa paroi si elle y est ADOSSÉE. Le dos d'une applique est
+ *  l'opposé de la droite de son image (son devant), celui d'une réglette
+ *  l'opposé du haut de la sienne (son devant). Relief allumé, une pièce
  *  adossée SUIT LE SOMMET de sa paroi (renderer.ts : drawLuminaires) —
  *  restée au pied, l'applique d'un mur qui penche vers l'écran se dessinait
  *  sur son dessus, celle d'un mur qui penche de l'autre côté à un flanc de
@@ -150,9 +151,11 @@ export const RECUL_ADOSSE = 14
 export function dosLuminaire(
   x: number,
   y: number,
-  pose: { v: readonly [number, number] },
+  bandeau: boolean,
+  pose: { u: readonly [number, number]; v: readonly [number, number] },
 ): [number, number] {
-  return [x - pose.v[0] * RECUL_ADOSSE, y - pose.v[1] * RECUL_ADOSSE]
+  const devant = bandeau ? pose.v : pose.u
+  return [x - devant[0] * RECUL_ADOSSE, y - devant[1] * RECUL_ADOSSE]
 }
 
 /** Une boîte, pour savoir si une lampe est posée sur un sas. */

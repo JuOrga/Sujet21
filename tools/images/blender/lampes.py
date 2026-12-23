@@ -48,7 +48,8 @@ un DOS et un DEVANT, et le moteur les tourne vers la direction choisie :
     son dos ;
   · la RÉGLETTE : le tube nu, doublé du même réflecteur ; ses étriers et ses
     haubans ne partent plus que vers l'arrière.
-  Devant, pour les deux : vers le haut de l'image.
+  Devant, pour les deux : vers le haut du rendu (l'assemblage tourne ensuite
+  l'applique d'un quart de tour, son devant vers la droite).
 
 Mêmes règles que leurs aînées : du verre et de la lumière, presque rien
 d'opaque, jamais une barre d'un seul tenant plus longue qu'un tube.

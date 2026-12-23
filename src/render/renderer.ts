@@ -9156,7 +9156,7 @@ export class Renderer {
         // le regarde. Une pièce qui pend en pleine salle ne bouge pas.
         let f = 0
         if (this.reliefK > 0 && l.dirRad !== null) {
-          const dos = dosLuminaire(l.x + c * pose.u[0], l.y + c * pose.u[1], pose)
+          const dos = dosLuminaire(l.x + c * pose.u[0], l.y + c * pose.u[1], l.bandeau, pose)
           const hParoi = this.hauteurSousDecal(dos[0], dos[1])
           if (hParoi > 0) f = fractionSommet(this.reliefK, this.zoomRelief, hParoi)
         }

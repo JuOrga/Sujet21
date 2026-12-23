@@ -29,8 +29,9 @@ LES DEUX PIÈCES ORIENTÉES (une lampe qui n'éclaire que dans une direction,
 src/render/retombee.ts) ont un dos et un devant, et leur lumière aussi :
 
   · L'APPLIQUE (le néon court) et LA RÉGLETTE (le tube) : la même lumière,
-    mais son halo ne part que devant (vers le haut de l'image) — le
-    réflecteur le coupe derrière ;
+    mais son halo ne part que devant — le réflecteur le coupe derrière.
+    L'applique est livrée tournée d'un quart de tour, son devant vers la
+    droite : c'est ainsi que le moteur la pose ;
   · dans les deux, LA LUEUR s'éteint vite derrière le dos : une applique
     contre une paroi ne doit pas baver sur la pièce d'à côté.
 
@@ -165,7 +166,9 @@ def applique(src: str) -> Image.Image:
     halo = 0.46 * np.exp(-((np.maximum(v, 0) / 0.75) ** 2)) * (1 - lisse(0.9, 1.25, u)) * lisse(-0.3, 0.1, v)
     e = 1 - (1 - e) * (1 - halo)
     out = lueur(e.astype(np.float32), px) * lisse(-1.5, -0.45, v)
-    return cote_a_cote(premultiplie(corps, np.ones_like(u)), out)
+    # LE QUART DE TOUR : le néon est rendu couché, son devant vers le haut ; le
+    # moteur attend le devant d'une applique vers la DROITE (poseLuminaire)
+    return cote_a_cote(np.rot90(premultiplie(corps, np.ones_like(u)), -1), np.rot90(out, -1))
 
 
 def reglette(src: str) -> Image.Image:
