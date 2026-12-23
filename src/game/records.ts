@@ -5,7 +5,7 @@
 // l'expérience qui dérape. Persistance en localStorage, silencieuse si le
 // stockage manque.
 
-import { cleGeste, equipe, litEquipement, type Equipement, type GesteId } from './gestes'
+import { cleGeste, equipe, gestesAppris, litEquipement, type Equipement, type GesteId } from './gestes'
 
 export interface TableauRecord {
   liters: number
@@ -459,6 +459,17 @@ export class Records {
     this.data.gestesEquipes = equipe(this.data.gestesEquipes, id)
     this.save()
     return true
+  }
+
+  /** OUTIL CONCEPTEUR : désapprend tous les gestes de l'arbre et rend la
+   *  mémoire qu'ils ont coûté (`prix`), pour rejouer la progression. */
+  oublieGestes(prix: (id: string) => number): void {
+    const appris = gestesAppris(this.data.ameliorations)
+    if (appris.length === 0) return
+    for (const id of appris) this.data.memoire += prix(id)
+    this.data.ameliorations = this.data.ameliorations.filter((a) => !appris.some((id) => cleGeste(id) === a))
+    this.data.gestesEquipes = {}
+    this.save()
   }
 
   // ---- LES CACHES de la carte ------------------------------------------------

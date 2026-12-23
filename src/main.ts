@@ -193,7 +193,7 @@ import {
   type NoteTrait,
 } from './game/minijeux'
 import { CODE_RONDE, sansSas, tableauRonde } from './game/ronde'
-import { RegistreFins, choixOuvert, creditsAtteints, type CompteursFins, type CoteFin } from './game/fins'
+import { RegistreFins, choixOuvert, creditsAtteints, lisCompteursFins, type CompteursFins, type CoteFin } from './game/fins'
 import { VoileFin } from './game/ecranFin'
 import { lignesCredits, texteDeFin } from './game/textesFins'
 import { ENGAGEMENT_NUL, avanceEngagement, coteSous, estSalleChoix, salleDuChoix } from './game/salleChoix'
@@ -460,8 +460,7 @@ import { porteAvance, porteBoite } from './game/porte'
 import { EcranCodex } from './game/ecranCodex'
 import { EcranMarchand } from './game/ecranMarchand'
 import { EcranArbre } from './arbre/ecran'
-import { NOEUDS_ARBRE } from './arbre/noeuds'
-import { etatEnJeu, noeudsEnJeu, tisseEnJeu, transfoSurLArbre } from './arbre/pont'
+import { etatEnJeu, noeudsEnJeu, prendEnJeu, tisseEnJeu, transfoSurLArbre, type RegistresArbre } from './arbre/pont'
 import { EcranAvaries } from './game/ecranAvaries'
 import {
   absorbe as absorbeLumiere,
@@ -744,7 +743,7 @@ import {
   transfoEntre,
   transfoTenue,
 } from './game/cycle'
-import { equipe, estGesteDeLArbre, gesteEnMain, gestesAppris, AJOUTS, GESTES, type AjoutId, type Equipement, type GesteDef, type GesteId } from './game/gestes'
+import { cleGeste, equipe, estGesteDeLArbre, gesteEnMain, gestesAppris, AJOUTS, GESTES, type AjoutId, type Equipement, type GesteDef, type GesteId } from './game/gestes'
 import { APPUI_COQUE, MainEtats, MainSecond } from './game/mainGestes'
 import { Gestes, porteCalee } from './sim/gestes'
 import { GLYPHE_DE, traitsPhases } from './arbre/glyphes'
@@ -4438,28 +4437,55 @@ cycleEl.addEventListener('pointerdown', (e) => {
 // ---- L'ARBRE DES MÉMOIRES : il prend la place de l'écran du cycle --------
 // Mêmes portes (la fiche d'accueil, le banc du hub, un pupitre, la régie),
 // même caisse : l'arbre ne tient aucun registre, arbre/pont.ts traduit
-// chaque nœud en ce que le jeu sait déjà faire — une transformation se
-// tisse avec son orbe (celui qu'on a, sinon celui qu'on achète au prix de
-// l'étal dans le même geste), une amélioration s'achète au prix de l'Aîné,
-// ce qui est donné aujourd'hui reste tenu, et les gestes pas encore
-// construits restent sous cadenas. L'écran du cycle ci-dessus ne s'ouvre
-// plus que sous verrou de régie (ouvreMemoires) : il reste le temps de
-// valider l'arbre en jeu, et un retour arrière tient dans cette fonction.
+// chaque nœud en ce que le jeu sait faire. Une transformation se tisse avec
+// son orbe (celui qu'on a, sinon celui qu'on achète au prix de l'étal dans le
+// même geste), une amélioration s'achète au prix de l'Aîné, un geste
+// s'apprend au prix du nœud et se prend en main sans rien payer. L'écran du
+// cycle ci-dessus ne s'ouvre plus que sous verrou de régie (ouvreMemoires).
 const arbreEl = document.getElementById('arbre') as HTMLDivElement
-const NOEUDS_EN_JEU = noeudsEnJeu(NOEUDS_ARBRE)
-const ecranArbre = new EcranArbre(arbreEl, NOEUDS_EN_JEU, {
-  etat: () => etatEnJeu(records, NOEUDS_EN_JEU),
+const NOEUDS_EN_JEU = noeudsEnJeu()
+const registresArbre: RegistresArbre = {
+  memoire: () => records.memoire(),
+  eveilAcquis: () => records.eveilAcquis(),
+  verrousCycle: () => records.verrousCycle(),
+  orbes: () => records.orbes(),
+  // sous ?gestes=, l'arbre montre ce que l'aide prête, sans rien écrire
+  ameliorations: () =>
+    gestesParAide ? [...new Set([...records.ameliorations(), ...gestesParAide.map(cleGeste)])] : records.ameliorations(),
+  equipement: () => equipementTenu(),
+  fins: () => lisCompteursFins(),
+  acheteOrbe: (id, prix) => records.acheteOrbe(id, prix),
+  tisseAvecOrbe: (id) => records.tisseAvecOrbe(id),
+  acheteAmelioration: (id, prix) => records.acheteAmelioration(id, prix),
+  equipeGeste: (id) => prendEnMain(id),
+}
+const ecranArbre: EcranArbre = new EcranArbre(arbreEl, NOEUDS_EN_JEU, {
+  etat: () => etatEnJeu(registresArbre, NOEUDS_EN_JEU),
   tisse: (n) => {
-    if (!tisseEnJeu(records, n)) return false
+    if (!tisseEnJeu(registresArbre, NOEUDS_EN_JEU, n.id)) return false
     majMemoireUI() // la bourse du HUD et la fiche d'accueil suivent
     return true
   },
-  fermer: () => ecranArbre.close(),
+  prend: (n) => prendEnJeu(registresArbre, n),
+  fermer: () => {
+    ecranArbre.close()
+    ecranMarchand.render() // ouvert depuis l'étal : sa bourse a peut-être changé
+  },
   manette: () => manette.connectee,
+  touches: () => {
+    const nom = (id: string): string => (manette.connectee ? nomBouton(boutonDe(id)) : nomTouche(toucheDe(id)))
+    const [glace, vapeur] = [nom('glace'), nom('vapeur')]
+    return {
+      second: nom('second'), glace, vapeur, eau: manette.connectee ? nom('eau') : vapeur,
+      coque: `${glace}, tenu`, capsule: `${glace} + ${vapeur}`,
+    }
+  },
   // le tissage sonne comme à l'ancien écran ; viser fait le tic des menus
-  son: (quoi) => (quoi === 'tisse' ? audio.collect() : audio.tic()),
+  son: (quoi) => (quoi === 'tisse' || quoi === 'main' ? audio.collect() : audio.tic()),
   detisse: () => {
     records.reinitialiseCycle() // les orbes reviennent en poche
+    // les gestes aussi, et la mémoire qu'ils ont coûté
+    records.oublieGestes((id) => NOEUDS_EN_JEU.find((n) => n.id === id)?.prix ?? 0)
     majMemoireUI()
     audio.collect()
   },
@@ -4522,6 +4548,7 @@ const ecranMarchand = new EcranMarchand(marchandEl, {
     return true
   },
   fermer: () => ecranMarchand.close(),
+  memoires: () => ouvreMemoires(),
   manette: () => manette.connectee,
 })
 function ouvreMarchand(): void {

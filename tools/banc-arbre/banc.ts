@@ -9,10 +9,12 @@
 // Servi par le serveur de développement : /tools/banc-arbre/index.html
 //   ?etat=neuf|debut|milieu|loin|plein   où en est le joueur (défaut : milieu)
 //   ?mem=240                             le solde de mémoire
-//   ?vise=patins                         le nœud visé à l'ouverture
-//   ?manette                             la légende parle les boutons de la manette
-//   ?tout                                lève le drapeau « à venir » : l'arbre entier se tisse
+//   ?fins                                une fin de chaque côté : les sommets se dévoilent
+//   ?look=goutte                         le look (src/arbre/looks.ts)
+//   ?vise=grappin                        le nœud visé à l'ouverture
+//   ?manette                             l'écran parle les boutons de la manette
 //   ?moins                               « moins d'animations »
+//   ?concepteur                          les outils du concepteur
 //   ?ui=1.15                             l'échelle des textes (PARAMÈTRES › TAILLE DES TEXTES)
 //
 // CE QUE LE BANC NE VOIT PAS : le câblage de main.ts (les vrais registres,
@@ -22,70 +24,87 @@ import '@fontsource/michroma'
 import '@fontsource/ibm-plex-mono/400.css'
 import '@fontsource/ibm-plex-mono/600.css'
 import { Manette } from '../../src/game/manette'
+import { cleGeste, equipe, type Equipement } from '../../src/game/gestes'
 import { EcranArbre } from '../../src/arbre/ecran'
-import { rangsDe, statut, type EtatArbre } from '../../src/arbre/modele'
-import { NOEUDS_ARBRE } from '../../src/arbre/noeuds'
+import { etatEnJeu, noeudsEnJeu, prendEnJeu, tisseEnJeu, type RegistresArbre } from '../../src/arbre/pont'
 
 const q = new URLSearchParams(location.search)
+const NOEUDS = noeudsEnJeu()
 
-// Treize gestes restent à construire : la table les marque « à venir », et l'écran
-// les montre sous cadenas. ?tout lève le drapeau, pour voir l'arbre ENTIER vivant —
-// ce qu'il sera le jour où tout sera jouable.
-const NOEUDS = q.has('tout') ? NOEUDS_ARBRE.map((n) => ({ ...n, aVenir: false })) : NOEUDS_ARBRE
-const jouables = NOEUDS.filter((n) => !n.mystere && !n.aVenir)
-
-const ETATS: Record<string, { memoire: number; rangs: Record<string, number> }> = {
-  // un premier échec : on sort de cuve, quelques dizaines de mémoire en poche
-  neuf: { memoire: 80, rangs: { liquide: 1 } },
-  // la glace vient d'être bue au nœud des coursives
-  debut: { memoire: 95, rangs: { liquide: 1, regroupement: 1, solidification: 1, 'second-echantillon': 1 } },
-  // quelques runs bouclées : deux branches entamées, la vapeur encore gelée
+// ce que le joueur sait : les transformations d'un côté, les gestes de l'autre
+const ETATS: Record<string, { memoire: number; eveil: string[]; gestes: string[] }> = {
+  neuf: { memoire: 45, eveil: [], gestes: [] },
+  debut: { memoire: 70, eveil: ['solidification'], gestes: ['dash'] },
   milieu: {
-    memoire: 160,
-    rangs: {
-      liquide: 1, regroupement: 2, rappel: 1,
-      solidification: 1, eclat: 1,
-      'second-echantillon': 1, prevision: 1, 'flair-de-cachette': 1,
-    },
+    memoire: 65,
+    eveil: ['solidification', 'vaporisation'],
+    gestes: ['dash', 'fissure', 'fissure2', 'souffle'],
   },
-  // tout est ouvert, les maîtres approchent
   loin: {
-    memoire: 240,
-    rangs: {
-      liquide: 1, regroupement: 2, rappel: 1,
-      solidification: 1, eclat: 1,
-      'second-echantillon': 1, prevision: 1, 'tri-du-tirage': 1, 'flair-de-cachette': 1, fantome: 1, 'soupape-de-secours': 1,
-      vaporisation: 1,
-    },
+    memoire: 160,
+    eveil: ['solidification', 'vaporisation', 'sublimation'],
+    gestes: [
+      'ancrage',
+      'dash',
+      'boulet',
+      'filament',
+      'grappin',
+      'part',
+      'reveil',
+      'fissure',
+      'crampon',
+      'detente',
+      'virage',
+      'souffle',
+      'courant',
+      'coque',
+    ],
   },
-  // tout ce qui peut se tisser l'est
-  plein: { memoire: 35, rangs: Object.fromEntries(jouables.map((n) => [n.id, rangsDe(n)])) },
+  plein: {
+    memoire: 35,
+    eveil: ['solidification', 'vaporisation', 'sublimation', 'condensation'],
+    gestes: NOEUDS.filter((n) => n.source.sorte === 'geste').map((n) => n.id),
+  },
 }
 
 const depart = ETATS[q.get('etat') ?? 'milieu'] ?? ETATS.milieu
-const registres = { memoire: Number(q.get('mem') ?? depart.memoire), rangs: { ...depart.rangs } }
+let memoire = Number(q.get('mem') ?? depart.memoire)
+let eveil = [...depart.eveil]
+let ameliorations = depart.gestes.map(cleGeste)
+let mains: Equipement = {}
+const paye = (prix: number): boolean => (memoire >= prix ? ((memoire -= prix), true) : false)
+const registres: RegistresArbre = {
+  memoire: () => memoire,
+  eveilAcquis: () => eveil,
+  verrousCycle: () => [],
+  orbes: () => [],
+  ameliorations: () => ameliorations,
+  equipement: () => mains,
+  fins: () => (q.has('fins') ? { devoir: 1, liberte: 1 } : { devoir: 0, liberte: 0 }),
+  acheteOrbe: (_id, prix) => paye(prix),
+  tisseAvecOrbe: (id) => ((eveil = [...eveil, id]), true),
+  acheteAmelioration: (id, prix) => paye(prix) && ((ameliorations = [...ameliorations, id]), true),
+  equipeGeste: (id) => ((mains = equipe(mains, id)), true),
+}
 if (q.has('ui')) document.documentElement.style.setProperty('--ui', q.get('ui'))
+if (q.has('concepteur')) document.body.classList.add('concepteur')
 
 const host = document.getElementById('arbre')!
 if (q.has('moins')) host.classList.add('ab-calme')
 const manette = new Manette()
 const journal: string[] = []
 
-const ecran = new EcranArbre(host, NOEUDS, {
-  etat: (): EtatArbre => ({ memoire: registres.memoire, rangs: { ...registres.rangs } }),
-  tisse: (n) => {
-    const s = statut(n, registres, NOEUDS)
-    if (s.suite !== 'pret' || s.prix === null) return false
-    registres.memoire -= s.prix
-    registres.rangs[n.id] = s.tenus + 1
-    return true
-  },
+const ecran: EcranArbre = new EcranArbre(host, NOEUDS, {
+  etat: () => etatEnJeu(registres, NOEUDS),
+  tisse: (n) => tisseEnJeu(registres, NOEUDS, n.id),
+  prend: (n) => prendEnJeu(registres, n),
   fermer: () => {
     ecran.close()
     window.setTimeout(() => ecran.open(), 500) // le banc n'a rien d'autre à montrer
   },
   manette: () => q.has('manette') || manette.active,
   son: (quoi) => journal.push(quoi),
+  ...(q.has('concepteur') ? { detisse: () => undefined } : {}),
 })
 
 ecran.open()
@@ -99,20 +118,10 @@ const boucle = (): void => {
 }
 requestAnimationFrame(boucle)
 
-// pour les prises de vue : poser un état, viser, tisser sans tenir
+// pour les prises de vue et les essais
 ;(window as unknown as { __arbre: unknown }).__arbre = {
   ecran,
   registres,
   journal,
-  pose(nom: string, memoire?: number): void {
-    const e = ETATS[nom]
-    if (!e) return
-    registres.rangs = { ...e.rangs }
-    registres.memoire = memoire ?? e.memoire
-    ecran.render()
-  },
-  tisse(id: string): void {
-    const n = NOEUDS.find((x) => x.id === id)
-    if (n) ecran.tisse(n)
-  },
+  noeuds: NOEUDS,
 }

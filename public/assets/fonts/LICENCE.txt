@@ -1,4 +1,4 @@
-Les deux familles embarquées ici sont sous licence SIL OPEN FONT LICENSE 1.1
+Les trois familles embarquées ici sont sous licence SIL OPEN FONT LICENSE 1.1
 (https://scripts.sil.org/OFL), qui autorise l'usage, la modification et la
 redistribution — y compris dans un logiciel vendu — tant que les fichiers ne
 sont pas vendus seuls et que la présente notice les accompagne.
@@ -10,7 +10,12 @@ sont pas vendus seuls et que la présente notice les accompagne.
   Michroma — © Vernon Adams (github.com/googlefonts/michroma)
     michroma-400-latin.woff2, michroma-400-latin-ext.woff2
 
+  IM FELL English — © Igino Marini (iginomarini.com)
+    im-fell-english-latin-400-normal.woff2
+    (le look « planche de labo » de l'arbre des mémoires, déclaré dans
+    src/arbre/style.ts et chargé seulement si ce look est affiché)
+
 Sous-ensembles latin et latin-étendu uniquement (ce que le jeu écrit), au
-format WOFF2 : 90 ko en tout. Les déclarations @font-face sont dans
+format WOFF2 : 90 ko pour les deux premières. Les déclarations @font-face sont dans
 index.html, avec leurs plages Unicode — le navigateur ne charge le fichier
 étendu que si un caractère l'exige.

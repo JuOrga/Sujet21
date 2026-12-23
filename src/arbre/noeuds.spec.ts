@@ -1,108 +1,63 @@
 import { describe, expect, it } from 'vitest'
-import { BRANCHES, COEUR, rangsDe, statut, verifieArbre, voisin, type Direction } from './modele'
+import { AJOUTS, GESTES } from '../game/gestes'
+import { GLYPHE_DE } from './glyphes'
+import { TERRITOIRES, verifieArbre } from './modele'
 import { NOEUDS_ARBRE } from './noeuds'
+import { SCENES } from './theatre'
 
-const DIRECTIONS: Direction[] = ['haut', 'bas', 'gauche', 'droite']
+// La table se passe au garde-fou : un nœud qui en touche un autre, un parent
+// inconnu, un geste oublié font tomber le test avec le nom du fautif.
 
-describe("le contenu de l'arbre des mémoires", () => {
-  it('tient debout : ni chevauchement, ni trait qui part de nulle part, ni nœud hors de son secteur', () => {
+const par = (id: string) => NOEUDS_ARBRE.find((n) => n.id === id)!
+
+describe("l'arbre des mémoires — la table", () => {
+  it('tient debout : places, parents, espacement', () => {
     expect(verifieArbre(NOEUDS_ARBRE)).toEqual([])
   })
 
-  it('chaque branche a sa charpente : une racine, trois ou quatre gestes d’entrée, un seul maître, sur l’axe', () => {
-    const tailles: Record<string, number> = {}
-    for (const b of BRANCHES) {
-      const siens = NOEUDS_ARBRE.filter((n) => n.branche === b.id && !n.mystere)
-      tailles[b.id] = siens.length
-      expect(siens.filter((n) => n.rang === 1), b.id).toHaveLength(1)
-      expect([3, 4], b.id).toContain(siens.filter((n) => n.rang === 2).length)
-      const maitres = siens.filter((n) => n.maitre)
-      expect(maitres, b.id).toHaveLength(1)
-      expect(maitres[0].cran, b.id).toBe(0)
-      // une capacité pend sous UN geste d'entrée de sa branche
-      for (const n of siens.filter((x) => x.rang >= 3))
-        expect(siens.find((x) => x.id === n.parents[0])?.rang, n.id).toBe(2)
-    }
-    expect(tailles).toEqual({ liquide: 9, glace: 8, general: 7, vapeur: 8 })
+  it('vend tous les gestes et tous les ajouts que le jeu sait faire, et rien d’autre', () => {
+    const vendus = NOEUDS_ARBRE.filter((n) => n.source.sorte === 'geste').map((n) => n.id)
+    expect(vendus.sort()).toEqual([...GESTES.map((g) => g.id), ...AJOUTS].sort())
   })
 
-  it('aucun nœud ne vend un pourcentage : l’arbre donne des gestes, les cartes de run donnent les chiffres', () => {
-    for (const n of NOEUDS_ARBRE) expect([n.desc, ...(n.paliers ?? [])].join(' '), n.id).not.toMatch(/%/)
+  it('un geste s’équipe, un ajout non ; tous portent le glyphe du cadran', () => {
+    for (const g of GESTES) expect(par(g.id).geste, g.id).toBe(g.id)
+    for (const a of AJOUTS) expect(par(a).geste, a).toBeUndefined()
+    for (const [id, glyphe] of Object.entries(GLYPHE_DE)) expect(par(id).icone, id).toBe(glyphe)
   })
 
-  it('un geste à deux paliers dit ce que CHAQUE palier change', () => {
-    const doubles = NOEUDS_ARBRE.filter((n) => rangsDe(n) > 1)
-    expect(doubles.map((n) => n.id)).toEqual(['dash-d-eau', 'regroupement', 'fissure', 'tri-du-tirage'])
-    for (const n of doubles) expect(n.paliers, n.id).toHaveLength(rangsDe(n))
+  it('le geste vit dans le territoire de son état ; le miroir, sommet du liquide', () => {
+    const lieu = { eau: 'liquide', glace: 'glace', vapeur: 'vapeur' } as const
+    for (const g of GESTES) if (g.id !== 'miroir') expect(par(g.id).territoire, g.id).toBe(lieu[g.etat])
+    expect(par('miroir').territoire).toBe('sommet')
   })
 
-  it('tout prix est un des cinq prix du barème', () => {
-    for (const n of NOEUDS_ARBRE) for (const c of n.couts ?? []) expect([20, 30, 50, 70, 140], n.id).toContain(c)
+  it('chaque geste demande son état, chaque ajout son geste', () => {
+    expect(par('fissure').parents).toEqual(['solidification'])
+    expect(par('virage').parents).toEqual(['vaporisation'])
+    expect(par('boulet').parents).toEqual(['dash'])
+    expect(par('mue').parents).toEqual(['sublimation'])
+    expect([...par('capsule').parents].sort()).toEqual(['solidification', 'vaporisation'])
   })
 
-  it('dix-sept gestes restent à construire, et aucun ne ferme la voie d’un nœud qui existe', () => {
-    expect(NOEUDS_ARBRE.filter((n) => n.aVenir)).toHaveLength(17)
-    // les quatre racines tenues, rien d'autre : ce qui EXISTE sous un geste à venir doit pouvoir se tisser
-    const e = { rangs: { liquide: 1, solidification: 1, vaporisation: 1, 'second-echantillon': 1 }, memoire: 9999 }
-    const sousAVenir = NOEUDS_ARBRE.filter(
-      (n) => !n.aVenir && !n.mystere && n.parents.some((p) => NOEUDS_ARBRE.find((x) => x.id === p)?.aVenir),
-    )
-    expect(sousAVenir.map((n) => n.id)).toEqual(['sublimation', 'condensation'])
-    for (const n of sousAVenir) expect(statut(n, e, NOEUDS_ARBRE).suite, n.id).toBe('pret')
+  it('les prix validés : 40, 60, 70, 150', () => {
+    for (const g of GESTES) expect(par(g.id).prix, g.id).toBe(g.id === 'miroir' ? 150 : 40)
+    for (const a of ['coque', 'precipitation', 'mue']) expect(par(a).prix, a).toBe(70)
+    expect(par('capsule').prix).toBe(150)
+    for (const a of AJOUTS) if (!['coque', 'precipitation', 'mue', 'capsule'].includes(a)) expect(par(a).prix, a).toBe(60)
   })
 
-  it('tout nœud s’atteint à la croix depuis le cœur, et on en revient', () => {
-    const atteint = (depart: string): Set<string> => {
-      const vus = new Set([depart])
-      const file = [depart]
-      while (file.length) {
-        const id = file.shift()!
-        for (const d of DIRECTIONS) {
-          const v = voisin(NOEUDS_ARBRE, id, d)
-          if (v && !vus.has(v)) {
-            vus.add(v)
-            file.push(v)
-          }
-        }
-      }
-      return vus
-    }
-    const depuisCoeur = atteint(COEUR)
+  it('les sommets attendent une fin : la capsule la liberté, le miroir le devoir, le plasma rien de connu', () => {
+    expect(par('capsule').fin).toBe('liberte')
+    expect(par('miroir').fin).toBe('devoir')
+    expect(par('plasma').source.sorte).toBe('scelle')
+  })
+
+  it('chaque nœud a sa scène au théâtre, et dit ce qu’il fait', () => {
     for (const n of NOEUDS_ARBRE) {
-      expect(depuisCoeur.has(n.id), `le cœur ne mène pas à « ${n.id} »`).toBe(true)
-      expect(atteint(n.id).has(COEUR), `« ${n.id} » ne ramène pas au cœur`).toBe(true)
+      expect(SCENES, n.id).toContain(n.id)
+      expect(n.dit.length, n.id).toBeGreaterThan(20)
+      expect(TERRITOIRES.some((t) => t.id === n.territoire)).toBe(true)
     }
-  })
-
-  it('du cœur, les quatre directions mènent aux quatre racines', () => {
-    expect(voisin(NOEUDS_ARBRE, COEUR, 'haut')).toBe('liquide')
-    expect(voisin(NOEUDS_ARBRE, COEUR, 'droite')).toBe('solidification')
-    expect(voisin(NOEUDS_ARBRE, COEUR, 'bas')).toBe('second-echantillon')
-    expect(voisin(NOEUDS_ARBRE, COEUR, 'gauche')).toBe('vaporisation')
-  })
-
-  it('pousser vers le bord suit l’axe de la branche jusqu’au maître', () => {
-    const suit = (depart: string, d: Direction): string[] => {
-      const out = [depart]
-      for (let v = voisin(NOEUDS_ARBRE, depart, d); v; v = voisin(NOEUDS_ARBRE, v, d)) out.push(v)
-      return out
-    }
-    expect(suit('liquide', 'haut')).toEqual(['liquide', 'regroupement', 'ancrage'])
-    expect(suit('solidification', 'droite')).toEqual(['solidification', 'fissure', 'sublimation'])
-    expect(suit('second-echantillon', 'bas')).toEqual(['second-echantillon', 'tri-du-tirage', 'quatrieme-carte'])
-    expect(suit('vaporisation', 'gauche')).toEqual(['vaporisation', 'precipitation', 'condensation'])
-  })
-
-  it('un joueur qui sort de cuve ne peut tisser que dans le liquide et le général', () => {
-    const e = { rangs: { liquide: 1 }, memoire: 9999 }
-    const construits = NOEUDS_ARBRE.map((n) => ({ ...n, aVenir: false }))
-    const pretes = construits.filter((n) => statut(n, e, construits).suite === 'pret').map((n) => n.branche)
-    expect(new Set(pretes)).toEqual(new Set(['liquide', 'general']))
-  })
-
-  it('le mystère ne se tisse pas, quoi qu’on tienne', () => {
-    const tout = Object.fromEntries(NOEUDS_ARBRE.map((n) => [n.id, rangsDe(n)]))
-    const plasma = NOEUDS_ARBRE.find((n) => n.mystere)!
-    expect(statut(plasma, { rangs: tout, memoire: 9999 }, NOEUDS_ARBRE).suite).toBe('mystere')
   })
 })
