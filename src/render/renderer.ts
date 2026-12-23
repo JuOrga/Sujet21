@@ -3585,6 +3585,10 @@ void main() {
   // LE SOL QUE LES SOMMETS CACHENT (relief allumé) : le plus grand sur toutes
   // les boîtes — le fluide, peint après la boucle, ne s'y peint pas
   float solSousSommets = 0.0;
+  // … et, à part, ce qu'en cache un PERMÉABLE (membrane, évent, rideau) : le
+  // corps y passe et s'y voit au travers, un étanche le cache tout à fait
+  // (corpsSousSommets, reliefParois.ts). Réunis après la boucle.
+  float solSousPermeable = 0.0;
   // LA VITRE DE LA VITRINE sous ce pixel (baie d'habillage 1), 0..1 : retenue
   // dans la boucle, le reflet du corps s'y peint après elle (refletCorps)
   float vitreVitrine = 0.0;
@@ -3758,10 +3762,11 @@ void main() {
       // pixel et demi : ce fondu comptait comme du sol caché, jusque sur la
       // ligne du pied (hauteur vue 0). Sans conséquence tant que le corps
       // s'arrêtait là ; depuis qu'il a une hauteur et passe DEVANT le pied,
-      // puis qu'il se devine sous les sommets, ce filet se peignait en trait
-      // cyan vif en travers du corps (vu au banc, à la fusion des deux).
+      // ce filet se peignait en travers du corps (vu au banc, à la fusion
+      // des deux).
       if (d > 0.0 && dV > 0.0) solPropre *= smoothstep(0.0, 0.06, htFlanc);
-      solSousSommets = max(solSousSommets, solPropre);
+      if (matPermeable(mat)) solSousPermeable = max(solSousPermeable, solPropre);
+      else solSousSommets = max(solSousSommets, solPropre);
     }
     // ——— L'ÉPAISSEUR, AU SOL (volume des parois, volet 2) ————————————
     // Vu de dessus, caméra immobile et relief éteint, un solide ne dit sa
@@ -4712,6 +4717,12 @@ void main() {
     }
   }
 
+  // ce que cachent les étanches seuls, puis tous les sommets ensemble
+  float solSousEtanche = solSousSommets;
+  if (uRelief > 0.0) {
+    solSousSommets = max(solSousSommets, solSousPermeable);
+  }
+
   // L'OMBRE COURTE SUR LES TOITS : celle qu'un solide jette sur le dessus
   // d'un voisin plus bas (retenue dans la boucle, voir l'épaisseur). Peinte
   // ici, une fois tous les remplissages posés : un toit peint APRÈS la
@@ -4803,13 +4814,10 @@ void main() {
   // de l'eau suit body. Dans un perméable, il entre sous le dessus et
   // ressort au-delà du débord. Côté où le pied se voit, rien n'est caché : le
   // fluide touche le bas du flanc. Relief éteint, solSousSommets vaut 0.
-  // IL S'Y DEVINE (corpsDevine, reliefParois.ts) : effacé net, le corps
-  // disparaissait dans une membrane, un évent, un rideau, et derrière toute
-  // tranche — on ne savait plus où il était. Un fond léger et son contour
-  // (lisereCorps : 1 au bord du champ, 0 dans la masse) restent peints,
-  // par-dessus la paroi.
-  float lisereCorps = 1.0 - smoothstep(th + s, th * 3.0, field2);
-  body *= corpsDevine(solSousSommets, lisereCorps);
+  // CE QU'IL EN RESTE (corpsSousSommets, reliefParois.ts) : sous un étanche,
+  // rien — un mur plein cache l'eau comme le reste ; sous un perméable, qu'il
+  // traverse, le corps se voit au travers, dans sa couleur.
+  body *= corpsSousSommets(solSousEtanche, solSousPermeable);
   // La passe de vie (motes, lueur des gouttes perdues), peinte après, lit
   // ce masque dans la PROFONDEUR (voir drawVie) : 0 sous un sommet.
   gl_FragDepth = solSousSommets > 0.5 ? 0.0 : 1.0;
@@ -5276,16 +5284,6 @@ void main() {
     // nuit ne l'éteigne pas.
     water += plas * plasmaS * vap * 0.30 * crepite;
 
-    // LE CORPS DEVINÉ sous un sommet : une lueur, pas de la matière. Il
-    // garde la teinte de sa phase (glace, vapeur et plasma se lisent encore)
-    // mais tire vers un cyan clair, liseré plus vif — et ne dépend plus de la
-    // lumière de la pièce : sous un mur dans le noir, c'est justement là
-    // qu'on le cherche.
-    if (solSousSommets > 0.001) {
-      vec3 spectre = mix(water, vec3(0.60, 0.92, 1.00), 0.65)
-        + vec3(0.30, 0.38, 0.40) * lisereCorps;
-      water = mix(water, spectre, solSousSommets);
-    }
     col = mix(col, water, body);
     // L'eau qui recouvre l'œil du sas s'assombrit : elle sombre dans le trou
     col *= 1.0 - drainEye * body * 0.55;
@@ -8686,6 +8684,8 @@ export class Renderer {
     this.drawEtiquettes(camera, viewportW, viewportH, params, true)
     // LES SUSPENSIONS (luminaires.ts) : par-dessus tout ce qui est au sol —
     // le liquide, les éponges, la machinerie —, elles pendent du plafond.
+    // Relief allumé, le dessus d'une paroi les cache quand même : il se dresse
+    // entre l'œil et ce qui est derrière lui.
     // Sans lumière (réglage du joueur), pas de lampes : rien ne pend.
     if (lumiere > 0.5) this.drawLuminaires(lampes, boxes, boxCount, camera, viewportW, viewportH)
     // LA COUVERTURE de la transition entre deux salles (module2d.ts) : par-
@@ -9154,11 +9154,20 @@ export class Renderer {
         // un décalque plaqué sur un mur : restée au pied, elle se dessinait
         // sur le dessus du mur, ou à un flanc de lui, selon le côté d'où on
         // le regarde. Une pièce qui pend en pleine salle ne bouge pas.
+        // LES AUTRES PASSENT SOUS LES SOMMETS (JuC137, 23/12 : « les lampes du
+        // dessus ne sont pas cachées par la 2,5D ») : une rangée pendue
+        // derrière une cloison se peignait par-dessus son dessus. Elles lisent
+        // le masque, comme le liquide et le décor posé au sol. Une pièce LIBRE
+        // posée SUR un solide prend son sommet, comme un décalque : au pied,
+        // le dessus qui la porte la cacherait.
         let f = 0
-        if (this.reliefK > 0 && l.dirRad !== null) {
-          const dos = dosLuminaire(l.x + c * pose.u[0], l.y + c * pose.u[1], l.bandeau, pose)
-          const hParoi = this.hauteurSousDecal(dos[0], dos[1])
+        if (this.reliefK > 0) {
+          const px = l.x + c * pose.u[0]
+          const py = l.y + c * pose.u[1]
+          const [ax, ay] = l.dirRad !== null ? dosLuminaire(px, py, l.bandeau, pose) : [px, py]
+          const hParoi = this.hauteurSousDecal(ax, ay)
           if (hParoi > 0) f = fractionSommet(this.reliefK, this.zoomRelief, hParoi)
+          this.passeSousSommets(hParoi <= 0)
         }
         const q = this.decalScratch
         let o = 0
@@ -9182,6 +9191,7 @@ export class Renderer {
       }
     }
     if (lance) {
+      if (this.reliefK > 0) this.passeSousSommets(false)
       gl.bindVertexArray(null)
       gl.disable(gl.BLEND)
     }

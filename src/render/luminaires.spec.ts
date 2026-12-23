@@ -273,10 +273,26 @@ describe('une lampe orientée change de pièce, et la tourne avec elle', () => {
     // les trouve toutes deux, sans aller chercher un bloc plus loin)
     expect(RECUL_ADOSSE).toBeGreaterThan(12)
     expect(RECUL_ADOSSE).toBeLessThan(40)
-    // la passe ne déplace que les pièces orientées, et seulement sur un solide
-    expect(passe).toContain('if (this.reliefK > 0 && l.dirRad !== null) {')
-    expect(passe).toContain('const hParoi = this.hauteurSousDecal(dos[0], dos[1])')
+    // la passe ne déplace une pièce que portée par un solide : cherché dans le
+    // dos d'une orientée, sous une libre
+    expect(passe).toContain('if (this.reliefK > 0) {')
+    expect(passe).toContain('l.dirRad !== null ? dosLuminaire(px, py, l.bandeau, pose) : [px, py]')
+    expect(passe).toContain('const hParoi = this.hauteurSousDecal(ax, ay)')
     expect(passe).toContain('if (hParoi > 0) f = fractionSommet(this.reliefK, this.zoomRelief, hParoi)')
     expect(passe).toContain('if (f > 0) [x, y] = pointDuSommet(x, y, this.centreRelief[0], this.centreRelief[1], f)')
+  })
+
+  it('relief allumé, le dessus d’une paroi cache les lampes qui sont derrière elle', () => {
+    // JuC137, 23/12 : une rangée de tubes pendue derrière une cloison se
+    // peignait par-dessus son dessus
+    const masque = passe.indexOf('this.passeSousSommets(hParoi <= 0)')
+    expect(masque).toBeGreaterThan(0)
+    // chaque pièce pose son masque avant de se peindre…
+    expect(masque).toBeLessThan(passe.indexOf('gl.drawArrays(gl.TRIANGLES, 0, 6)'))
+    // … et la passe rend la profondeur comme elle l'a trouvée
+    expect(passe).toMatch(/if \(lance\) \{\s*if \(this\.reliefK > 0\) this\.passeSousSommets\(false\)/)
+    // le masque ne vaut que si le quad est ENTRE ses deux valeurs (0 sous un
+    // sommet, 1 ailleurs) : z = 0 à l'écran, 0,5 en profondeur
+    expect(source).toMatch(/const DECAL_VS = [\s\S]*?gl_Position = vec4\([^;]*, 0\.0, 1\.0\);/)
   })
 })

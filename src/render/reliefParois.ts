@@ -286,25 +286,31 @@ export function lueurCorpsFlanc(corps: number, z: number, hCorps: number): numbe
 /** Ce qu'il reste de la lueur tout en haut d'un mur. */
 export const LUEUR_HAUT_FLANC = 0.4
 
-/** LE CORPS DEVINÉ. Relief allumé, le fluide passe SOUS les sommets : dans
- *  une membrane, un évent, un rideau — les parois qu'une de ses phases
- *  traverse —, sous le débord d'un dessus, derrière une tranche vue de biais.
- *  Le masque l'y EFFAÇAIT : le corps disparaissait en traversant, et l'on ne
- *  savait plus où il était ni ce qu'il en restait de l'autre côté (« continuer
- *  à le voir », le concepteur, 16/11). Il s'y DEVINE maintenant, au travers :
- *  un fond léger, et son contour franc. */
-export const DEVINE_FOND = 0.5
-export const DEVINE_LISERE = 0.95
+/** CE QUI RESTE DU CORPS SOUS UN SOMMET (relief allumé), troisième façon.
+ *  - EFFACÉ partout (la première) : le corps disparaissait en traversant une
+ *    membrane, un évent, un rideau, et l'on ne savait plus où il était
+ *    (« continuer à le voir », le concepteur, 16/11) ;
+ *  - DEVINÉ partout (16/11 → 23/12) : un fond pâle et un contour cyan vif,
+ *    peints par-dessus la paroi, même pleine. Au bord d'un mur, des taches
+ *    blanches coupées net, sans rapport avec l'eau d'à côté : « l'effet est
+ *    très bizarre, on dirait que ça bugue » (le concepteur, 23/12).
+ *  La règle suit maintenant la MATIÈRE :
+ *  - sous un ÉTANCHE, rien : un mur plein cache ce qui est derrière, l'eau
+ *    comme le reste du décor. Il ne cache que le débord de son dessus — le
+ *    corps ne peut pas être dedans, on ne le perd donc pas de vue. Sous un
+ *    verre (cache partiel, son opacité), l'eau se voit au travers ;
+ *  - sous un PERMÉABLE, le corps se voit au travers, dans SA couleur et sous
+ *    la lumière de la pièce : c'est là qu'il passe, il ne s'y perd pas. */
+export const TRAVERS_PERMEABLE = 0.55
 
-/** La part du corps qui reste peinte en un pixel : `cache` le sol que les
- *  sommets cachent (solCache, 0..1), `lisere` 1 au contour du corps, 0 dans
- *  sa masse. Rien de caché : 1, le corps d'avant, au bit près (relief éteint,
- *  cache vaut 0 partout). Caché : le fond dans la masse, le liseré au bord —
- *  jamais 0, jamais plein : la paroi reste devant, le corps se lit dessous. */
-export function corpsDevine(cache: number, lisere: number): number {
-  const c = Math.min(Math.max(cache, 0), 1)
-  const l = Math.min(Math.max(lisere, 0), 1)
-  return 1 - c * (1 - (DEVINE_FOND + (DEVINE_LISERE - DEVINE_FOND) * l))
+/** La part du corps qui reste peinte en un pixel : `etanche` et `permeable`,
+ *  ce que cachent (solCache, 0..1) les sommets des uns et des autres. Rien de
+ *  caché : 1, le corps d'avant, au bit près (relief éteint, les deux valent 0
+ *  partout). Un étanche l'emporte sur un perméable qu'il recouvre. */
+export function corpsSousSommets(etanche: number, permeable: number): number {
+  const e = Math.min(Math.max(etanche, 0), 1)
+  const p = Math.min(Math.max(permeable, 0), 1)
+  return (1 - e) * (1 - p * (1 - TRAVERS_PERMEABLE))
 }
 
 /** LE FLANC D'UNE BOÎTE, BALAYÉ EXACTEMENT. Le point `p` (dans le repère de
@@ -794,10 +800,8 @@ float lueurCorpsFlanc(float corps, float z, float hCorps) {
   float h = max(hCorps, 1e-3);
   return clamp(corps, 0.0, 1.0) * (1.0 - (1.0 - ${glslFloat(LUEUR_HAUT_FLANC)}) * smoothstep(0.7 * h, 1.5 * h, z));
 }
-float corpsDevine(float cache, float lisere) {
-  float c = clamp(cache, 0.0, 1.0);
-  float l = clamp(lisere, 0.0, 1.0);
-  return 1.0 - c * (1.0 - mix(${glslFloat(DEVINE_FOND)}, ${glslFloat(DEVINE_LISERE)}, l));
+float corpsSousSommets(float etanche, float permeable) {
+  return (1.0 - clamp(etanche, 0.0, 1.0)) * (1.0 - clamp(permeable, 0.0, 1.0) * (1.0 - ${glslFloat(TRAVERS_PERMEABLE)}));
 }
 // le flanc d'une boîte, balayé exactement (flancBalaye, reliefParois.ts) :
 // (distance signée au balayage, hauteur vue). La boîte se mesure ici, à la
