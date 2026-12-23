@@ -1,0 +1,138 @@
+{
+  "name": "L’alambic",
+  "code": "21-ALAM",
+  "journal": "La chaudière le change en nuage, l’évent laisse passer le nuage, la zone humide le rend à l’eau, la membrane ne laisse suinter que l’eau. Il ressort tel qu’il est entré. — Quart d’observation",
+  "par": 1,
+  "bounds": {
+    "minX": -1500,
+    "minY": -750,
+    "maxX": 1500,
+    "maxY": 750
+  },
+  "spawn": {
+    "x": -1250,
+    "y": 450,
+    "n": 900
+  },
+  "exit": {
+    "minX": 1150,
+    "minY": 330,
+    "maxX": 1400,
+    "maxY": 580
+  },
+  "boxes": [
+    {
+      "minX": -500,
+      "minY": -750,
+      "maxX": -440,
+      "maxY": 250,
+      "material": 0
+    },
+    {
+      "minX": -500,
+      "minY": 650,
+      "maxX": -440,
+      "maxY": 750,
+      "material": 0
+    },
+    {
+      "minX": -500,
+      "minY": 250,
+      "maxX": -440,
+      "maxY": 650,
+      "material": 5
+    },
+    {
+      "minX": -900,
+      "minY": 690,
+      "maxX": -560,
+      "maxY": 745,
+      "aura": 2.5,
+      "material": 6
+    },
+    {
+      "minX": 500,
+      "minY": -750,
+      "maxX": 560,
+      "maxY": 250,
+      "material": 0
+    },
+    {
+      "minX": 500,
+      "minY": 650,
+      "maxX": 560,
+      "maxY": 750,
+      "material": 0
+    },
+    {
+      "minX": 500,
+      "minY": 250,
+      "maxX": 560,
+      "maxY": 650,
+      "material": 7
+    }
+  ],
+  "sponges": [],
+  "labels": [
+    {
+      "x": 1275,
+      "y": 630,
+      "text": "SAS",
+      "tone": "sas"
+    }
+  ],
+  "zones": [
+    {
+      "minX": -150,
+      "minY": 150,
+      "maxX": 500,
+      "maxY": 750,
+      "force": "eau"
+    }
+  ],
+  "condensats": [
+    {
+      "x": -800,
+      "y": 450,
+      "cl": 2
+    },
+    {
+      "x": -150,
+      "y": 450,
+      "cl": 2
+    },
+    {
+      "x": 300,
+      "y": 450,
+      "cl": 2
+    },
+    {
+      "x": 850,
+      "y": 450,
+      "cl": 2
+    }
+  ],
+  "lumieres": [
+    {
+      "x": -1300,
+      "y": 600,
+      "couleur": "#ffd9b0",
+      "direction": 300
+    },
+    {
+      "x": 0,
+      "y": 600,
+      "direction": 270
+    },
+    {
+      "x": 1300,
+      "y": -600,
+      "couleur": "#c9ffe9",
+      "direction": 90
+    }
+  ],
+  "etats": "libres",
+  "exige": [
+    "vapeur"
+  ]
+}

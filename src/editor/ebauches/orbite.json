@@ -1,0 +1,126 @@
+{
+  "name": "L’orbite",
+  "code": "21-ORBI",
+  "journal": "Un puits de gravité au centre de la salle. L’échantillon naît lancé et tourne sans qu’on y touche. Il choisit seul l’instant de s’en arracher. — Quart d’observation",
+  "par": 1,
+  "bounds": {
+    "minX": -1200,
+    "minY": -750,
+    "maxX": 1200,
+    "maxY": 750
+  },
+  "spawn": {
+    "x": -300,
+    "y": 0,
+    "n": 900,
+    "impulsion": {
+      "angle": 90,
+      "vitesse": 200
+    }
+  },
+  "exit": {
+    "minX": 316,
+    "minY": -585,
+    "maxX": 506,
+    "maxY": -395
+  },
+  "boxes": [
+    {
+      "minX": -1200,
+      "minY": 370,
+      "maxX": -820,
+      "maxY": 750,
+      "forme": 3,
+      "p0": 3,
+      "material": 0
+    },
+    {
+      "minX": 820,
+      "minY": 370,
+      "maxX": 1200,
+      "maxY": 750,
+      "forme": 3,
+      "p0": 2,
+      "material": 0
+    },
+    {
+      "minX": -1200,
+      "minY": -750,
+      "maxX": -820,
+      "maxY": -370,
+      "forme": 3,
+      "material": 0
+    },
+    {
+      "minX": 820,
+      "minY": -750,
+      "maxX": 1200,
+      "maxY": -370,
+      "forme": 3,
+      "p0": 1,
+      "material": 0
+    }
+  ],
+  "sponges": [],
+  "labels": [
+    {
+      "x": 411,
+      "y": -345,
+      "text": "SAS",
+      "tone": "sas"
+    }
+  ],
+  "puits": [
+    {
+      "x": 0,
+      "y": 0,
+      "force": 200,
+      "rayon": 450,
+      "portee": 600
+    }
+  ],
+  "condensats": [
+    {
+      "x": -212,
+      "y": 212,
+      "cl": 2
+    },
+    {
+      "x": 0,
+      "y": 300,
+      "cl": 2
+    },
+    {
+      "x": 212,
+      "y": 212,
+      "cl": 2
+    },
+    {
+      "x": 300,
+      "y": 0,
+      "cl": 2
+    },
+    {
+      "x": -212,
+      "y": -212,
+      "cl": 2
+    },
+    {
+      "x": 0,
+      "y": -300,
+      "cl": 2
+    }
+  ],
+  "lumieres": [
+    {
+      "x": -960,
+      "y": -560,
+      "direction": 45
+    },
+    {
+      "x": 960,
+      "y": 560,
+      "direction": 225
+    }
+  ]
+}
