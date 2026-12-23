@@ -98,6 +98,46 @@ describe('FluidSim — le radiateur : la chaleur vaporise, dégèle, évapore', 
     expect(sim.frozen[i]).toBe(0)
   })
 
+  describe('le froid intérieur (gelTenace) devant la chaudière', () => {
+    const DUREE = DEFAULT_PARAMS.condenseTime + DEFAULT_PARAMS.freezeSelfTime * 3
+
+    it('la glace voulue prend dans l’aura, même sur une eau déjà brûlante', () => {
+      for (const tenace of [false, true]) {
+        // sans frémissement : agitée, la goutte seule sortait de l'aura — et
+        // gelait dehors, avec ou sans le trait
+        const sim = makeSim({ heatLossRate: 0, heatAgitation: 0 })
+        const i = sim.addParticle(0, 8, KIND_PLAYER)
+        run(sim, DEFAULT_PARAMS.boilTime * 2.5)
+        expect(sim.vapor[i]).toBeGreaterThan(0.9) // au bord de la vapeur
+        sim.gelTenace = tenace
+        sim.freezeIntent = true
+        run(sim, DUREE)
+        expect(sim.frozen[i], tenace ? 'avec' : 'sans').toBe(tenace ? 1 : 0)
+      }
+    })
+
+    it('le bloc y tient, et fond dès qu’on ne le veut plus', () => {
+      const sim = makeSim({ heatLossRate: 0, boilTime: 50 })
+      const i = sim.addParticle(0, 8, KIND_PLAYER)
+      sim.frost[i] = 1
+      sim.frozen[i] = 1
+      sim.gelTenace = true
+      sim.freezeIntent = true
+      run(sim, DEFAULT_PARAMS.heatThawTime * 8)
+      expect(sim.frozen[i]).toBe(1)
+      sim.freezeIntent = false
+      run(sim, DEFAULT_PARAMS.heatThawTime * 4)
+      expect(sim.frozen[i]).toBe(0)
+    })
+
+    it('la copie de prévision garde le trait : la trajectoire annoncée est la vraie', () => {
+      const sim = makeSim()
+      sim.addParticle(0, 800, KIND_PLAYER)
+      sim.gelTenace = true
+      expect(sim.copiePourPrevision().gelTenace).toBe(true)
+    })
+  })
+
   it('la vapeur qui s’attarde dans l’aura s’évapore — perte définitive', () => {
     // expansion et turbulence coupées : le nuage reste dans l'aura, on isole
     // la perte par évaporation

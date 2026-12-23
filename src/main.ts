@@ -744,6 +744,7 @@ import {
   transfoEntre,
   transfoTenue,
 } from './game/cycle'
+import { GEL_PARTOUT, glaceResiste, zoneChasseGlace, zoneLaisse } from './game/gelPartout'
 import type { EtatManuel } from './game/input'
 import {
   ECLAT_URL,
@@ -1585,6 +1586,8 @@ function poseSalleChoix(): void {
 // nœud 1 (game/leconGlace.ts) — son sas ne rend rien hors d'une run.
 const leconParAide = new URLSearchParams(location.search).get('lecon') === 'glace'
 if (leconParAide) voieIntercalaire = TABLEAU_LECON_GLACE
+// Aide au réglage : ?gel=partout donne le froid intérieur (gelPartoutTenu)
+const gelPartoutParAide = new URLSearchParams(location.search).get('gel') === 'partout'
 // Aide au level design : ?tableau=1&choix=2,1 (ou 2-1) ouvre directement la salle du
 // choix, montrée comme à 2 miroirs posés et 1 élément de capsule (le décor
 // seulement — le geste, lui, remplit les vrais compteurs de ce poste).
@@ -21604,8 +21607,7 @@ function restart(): void {
   endgame.spent = false
   endgame.wasAiming = false
   vortex.timer = 0
-  input.freezeIntent = false
-  input.gasIntent = false
+  input.impose('eau')
   // un éveil en cours reprend du début : la cryostase ressaisit l'échantillon
   if (eveil.etape !== 'off') lanceEveil(true)
   // chaque début de salle grave la progression de l'expédition principale
@@ -22521,7 +22523,24 @@ const CYCLE_PAR_ETAT = {
 function cycleGateActif(): boolean {
   return testLevel === null && level.etats !== 'libres'
 }
+// LE FROID INTÉRIEUR (game/gelPartout.ts) : la glace que le joueur choisit
+// tient là où le décor impose autre chose. Jamais à l'essai d'un tableau : la
+// salle s'y juge telle que tout le monde la jouera, et son auteur, qui a
+// l'amélioration, validerait une salle infranchissable sans elle.
+// Aide au réglage : ?gel=partout la donne d'office, essais compris, sans rien
+// écrire dans les registres.
+function gelPartoutTenu(): boolean {
+  if (gelPartoutParAide) return true
+  return (
+    testLevel === null &&
+    records.aAmelioration(GEL_PARTOUT) &&
+    (!cycleGateActif() ||
+      transfoTenue('solidification', records.eveilAcquis(), records.verrousCycle()))
+  )
+}
 input.peutDevenir = (vers) => {
+  const laisse = zoneLaisse(vers, input.etatManuel(), zoneImposee, gelPartoutTenu())
+  if (laisse !== null) return laisse
   if (!cycleGateActif()) return true
   const t = transfoEntre(
     CYCLE_PAR_ETAT[input.etatManuel()],
@@ -22554,11 +22573,15 @@ function majCadranEtats(zoneActive: ZoneForce): void {
   const verrousCycle = records.verrousCycle()
   const gate = cycleGateActif()
   const zone = zoneActive !== 'libre'
+  const droit = gelPartoutTenu()
+  const resiste = glaceResiste(zoneActive, input.glaceChoisie, droit)
   const sig = [
     cur,
     manetteActive,
     verrou,
     zoneActive,
+    droit,
+    resiste,
     gate,
     acquis.join('+'),
     verrousCycle.join('+'),
@@ -22589,8 +22612,12 @@ function majCadranEtats(zoneActive: ZoneForce): void {
     const t = estCur
       ? null
       : transfoEntre(CYCLE_PAR_ETAT[cur], CYCLE_PAR_ETAT[s.etat])
+    // le froid intérieur rouvre, dans une zone, les seuls logements qu'elle
+    // lui laisse : la glace, et le retour à l'état qu'elle impose
+    const laisse = zoneLaisse(s.etat, cur, zoneActive, droit)
     const tenue =
-      t !== null && (!gate || transfoTenue(t.id, acquis, verrousCycle))
+      laisse ??
+      (t !== null && (!gate || transfoTenue(t.id, acquis, verrousCycle)))
     // LES TROIS LOGEMENTS RESTENT TOUJOURS À LEUR PLACE. Un lien non tissé
     // ne cache plus son logement : il le GRISE, cadenas au coin. Avant, en
     // passant de liquide à glace, la vapeur (la SUBLIMATION, non tissée)
@@ -22605,21 +22632,26 @@ function majCadranEtats(zoneActive: ZoneForce): void {
     s.el.classList.toggle('st-refus', refuse)
     // PAS désactivé : le toucher (ou X/Y) sur un logement cadenassé passe
     // par le refus, qui l'avive et le dit — un bouton mort ne dit rien
-    s.el.disabled = zone
+    s.el.disabled = zone && laisse !== true
+    s.el.classList.toggle('st-permis', zone && laisse === true)
     label.textContent = !estCur && t ? t.nom : NOMS_ETAT[s.etat]
     if (verrouille) kbd.innerHTML = picto('verrou')
     else kbd.textContent = manetteActive ? s.pad : s.kbd
     kbd.hidden = estCur
     s.el.title = estCur
       ? 're-toucher : revenir liquide'
-      : verrouille
-        ? `${t?.nom} — mémoire non tissée. Passez par le liquide, ou tissez le lien à l’écran des MÉMOIRES.`
-        : (t?.desc ?? '')
+      : laisse === false
+        ? 'la zone le refuserait : lâchez la glace d’abord'
+        : verrouille
+          ? `${t?.nom} — mémoire non tissée. Passez par le liquide, ou tissez le lien à l’écran des MÉMOIRES.`
+          : (t?.desc ?? '')
   }
   statebarEl.classList.toggle('st-zone', zone)
   stateZoneEl.hidden = !zone
   if (zone)
-    stateZoneEl.innerHTML = `${picto('verrou')} ${ZONE_CAUSES[zoneActive]} — RÉGIME IMPOSÉ`
+    stateZoneEl.innerHTML = resiste
+      ? `${ZONE_CAUSES[zoneActive]} — VOTRE GLACE TIENT`
+      : `${picto('verrou')} ${ZONE_CAUSES[zoneActive]} — RÉGIME IMPOSÉ${droit && zoneChasseGlace(zoneActive) ? ', SAUF LA GLACE' : ''}`
 }
 
 // ---- LE DOSSIER DE DESCENTE : un carnet court, lu en jouant -------------
@@ -22757,6 +22789,7 @@ function majDossier(): void {
   const acquis = records.eveilAcquis()
   const verrous = records.verrousCycle()
   const gate = cycleGateActif()
+  const droit = gelPartoutTenu()
   const NOMS: Record<EtatManuel, string> = {
     eau: 'LIQUIDE',
     glace: 'GLACE',
@@ -22769,7 +22802,9 @@ function majDossier(): void {
       continue
     }
     const t = transfoEntre(CYCLE_PAR_ETAT[cur], CYCLE_PAR_ETAT[e])
-    const tenue = t !== null && (!gate || transfoTenue(t.id, acquis, verrous))
+    const tenue =
+      zoneLaisse(e, cur, zoneImposee, droit) ??
+      (t !== null && (!gate || transfoTenue(t.id, acquis, verrous)))
     if (!tenue) {
       cycle +=
         `<span class="do-etat verrou" title="${t ? t.nom : NOMS[e]} — mémoire non tissée : repasse par le liquide">` +
@@ -22778,7 +22813,7 @@ function majDossier(): void {
     }
     const g = gesteEtat(p, toucheDe(e), boutonDe(e))
     cycle +=
-      `<span class="do-etat" title="${t.nom}">${NOMS[e]}` +
+      `<span class="do-etat" title="${t?.nom ?? NOMS[e]}">${NOMS[e]}` +
       (g !== null ? `<kbd>${g}</kbd>` : '') +
       '</span>'
   }
@@ -22901,8 +22936,7 @@ function lanceEveil(force = false): void {
   eveil.ralenti = 1
   eveil.cible = 1
   // la cryostase tient l'échantillon : GLACE, quel que soit l'état d'avant
-  input.freezeIntent = true
-  input.gasIntent = false
+  input.impose('glace')
 }
 function carteEveil(carte: HTMLDivElement, montrer: boolean): void {
   if (montrer) {
@@ -23059,6 +23093,9 @@ let autoGazArme = true
 // la zone forcée actuellement TENUE par le corps (déclenchée à 95 %,
 // relâchée sous 85 %) — l'état, lui, persiste à la sortie
 let zoneTenue: number | null = null
+// …et l'état qu'elle impose, gardé pour qui demande entre deux images (le
+// garde des commandes) ou dessine hors de la boucle (le dossier)
+let zoneImposee: ZoneForce = 'libre'
 btnContinuer.addEventListener('click', () => {
   continuerVoulu = true
   btnContinuer.classList.remove('visible')
@@ -23533,10 +23570,12 @@ function corpsImage(now: number): boolean {
   } else {
     zoneTenue = null
   }
-  if (zoneActive !== 'libre') {
-    input.freezeIntent = zoneActive === 'glace'
-    input.gasIntent = zoneActive === 'vapeur'
-  }
+  zoneImposee = zoneActive
+  sim.gelTenace = gelPartoutTenu() // acheté en cours de route, il vaut aussitôt
+  // la glace choisie résiste à la zone pour qui a le froid intérieur : tout
+  // le reste s'impose comme avant
+  if (zoneActive !== 'libre' && !glaceResiste(zoneActive, input.glaceChoisie, sim.gelTenace))
+    input.impose(zoneActive)
   // la cuve de la pause est à part : le corps de la partie était peut-être
   // en glace, le sien reste en eau
   sim.freezeIntent = vitrinePause ? false : input.freezeIntent
@@ -25066,10 +25105,9 @@ function corpsImage(now: number): boolean {
     }
   }
   // dans une zone imposée, le sélecteur se grise : le choix n'est plus offert
+  // (majCadranEtats coupe les boutons lui-même : il sait lesquels le froid
+  // intérieur laisse ouverts)
   const locked = zoneActive !== 'libre'
-  stateEau.disabled = locked
-  stateGlace.disabled = locked
-  stateVapeur.disabled = locked
   document.body.classList.toggle('state-locked', locked)
   posePicto(btnSound, audio.enabled ? 'son' : 'muet')
 
@@ -25522,6 +25560,9 @@ function corpsImage(now: number): boolean {
     autoGazArme &&
     sim.chauffeFrac >= 0.95 &&
     !input.gasIntent &&
+    // la glace choisie tient aussi devant la chaudière ; le déclencheur reste
+    // armé, et rendre la glace dans l'aura fait bouillir comme avant
+    !(sim.gelTenace && input.glaceChoisie) &&
     !tableauDone &&
     !sim.dispersed &&
     !input.paused

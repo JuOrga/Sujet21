@@ -29,7 +29,7 @@ describe('le cadran des états', () => {
   })
 
   it('un logement cadenassé reste touchable : le refus se dit', () => {
-    expect(corps('majCadranEtats')).toContain('s.el.disabled = zone\n')
+    expect(corps('majCadranEtats')).toContain('s.el.disabled = zone && laisse !== true\n')
   })
 
   it('le style grise le logement et montre le cadenas même au doigt', () => {

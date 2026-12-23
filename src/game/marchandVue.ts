@@ -16,7 +16,7 @@
 
 import { transfoTenue } from './cycle'
 import { ARTICLES_COMPTOIR } from './hub'
-import { AMELIORATIONS, orbesEnVente } from './marchand'
+import { AMELIORATIONS, manquePour, orbesEnVente } from './marchand'
 import { iconeMonnaieHTML } from './metaAssets'
 
 export type RayonMarchandId = 'orbes' | 'ameliorations' | 'provisions'
@@ -67,6 +67,7 @@ export function rayonMarchand(id: string): RayonMarchand {
 export type EtatArticle =
   | 'a-vendre'
   | 'trop-cher'
+  | 'fermee' // il manque la transformation sans laquelle elle ne sert à rien
   | 'en-poche' // un orbe acheté ou trouvé, pas encore dépensé
   | 'tissee' // la transformation de l'orbe est gravée
   | 'offerte' // la transformation est tenue d'origine : l'orbe ne sert pas
@@ -81,6 +82,8 @@ export interface ArticleMarchand {
   detail: string
   prix: number // en mémoire
   etat: EtatArticle
+  /** la transformation à tisser d'abord, quand l'article est fermé */
+  manque?: string
 }
 
 /** Ce que l'écran lit des registres — un instantané, pas les registres. */
@@ -119,15 +122,19 @@ export function articlesDuRayon(rayon: RayonMarchandId, s: EtatRegistres): Artic
               : paye(o.prix, s.memoire),
       }))
     case 'ameliorations':
-      return AMELIORATIONS.map((a) => ({
-        id: a.id,
-        rayon,
-        icone: a.icone,
-        nom: a.nom,
-        detail: a.detail,
-        prix: a.prix,
-        etat: s.ameliorations.includes(a.id) ? 'acquise' : paye(a.prix, s.memoire),
-      }))
+      return AMELIORATIONS.map((a) => {
+        const manque = manquePour(a, s.tissees, s.verrous)
+        return {
+          id: a.id,
+          rayon,
+          icone: a.icone,
+          nom: a.nom,
+          detail: a.detail,
+          prix: a.prix,
+          etat: s.ameliorations.includes(a.id) ? 'acquise' : manque ? 'fermee' : paye(a.prix, s.memoire),
+          ...(manque ? { manque } : {}),
+        }
+      })
     case 'provisions':
       return ARTICLES_COMPTOIR.map((a) => ({
         id: a.id,
@@ -151,11 +158,17 @@ export function iconeArticleHTML(a: ArticleMarchand): string {
 
 /** Tenu : l'article est déjà à soi, d'une façon ou d'une autre. */
 export function tenu(a: ArticleMarchand): boolean {
-  return a.etat !== 'a-vendre' && a.etat !== 'trop-cher'
+  return a.etat !== 'a-vendre' && a.etat !== 'trop-cher' && a.etat !== 'fermee'
 }
 
 export function achetable(a: ArticleMarchand): boolean {
   return a.etat === 'a-vendre'
+}
+
+/** À l'étal, mais pas pour l'instant : la mémoire manque, ou ce qu'il faut
+ *  tenir d'abord. */
+export function ferme(a: ArticleMarchand): boolean {
+  return !tenu(a) && !achetable(a)
 }
 
 export type FiltreMarchand = 'tous' | 'ok' | 'tenus'
@@ -197,6 +210,7 @@ export function badge(a: ArticleMarchand): string {
  *  se fait pas. */
 export function etatCourt(a: ArticleMarchand): string {
   if (a.etat === 'trop-cher') return 'TROP CHER'
+  if (a.etat === 'fermee') return `EXIGE ${a.manque}`
   if (a.etat === 'a-vendre') return rayonMarchand(a.rayon).tenue
   return badge(a)
 }
@@ -208,6 +222,7 @@ export function libellePrix(prix: number): string {
 /** Le solde après l'achat, ou ce qui manque. */
 export function apresAchat(a: ArticleMarchand, memoire: number): string {
   if (tenu(a)) return 'déjà à vous'
+  if (a.etat === 'fermee') return `il faut d’abord la ${a.manque?.toLowerCase()}`
   const reste = memoire - a.prix
   return reste >= 0 ? `reste ${reste} mémoire` : `manque ${-reste} mémoire`
 }
@@ -219,6 +234,8 @@ export function libelleBouton(a: ArticleMarchand): string {
       return `ACHETER — ${libellePrix(a.prix)}`
     case 'trop-cher':
       return 'MÉMOIRE INSUFFISANTE'
+    case 'fermee':
+      return `D’ABORD LA ${a.manque}`
     case 'en-poche':
       return '✓ EN POCHE — À TISSER AUX MÉMOIRES'
     case 'tissee':

@@ -5680,6 +5680,8 @@
          badge nomme la cause — l'interface dit POURQUOI les boutons se taisent */
       #statebar.st-zone button { opacity: 0.55; }
       #statebar.st-zone button.st-cur { opacity: 1; }
+      /* le froid intérieur garde ces logements ouverts malgré la zone */
+      #statebar.st-zone button.st-permis { opacity: 0.95; }
       #state-zone {
         position: absolute;
         top: -24px;
@@ -5701,6 +5703,9 @@
         #state-zone { top: -20px; }
       }
       @media (max-width: 700px), (pointer: coarse) and (max-height: 620px) {
+        /* le cadran est collé au bord droit : centré sur lui, le badge de
+           zone sortait de l'écran — il se cale à droite et s'étend à gauche */
+        #state-zone { left: auto; right: 0; transform: none; }
         /* au doigt : colonne à droite, sous le pouce */
         #statebar {
           left: auto;

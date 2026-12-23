@@ -451,7 +451,9 @@ Dans l'ordre, une PR vers `dev` par étape :
   depuis la régie en mode concepteur. Trois rayons, tous payés en
   mémoire : les orbes (transformations non mystères, hors solidification), les **améliorations
   durables** (`AMELIORATIONS` : réserve élargie +0,5 L, second échantillon
-  +1 vie, flair de cachette — trois pour commencer, à étoffer), les
+  +1 vie, soupape de secours, flair de cachette, et le **froid intérieur** :
+  se changer en glace partout, zones imposées et chaudières comprises —
+  `src/game/gelPartout.ts`, fermé tant que la solidification manque), les
   provisions du comptoir (les mêmes que les alcôves). Le rail des rayons
   à gauche, l'étal au centre (filtre TOUS / ABORDABLES / ACQUIS), la fiche
   de l'article à droite avec le bouton d'achat. À la manette

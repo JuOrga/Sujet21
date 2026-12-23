@@ -23,6 +23,7 @@ import {
   badge,
   compteRayon,
   etatCourt,
+  ferme,
   filtre,
   filtreSuivant,
   iconeArticleHTML,
@@ -150,11 +151,11 @@ export class EcranMarchand {
         const on = a.id === this.sel
         const b = badge(a)
         return (
-          `<button type="button" class="mr-article${on ? ' on' : ''}${tenu(a) ? ' mr-tenu' : ''}${a.etat === 'trop-cher' ? ' mr-cher' : ''}" data-article="${esc(a.id)}">` +
+          `<button type="button" class="mr-article${on ? ' on' : ''}${tenu(a) ? ' mr-tenu' : ''}${ferme(a) ? ' mr-cher' : ''}" data-article="${esc(a.id)}">` +
           `<span class="mr-article-tete">${iconeArticleHTML(a)}<span><b>${esc(a.nom)}</b><small>${esc(r.nom)}</small></span></span>` +
           `<span class="mr-article-txt">${esc(a.detail)}</span>` +
           `<span class="mr-badge${b ? '' : ' mr-badge--vide'}">${esc(b)}</span>` +
-          `<span class="mr-article-pied"><u class="${a.etat === 'trop-cher' ? 'mr-rouge' : ''}">${tenu(a) ? '—' : libellePrix(a.prix)}</u><em class="${a.etat === 'trop-cher' ? 'mr-rouge' : tenu(a) ? 'mr-vert' : ''}">${esc(etatCourt(a))}</em></span>` +
+          `<span class="mr-article-pied"><u class="${ferme(a) ? 'mr-rouge' : ''}">${tenu(a) ? '—' : libellePrix(a.prix)}</u><em class="${ferme(a) ? 'mr-rouge' : tenu(a) ? 'mr-vert' : ''}">${esc(etatCourt(a))}</em></span>` +
           `</button>`
         )
       })
@@ -175,7 +176,7 @@ export class EcranMarchand {
       `<div class="mr-fiche-titres"><span class="mr-etiquette" style="color:${r.teinte}">${esc(r.nom)}${b ? ` · ${esc(b)}` : ''}</span><h3>${esc(a.nom)}</h3></div>` +
       `<p class="mr-texte">${esc(a.detail)}</p>` +
       `<div class="mr-stats"><div><span>TENUE</span><b class="mr-vert">${esc(r.tenue)}</b></div>` +
-      `<div><span>APRÈS ACHAT</span><b class="${a.etat === 'trop-cher' ? 'mr-rouge' : ''}">${esc(apresAchat(a, memoire))}</b></div></div>` +
+      `<div><span>APRÈS ACHAT</span><b class="${ferme(a) ? 'mr-rouge' : ''}">${esc(apresAchat(a, memoire))}</b></div></div>` +
       `<button type="button" id="mr-acheter" class="${ok ? 'mr-ok' : tenu(a) ? 'mr-fait' : 'mr-non'}"${ok ? '' : ' disabled'}>${esc(libelleBouton(a))}</button>`
   }
 
