@@ -748,3 +748,27 @@ describe('traceLaser — le filtre des boîtes : un pas ne teste que ce qui est 
     }
   })
 })
+
+describe('traceLaser — le miroir, geste de l’arbre', () => {
+  const eau = dalleEau(-50, 50)
+  it('le faisceau entré dans le corps repart où l’on vise, sans se plier en sortant', () => {
+    const d = Math.SQRT1_2
+    const t = traceLaser({ x: -900, y: 0, angle: 0 }, monde({ eau, miroir: { dx: d, dy: d } }))
+    const fin = t.points[t.points.length - 1]
+    // une droite à 45° depuis l'entrée du corps, jusqu'au plafond
+    expect(fin.y).toBeGreaterThan(580)
+    expect(fin.x - fin.y).toBeCloseTo(-50, -1)
+  })
+
+  it('une fois par faisceau : renvoyé en arrière, il quitte le corps et s’en va', () => {
+    const t = traceLaser({ x: -900, y: 0, angle: 0 }, monde({ eau, miroir: { dx: -1, dy: 0 } }))
+    expect(t.points.length).toBeLessThan(6)
+    expect(t.points[t.points.length - 1].x).toBeLessThan(-980)
+  })
+
+  it('sans le geste, l’eau réfracte comme avant', () => {
+    const a = traceLaser({ x: -900, y: -300, angle: 20 }, monde({ eau }))
+    const b = traceLaser({ x: -900, y: -300, angle: 20 }, monde({ eau, miroir: null }))
+    expect(b.points).toEqual(a.points)
+  })
+})

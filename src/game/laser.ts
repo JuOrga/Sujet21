@@ -108,6 +108,9 @@ export interface TraceMonde {
    * Absent (l'éditeur, les tests), les trois requêtes séparées répondent
    * — même résultat, trois parcours de voisins au lieu d'un. */
   milieu?: (x: number, y: number) => number
+  /** LE MIROIR (geste de l'arbre) : la direction (unitaire) où repart un
+   * faisceau qui entre dans l'eau du corps. Absent : l'eau réfracte. */
+  miroir?: { dx: number; dy: number } | null
 }
 
 export interface TraceResultat {
@@ -425,6 +428,10 @@ export function traceLaser(em: LaserDef, monde: TraceMonde): TraceResultat {
   let dansVapeur = monde.vapeur !== null && monde.vapeur(em.x, em.y)
   if (dansVapeur) points[0].plasma = true
   let railsPris = 0
+  // le miroir ne sert qu'une fois par faisceau : un rayon qui revient dans le
+  // corps après lui avoir obéi se réfracte, il ne tourne pas en rond
+  let miroirServi = false
+  let dansMiroir = false
   let capSursis = 0 // distance à parcourir avant de pouvoir reprendre un rail
   // le filtre des boîtes (voir plus haut) : un segment droit démarre ici,
   // et redémarre à chaque changement de direction ou de position
@@ -598,7 +605,24 @@ export function traceLaser(em: LaserDef, monde: TraceMonde): TraceResultat {
     // sortir trop à plat le RÉFLÉCHIT sous la surface (réflexion totale).
     if (refracte) {
       const la = milieu < 0 ? monde.eau!.dedans(x, y) : (milieu & MILIEU_EAU) !== 0
-      if (la !== dansEau) {
+      if (la && !dansEau && monde.miroir && !miroirServi) {
+        miroirServi = true
+        dansMiroir = true
+        dansEau = true
+        points.push({ x, y, eau: true })
+        dx = monde.miroir.dx
+        dy = monde.miroir.dy
+        filtre.segment(x, y, dx, dy)
+        sSeg = 0
+      } else if (dansMiroir) {
+        // il traverse le corps tout droit vers le point visé, sans se plier
+        // en sortant : ce qu'on vise est ce qu'on touche
+        if (!la) {
+          dansMiroir = false
+          dansEau = false
+          points.push({ x, y, eau: false })
+        }
+      } else if (la !== dansEau) {
         if (dioptres >= LASER_MAX_REFRACT) {
           points.push({ x, y })
           return { points, touchees, railsSuivis, rebondsGlace: bounces } // trop de gouttes : le faisceau se diffuse

@@ -55,6 +55,23 @@ export interface CoupelleSim {
 /** LE PLANCHER DU TIR DE GLACE : un éclat n'a jamais moins de particules, et le corps n'en garde jamais moins. */
 export const ECLAT_MIN = 3
 export const KIND_PLAYER = 1
+
+// LES MARQUES DES GESTES (sim/gestes.ts) : ce qu'une particule est en train
+// de faire pour un geste de l'arbre. Elle voyage avec la particule (le re-tri
+// spatial change les indices toutes les 0,25 s : aucun geste ne peut retenir
+// une liste d'indices). 0 = rien, l'immense majorité du temps.
+export const MARQUE_RIEN = 0
+export const MARQUE_PART = 1 // la part laissée : elle attend, rien ne la reprend au contact
+export const MARQUE_RAPPEL = 2 // la part rappelée, en route vers le corps
+export const MARQUE_BOULET = 3 // le paquet du dash d'eau, tenu d'un bloc
+export const MARQUE_ECLAT = 4 // un éclat tiré au second geste : il reste glace
+export const MARQUE_FIGE = 5 // cale ou mue : de la glace clouée, un bloc de la salle
+export const MARQUE_COQUE = 6 // la coque de glace autour du corps
+export const MARQUE_COEUR = 7 // le gaz enfermé dans la capsule
+export const MARQUE_BRAS = 8 // le filament : au corps, où qu'il s'étire
+export const MARQUE_COLLE = 9 // la pointe du grappin, collée à la paroi
+export const MARQUE_ANCRE = 10 // le bout du corps que l'ancrage tient
+export const MARQUE_BUE = 11 // une goutte que l'aspiration amène au nuage
 // Les bits du MILIEU rendus par milieuAt (le traceur laser les lit) :
 // la glace au contact, l'eau liquide (au sens de liquidAt), la vapeur.
 export const MILIEU_GLACE = 1
@@ -209,6 +226,10 @@ export class FluidSim {
   density: Float32Array
   kind: Uint8Array
   cooldown: Float32Array
+  // les gestes de l'arbre : la marque (MARQUE_*) et, selon elle, un rang dans
+  // le bras, ou le numéro du tir ou du bloc auquel la particule appartient
+  marque: Uint8Array
+  place: Float32Array
   labels: Int32Array
   // Glace (§6) : givre 0 → 1, puis gel. Un amas gelé est un bloc RIGIDE et
   // BALISTIQUE : il garde son élan (vitesse commune à l'amas), pousse le
@@ -256,14 +277,14 @@ export class FluidSim {
   // JAMAIS. Le drapeau tombe dès que la particule retrouve le corps du rail
   // ailleurs qu'au terminus : un second voyage reste possible.
   private readonly livreParChamp: Uint8Array
-  private readonly welded: Uint8Array // gelée au contact d'une plaque : soudée
+  readonly welded: Uint8Array // gelée au contact d'une plaque : soudée
   // LE SOUFFLE EN VOL : vapeur chassée par un dash, qui ne vous appartient
   // plus. Elle reste GAZ le temps du voyage (sinon elle se condense en l'air
   // et le rappel de condensation la ramène au corps — « tout est récupéré
   // immédiatement ») et perle sur la première paroi touchée. Un compte à
   // rebours l'empêche de flotter indéfiniment : à bout de course, elle perle
   // sur place.
-  private readonly souffle: Float32Array // > 0 : secondes de vol restantes
+  readonly souffle: Float32Array // > 0 : secondes de vol restantes
   // MATIÈRE DU CORPS égarée : goutte éjectée, gerbe de péage, ou fragment
   // que le remous d'un tir a détaché. Elle reste À VOUS : une fois son délai
   // purgé, si elle traîne à portée du corps, elle est rappelée d'elle-même —
@@ -307,10 +328,10 @@ export class FluidSim {
   // blocs — refaire le parcours en profondeur à chaque pas était LE poste
   // dominant de la phase palet. Tableau dédié : relabel() écrase `labels`
   // pour la détection du corps, il ne doit pas corrompre ce cache.
-  private readonly iceLabels: Int32Array
+  readonly iceLabels: Int32Array
   private iceComps = 0 // composantes du dernier étiquetage
   private iceLabelTtl = 0 // pas restants avant rafraîchissement de sécurité
-  private iceDirty = true // un gel/dégel/retrait vient d'avoir lieu
+  iceDirty = true // un gel/dégel/retrait vient d'avoir lieu
   private readonly compScratch: Int32Array // compteur par composante (relabel)
   private readonly compLiquide: Int32Array // liquide du corps par composante (relabel)
   private readonly relabelScratch: Int32Array // candidats voisins (relabel/icePass), collectés sans rappel
@@ -360,7 +381,7 @@ export class FluidSim {
   private readonly conduitRayon: Float32Array // rayon du tube retenu
   private readonly conduitQX: Float32Array // le point de l'axe le plus proche
   private readonly conduitQY: Float32Array
-  private contactMat: Int8Array // -1 aucun, sinon matériau du contact solide
+  contactMat: Int8Array // -1 aucun, sinon matériau du contact solide
   private contactNX: Float32Array
   private contactNY: Float32Array
   private contactVn: Float32Array // vitesse normale entrante avant résolution
@@ -426,6 +447,15 @@ export class FluidSim {
   // LA GLACE VI (game/gelPartout.ts) : la glace VOULUE prend et tient
   // aussi dans l'aura d'une chaudière, qui l'empêchait et la faisait fondre.
   gelTenace = false
+  // LES GESTES DE L'ARBRE, côté solveur (sim/gestes.ts les tient à jour) :
+  // combien de particules sont clouées en blocs (cale, mue), le bloc que le
+  // corps n'a pas encore quitté (la mue : on naît DANS sa coque vide, elle ne
+  // doit pas l'enfermer), et l'abri de la coque : ce qu'elle entoure ne sent
+  // ni l'éponge, ni le vide, ni les courants.
+  figes = 0
+  goutteBues = 0 // gouttes amenées au nuage par l'aspiration, depuis le début
+  corpsDansFige = -1
+  abrite = false
   // LE JET LUI-MÊME (« tuyère », « surpresseur ») : le geste unique n'avait
   // aucune carte. La VITESSE change ce que pousse chaque goutte — le
   // rendement en volume ; le DÉBIT change combien partent par seconde — la
@@ -498,6 +528,8 @@ export class FluidSim {
     this.density = new Float32Array(capacity)
     this.kind = new Uint8Array(capacity)
     this.cooldown = new Float32Array(capacity)
+    this.marque = new Uint8Array(capacity)
+    this.place = new Float32Array(capacity)
     this.labels = new Int32Array(capacity)
     this.frost = new Float32Array(capacity)
     this.frozen = new Uint8Array(capacity)
@@ -555,7 +587,7 @@ export class FluidSim {
     this.conduitRayon = new Float32Array(capacity)
     this.conduitQX = new Float32Array(capacity)
     this.conduitQY = new Float32Array(capacity)
-    this.contactMat = new Int8Array(capacity)
+    this.contactMat = new Int8Array(capacity).fill(-1)
     this.contactNX = new Float32Array(capacity)
     this.contactNY = new Float32Array(capacity)
     this.contactVn = new Float32Array(capacity)
@@ -1200,6 +1232,8 @@ export class FluidSim {
       this.welded[i] = this.welded[last]
       this.souffle[i] = this.souffle[last]
       this.duCorps[i] = this.duCorps[last]
+      this.marque[i] = this.marque[last]
+      this.place[i] = this.place[last]
     }
     this.count = last
   }
@@ -1223,6 +1257,8 @@ export class FluidSim {
     this.welded[i] = 0
     this.souffle[i] = 0
     this.duCorps[i] = 0
+    this.marque[i] = MARQUE_RIEN
+    this.place[i] = 0
     if (kind === KIND_PLAYER) this.playerCount++
     return i
   }
@@ -1591,7 +1627,7 @@ export class FluidSim {
   }
 
   /** Le rayon du corps ramassé en disque compact (pavage hexagonal). */
-  private rayonCompact(): number {
+  rayonCompact(): number {
     const s = this.params.particleSpacing
     return Math.sqrt((this.stats.count * s * s * Math.sqrt(3) * 0.5) / Math.PI)
   }
@@ -1690,7 +1726,7 @@ export class FluidSim {
       this.dvX[i] = 0 // scratch : 1 = rappelée ce pas-ci (dvX est libre hors step)
       if (this.frozen[i] === 1 || this.gaseous[i] === 1) continue
       if (this.kind[i] !== KIND_PLAYER) {
-        if (this.kind[i] !== KIND_FREE || this.cooldown[i] > 0) continue
+        if (this.kind[i] !== KIND_FREE || this.cooldown[i] > 0 || this.marque[i] !== MARQUE_RIEN) continue
         const fx = cx - this.posX[i]
         const fy = cy - this.posY[i]
         if (fx * fx + fy * fy > capture2) continue
@@ -1778,13 +1814,16 @@ export class FluidSim {
     }
   }
 
-  transfoVapeur(): void {
+  /** `sansPeage` : la MUE a déjà payé (la coque vide qui reste derrière,
+   *  sim/gestes.ts) — la bascule ne prélève pas en plus sa gerbe de gouttes. */
+  transfoVapeur(sansPeage = false): void {
     if (this.dispersed) return
     const p = this.params
     if (!this.premiereVapeurRendue) {
       this.premiereVapeurRendue = true
       this.dashBudget = this.dashBudgetMax
     }
+    if (sansPeage) return
     this.updatePlayerStats()
     const toll = Math.floor(
       this.playerCount * p.vaporTollFrac * this.vaporTollFactor,
@@ -2150,6 +2189,7 @@ export class FluidSim {
       const x = this.posX[i]
       const y = this.posY[i]
       if (x < c.minX || x > c.maxX || y < c.minY || y > c.maxY) continue
+      if (this.abrite && this.kind[i] === KIND_PLAYER) continue // sous sa coque
       const k = this.frozen[i] === 1 ? grip : blend
       this.velX[i] += (tx - this.velX[i]) * k
       this.velY[i] += (ty - this.velY[i]) * k
@@ -2180,9 +2220,9 @@ export class FluidSim {
   // (processCold), il ne se disperse pas et n'est pas rappelé. Le corps
   // rétrécit ; à ECLAT_MIN particules, il ne tire plus — mais il a fallu
   // trois cents tirs. Rend le nombre de particules parties.
-  lanceEclat(aimX: number, aimY: number): number {
+  lanceEclat(aimX: number, aimY: number, part = this.params.glaceTir, marque = MARQUE_RIEN, numero = 0): number {
     const p = this.params
-    if (this.dispersed || p.glaceTir <= 0) return 0
+    if (this.dispersed || part <= 0) return 0
     this.updatePlayerStats()
     let joueur = 0
     let geles = 0
@@ -2199,7 +2239,7 @@ export class FluidSim {
     dx /= d
     dy /= d
     const power = Math.min(1, d / Math.max(1, p.gasDashRange))
-    let n = Math.max(ECLAT_MIN, Math.round(joueur * p.glaceTir))
+    let n = Math.max(ECLAT_MIN, Math.round(joueur * part))
     n = Math.min(n, joueur - ECLAT_MIN)
     if (n < 1) return 0
     const front: { i: number; s: number }[] = []
@@ -2219,6 +2259,8 @@ export class FluidSim {
       this.kind[i] = KIND_FREE
       this.playerCount--
       this.cooldown[i] = 0
+      this.marque[i] = marque
+      this.place[i] = numero
       this.posX[i] += dx * recul
       this.posY[i] += dy * recul
       this.prdX[i] = this.posX[i]
@@ -2386,11 +2428,13 @@ export class FluidSim {
       [this.velX, c.velX], [this.velY, c.velY], [this.cooldown, c.cooldown], [this.frost, c.frost],
       [this.vapor, c.vapor], [this.ionise, c.ionise], [this.gasLink, c.gasLink], [this.contactTime, c.contactTime],
       [this.contactNX, c.contactNX], [this.contactNY, c.contactNY], [this.contactVn, c.contactVn], [this.souffle, c.souffle],
+      [this.place, c.place],
     ]
     for (const [a, b] of flottants) b.set(a.subarray(0, n))
     const entiers: [Uint8Array | Int8Array | Int32Array, Uint8Array | Int8Array | Int32Array][] = [
       [this.kind, c.kind], [this.frozen, c.frozen], [this.gaseous, c.gaseous], [this.welded, c.welded],
       [this.duCorps, c.duCorps], [this.labels, c.labels], [this.iceLabels, c.iceLabels], [this.contactMat, c.contactMat],
+      [this.marque, c.marque],
     ]
     for (const [a, b] of entiers) b.set(a.subarray(0, n))
     c.baseVolume = this.baseVolume
@@ -2412,6 +2456,9 @@ export class FluidSim {
     c.priseSasGlaceFactor = this.priseSasGlaceFactor
     c.glisseGlaceFactor = this.glisseGlaceFactor
     c.gelTenace = this.gelTenace
+    c.figes = this.figes
+    c.corpsDansFige = this.corpsDansFige
+    c.abrite = this.abrite
     c.jetVitesseFactor = this.jetVitesseFactor
     c.jetDebitFactor = this.jetDebitFactor
     c.iceDirty = true
@@ -2464,6 +2511,8 @@ export class FluidSim {
     permuteI(this.welded)
     permuteF(this.souffle)
     permuteI(this.duCorps)
+    permuteI(this.marque)
+    permuteF(this.place)
     permuteI(this.labels)
     permuteI(this.iceLabels)
     permuteI(this.contactMat)
@@ -2734,6 +2783,7 @@ export class FluidSim {
 
     // 3. Obstacles solides (parois, cellules d'éponge saturées)
     this.resolveObstacles(dt)
+    if (this.figes > 0) this.butteAuxFiges(dt)
 
     // 3bis. Bords du monde (contact enregistré pour la glace : elle rebondit)
     const b = this.bounds
@@ -3112,7 +3162,7 @@ export class FluidSim {
     let impX = 0
     let impY = 0
     for (let i = 0; i < this.count; i++) {
-      if (this.duCorps[i] === 0 || this.kind[i] === KIND_PLAYER) continue
+      if (this.duCorps[i] === 0 || this.kind[i] === KIND_PLAYER || this.marque[i] !== MARQUE_RIEN) continue
       if (this.cooldown[i] > 0 || this.frozen[i] === 1 || this.gaseous[i] === 1)
         continue
       const dx = cx - this.posX[i]
@@ -3534,7 +3584,7 @@ export class FluidSim {
         for (let cy = cy0; cy <= cy1; cy++) {
           for (let cx = cx0; cx <= cx1; cx++) {
             const cell = cy * d.cols + cx
-            if (etatLiquide && !sp.isSolid(cell)) continue
+            if ((etatLiquide || (this.abrite && this.kind[i] === KIND_PLAYER)) && !sp.isSolid(cell)) continue
             const cb = sp.cellBounds(cell)
             boxContact(x, y, cb, cp)
             const sep = cp.dist - rp
@@ -3552,6 +3602,44 @@ export class FluidSim {
 
       this.prdX[i] = x
       this.prdY[i] = y
+    }
+  }
+
+  // LES BLOCS CLOUÉS (cale, mue) : chaque particule figée est un petit disque
+  // dur. Tout bute dessus, dans tout état, comme sur une paroi — c'est ce qui
+  // en fait une marche ou un bouchon, à la forme exacte de la glace laissée.
+  private butteAuxFiges(dt: number): void {
+    const p = this.params
+    const n = this.count
+    const R = p.particleSpacing * 1.15
+    const { marque, posX, posY, prdX, prdY, scratchCP } = this
+    const buf = this.relabelScratch
+    const invDt = 1 / dt
+    for (let i = 0; i < n; i++) {
+      if (marque[i] === MARQUE_FIGE) {
+        prdX[i] = posX[i]
+        prdY[i] = posY[i]
+        continue
+      }
+      const corps = this.kind[i] === KIND_PLAYER
+      const fin = this.grid.collect(prdX, prdY, prdX[i], prdY[i], R + 2, i, buf, 0, buf.length)
+      for (let e = 0; e < fin; e++) {
+        const j = buf[e]
+        if (marque[j] !== MARQUE_FIGE) continue
+        if (corps && this.place[j] === this.corpsDansFige) continue
+        const dx = prdX[i] - posX[j]
+        const dy = prdY[i] - posY[j]
+        const d = Math.hypot(dx, dy)
+        if (d >= R || d < 1e-6) continue
+        scratchCP.nx = dx / d
+        scratchCP.ny = dy / d
+        this.contactVn[i] = ((prdX[i] - posX[i]) * scratchCP.nx + (prdY[i] - posY[i]) * scratchCP.ny) * invDt
+        prdX[i] = posX[j] + scratchCP.nx * R
+        prdY[i] = posY[j] + scratchCP.ny * R
+        this.contactMat[i] = MAT_WALL
+        this.contactNX[i] = scratchCP.nx
+        this.contactNY[i] = scratchCP.ny
+      }
     }
   }
 
@@ -3714,6 +3802,10 @@ export class FluidSim {
       if (this.frozen[i] === 1) {
         i++
         continue // la glace n'est pas engluée : un bloc glisse sur l'éponge
+      }
+      if (this.abrite && this.kind[i] === KIND_PLAYER) {
+        i++
+        continue // sous sa coque : l'eau n'est pas dans l'éponge, elle la traverse
       }
       if (this.gaseous[i] === 1) {
         i++
@@ -3977,7 +4069,8 @@ export class FluidSim {
           if (f > exposure) exposure = Math.min(1, f)
         }
       }
-      this.welded[i] = this.frozen[i] === 1 && minSep <= 1 ? 1 : 0
+      this.welded[i] = 
+        this.frozen[i] === 1 && (minSep <= 1 || this.marque[i] === MARQUE_FIGE) ? 1 : 0
 
       // Radiateur (tableau 4) : l'aura de chaleur, symétrique de l'aura de gel
       const heat = this.heatExposureAt(x, y)
@@ -3999,6 +4092,14 @@ export class FluidSim {
           this.gasLink[i] = 1
           continue
         }
+      }
+      // LE CŒUR DE LA CAPSULE : du gaz enfermé, que rien ne condense dedans
+      if (this.marque[i] === MARQUE_COEUR) {
+        this.vapor[i] = 1
+        this.gaseous[i] = 1
+        this.gasLink[i] = 1
+        this.frost[i] = 0
+        continue
       }
       const wantGas =
         this.gasIntent && this.kind[i] === KIND_PLAYER && this.frozen[i] === 0
@@ -4040,7 +4141,7 @@ export class FluidSim {
       // Givre : jamais sur la vapeur — le froid doit d'abord la condenser.
       // La chaleur empêche la prise, et dégèle bien plus vite qu'à l'air libre.
       const wanted =
-        intent && this.kind[i] === KIND_PLAYER && this.gaseous[i] === 0
+        (intent || this.marque[i] === MARQUE_COQUE) && this.kind[i] === KIND_PLAYER && this.gaseous[i] === 0
       const canFrost =
         this.gaseous[i] === 0 && vap < 0.5 && (heat <= 0 || brave)
       const rate = canFrost
@@ -4052,7 +4153,12 @@ export class FluidSim {
           this.frozen[i] = 1 // la vitesse est conservée
           this.iceDirty = true // la structure des amas vient de changer
         }
-      } else if (p.glaceTir > 0 && this.frozen[i] === 1 && this.kind[i] !== KIND_PLAYER) {
+      } else if (
+        this.frozen[i] === 1 &&
+        this.kind[i] !== KIND_PLAYER &&
+        (p.glaceTir > 0 ||
+          ((this.marque[i] === MARQUE_ECLAT || this.marque[i] === MARQUE_FIGE) && heat <= 0))
+      ) {
         // UN ÉCLAT TIRÉ RESTE GLACE (le concepteur, 17/09 : « il reste en
         // glace dans la salle ») : sans l'intention, qui ne vaut que pour le
         // corps, il fondrait en thawTime — les éclats s'accumulent, rebondissent
@@ -4186,7 +4292,9 @@ export class FluidSim {
     let comps: number
     if (this.iceDirty || --this.iceLabelTtl <= 0) {
       const forEachIce = (i: number, cb: (j: number) => void) => {
-        if (frozen[i] === 0) return // le liquide : singletons, hors des blocs
+        // le liquide : singletons, hors des blocs ; une cale aussi, clouée —
+        // sinon le palet qui la touche se soude à elle au lieu d'y rebondir
+        if (frozen[i] === 0 || this.marque[i] === MARQUE_FIGE) return
         const xi = prdX[i]
         const yi = prdY[i]
         const end = grid.collect(
@@ -4202,7 +4310,7 @@ export class FluidSim {
         )
         for (let e = 0; e < end; e++) {
           const j = scratch[e]
-          if (frozen[j] === 0) continue
+          if (frozen[j] === 0 || this.marque[j] === MARQUE_FIGE) continue
           const dx = xi - prdX[j]
           const dy = yi - prdY[j]
           if (dx * dx + dy * dy <= linkR2) cb(j)
@@ -4465,7 +4573,11 @@ export class FluidSim {
     // le parcours en profondeur ne paie plus deux couches de fermetures par
     // particule visitée (relabel était le pic CPU périodique de la frame).
     const scratch = this.relabelScratch
+    // une part laissée, une cale, une mue : dans la salle, plus dans le corps
+    const marque = this.marque
+    const aPart = (i: number): boolean => marque[i] === MARQUE_PART || marque[i] === MARQUE_FIGE
     const forEachNeighbor = (i: number, cb: (j: number) => void) => {
+      if (aPart(i)) return
       const xi = posX[i]
       const yi = posY[i]
       const gi = gasLink[i]
@@ -4482,6 +4594,7 @@ export class FluidSim {
       )
       for (let e = 0; e < end; e++) {
         const j = scratch[e]
+        if (aPart(j)) continue
         const v = gi > gasLink[j] ? gi : gasLink[j]
         if (v > 0) {
           const dx = xi - posX[j]
@@ -4542,14 +4655,26 @@ export class FluidSim {
 
     let count = 0
     for (let i = 0; i < n; i++) {
-      if (labels[i] === playerLabel && this.cooldown[i] <= 0) {
+      const bras = (marque[i] === MARQUE_BRAS || marque[i] === MARQUE_COLLE) && this.kind[i] === KIND_PLAYER
+      if (bras || (labels[i] === playerLabel && this.cooldown[i] <= 0)) {
+        // repris : la goutte rappelée ou bue arrive SANS élan. Celui qu'elle a
+        // pris en route lui a été prêté — le garder pousserait le corps pour rien.
+        if (marque[i] === MARQUE_RAPPEL || marque[i] === MARQUE_BUE) {
+          this.velX[i] = this.stats.velX
+          this.velY[i] = this.stats.velY
+          if (marque[i] === MARQUE_BUE) this.goutteBues++
+          marque[i] = MARQUE_RIEN
+        } else if (this.kind[i] !== KIND_PLAYER) marque[i] = MARQUE_RIEN
         this.kind[i] = KIND_PLAYER
         this.duCorps[i] = 0 // reprise : la marque d'égarement s'efface
         count++
       } else {
         // un fragment que le remous vient de DÉTACHER reste du corps : sans
         // la marque, la vie baisse pour une matière qui gît à deux doigts
-        if (this.kind[i] === KIND_PLAYER) this.duCorps[i] = 1
+        if (this.kind[i] === KIND_PLAYER) {
+          this.duCorps[i] = 1
+          marque[i] = MARQUE_RIEN
+        }
         this.kind[i] = KIND_FREE
       }
     }
