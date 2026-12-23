@@ -25,7 +25,7 @@
 import type { LevelDef } from './level'
 import type { CodeAtelier } from './levelIO'
 import { decodeCodeAtelier } from './levelIO'
-import { piocheEcrite } from './poule'
+import { cleSalle, piocheEcrite } from './poule'
 import {
   aleaDeGraine,
   ampleurAuRang,
@@ -156,7 +156,7 @@ export function tireDescente(
     // choisit, et l'on suit le tableau pioché quand il y en a un — c'est le
     // seul chemin déterministe, et celui qui montre le mieux le pool
     if (ecrite) {
-      vues.add(ecrite.code)
+      vues.add(cleSalle(ecrite))
       jouee = cahier?.mecanique ?? null
     } else {
       jouee = mecaniques[0]

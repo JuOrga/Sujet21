@@ -5474,6 +5474,51 @@
          creux, cernés d'un liseré, et ne paraissent que si leur
          transformation est tissée. Posé au bord bas : plus rien ne s'empile
          dessous. */
+      /* LA PREMIÈRE DESCENTE (game/priseEnMain.ts) : ce qui ne sert pas
+         encore ne se montre pas. Une classe par élément, posée par
+         majEcranPriseEnMain. Au réveil, il n'y a que le corps et le sas. */
+      body.pem-reveil :is(#hud, #touchbar, #tiroir, #world-labels, #obj-arrow, #voie-carte),
+      body.pem-sans-volume .ath-vital,
+      body.pem-sans-reserve #bonbonne,
+      body.pem-sans-etats #statebar,
+      /* « solidification manquant » et la carte de la station racontent la
+         suite avant l'heure : elles viennent avec la glace */
+      body.pem-sans-etats #carte-neo :is(.cn-orbes, [data-act='dezoome']),
+      body.pem-sans-vies #hud-vies-chip,
+      body.pem-sans-condensat #hud-cond-chip,
+      body.pem-sans-descente :is(#voie-hud, .ath-salle, #hud-mem-chip, #hud-coque-chip) {
+        display: none !important;
+      }
+      #pem-rassemble {
+        position: fixed;
+        left: 50%;
+        bottom: calc(96px + env(safe-area-inset-bottom));
+        transform: translateX(-50%);
+        z-index: 12;
+        padding: 12px 22px;
+        border: 1px solid #8fd8ff;
+        border-radius: 8px;
+        background: rgba(6, 18, 30, 0.86);
+        color: #eaf6ff;
+        font: 600 calc(15px * var(--ui)) / 1.2 var(--font-mono);
+        letter-spacing: 0.08em;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        cursor: pointer;
+      }
+      #pem-rassemble[hidden] { display: none; }
+      #pem-rassemble small {
+        display: block;
+        margin-top: 4px;
+        font-weight: 400;
+        font-size: calc(11px * var(--ui));
+        letter-spacing: 0.02em;
+        color: #a9cbe0;
+      }
+      #pem-rassemble.tenu { background: #8fd8ff; color: #06121e; }
+      #pem-rassemble.tenu small { color: #06121e; }
+
       #statebar {
         position: fixed;
         left: 50%;
@@ -11576,6 +11621,9 @@
       </span>
       <button type="button" id="rejeu-quitter" title="retour aux records">✕ QUITTER</button>
     </div>
+    <!-- LA PRISE EN MAIN : le geste de rassemblement, tenu — il paraît quand
+         le corps s'est coupé, une fois la leçon donnée -->
+    <button id="pem-rassemble" type="button" hidden>SE RASSEMBLER<small>maintenez, ou pressez le corps lui-même</small></button>
     <div id="statebar" aria-label="État de l'échantillon">
       <button id="state-eau" type="button" title="redevenir liquide">
         <span class="st-ico"><svg class="st-bulle" data-bulle="eau" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path class="st-forme" d="M24 3C31 13 39 21 39 30a15 15 0 0 1-30 0C9 21 17 13 24 3z"/></svg><svg class="picto" data-picto="eau" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9.5c2.7-2.4 5.3-2.4 8 0s5.3 2.4 8 0M4 15.5c2.7-2.4 5.3-2.4 8 0s5.3 2.4 8 0"/></svg><i class="ico-cycle" style="--ic-x:1;--ic-y:0" aria-hidden="true"></i></span><span class="st-label">LIQUIDE</span><kbd hidden></kbd>
