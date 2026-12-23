@@ -4,6 +4,8 @@
 // qui vient derrière. » : la caméra suit le tube, passe la fente, et part.
 const vec3 LL=vec3(0.,.6691,.7431);           // le second soleil, dans le plan de la fente
 const float RC=9.;
+const vec3 QUI=vec3(3.42,1.10,-1.75);            // la personne qui veille
+const vec3 LAMPE=vec3(4.28,2.02,-1.55);        // sa lampe de travail, ambre
 float ouvre(){return mix(.03,1.75,lisse(51.4,54.4,T));}
 float fente(vec3 p){return max(abs(p.x)-ouvre(),max(-(p.z+1.6),2.6-p.y));}      // <0 : dans la fente
 const vec3 PIV=vec3(0,3.7,-.4);
@@ -30,12 +32,21 @@ float scene(vec3 p){
  if(h<d){d=h;MAT=3;}
  h=cyl(q-vec3(0,-1.60,0),.95,.05);if(h<d){d=h;MAT=4;}
  // la passerelle, son garde-corps, les pupitres
- {vec3 w=p-vec3(3.05,1.05,-2.05);h=boite(w,vec3(1.25,.05,1.0));vec3 v=w;h=min(h,boite(vec3(w.x,w.y-1.,w.z+.98),vec3(1.25,.022,.022)));h=min(h,boite(vec3(rep(w.x,.62),w.y-.5,w.z+.98),vec3(.016,.5,.016)));
+ // (hors de sa boîte, la distance à la boîte suffit : c'est le plan le plus lourd)
+ {vec3 w=p-vec3(3.05,1.05,-2.05);h=boite(p-vec3(3.2,1.05,-2.2),vec3(2.0,1.1,1.5));if(h>.3){if(h<d){d=h;MAT=2;}}else{h=boite(w,vec3(1.25,.05,1.0));vec3 v=w;h=min(h,boite(vec3(w.x,w.y-1.,w.z+.98),vec3(1.25,.022,.022)));h=min(h,max(boite(vec3(rep(w.x,.62),w.y-.5,w.z+.98),vec3(.016,.5,.016)),abs(w.x)-1.26));
   h=min(h,max(boite(vec3(rep(w.x+.6,1.2),w.y+.55,w.z),vec3(.04,.5,.04)),abs(w.x)-1.2));h=min(h,boite(p-vec3(4.7,.5,-2.05),vec3(.42,.5,.9)));
-  for(int i=0;i<4;i++){h=min(h,boite(p-vec3(1.65,.18+.23*float(i)*1.,-1.35-.27*float(3-i)-0.6),vec3(.32,.025,.13)));}if(h<d){d=h;MAT=2;}}
+  h=min(h,capsule(p,vec3(4.28,1.08,-1.45),LAMPE+vec3(0,.13,.10),.014));h=min(h,cyl(p-LAMPE-vec3(0,.10,0),.10-.5*(p.y-LAMPE.y-.10),.05)*.8);   // la lampe et son pied
+  
+  for(int i=0;i<4;i++){h=min(h,boite(p-vec3(1.65,.18+.23*float(i)*1.,-1.35-.27*float(3-i)-0.6),vec3(.32,.025,.13)));}if(h<d){d=h;MAT=2;}}}
  {vec3 w=p-vec3(-4.6,.62,-1.2);w.xz=rot(-.55)*w.xz;h=boite(w,vec3(.5,.62,1.7));vec3 v=w-vec3(.18,.86,0);v.xy=rot(.5)*v.xy;h=min(h,boite(v,vec3(.05,.42,1.6)));if(h<d){d=h;MAT=5;}}
- h=homme((p-vec3(2.62,1.10,-1.95)),vec3(.5,.62,.30));if(h<d){d=h;MAT=6;}
+ // la personne se découpe sur la fente, pas sur la fourche du télescope
+ {vec3 w=p-QUI;h=boite(w-vec3(0,.9,0),vec3(.35,.95,.3));if(h<.25)h=homme(w,vec3(.5,.62,.30));if(h<d){d=h;MAT=6;}}
  return d;}
+// ce qui fait de l'ombre DANS la poussière : le télescope seul, en gros
+float masse(vec3 p){vec3 q=tube(p);float l=length(q.xz);
+ float h=max(l-1.05,abs(q.y+.9)-.85);for(int k=0;k<3;k++)h=min(h,max(abs(l-1.02)-.11,abs(q.y-(-.1+float(k)*1.75))-.09));
+ h=min(h,max(l-.30,abs(q.y-3.35)-.24));vec3 f=p-vec3(0,2.55,-.4);f.x=abs(f.x)-1.42;return min(h,boite(f,vec3(.18,1.35,.42)));}
+float ombreP(vec3 p){float s=.08;for(int i=0;i<14;i++){vec3 q=p+LL*s;if(length(q)>RC-.4)break;float h=masse(q);if(h<.01)return 0.;s+=max(h,.09);}return 1.;}
 float jour(vec3 p){float t=RC;vec2 s=sphere(p,LL,vec3(0),RC);vec3 q=p+LL*s.y;return S(.05,-.05,fente(q));}
 float ombre(vec3 p,int n){float s=.06;for(int i=0;i<n;i++){vec3 q=p+LL*s;if(length(q)>RC-.4)break;float h=scene(q);if(h<.004)return 0.;s+=max(h,.05);}return 1.;}
 vec3 plan(vec2 u,float t){
@@ -58,21 +69,23 @@ vec3 plan(vec2 u,float t){
   if(m==3){b=vec3(.60,.62,.66)*(.7+.4*gr);ru=.35;me=.75;}
   if(m==4){b=vec3(.8,.85,.95);ru=.08;me=1.;}
   if(m==5){b=vec3(.07);ru=.5;}
-  if(m==6){b=vec3(.10,.11,.14);ru=.7;me=0.;if(p.y>2.58)b=vec3(.09,.06,.045);}
+  if(m==6){b=vec3(.022,.024,.032);ru=.85;me=0.;}   // une silhouette : la lampe ne doit pas la détailler
   float ao=sat(.35+scene(p+n*.35)*1.6+.2);
   float o=jour(p)*(dot(n,LL)>0.?ombre(p+n*.01,46):0.);
-  c=eclaire(n,-rd,LL,b,ru,me)*E*8.*o;
+  c=eclaire(n,-rd,LL,b,ru,me)*E*5.5*o;
   // ce que la tache de lumière renvoie dans la coupole
-  float reb=ouv*.17;c+=b*(E*reb*(.55+.45*dot(n,normalize(vec3(0,2.,3.)-p)))+vec3(.010,.013,.02))*ao*1.4;
+  float reb=ouv*.085;c+=b*(E*reb*(.55+.45*dot(n,normalize(vec3(0,2.,3.)-p)))+vec3(.010,.013,.02))*ao*1.4;
   // les lampes de travail, ambre, et une veilleuse rouge
-  vec3 la[3]=vec3[](vec3(-3.9,1.95,-1.0),vec3(3.6,2.5,-3.4),vec3(-6.,2.4,3.5));vec3 lc[3]=vec3[](vec3(.25,.55,.75)*.75,vec3(1.,.55,.22)*.16,vec3(1.,.10,.05)*.6);
+  vec3 la[3]=vec3[](vec3(-3.9,1.95,-1.0),LAMPE,vec3(-6.,2.4,3.5));vec3 lc[3]=vec3[](vec3(.25,.55,.75)*.75,vec3(1.,.52,.20)*.62,vec3(1.,.10,.05)*.6);
   for(int i=0;i<3;i++){vec3 l=la[i]-p;float q=dot(l,l);c+=eclaire(n,-rd,l/sqrt(q),b,max(ru,.3),me)*lc[i]*1.1/(q+.25)*ao;}
+  if(m==6||m==2)c+=E*pow(1.-sat(dot(n,-rd)),3.)*sat(n.y*.6+n.z*.6+.2)*ouv*(m==6?.55:.10);   // le liseré de la fente
   if(m==5){vec3 w=p-vec3(-4.6,.62,-1.2);w.xz=rot(-.55)*w.xz;if(n.x*cos(.55)>-.2&&w.y>.5){vec2 g=vec2(w.z*7.,w.y*9.);float s=step(.25,h21(floor(g*vec2(.5,1.))))*step(.12,abs(fract(g.x*.5)-.5))*step(.15,abs(fract(g.y)-.5));float li=step(.45,h21(floor(vec2(g.x*6.,g.y*3.))+floor(t*3.)));c+=mix(vec3(.10,.55,.75),vec3(.9,.45,.12),step(.8,h21(floor(g*.5))))*s*(.2+li)*.55;}}
  }
  // la lumière dans la poussière
  const int N=26;float dm=min(d,16.),ds=dm/float(N),j=fract(h21(gl_FragCoord.xy)+GR);float v=0.;
- for(int i=0;i<N;i++){vec3 p=ro+rd*(float(i)+j)*ds;if(length(p)>RC-.05)continue;float o=jour(p);if(o>.01)o*=ombre(p,16);v+=o*(2.6*pow(fbm(p*.9+vec3(t*.05,-t*.03,0),4),1.8));}
- float mu=dot(rd,LL);c+=E*v*ds*(.016+.060*pow(sat(mu),4.))*1.0;
+ for(int i=0;i<N;i++){vec3 p=ro+rd*(float(i)+j)*ds;if(length(p)>RC-.05)continue;float o=jour(p);if(o>.01)o*=ombreP(p);if(o>.01)v+=o*(3.4*pow(fbm(p*.9+vec3(t*.05,-t*.03,0),4),2.2));}
+ float mu=dot(rd,LL);c+=E*v*ds*(.030+.120*pow(sat(mu),3.));
+ {float s=clamp(dot(LAMPE-ro,rd),0.,d);vec3 w=LAMPE-ro-rd*s;c+=vec3(1.,.50,.17)*.006/(dot(w,w)+.012)*(1.-S(.0,.6,mo));}
  for(int i=0;i<3;i++){float z=1.2+float(i)*1.3;vec3 p=ro+rd*z;vec3 g=p*3.2+vec3(t*.05,-t*.04,float(i));vec3 id=floor(g);vec3 o=h33(id);float q=length(fract(g)-.2-.6*o);if(z<d)c+=E*S(.035,.0,q)*jour(p)*.8;}
  vec3 q=ecran(ro,ta,r_,F,LL);float vu=jour(ro);if(q.z>0.){float cache=1.;{float s=.1;for(int i=0;i<40;i++){vec3 w=ro+LL*s;if(length(w)>RC+.3)break;float g=scene(w);cache=min(cache,sat(g*14.));if(g<.002)break;s+=max(g*.8,.02);}}
   c*=mix(1.9,1.,mo);c+=eblouit(u-q.xy,(1.4+6.*pow(mo,5.))*cache*ouv,E);}
