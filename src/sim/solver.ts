@@ -423,6 +423,9 @@ export class FluidSim {
   perteGrilleFactor = 1 // vapeur perdue dans les mailles d'un évent
   priseSasGlaceFactor = 1 // prise du courant du sas sur un palet
   glisseGlaceFactor = 1 // prise de l'hydrophile sur la glace
+  // LA GLACE VI (game/gelPartout.ts) : la glace VOULUE prend et tient
+  // aussi dans l'aura d'une chaudière, qui l'empêchait et la faisait fondre.
+  gelTenace = false
   // LE JET LUI-MÊME (« tuyère », « surpresseur ») : le geste unique n'avait
   // aucune carte. La VITESSE change ce que pousse chaque goutte — le
   // rendement en volume ; le DÉBIT change combien partent par seconde — la
@@ -2408,6 +2411,7 @@ export class FluidSim {
     c.perteGrilleFactor = this.perteGrilleFactor
     c.priseSasGlaceFactor = this.priseSasGlaceFactor
     c.glisseGlaceFactor = this.glisseGlaceFactor
+    c.gelTenace = this.gelTenace
     c.jetVitesseFactor = this.jetVitesseFactor
     c.jetDebitFactor = this.jetDebitFactor
     c.iceDirty = true
@@ -3998,9 +4002,12 @@ export class FluidSim {
       }
       const wantGas =
         this.gasIntent && this.kind[i] === KIND_PLAYER && this.frozen[i] === 0
+      // la glace VI ignore la chaudière : sans cela l'eau qui chauffe
+      // garde sa vapeur au-dessus du seuil du givre, et rien ne prend
+      const brave = this.gelTenace && intent && this.kind[i] === KIND_PLAYER
       let dv: number
       if (exposure > 0) dv = -exposure * (dt / 0.25)
-      else if (heat > 0 && this.frozen[i] === 0)
+      else if (heat > 0 && this.frozen[i] === 0 && !brave)
         dv = heat * (dt / Math.max(0.05, boilTime))
       else if (wantGas) dv = dt / Math.max(0.05, vaporizeTime)
       else dv = -dt / Math.max(0.05, condenseTime)
@@ -4034,7 +4041,8 @@ export class FluidSim {
       // La chaleur empêche la prise, et dégèle bien plus vite qu'à l'air libre.
       const wanted =
         intent && this.kind[i] === KIND_PLAYER && this.gaseous[i] === 0
-      const canFrost = this.gaseous[i] === 0 && vap < 0.5 && heat <= 0
+      const canFrost =
+        this.gaseous[i] === 0 && vap < 0.5 && (heat <= 0 || brave)
       const rate = canFrost
         ? Math.max(exposure * freeze, wanted ? freezeSelf : 0)
         : 0

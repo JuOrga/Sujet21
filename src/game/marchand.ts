@@ -17,7 +17,8 @@
 // achats vivent dans records.ts ; l'étal, dans main.ts.
 
 import { ORBES, type Orbe } from './carteStation'
-import { TRANSFOS_CYCLE, transfoCycle } from './cycle'
+import { TRANSFOS_CYCLE, transfoCycle, transfoTenue } from './cycle'
+import { GEL_PARTOUT } from './gelPartout'
 
 export interface Amelioration {
   id: string
@@ -25,6 +26,9 @@ export interface Amelioration {
   detail: string
   icone: string
   prix: number // en mémoire
+  /** La transformation qu'il faut déjà tenir : sans elle l'amélioration
+   *  n'aurait aucun effet, et l'étal ne vend pas du vent. */
+  exige?: string
 }
 
 /** Les améliorations durables. Trois pour commencer, puis la soupape — des provisions du
@@ -63,10 +67,32 @@ export const AMELIORATIONS: readonly Amelioration[] = [
     icone: '🗝️',
     prix: 15,
   },
+  {
+    // LA GLACE VI (game/gelPartout.ts, demande du 23/12) : au prix des
+    // deux grandes transformations, parce qu'elle lève des obstacles de salle
+    // là où les autres améliorations ne donnent qu'une provision de plus.
+    id: GEL_PARTOUT,
+    nom: 'GLACE VI',
+    detail: 'la glace prend et tient partout : zones d’eau ou de vapeur imposées, chaudières',
+    icone: '❄️',
+    prix: 60,
+    exige: 'solidification',
+  },
 ]
 
 export function amelioration(id: string): Amelioration | null {
   return AMELIORATIONS.find((a) => a.id === id) ?? null
+}
+
+/** Ce qu'il faut tisser d'abord pour que l'amélioration serve — le nom de la
+ *  transformation, ou null : elle se vend. */
+export function manquePour(
+  a: Pick<Amelioration, 'exige'>,
+  tissees: readonly string[],
+  verrous: readonly string[] = [],
+): string | null {
+  if (!a.exige || transfoTenue(a.exige, tissees, verrous)) return null
+  return transfoCycle(a.exige)?.nom ?? a.exige
 }
 
 /** LES ORBES QUI NE SE VENDENT PAS : ils se gagnent en run, à un endroit

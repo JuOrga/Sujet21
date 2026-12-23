@@ -61,6 +61,27 @@ describe('les rayons du marchand', () => {
   })
 })
 
+describe('une amélioration qui exige une transformation', () => {
+  const froid = (s: Partial<EtatRegistres>) =>
+    articlesDuRayon('ameliorations', { ...riche, ...s }).find((a) => a.id === 'froid-interieur')!
+
+  it('reste fermée tant que la glace manque, bourse pleine ou non, et dit ce qu’il faut', () => {
+    const a = froid({})
+    expect(a.etat).toBe('fermee')
+    expect(achetable(a)).toBe(false)
+    expect(tenu(a)).toBe(false)
+    expect(etatCourt(a)).toBe('EXIGE SOLIDIFICATION')
+    expect(libelleBouton(a)).toBe('D’ABORD LA SOLIDIFICATION')
+    expect(apresAchat(a, 1000)).toBe('il faut d’abord la solidification')
+  })
+
+  it('se vend une fois la glace tissée, et se tient pour toujours', () => {
+    expect(froid({ tissees: ['solidification'] }).etat).toBe('a-vendre')
+    expect(froid({ tissees: ['solidification'], memoire: 59 }).etat).toBe('trop-cher')
+    expect(froid({ ameliorations: ['froid-interieur'] }).etat).toBe('acquise')
+  })
+})
+
 describe('les filtres et les mots', () => {
   const liste = articlesDuRayon('provisions', { ...vide, memoire: 4, servies: ['sac'] })
 
