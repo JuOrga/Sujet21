@@ -34,7 +34,7 @@ vec3 recoit(vec3 p,vec3 n,vec3 v,vec3 b,float ru,float me){vec3 c=vec3(0);
 vec3 couleur(vec3 p,vec3 rd,int m,float d){vec2 e=vec2(.004,0);vec3 n;
  #define SC(x) scene(x,true)
  n=normalize(vec3(SC(p+e.xyy)-SC(p-e.xyy),SC(p+e.yxy)-SC(p-e.yxy),SC(p+e.yyx)-SC(p-e.yyx)));
- if(m==1&&abs(p.x)<PE.x&&abs(p.y-YE)<PE.y&&n.z<-.5){vec3 t=lit(p.xy,0.);float l=max(t.r,t.g);
+ if(m==1&&abs(p.x)<PE.x-.09&&abs(p.y-YE)<PE.y-.09&&n.z<-.5){vec3 t=lit(p.xy,0.);float l=max(t.r,t.g);
    return t*(2.2+3.5*l)+vec3(.02,.03,.04)*pow(1.-sat(-dot(n,rd)),4.);}
  vec3 b=m==1?vec3(.10,.12,.14):m==2?vec3(.10,.105,.115):vec3(.045,.05,.06);float gr=fbm(p*2.3,4);b*=.6+.8*gr;
  float ru=m==3?.8:.42,me=m==3?0.:.6;
@@ -42,7 +42,7 @@ vec3 couleur(vec3 p,vec3 rd,int m,float d){vec2 e=vec2(.004,0);vec3 n;
  c+=b*vec3(.05,.09,.13)*(.5+.5*n.y)*.5;
  if(m==3)c+=vec3(1.,.45,.15)*pow(1.-sat(dot(n,-rd)),3.5)*S(-.35,.5,n.z)*.30*exp(p.z*.03);
  return c;}
-float trace(vec3 ro,vec3 rd,int n,float mx,bool g){float d=.02,h;for(int i=0;i<n;i++){vec3 p=ro+rd*d;h=scene(p,g);if(h<.0012*d+.0008)return d;d+=h*.9;if(d>mx)break;}return -1.;}
+float trace(vec3 ro,vec3 rd,int n,float mx,bool g){float d=.02,h;for(int i=0;i<n;i++){vec3 p=ro+rd*d;h=scene(p,g);if(h<.00025*d+.0006)return d;d+=h*.9;if(d>mx)break;}return -1.;}
 vec3 plan(vec2 u,float t){
  vec3 ro,ta;float F,r_=0.;
  if(!tard()){float a=t-88.4,k=a/8.3,z=lisse(-.05,1.02,k);

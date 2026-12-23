@@ -13,24 +13,24 @@ DUREE = 174.0
 # plan, début, passage vers le suivant ('coupe', 'fondu' ou 'noir'), sa durée,
 # sous-images par image (les plans calmes ou lourds en demandent moins)
 PLANS = [
-    ('01-goutte', 0.00, 'fondu', .9, 4),
-    ('02-etoile', 7.34, 'coupe', 0, 4),
-    ('03-agonie', 14.86, 'coupe', 0, 4),
-    ('04-terre-de-nuit', 19.48, 'coupe', 0, 4),
-    ('05-deux-soleils', 26.49, 'fondu', .5, 4),
-    ('06-ville', 37.66, 'coupe', 0, 4),
-    ('07-toits', 46.20, 'fondu', .7, 4),
+    ('01-goutte', 0.00, 'fondu', .9, 3),
+    ('02-etoile', 7.34, 'coupe', 0, 3),
+    ('03-agonie', 14.86, 'coupe', 0, 3),
+    ('04-terre-de-nuit', 19.48, 'coupe', 0, 3),
+    ('05-deux-soleils', 26.49, 'fondu', .5, 3),
+    ('06-ville', 37.66, 'coupe', 0, 3),
+    ('07-toits', 46.20, 'fondu', .7, 3),
     ('08-coupole', 51.92, 'fondu', .8, 3),
-    ('09-lumiere', 59.03, 'coupe', 0, 4),
-    ('09-terre-allumee', 63.29, 'coupe', 0, 4),
+    ('09-lumiere', 59.03, 'coupe', 0, 3),
+    ('09-terre-allumee', 63.29, 'coupe', 0, 3),
     ('09-matiere', 68.95, 'fondu', 1.0, 3),
     ('10-souffle', 80.28, 'noir', .6, 3),
-    ('11-rebours', 88.76, 'fondu', .8, 4),
-    ('12-un-seul-ciel', 96.44, 'noir', .5, 4),
+    ('11-rebours', 88.76, 'fondu', .8, 3),
+    ('12-un-seul-ciel', 96.44, 'noir', .5, 3),
     ('13-tokamak', 107.52, 'fondu', .8, 3),
-    ('14-bouclier', 115.98, 'noir', .5, 4),
-    ('11-rebours', 132.26, 'fondu', .6, 4),
-    ('15-station', 140.03, 'fondu', .6, 4),
+    ('14-bouclier', 115.98, 'noir', .5, 3),
+    ('11-rebours', 132.26, 'fondu', .6, 3),
+    ('15-station', 140.03, 'fondu', .6, 3),
     ('16-volume', 153.0, 'noir', 0, 3),
 ]
 
@@ -65,8 +65,8 @@ def blanc(t):
     """Le flash : la lumière de l'étoile arrive (24,46 s), tout est blanc
     juste avant 26,49 s, au plus fort du premier sommet, et le blanc s'ouvre
     sur le second soleil."""
-    if 25.0 < t < 26.49:
-        return min(1., ((t - 25.0) / 1.15)) ** 2.2
+    if 25.85 < t < 26.49:
+        return min(1., (t - 25.85) / .5) ** 1.6
     if 26.49 <= t < 27.7:
         return (1 - (t - 26.49) / 1.21) ** 1.7
     return 0.

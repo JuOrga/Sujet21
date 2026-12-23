@@ -35,10 +35,10 @@ vec3 couche(vec3 d,float ech,float dens,float px){
  vec2 u=m==a.x?q.yz+vec2(3.*sign(q.x),0.):m==a.y?q.zx+vec2(0.,5.*sign(q.y)):q.xy+vec2(9.*sign(q.z),4.);
  u*=ech;vec2 c=floor(u),f=fract(u);vec2 p=.2+.6*h22(c);float e=h21(c+31.7);
  if(e>dens)return vec3(0);
- float l=length(f-p)/ech,s=px*.85;                  // en radians environ
+ float l=length(f-p)/ech,s=px*1.15;                 // en radians environ
  float eclat=pow(h21(c+3.3),22.)*7.+pow(h21(c+3.3),4.)*.16;
  vec3 teinte=mix(vec3(1.,.72,.5),vec3(.6,.78,1.),S(.15,.8,h21(c+9.1)));
- return teinte*eclat*exp(-l*l/(2.*s*s));}
+ return teinte*eclat*.62*exp(-l*l/(2.*s*s));}
 vec3 etoiles(vec3 d,float focale){float px=2./(R.y*focale);
  return couche(d,30.,.24,px*1.1)*1.3+couche(M3*d,75.,.17,px*.95)*.34+couche(M3*d.zxy,130.,.30,px*.9)*.10;}
 // la Voie lactée : une bande, ses nuages de poussière, ses roses

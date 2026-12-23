@@ -157,8 +157,9 @@ void main(){ vec2 u=(2.*(gl_FragCoord.xy+JIT)-R)/R.y; vec3 c=plan(u,T);
             for k in range(n):
                 # une suite à faible discrépance : les échantillons se répartissent
                 a, b, c = ((.5 + (k + 1 + graine * n) * g) % 1. for g in (.7548776662, .5698402910, .6180339887))
-                # filtre en tente, large d'un pixel et demi
-                tente = lambda x: 1.1 * ((math.sqrt(2 * x) - 1) if x < .5 else (1 - math.sqrt(2 - 2 * x)))
+                # filtre en tente, large d’un pixel à peine : plus large, une étoile
+                # qui file se dessinait en « v », un point par sous-image
+                tente = lambda x: .75 * ((math.sqrt(2 * x) - 1) if x < .5 else (1 - math.sqrt(2 - 2 * x)))
                 val = {'R': (self.L, self.H), 'JIT': (tente(a), tente(b)), 'GR': c + graine * .618,
                        'T': t + ((k + c) / n - .5) * OBTURATION / FPS, 'POIDS': poids / n}
                 for u, v in val.items():

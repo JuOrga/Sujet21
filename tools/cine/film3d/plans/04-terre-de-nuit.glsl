@@ -23,4 +23,7 @@ vec3 plan(vec2 u,float t){
  float I=.010*S(19.6,20.6,t)+(z>0.?.12*S(0.,.06,z)+1.7*pow(z,2.):0.);
  c+=vec3(.75,.92,1.3)*exp(-dot(e,e)/.00001)*3.*S(19.6,20.6,t);
  c+=eblouit(e,I,vec3(.62,.86,1.3));
+ // l'éclat gagne tout le ciel DEPUIS l'étoile : un simple fondu au blanc
+ // passait par un gris plat
+ float g=sat((t-24.75)/1.45);c+=vec3(.72,.90,1.25)*(exp(-length(e)*mix(9.,.35,g))*pow(g,1.5)*2.6+pow(g,5.)*5.);
  return c;}
