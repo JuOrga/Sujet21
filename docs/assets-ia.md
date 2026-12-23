@@ -251,24 +251,35 @@ Planches livrées, dans `public/assets/cine/` :
 
 ---
 
-## 12. Luminaires — des SUSPENSIONS depuis le 04/12
+## 12. Luminaires — VISSÉS au fond ou en tubes depuis le 23/12
 
-Troisième façon. Les deux premières ont été retirées, et il faut s'en
+Cinquième façon. Les quatre premières ont été retirées, et il faut s'en
 souvenir avant d'y toucher :
 
 - le **capot** (`lampe-plafonnier.webp`, `lampe-bande.webp`, retirés le
   03/12) : les joueurs prenaient ces capots de métal pour des obstacles ou
   des parois ;
 - **rien** (03/12 → 04/12) : la lumière seule ne suffisait pas à dire où
-  était la lampe.
+  était la lampe ;
+- la **cloche de verre** des lampes rondes (`lampe-cloche.webp`, 04/12 →
+  23/12) : un disque cerclé à moyeu, qu'on prenait pour un élément du décor
+  avec lequel interagir. Rien de rond ni de cerclé pour une lampe : dans ce
+  jeu, c'est la forme de ce qui sert (iris, vannes, mires, tampons) ;
+- le **néon court** (`lampe-neon.webp`, quelques heures le 23/12) : pendu en
+  pleine salle, sans attache ni ombre et devant le liquide, il « flottait ».
 
-Une lampe ronde est maintenant une **cloche de verre** pendue
-(`lampe-cloche.webp`, 1024 × 512), un bandeau une **rangée de tubes nus**
+Une lampe ronde est maintenant une **lampe de coursive**
+(`lampe-coursive.webp`, 1024 × 512), vissée sur la tôle du fond, et son
+**câble** (`lampe-cable.webp`, 204 × 256, une maille que le moteur répète
+jusqu'à la paroi). Le liquide passe devant. Leur moitié gauche porte aussi
+leur ombre de contact : c'est elle qui les pose sur la tôle.
+
+Un bandeau est une **rangée de tubes nus**
 (`lampe-tube.webp`, 1024 × 256 — le moteur en pose autant que la longueur en
 demande, jamais étirés, jamais d'un seul tenant). Chaque fichier porte DEUX
-MOITIÉS côte à côte : à gauche le corps opaque (culot, cerclage, haubans),
+MOITIÉS côte à côte : à gauche le corps opaque (culots, étriers, haubans),
 alpha prémultiplié ; à droite la carte de lumière, en gris — ce que le verre
-AJOUTE au sol et au liquide qu'on voit à travers lui. Le jeu lui donne la
+AJOUTE à ce qu'il y a dessous. Le jeu lui donne la
 couleur de la lampe.
 
 Ces images ne se génèrent pas par prompt : elles sortent de Blender

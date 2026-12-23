@@ -8522,15 +8522,15 @@ export class LevelEditor {
       const sansCorps = l.corps === false || l.taille === 0
       rows.push(
         `<label class="ed-f"><span>Corps</span><select id="p-lmk">` +
-          `<option value=""${sansCorps ? '' : ' selected'}>Visible (${orientee ? (l.forme === 'bandeau' ? 'réglettes' : 'applique') : 'suspension'})</option>` +
+          `<option value=""${sansCorps ? '' : ' selected'}>Visible (${orientee ? (l.forme === 'bandeau' ? 'réglettes' : 'applique') : l.forme === 'bandeau' ? 'tubes' : 'lampe câblée'})</option>` +
           `<option value="masque"${sansCorps ? ' selected' : ''}>Masqué (lumière seule)</option>` +
           `</select></label>`,
       )
       rows.push(
-        `<p class="ed-empty">Le CORPS est une suspension de verre, au-dessus du liquide : une cloche pour une lampe ronde, une rangée de tubes pour un bandeau (un tube tous les ${PAS_TUBES} u environ). On voit à travers — elle ne se prend pas pour un obstacle. Elle prend la couleur de la lampe. Masqué : la lampe éclaire sans qu'on la voie. Posée sur un sas, une lampe n'a jamais de corps (elle cacherait l'iris). Le BANDEAU éclaire depuis toute sa longueur.</p>`,
+        `<p class="ed-empty">Le CORPS d'une lampe ronde est vissé au fond de la salle, derrière le liquide ; son câble monte seul jusqu'à la paroi du dessus (s'il croisait une baie ou le vide, il part vers une autre). Près d'un bord, elle se décale un peu pour tenir en entier ; sur un bloc trop petit, une baie ou le vide, elle éclaire sans corps. Un BANDEAU est une rangée de tubes de verre (un tous les ${PAS_TUBES} u environ), au-dessus du liquide : on voit à travers. Une lampe prend la couleur de la lampe. Masqué : la lampe éclaire sans qu'on la voie. Posée sur un sas, une lampe n'a jamais de corps (elle cacherait l'iris). Le BANDEAU éclaire depuis toute sa longueur.</p>`,
       )
       rows.push(
-        `<p class="ed-empty">ÉCLAIRE — Tout autour : la lampe d'avant. Dans une direction : elle n'éclaire que son SECTEUR (le tracé en pointillé) — posée contre une paroi, elle éclaire la pièce et pas celle d'à côté. Son corps devient une APPLIQUE en demi-lune (des RÉGLETTES à réflecteur pour un bandeau), tournée du côté qu'elle éclaire. Tirez la poignée au bout de la flèche pour la tourner (aimantée aux 15°, Alt : au degré près). L'OUVERTURE est l'angle du secteur : ${OUVERTURE_DEFAUT}° tout ce qui est devant elle (une applique), 60° un projecteur.</p>`,
+        `<p class="ed-empty">ÉCLAIRE — Tout autour : la lampe d'avant. Dans une direction : elle n'éclaire que son SECTEUR (le tracé en pointillé) — posée contre une paroi, elle éclaire la pièce et pas celle d'à côté. Son corps devient une APPLIQUE, un néon court à réflecteur (des RÉGLETTES à réflecteur pour un bandeau), tournée du côté qu'elle éclaire. Tirez la poignée au bout de la flèche pour la tourner (aimantée aux 15°, Alt : au degré près). L'OUVERTURE est l'angle du secteur : ${OUVERTURE_DEFAUT}° tout ce qui est devant elle (une applique), 60° un projecteur.</p>`,
       )
       rows.push(
         `<p class="ed-empty">La HAUTEUR sculpte l'ombre : haute (≥ ${LAMPE_HAUTEUR_DEFAUT}), la lampe enjambe les blocs — ombres courtes et douces ; basse (~${LAMPE_HAUTEUR_MIN}-200), elle rase le sol — ombres longues et dramatiques. Portée 0 : proportionnelle à la cuve (${LAMPE_PORTEE_MIN} u au moins sinon). DIFFUSION — Large : la lampe éclaire toute la salle, il en reste près de la moitié au-delà de sa portée ; Locale : sa lumière s'éteint à la portée, pour une balise ou une veilleuse qui n'éclaire que sa tache. Au plus ${MAX_LUMIERES} lampes par tableau ; sans lampe posée, la cuve garde sa lampe par défaut. Aperçu réel : ESSAYER.</p>`,

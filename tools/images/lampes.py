@@ -1,51 +1,56 @@
 #!/usr/bin/env python3
 """
-LES LUMINAIRES, de leurs rendus à leurs deux fichiers (04/12).
+LES LUMINAIRES, de leurs rendus à leurs fichiers (04/12 ; lampe de coursive
+23/12).
 
 Le rendu Blender (tools/images/blender/lampes.py) sort chaque pièce deux
 fois : « plein » (tout) et « corps » (le verre allumé caché à la caméra).
 Ici on assemble l'image que le jeu charge, DEUX MOITIÉS côte à côte :
 
-  · à gauche LE CORPS, ce qui est opaque : le culot, le cerclage, les
-    étriers, les haubans. Alpha PRÉMULTIPLIÉ — le moteur filtre l'image en
+  · à gauche LE CORPS, ce qui est opaque : les culots, les étriers, les
+    haubans. Alpha PRÉMULTIPLIÉ — le moteur filtre l'image en
     la réduisant, et une couleur non prémultipliée bave du noir autour des
     haubans, fins d'un pixel ;
   · à droite LA CARTE DE LUMIÈRE, en gris : ce que le verre AJOUTE à ce
     qu'il y a dessous (le sol, le liquide), de 0 à 1. Le moteur lui donne la
     couleur de la lampe et la blanchit vers son cœur (renderer.ts :
-    LUMINAIRE_FS). Rien n'y est opaque : une suspension se voit à travers,
+    LUMINAIRE_FS). Rien n'y est opaque : un tube se voit à travers,
     c'est ce qui la sépare d'un obstacle.
 
 La carte de lumière ne sort pas telle quelle de Blender :
 
-  · LA CLOCHE : un verre dépoli vu du dessus est un dégradé — clair autour
-    du culot (l'ampoule est dessous), plus pâle vers le cerclage, où
-    l'épaisseur du verre le rallume un peu. Un disque émissif, dans Cycles,
-    sortait en aplat blanc écrêté ; la loi est posée ici, en clair ;
   · LE TUBE : sa lumière vient du rendu (les trois forces du verre : le
-    manchon, le tube, le filament), plus le halo de l'air autour de lui ;
+    manchon, le tube, le filament), plus le halo de l'air autour ;
   · LA LUEUR : deux flous de la lumière, ajoutés — le voile proche et le
     halo large. C'est elle qui mange la marge laissée autour du corps
-    (CADRE_CLOCHE, CADRE_TUBE).
+    (CADRE_NEON, CADRE_TUBE).
+
+LA LAMPE DE COURSIVE (la lampe ronde) et son CÂBLE sont d'une autre sorte :
+elles sont VISSÉES au fond de la salle, et le liquide passe devant. Leur
+moitié gauche porte donc aussi leur OMBRE DE CONTACT, du noir dans l'alpha :
+c'est elle qui les pose sur la tôle — sans elle, le néon court du 23/12
+« flottait » (le concepteur). Leur verre est OPAQUE, sombre une fois éteint :
+on ne voit pas la tôle à travers un hublot, sa lumière s'ajoute par-dessus.
 
 LES DEUX PIÈCES ORIENTÉES (une lampe qui n'éclaire que dans une direction,
 src/render/retombee.ts) ont un dos et un devant, et leur lumière aussi :
 
-  · L'APPLIQUE (la demi-lune) : le verre ne luit que DEVANT son côté plat
-    (vers +x de l'image), clair autour du culot, pâle vers le cerclage ;
-  · LA RÉGLETTE : la lumière du tube, comme son aîné, mais son halo ne part
-    que devant (vers le haut de l'image) — le réflecteur le coupe derrière ;
+  · L'APPLIQUE (un néon court) et LA RÉGLETTE (le tube) : la même lumière,
+    mais son halo ne part que devant — le réflecteur le coupe derrière.
+    L'applique est livrée tournée d'un quart de tour, son devant vers la
+    droite : c'est ainsi que le moteur la pose ;
   · dans les deux, LA LUEUR s'éteint vite derrière le dos : une applique
     contre une paroi ne doit pas baver sur la pièce d'à côté.
 
 Et les HAUBANS s'effacent en s'éloignant du corps : la suspension pend de
 plus haut que l'image, on ne voit pas où ils s'accrochent.
 
-Sources : masters/images/lampes/{plein,corps}/alpha/lampe-{cloche,tube,applique,reglette}.png
-Sorties : public/assets/lampe-cloche.webp, lampe-applique.webp (1024 × 512),
-          public/assets/lampe-tube.webp, lampe-reglette.webp (1024 × 256)
+Sources : masters/images/lampes/{plein,corps}/alpha/lampe-{coursive,cable,tube,applique,reglette}.png
+Sorties : public/assets/lampe-coursive.webp, lampe-applique.webp (1024 × 512),
+          public/assets/lampe-tube.webp, lampe-reglette.webp (1024 × 256),
+          public/assets/lampe-cable.webp (204 × 256)
 
-Usage : python3 tools/images/lampes.py [dossier des sources]
+Usage : python3 tools/images/lampes.py [dossier des sources [pièce…]]
 """
 
 from __future__ import annotations
@@ -61,10 +66,12 @@ SRC = os.path.join(ROOT, 'masters', 'images', 'lampes')
 DST = os.path.join(ROOT, 'public', 'assets')
 
 # le cadrage et les tailles en jeu — les mêmes que src/render/luminaires.ts
-CADRE_CLOCHE = 0.5
+CADRE_NEON = 0.4
 CADRE_TUBE = 0.6
-RAYON_CLOCHE = 50.0     # u monde
+DEMI_NEON = 36.0        # u monde
 DEMI_TUBE = 62.0        # u monde
+DEMI_QUAD_COURSIVE = 90.0
+MAILLE_CABLE = 60.0
 # les deux flous de la lueur (u monde) et leur part
 LUEUR = ((8.0, 0.30), (30.0, 0.38))
 
@@ -111,19 +118,49 @@ def cote_a_cote(corps: np.ndarray, lum: np.ndarray) -> Image.Image:
     return Image.fromarray((np.clip(tout, 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA')
 
 
-def cloche(src: str) -> Image.Image:
-    corps = charge(src, 'corps', 'cloche')
+def ombre_de_contact(corps: np.ndarray, px: float, sigma: float, force: float, bas: float = 0.0) -> np.ndarray:
+    """la pièce, prémultipliée, et son OMBRE sur la tôle : son contour flouté
+    de `sigma` u, descendu de `bas` u, en noir sous elle"""
+    a = corps[..., 3]
+    n = int(np.ceil(3 * sigma * px))
+    # (le bord se prolonge : le câble traverse l'image, son ombre aussi)
+    ombre = flou(np.pad(a, n, 'edge'), sigma * px)[n:-n, n:-n] * force
+    ombre = np.roll(ombre, int(round(bas * px)), axis=0)
+    return np.concatenate([corps[..., :3] * a[..., None], (a + (1 - a) * ombre)[..., None]], axis=2)
+
+
+def coursive(src: str) -> Image.Image:
+    corps = charge(src, 'corps', 'coursive')
     h, w = corps.shape[:2]
     yy, xx = np.mgrid[0:h, 0:w]
-    # r : 1 au cerclage
-    r = np.hypot((xx - w / 2 + 0.5) / (w / 2), (yy - h / 2 + 0.5) / (h / 2)) / CADRE_CLOCHE
-    # les haubans, hors du cerclage, s'effacent
-    alpha = np.where(r > 1.0, np.clip(1 - (r - 1.0) / 0.34, 0, 1) * 0.75, 1.0)
-    # le verre : clair autour du culot, pâle au milieu, rallumé au bord
-    verre = (r > 0.30) & (r < 0.955)
-    e = np.where(verre, 0.80 * np.exp(-(((r - 0.31) / 0.34) ** 2)) + 0.20 + 0.25 * lisse(0.80, 0.93, r), 0.0)
-    e = e * lisse(0.955, 0.94, r) * lisse(0.29, 0.31, r)
-    return cote_a_cote(premultiplie(corps, alpha), lueur(e.astype(np.float32), (w / 2) / (RAYON_CLOCHE / CADRE_CLOCHE)))
+    px = (w / 2) / DEMI_QUAD_COURSIVE              # pixels par unité du jeu
+    x = (xx - w / 2 + 0.5) / px
+    y = -(yy - h / 2 + 0.5) / px
+    # le hublot (blender/lampes.py : coursive) : une gélule de 31 × 8,5 u,
+    # que cachent les deux barreaux de la cage
+    d = np.hypot(np.maximum(np.abs(x) - 22.5, 0), y)
+    cage = np.minimum(np.abs(x - 12), np.abs(x + 12))
+    verre = lisse(9.0, 8.0, d) * lisse(1.2, 1.8, cage)
+    e = verre * (0.45 + 0.5 * np.exp(-((d / 4) ** 2)))
+    fixe = ombre_de_contact(corps, px, 5, 0.6, 3)
+    # éteint, le verre est sombre : il ne garde qu'un dixième du rendu
+    fixe[..., :3] *= 1 - 0.9 * verre[..., None]
+    # un seul voile, court : la lampe est contre une tôle, pas en l'air
+    e = 1 - (1 - e) * (1 - 0.35 * flou(e.astype(np.float32), 14 * px))
+    return cote_a_cote(fixe, e.astype(np.float32))
+
+
+def cable(src: str) -> Image.Image:
+    corps = charge(src, 'corps', 'cable')
+    # il n'éclaire pas : sa carte de lumière est noire
+    fixe = ombre_de_contact(corps, corps.shape[0] / MAILLE_CABLE, 3, 0.5)
+    return cote_a_cote(fixe, np.zeros(corps.shape[:2], np.float32))
+
+
+def lumiere_tube(plein: np.ndarray, corps: np.ndarray) -> np.ndarray:
+    """la lumière d'un tube : ce que le rendu plein montre là où le corps n'est pas"""
+    lum = (plein[..., :3] @ LUMA) * plein[..., 3] * (1 - corps[..., 3])
+    return 0.62 * lisse(0.30, 0.62, lum) + 0.38 * lisse(0.80, 0.97, lum)
 
 
 def tube(src: str) -> Image.Image:
@@ -138,8 +175,7 @@ def tube(src: str) -> Image.Image:
     # les haubans, en travers, s'effacent
     alpha = np.where(np.abs(v) > 0.6, np.clip(1 - (np.abs(v) - 0.6) / 1.8, 0, 1) * 0.75, 1.0)
     # la lumière du tube : ce que le rendu plein montre là où le corps n'est pas
-    lum = (plein[..., :3] @ LUMA) * plein[..., 3] * (1 - corps[..., 3])
-    e = 0.62 * lisse(0.30, 0.62, lum) + 0.38 * lisse(0.80, 0.97, lum)
+    e = lumiere_tube(plein, corps)
     # le halo de l'air autour du tube
     halo = 0.42 * np.exp(-((v / 0.55) ** 2)) * (1 - lisse(0.9, 1.15, u))
     e = 1 - (1 - e) * (1 - halo)
@@ -148,19 +184,23 @@ def tube(src: str) -> Image.Image:
 
 def applique(src: str) -> Image.Image:
     corps = charge(src, 'corps', 'applique')
+    plein = charge(src, 'plein', 'applique')
     h, w = corps.shape[:2]
     yy, xx = np.mgrid[0:h, 0:w]
-    # x : vers le devant (0 au côté plat, 1 au cerclage) ; r : 1 au cerclage
-    x = (xx - w / 2 + 0.5) / (w / 2) / CADRE_CLOCHE
-    r = np.hypot(x, (yy - h / 2 + 0.5) / (h / 2) / CADRE_CLOCHE)
-    # le verre : la demi-lune de devant, hors du culot — clair autour de lui,
-    # pâle au milieu, rallumé au bord (la loi de la cloche)
-    e = 0.80 * np.exp(-(((r - 0.31) / 0.34) ** 2)) + 0.20 + 0.25 * lisse(0.80, 0.93, r)
-    e = e * lisse(0.955, 0.94, r) * lisse(0.29, 0.31, r) * lisse(0.0, 0.03, x)
-    lum = lueur(e.astype(np.float32), (w / 2) / (RAYON_CLOCHE / CADRE_CLOCHE))
-    # la lueur s'éteint derrière le dos : à un tiers de rayon, il n'en reste rien
-    lum = lum * lisse(-0.34, 0.0, x)
-    return cote_a_cote(premultiplie(corps, np.ones_like(r)), lum)
+    px = (w / 2) * CADRE_NEON / DEMI_NEON
+    travers = DEMI_TUBE * 0.26 * px
+    u = np.abs(xx - w / 2 + 0.5) / (DEMI_NEON * px)
+    # v : vers le DEVANT (le haut de l'image), 0 sur l'axe du néon — qui est
+    # devant la source, au centre de l'image (blender/lampes.py : applique)
+    v = -(yy - h / 2 + 0.5) / travers - 0.56
+    e = lumiere_tube(plein, corps)
+    # la loi de la réglette : un halo devant, plus rien derrière le réflecteur
+    halo = 0.46 * np.exp(-((np.maximum(v, 0) / 0.75) ** 2)) * (1 - lisse(0.9, 1.25, u)) * lisse(-0.3, 0.1, v)
+    e = 1 - (1 - e) * (1 - halo)
+    out = lueur(e.astype(np.float32), px) * lisse(-1.5, -0.45, v)
+    # LE QUART DE TOUR : le néon est rendu couché, son devant vers le haut ; le
+    # moteur attend le devant d'une applique vers la DROITE (poseLuminaire)
+    return cote_a_cote(np.rot90(premultiplie(corps, np.ones_like(u)), -1), np.rot90(out, -1))
 
 
 def reglette(src: str) -> Image.Image:
@@ -175,8 +215,7 @@ def reglette(src: str) -> Image.Image:
     v = -(yy - h / 2 + 0.5) / travers
     # les haubans, derrière, s'effacent
     alpha = np.where(v < -0.8, np.clip(1 - (-v - 0.8) / 1.6, 0, 1) * 0.75, 1.0)
-    lum = (plein[..., :3] @ LUMA) * plein[..., 3] * (1 - corps[..., 3])
-    e = 0.62 * lisse(0.30, 0.62, lum) + 0.38 * lisse(0.80, 0.97, lum)
+    e = lumiere_tube(plein, corps)
     # le halo de l'air : devant le tube seulement, et un peu plus long que
     # celui du tube nu — le réflecteur renvoie vers l'avant ce qu'il arrête
     halo = 0.46 * np.exp(-((np.maximum(v, 0) / 0.75) ** 2)) * (1 - lisse(0.9, 1.15, u)) * lisse(-0.3, 0.1, v)
@@ -187,12 +226,21 @@ def reglette(src: str) -> Image.Image:
     return cote_a_cote(premultiplie(corps, alpha), out)
 
 
-PIECES = (('cloche', cloche), ('tube', tube), ('applique', applique), ('reglette', reglette))
+PIECES = (
+    ('coursive', coursive),
+    ('cable', cable),
+    ('tube', tube),
+    ('applique', applique),
+    ('reglette', reglette),
+)
 
 
 def main() -> None:
     src = sys.argv[1] if len(sys.argv) > 1 else SRC
+    voulues = sys.argv[2:]
     for nom, fabrique in PIECES:
+        if voulues and nom not in voulues:
+            continue
         im = fabrique(src)
         sortie = os.path.join(DST, f'lampe-{nom}.webp')
         # exact=True : la couleur garde ses valeurs là où l'alpha est nul — la

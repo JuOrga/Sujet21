@@ -176,12 +176,20 @@ import { TERRE_NEUTRE } from './cielEtapes'
 import { OMBRE_POINTE_GLSL } from './ombrePointe'
 import { RETOMBEE_GLSL, bornesFaisceau, directionRad } from './retombee'
 import {
-  DEMI_QUAD_CLOCHE,
+  DEMI_QUAD_COURSIVE,
+  DEMI_QUAD_NEON,
+  LARGE_CABLE,
+  MAILLE_CABLE,
+  SOL,
+  TROU,
+  type PoseCoursive,
   corpsVisible,
   demiQuadTube,
   forceVerre,
   dosLuminaire,
+  maillesDuCable,
   pieceLuminaire,
+  poseCoursive,
   poseLuminaire,
   teinteVerre,
   tubesDuBandeau,
@@ -6548,29 +6556,58 @@ void main() {
   outColor = vec4(c, t.a * uFade * (1.0 - fluide) * ecrit);
 }`
 
-// LES SUSPENSIONS (luminaires.ts) : la cloche d'une lampe ronde, les tubes
-// d'un bandeau. L'image porte DEUX MOITIÉS (tools/images/lampes.py) : à
+// LES LUMINAIRES (luminaires.ts) : les tubes d'un bandeau, l'applique, la
+// lampe de coursive et son câble. L'image porte DEUX MOITIÉS (tools/images/lampes.py) : à
 // gauche le corps opaque, alpha prémultiplié ; à droite la carte de lumière,
 // en gris. La sortie est prémultipliée (mélange ONE, 1 − alpha) : là où le
 // corps est opaque il couvre ; ailleurs le verre S'AJOUTE à ce qu'il y a
 // dessous — le sol et le liquide se voient à travers, c'est ce qui sépare
-// une suspension d'un obstacle (le capot du 16/11 couvrait, « on croit que
+// une lampe d'un obstacle (le capot du 16/11 couvrait, « on croit que
 // c'est des parois »).
+//
+// LA LAMPE DE COURSIVE (uFixee) est VISSÉE AU FOND : son verre est opaque —
+// un hublot, pas un tube nu —, donc sa lumière s'ajoute par-dessus son corps
+// et son ombre ; et le liquide PASSE DEVANT, avec la règle des décalques du
+// sol (DECAL_FS : champCorps, uSommet, uCorps). Sans cet effacement elle
+// brillait à travers le corps, et se remettait à flotter.
 const LUMINAIRE_FS = `#version 300 es
 precision highp float;
 in vec2 vUv;
 uniform sampler2D uTexLuminaire;
 uniform vec3 uVerre;   // la teinte du verre : la couleur de la lampe
 uniform float uForce;  // 0 : lampe éteinte (le corps reste, sombre)
+uniform float uFixee;  // 1 : vissée au fond de la salle, sous le liquide
+uniform sampler2D uField;
+uniform vec2 uCanvasSize;
+uniform float uThreshold;
+uniform float uSoftness;
+uniform float uFieldScale;
+uniform float uSommet; // comme un décalque : posée sur un mur, elle suit son dessus
+uniform float uCorps;  // … et au sol, le dessus du corps la cache comme son pied
 out vec4 outColor;
+${CORPS_RELIEF_GLSL}
 void main() {
-  vec4 corps = texture(uTexLuminaire, vec2(vUv.x * 0.5, vUv.y));
-  float f = texture(uTexLuminaire, vec2(0.5 + vUv.x * 0.5, vUv.y)).r * uForce;
+  // chaque moitié s'arrête un pixel AVANT la couture : filtrée en
+  // réduction, la dernière colonne du corps prenait l'alpha plein de la carte
+  // de lumière — un trait noir de 180 u à droite de chaque lampe vissée
+  float bord = min(max(fwidth(vUv.x), 2.0 / float(textureSize(uTexLuminaire, 0).x)), 0.5);
+  float u = clamp(vUv.x, bord, 1.0 - bord);
+  vec4 corps = texture(uTexLuminaire, vec2(u * 0.5, vUv.y));
+  float f = texture(uTexLuminaire, vec2(0.5 + u * 0.5, vUv.y)).r * uForce;
   // vers son cœur, le verre blanchit : un filament n'a pas de couleur. Pas
   // avant 0,7 ni au-delà de 0,55 : à 0,8 dès 0,55 (essai 1 en jeu), le tube
   // d'un bandeau bleu sortait blanc d'un bout à l'autre — sa teinte perdue
   vec3 lum = f * mix(uVerre, vec3(1.0), 0.55 * smoothstep(0.7, 1.0, f));
   outColor = vec4(corps.rgb + (1.0 - corps.a) * lum, corps.a);
+  if (uFixee > 0.5) {
+    vec2 auPied = 0.5 * uCanvasSize + (gl_FragCoord.xy - 0.5 * uCanvasSize) * (1.0 - uSommet);
+    vec2 uvVu;
+    float rSommet;
+    float field = champCorps(uField, auPied / uCanvasSize, uCorps, uThreshold * uFieldScale, uvVu, rSommet).r / uFieldScale;
+    float sfn = max(uThreshold * uSoftness, 1e-4);
+    // (prémultiplié : le corps, l'ombre et la lumière s'effacent ensemble)
+    outColor = vec4(corps.rgb + lum, corps.a) * (1.0 - smoothstep(uThreshold - sfn, uThreshold + sfn, field));
+  }
 }`
 
 /** FAUT-IL REPASSER LA TOILE EN NATIF ? Seulement si le joueur l'a DEMANDÉ
@@ -6827,9 +6864,10 @@ export class Renderer {
   private texPhobe: WebGLTexture | null = null
   private texPhile: WebGLTexture | null = null
   private texIris: WebGLTexture | null = null
-  // les suspensions (luminaires.ts) : tant qu'une image n'est pas arrivée,
+  // les luminaires (luminaires.ts) : tant qu'une image n'est pas arrivée,
   // sa lampe éclaire sans corps
-  private texLampeCloche: WebGLTexture | null = null
+  private texLampeCoursive: WebGLTexture | null = null
+  private texLampeCable: WebGLTexture | null = null
   private texLampeTube: WebGLTexture | null = null
   // les deux pièces d'une lampe ORIENTÉE (luminaires.ts)
   private texLampeApplique: WebGLTexture | null = null
@@ -7154,10 +7192,11 @@ export class Renderer {
       false,
       (t) => (this.texIris = t),
     )
-    // les suspensions : avec mipmaps — à l'échelle d'une salle entière, une
-    // cloche fait une quarantaine de pixels pour 512 d'image, et ses haubans
+    // les luminaires : avec mipmaps — à l'échelle d'une salle entière, un
+    // néon court fait une trentaine de pixels pour 512 d'image, et ses haubans
     // (un pixel de large) scintilleraient
-    this.loadTexture('/assets/lampe-cloche.webp', false, true, (t) => (this.texLampeCloche = t))
+    this.loadTexture('/assets/lampe-coursive.webp', false, true, (t) => (this.texLampeCoursive = t))
+    this.loadTexture('/assets/lampe-cable.webp', false, true, (t) => (this.texLampeCable = t))
     this.loadTexture('/assets/lampe-tube.webp', false, true, (t) => (this.texLampeTube = t))
     this.loadTexture('/assets/lampe-applique.webp', false, true, (t) => (this.texLampeApplique = t))
     this.loadTexture('/assets/lampe-reglette.webp', false, true, (t) => (this.texLampeReglette = t))
@@ -8676,15 +8715,21 @@ export class Renderer {
     // Passe B ter, d'abord — LES ÉTIQUETTES PEINTES (etiquettesDecor.ts) :
     // sur les parois et au sol, sous la machinerie, effacées sous l'eau
     this.drawEtiquettes(camera, viewportW, viewportH, params, false)
+    // LES LAMPES DE COURSIVE sont vissées sur la même tôle : leurs câbles
+    // passent DERRIÈRE la machinerie, elles devant (une cuve qui cacherait une
+    // lampe laisserait une lumière sans source)
+    const fixees = lumiere > 0.5 ? this.posesFixees(lampes, boxes, boxCount, sim.bounds) : []
+    this.drawLampesFixees(fixees, 'cable', camera, viewportW, viewportH, params)
     // Passe B ter — décalques de décor (tuyaux, vannes), effacés sous l'eau
     this.drawDecals(decals, camera, viewportW, viewportH, params, timeSec)
+    this.drawLampesFixees(fixees, 'coursive', camera, viewportW, viewportH, params)
 
     // Passe C — cellules d'éponge
     this.drawSponges(sim, camera, viewportW, viewportH, dprPasses)
     // LE GIVRE (piste B) se pose PAR-DESSUS la machinerie : sous elle, le mot
     // passait derrière l'image d'une station à réparer (JuC137, 03/12)
     this.drawEtiquettes(camera, viewportW, viewportH, params, true)
-    // LES SUSPENSIONS (luminaires.ts) : par-dessus tout ce qui est au sol —
+    // LES AUTRES LUMINAIRES (luminaires.ts) : par-dessus tout ce qui est au sol —
     // le liquide, les éponges, la machinerie —, elles pendent du plafond.
     // Sans lumière (réglage du joueur), pas de lampes : rien ne pend.
     if (lumiere > 0.5) this.drawLuminaires(lampes, boxes, boxCount, camera, viewportW, viewportH)
@@ -9082,8 +9127,148 @@ export class Renderer {
     return this.decalsFixes.get(kind)?.tex ?? null
   }
 
-  // LES SUSPENSIONS : une cloche par lampe ronde, une rangée de tubes par
-  // bandeau (luminaires.ts dit pourquoi ce ne sont ni un capot ni une barre).
+  /** CE QUI PORTE une lampe de coursive en (x, y) (luminaires.ts : Appui) —
+   *  la recherche de hauteurSousDecal, qui voit en plus les TROUS : le vide,
+   *  une baie, l'iris d'un sas n'ont pas de tôle où visser. La dernière peinte
+   *  l'emporte, comme à l'écran. */
+  private appuiEn(x: number, y: number, bornes: { minX: number; minY: number; maxX: number; maxY: number }): number {
+    if (x < bornes.minX || x > bornes.maxX || y < bornes.minY || y > bornes.maxY) return Infinity
+    for (let k = this.nBoitesImage - 1; k >= 0; k--) {
+      const i = this.rangsScratch[k]
+      const bx = this.boitesImage[i]
+      if (!dansForme(bx, x, y)) continue
+      if (RANG_DE_MATIERE[bx.material] !== undefined) return this.hauteursBoites[i] ?? 0
+      if (bx.material === MAT_VIDE || bx.material === MAT_BAIE || bx.material === MAT_EXIT) return TROU
+    }
+    return SOL
+  }
+
+  /** Les lampes de coursive de la salle, chacune là où elle est vissée. Les
+   *  chercher suit des câbles à travers toutes les boîtes : on ne le refait
+   *  que si le décor (hauteursVersion), l'enceinte ou une lampe a bougé. */
+  private fixeesCle: number[] = []
+  private fixeesPoses: (PoseCoursive | null)[] = []
+  private posesFixees(
+    lampes: {
+      x: number
+      y: number
+      intensite: number
+      rvb: [number, number, number]
+      bandeau: boolean
+      dirRad: number | null
+      corps: boolean
+    }[],
+    boxes: ObstacleBox[],
+    boxCount: number,
+    bornes: { minX: number; minY: number; maxX: number; maxY: number },
+  ): { pose: PoseCoursive; rvb: [number, number, number]; intensite: number }[] {
+    const rondes = lampes.filter((l) => l.corps && pieceLuminaire(l.bandeau, l.dirRad !== null) === 'coursive')
+    if (rondes.length === 0) return []
+    const cle = [this.hauteursVersion, bornes.minX, bornes.minY, bornes.maxX, bornes.maxY]
+    for (const l of rondes) cle.push(l.x, l.y)
+    if (cle.length !== this.fixeesCle.length || cle.some((v, i) => v !== this.fixeesCle[i])) {
+      this.fixeesCle = cle
+      // sur un sas, pas de corps : la règle des autres lampes (corpsVisible)
+      const sas = boxes.slice(0, boxCount).filter((b) => b.material === MAT_EXIT)
+      this.fixeesPoses = rondes.map((l) =>
+        corpsVisible(l, sas) ? poseCoursive(l.x, l.y, (x, y) => this.appuiEn(x, y, bornes)) : null,
+      )
+    }
+    const out: { pose: PoseCoursive; rvb: [number, number, number]; intensite: number }[] = []
+    rondes.forEach((l, i) => {
+      const pose = this.fixeesPoses[i]
+      if (pose) out.push({ pose, rvb: l.rvb, intensite: l.intensite })
+    })
+    return out
+  }
+
+  /** LES LAMPES DE COURSIVE ou leurs CÂBLES (luminaires.ts : poseCoursive),
+   *  posés au fond de la salle avec les règles des décalques (drawDecals) :
+   *  au sol ils passent sous les sommets du relief, sur un mur ils suivent son
+   *  dessus, et l'eau les efface. */
+  private drawLampesFixees(
+    fixees: { pose: PoseCoursive; rvb: [number, number, number]; intensite: number }[],
+    quoi: 'coursive' | 'cable',
+    camera: Camera,
+    viewportW: number,
+    viewportH: number,
+    params: SimParams,
+  ): void {
+    const tex = quoi === 'cable' ? this.texLampeCable : this.texLampeCoursive
+    if (!tex || fixees.length === 0) return
+    const gl = this.gl
+    const lu = this.uniforms['luminaire']
+    gl.useProgram(this.luminaireProgram)
+    gl.uniform2f(lu['uCenter'], camera.x, camera.y)
+    gl.uniform2f(lu['uViewport'], viewportW, viewportH)
+    gl.uniform1f(lu['uZoom'], camera.zoom)
+    gl.uniform1i(lu['uTexLuminaire'], 0)
+    gl.activeTexture(gl.TEXTURE1)
+    gl.bindTexture(gl.TEXTURE_2D, this.fieldTex)
+    gl.uniform1i(lu['uField'], 1)
+    gl.uniform2f(lu['uCanvasSize'], this.cibleW, this.cibleH)
+    gl.uniform1f(lu['uThreshold'], params.fieldThreshold)
+    gl.uniform1f(lu['uSoftness'], params.fieldSoftness)
+    gl.uniform1f(lu['uFieldScale'], this.fieldScale)
+    gl.uniform1f(lu['uFixee'], 1)
+    gl.enable(gl.BLEND)
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
+    gl.bindVertexArray(this.decalVao)
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.decalVbo)
+    gl.activeTexture(gl.TEXTURE0)
+    gl.bindTexture(gl.TEXTURE_2D, tex)
+    for (const { pose, rvb, intensite } of fixees) {
+      let f = 0
+      if (this.reliefK > 0) {
+        const h = this.hauteurSousDecal(pose.x, pose.y)
+        f = h >= 0 ? fractionSommet(this.reliefK, this.zoomRelief, h) : 0
+        this.passeSousSommets(h < 0)
+        gl.uniform1f(lu['uCorps'], h < 0 ? fractionSommet(this.reliefK, this.zoomRelief, HAUTEUR_CORPS) : 0)
+      } else {
+        gl.uniform1f(lu['uCorps'], 0)
+      }
+      gl.uniform1f(lu['uSommet'], f)
+      const verre = teinteVerre(rvb)
+      gl.uniform3f(lu['uVerre'], verre[0], verre[1], verre[2])
+      gl.uniform1f(lu['uForce'], forceVerre(intensite))
+      // un quad de l'image, de b0 à b1 le long du câble, de v0 au haut de
+      // l'image ; la droite de l'image est à droite de son haut
+      const [sx, sy] = pose.sens
+      const quad = (demiLarge: number, b0: number, b1: number, v0: number): void => {
+        const q = this.decalScratch
+        let o = 0
+        const put = (a: number, b: number, u: number, v: number): void => {
+          let x = pose.x + a * sy + b * sx
+          let y = pose.y - a * sx + b * sy
+          if (f > 0) [x, y] = pointDuSommet(x, y, this.centreRelief[0], this.centreRelief[1], f)
+          q[o++] = x
+          q[o++] = y
+          q[o++] = u
+          q[o++] = v
+        }
+        put(-demiLarge, b0, 0, v0)
+        put(demiLarge, b0, 1, v0)
+        put(demiLarge, b1, 1, 1)
+        put(-demiLarge, b0, 0, v0)
+        put(demiLarge, b1, 1, 1)
+        put(-demiLarge, b1, 0, 1)
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, q)
+        gl.drawArrays(gl.TRIANGLES, 0, 6)
+      }
+      if (quoi === 'coursive') quad(DEMI_QUAD_COURSIVE, -DEMI_QUAD_COURSIVE, DEMI_QUAD_COURSIVE, 0)
+      else for (const [b0, b1] of maillesDuCable(pose.cable)) quad(LARGE_CABLE / 2, b0, b1, 1 - (b1 - b0) / MAILLE_CABLE)
+    }
+    if (this.reliefK > 0) this.passeSousSommets(false)
+    // (le même programme peint ensuite les tubes, eux par-dessus l'eau)
+    gl.uniform1f(lu['uFixee'], 0)
+    gl.bindVertexArray(null)
+    gl.disable(gl.BLEND)
+  }
+
+  // LES LUMINAIRES PENDUS OU ADOSSÉS : une rangée de tubes par bandeau, une
+  // applique par lampe ronde orientée (luminaires.ts dit pourquoi ce ne sont
+  // ni un capot ni une barre). Les lampes rondes libres sont vissées au fond,
+  // sous le liquide : drawLampesFixees.
   // Un quad par pièce, jamais étiré ; le mélange est PRÉMULTIPLIÉ : le corps
   // couvre, le verre s'ajoute (LUMINAIRE_FS).
   private readonly sasScratch: { minX: number; minY: number; maxX: number; maxY: number }[] = []
@@ -9106,7 +9291,7 @@ export class Renderer {
     viewportH: number,
   ): void {
     if (!lampes.some((l) => l.corps)) return
-    // une lampe posée sur un sas n'a pas de corps : la cloche cacherait l'iris
+    // une lampe posée sur un sas n'a pas de corps : elle cacherait l'iris
     const sas = this.sasScratch
     sas.length = 0
     for (let i = 0; i < boxCount; i++) if (boxes[i].material === MAT_EXIT) sas.push(boxes[i])
@@ -9117,14 +9302,13 @@ export class Renderer {
       if (!l.corps || !corpsVisible(l, sas)) continue
       // une lampe ORIENTÉE prend la pièce qui a un dos et un devant
       const piece = pieceLuminaire(l.bandeau, l.dirRad !== null)
+      if (piece === 'coursive') continue // vissée au fond : drawLampesFixees
       const tex =
-        piece === 'cloche'
-          ? this.texLampeCloche
-          : piece === 'tube'
-            ? this.texLampeTube
-            : piece === 'applique'
-              ? this.texLampeApplique
-              : this.texLampeReglette
+        piece === 'tube'
+          ? this.texLampeTube
+          : piece === 'applique'
+            ? this.texLampeApplique
+            : this.texLampeReglette
       if (!tex) continue
       if (!lance) {
         lance = true
@@ -9143,12 +9327,11 @@ export class Renderer {
       const verre = teinteVerre(l.rvb)
       gl.uniform3f(lu['uVerre'], verre[0], verre[1], verre[2])
       gl.uniform1f(lu['uForce'], forceVerre(l.intensite))
-      // la cloche : un quad carré, droit ; l'applique : le même, tourné vers
-      // sa direction ; le bandeau : ses tubes le long de son axe — des
+      // l'applique : un quad carré, tourné vers sa direction ; le bandeau : ses tubes le long de son axe — des
       // réglettes s'il est orienté, leur devant du côté qu'il éclaire
       const pose = poseLuminaire(l.bandeau, l.angleRad, l.dirRad)
       const rangee = l.bandeau ? tubesDuBandeau(l.demiLong) : null
-      const [hw, hh] = rangee ? demiQuadTube(rangee.echelle) : [DEMI_QUAD_CLOCHE, DEMI_QUAD_CLOCHE]
+      const [hw, hh] = rangee ? demiQuadTube(rangee.echelle) : [DEMI_QUAD_NEON, DEMI_QUAD_NEON]
       for (const c of rangee ? rangee.centres : [0]) {
         // UNE PIÈCE ADOSSÉE SUIT LE SOMMET DE SA PAROI (relief allumé), comme
         // un décalque plaqué sur un mur : restée au pied, elle se dessinait
