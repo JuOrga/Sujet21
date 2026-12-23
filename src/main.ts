@@ -11946,6 +11946,54 @@ function drawMecanismes(vw: number, vh: number, dpr: number): void {
     g.restore()
   }
 
+  // LES GESTES EN COURS (game/gestes.ts). Le courant d'air se lit comme une
+  // chasse — c'en est une, que le joueur a soufflée — mais sans cadre : il n'a
+  // pas de conduit, et ses chevrons pâlissent avec lui. La part laissée porte
+  // un anneau pointillé : une flaque à soi ne doit pas se confondre avec une
+  // goutte perdue.
+  {
+    const gestes = gestesDe(sim)
+    for (const c of gestes.courants) {
+      const f = Math.min(1, c.reste / 0.6)
+      const o = S(c.x, c.y)
+      g.save()
+      g.translate(o.sx, o.sy)
+      g.rotate(-Math.atan2(c.dy, c.dx))
+      const L = c.long * z
+      const demi = (c.large / 2) * z
+      const pas = Math.max(14, 90 * z)
+      const taille = Math.max(5, 22 * z)
+      const decal = (elapsed * 300 * z) % pas
+      g.lineWidth = 2
+      for (let x = decal; x < L; x += pas) {
+        // il naît et meurt en fondu, aux deux bouts comme dans le temps
+        const bout = Math.min(1, x / (pas * 1.5), (L - x) / (pas * 1.5))
+        g.strokeStyle = `rgba(242,214,170,${(0.62 * f * bout).toFixed(3)})`
+        g.beginPath()
+        for (let y = -demi + taille; y <= demi - taille * 0.5; y += pas) {
+          g.moveTo(x - taille, y - taille * 0.6)
+          g.lineTo(x, y)
+          g.lineTo(x - taille, y + taille * 0.6)
+        }
+        g.stroke()
+      }
+      g.restore()
+    }
+    const p = gestes.partLaissee
+    if (p) {
+      const o = S(p.x, p.y)
+      g.save()
+      g.setLineDash([5, 7])
+      g.lineDashOffset = -elapsed * 12
+      g.lineWidth = 1.6
+      g.strokeStyle = p.rappel ? 'rgba(170,230,255,0.9)' : 'rgba(150,205,240,0.6)'
+      g.beginPath()
+      g.arc(o.sx, o.sy, Math.max(14, (p.rayon + 16) * z), 0, Math.PI * 2)
+      g.stroke()
+      g.restore()
+    }
+  }
+
   // chasses : des courants de poussée — des chevrons qui FILENT dans le sens
   // du souffle tant qu'elle est active, un cadre discret et des chevrons
   // immobiles quand elle se tait. Le sens se lit avant d'y entrer.
@@ -12004,54 +12052,6 @@ function drawMecanismes(vw: number, vh: number, dpr: number): void {
       g.lineWidth = 1.5
       g.strokeRect(a.sx, a.sy, w, h)
       g.setLineDash([])
-    }
-  }
-
-  // LES GESTES EN COURS (game/gestes.ts). Le courant d'air se lit comme une
-  // chasse — c'en est une, que le joueur a soufflée — mais sans cadre : il n'a
-  // pas de conduit, et ses chevrons pâlissent avec lui. La part laissée porte
-  // un anneau pointillé : une flaque à soi ne doit pas se confondre avec une
-  // goutte perdue.
-  {
-    const gestes = gestesDe(sim)
-    for (const c of gestes.courants) {
-      const f = Math.min(1, c.reste / 0.6)
-      const o = S(c.x, c.y)
-      g.save()
-      g.translate(o.sx, o.sy)
-      g.rotate(-Math.atan2(c.dy, c.dx))
-      const L = c.long * z
-      const demi = (c.large / 2) * z
-      const pas = Math.max(14, 90 * z)
-      const taille = Math.max(5, 22 * z)
-      const decal = (elapsed * 300 * z) % pas
-      g.lineWidth = 2
-      for (let x = decal; x < L; x += pas) {
-        // il naît et meurt en fondu, aux deux bouts comme dans le temps
-        const bout = Math.min(1, x / (pas * 1.5), (L - x) / (pas * 1.5))
-        g.strokeStyle = `rgba(242,214,170,${(0.62 * f * bout).toFixed(3)})`
-        g.beginPath()
-        for (let y = -demi + taille; y <= demi - taille * 0.5; y += pas) {
-          g.moveTo(x - taille, y - taille * 0.6)
-          g.lineTo(x, y)
-          g.lineTo(x - taille, y + taille * 0.6)
-        }
-        g.stroke()
-      }
-      g.restore()
-    }
-    const p = gestes.partLaissee
-    if (p) {
-      const o = S(p.x, p.y)
-      g.save()
-      g.setLineDash([5, 7])
-      g.lineDashOffset = -elapsed * 12
-      g.lineWidth = 1.6
-      g.strokeStyle = p.rappel ? 'rgba(170,230,255,0.9)' : 'rgba(150,205,240,0.6)'
-      g.beginPath()
-      g.arc(o.sx, o.sy, Math.max(14, (p.rayon + 16) * z), 0, Math.PI * 2)
-      g.stroke()
-      g.restore()
     }
   }
 
