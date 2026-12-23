@@ -46,6 +46,20 @@ export class Input {
   vortexArmed = false // prochain toucher = vortex au lieu d'éjecter
   freezeIntent = false // F (ou ❄) : le corps se change en glace, re-presser dégèle
   gasIntent = false // G (ou 💨) : le corps se change en vapeur, re-presser condense
+  /** La glace tenue a-t-elle été DEMANDÉE par le joueur ? Celle qu'une zone,
+   *  la cryostase ou la fin de course imposent ne l'est pas. Le froid
+   *  intérieur (game/gelPartout.ts) ne défend que la première. */
+  private glaceDemandee = false
+  get glaceChoisie(): boolean {
+    return this.freezeIntent && this.glaceDemandee
+  }
+  /** Le décor impose son état. Une glace déjà choisie le reste si c'est la
+   *  glace qu'il impose ; sinon la demande tombe avec elle. */
+  impose(etat: EtatManuel): void {
+    this.glaceDemandee = etat === 'glace' && this.glaceChoisie
+    this.freezeIntent = etat === 'glace'
+    this.gasIntent = etat === 'vapeur'
+  }
   /** La visée en cours a été ANNULÉE (second doigt posé pour pincer) : elle
    *  ne doit rien déclencher en la quittant — ni dash, ni éjection. */
   aimAnnulee = false
@@ -57,6 +71,7 @@ export class Input {
   vitrine: () => boolean = () => false
 
   toggleFreeze(): void {
+    this.glaceDemandee = false // la voie du décor : rien n'est demandé
     this.freezeIntent = !this.freezeIntent
     if (this.freezeIntent) this.gasIntent = false // un seul état à la fois
   }
@@ -94,6 +109,7 @@ export class Input {
     }
     this.freezeIntent = cible === 'glace'
     this.gasIntent = cible === 'vapeur'
+    this.glaceDemandee = this.freezeIntent
   }
   onReset: (() => void) | null = null
   // VERSER LA RÉSERVE (bonbonne) : la touche V, jumelle du toucher sur la
