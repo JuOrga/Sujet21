@@ -6,13 +6,21 @@ import type { LevelDef } from './level'
 import {
   candidatsAuRang,
   candidatsPool,
+  cleSalle,
+  conformeOuEcrite,
+  dejaVue,
   ecartAuCahier,
+  indexDeSalle,
   indexNonVu,
   phaseRun,
   piocheEcrite,
   propositionsSalles,
+  tientLaRampe,
 } from './poule'
 import type { CodeAtelier } from './levelIO'
+import { salleEligible } from './carteNeoRegles'
+import { genereNiveauAtelier, OPTIONS_DEFAUT } from './generateur'
+import { masqueMecanique, masquePermis } from './voie'
 
 function niveau(code: string, name = code): LevelDef {
   return {
@@ -233,5 +241,70 @@ describe('UN TABLEAU JOUÉ QUITTE LE POOL DE LA RUN', () => {
     expect(props.map((lv) => lv.code)).not.toContain('21AB-111')
     expect(props).toHaveLength(2)
     expect(propositionsSalles(pool, 2, 6, new Set(['21AB-111', '21AB-121']))).toEqual([])
+  })
+})
+
+// Relevé le 23/12 : L'ancrage, Le sas et Le sablier portent tous « 101 ». Le
+// registre par code les écartait d'un bloc, et le choix se perdait entre elles.
+describe('DEUX SALLES D’UN MÊME CODE RESTENT DEUX SALLES', () => {
+  const vise: CodeAtelier = { moment: 1, mecanique: 3, difficulte: 0 }
+  const ancrage = niveau('101', 'L’ancrage')
+  const sas = niveau('101', 'Le sas')
+  const seq = [ancrage, sas]
+
+  it('jouer l’une ne retire pas l’autre de la pioche', () => {
+    const vues = new Set([cleSalle(ancrage)])
+    expect(piocheEcrite(seq, vise, vues, () => true, () => 0)).toBe(sas)
+    expect(indexNonVu(seq, 0, vues)).toBe(1)
+  })
+
+  it('une salle rangée sous deux codes ne revient pas sous l’autre', () => {
+    const deux = [niveau('21AC-100', 'L’ancrage'), sas]
+    expect(piocheEcrite(deux, vise, new Set([cleSalle(ancrage)]), () => true, () => 0)).toBe(sas)
+  })
+
+  it('la porte choisie ouvre SA salle, pas la première du code', () => {
+    expect(indexDeSalle(seq, { ...sas, biome: 'tempere' } as LevelDef)).toBe(1)
+    expect(indexDeSalle(seq, niveau('101', 'renommée'))).toBe(0)
+  })
+
+  it('une descente sauvegardée avant garde son registre par code', () => {
+    expect(dejaVue(sas, new Set(['101']))).toBe(true)
+    expect(piocheEcrite(seq, vise, new Set(['101']), () => true, () => 0)).toBeNull()
+  })
+
+  it('pool à sec : la plus anciennement vue revient, même à code partagé', () => {
+    expect(indexNonVu(seq, 0, new Set([cleSalle(sas), cleSalle(ancrage)]))).toBe(1)
+  })
+})
+
+// Relevé le 23/12 : le générateur ignore les rangées, sa leçon « eau » pose
+// une membrane que la rangée du milieu exclut (salleEligible).
+describe('UNE SALLE GÉNÉRÉE HORS RÈGLE CÈDE SA PORTE', () => {
+  const milieu = (lv: LevelDef): boolean => salleEligible(lv, 'milieu')
+  const generee = genereNiveauAtelier({ moment: 1, mecanique: 0, difficulte: 0 }, 'ZA', {
+    ...OPTIONS_DEFAUT,
+    familles: masqueMecanique(0) & masquePermis(false, false),
+  })
+  const ecrite = niveau('101', 'Le sas')
+
+  it('la générée du début n’est pas éligible au milieu', () => {
+    expect(milieu(generee)).toBe(false)
+  })
+  it('une salle écrite la remplace, et la pioche à sec la garde', () => {
+    expect(conformeOuEcrite(generee, milieu, () => ecrite)).toBe(ecrite)
+    expect(conformeOuEcrite(generee, milieu, () => null)).toBe(generee)
+  })
+  it('la remplaçante tient la rampe : pas de salle de fin au début', () => {
+    const debut: CodeAtelier = { moment: 1, mecanique: 3, difficulte: 0 }
+    expect(tientLaRampe(ecrite, debut)).toBe(true)
+    expect(tientLaRampe(niveau('303', 'La noria'), debut)).toBe(false)
+    expect(tientLaRampe(niveau('21-?', 'sans cahier'), debut)).toBe(false)
+  })
+  it('une générée conforme garde sa porte, sans toucher à la pioche', () => {
+    let tires = 0
+    const pioche = (): LevelDef => (tires++, ecrite)
+    expect(conformeOuEcrite(ecrite, milieu, pioche)).toBe(ecrite)
+    expect(tires).toBe(0)
   })
 })

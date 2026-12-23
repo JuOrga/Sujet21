@@ -14,6 +14,48 @@ import {
   type CodeAtelier,
 } from './levelIO'
 
+/** L'IDENTITÉ D'UNE SALLE dans le registre d'une descente : son NOM. Le code
+ *  range les salles par trigramme et ne les distingue plus : L'ancrage, Le
+ *  sas et Le sablier portent tous « 101 », jouer l'une écartait les deux
+ *  autres de toute la descente. À l'inverse, L'ancrage existe sous trois
+ *  codes (« 21AC-100 », « 101 », « 21-03 ») et pouvait revenir trois fois
+ *  dans la même descente (relevé du 23/12). */
+export function cleSalle(lv: { code: string; name: string }): string {
+  return lv.name.trim() || lv.code
+}
+
+/** La salle est-elle au registre ? Le code compte encore : c'est ce que
+ *  gardaient les descentes sauvegardées avant l'identité par le nom. */
+export function dejaVue(lv: { code: string; name: string }, vues: ReadonlySet<string>): boolean {
+  return vues.has(cleSalle(lv)) || vues.has(lv.code)
+}
+
+/** LA SALLE QU'UN CHOIX DÉSIGNE dans la séquence : la même salle d'abord ; à
+ *  défaut (renommée entre la porte et le sas), la première de son code. */
+export function indexDeSalle(niveaux: readonly LevelDef[], elue: LevelDef): number {
+  const i = niveaux.findIndex((lv) => lv.code === elue.code && lv.name === elue.name)
+  return i >= 0 ? i : niveaux.findIndex((lv) => lv.code === elue.code)
+}
+
+/** UNE SALLE GÉNÉRÉE HORS DE LA RÈGLE DU BIOME cède sa porte à une salle
+ *  écrite qui la respecte. Le générateur ne connaît pas les rangées : sa
+ *  leçon « eau » pose toujours une membrane, que la rangée du milieu exclut.
+ *  Quand la pioche n'a plus rien, la générée reste : la voie ne meurt pas. */
+export function conformeOuEcrite(
+  generee: LevelDef,
+  conforme: (lv: LevelDef) => boolean,
+  pioche: () => LevelDef | null,
+): LevelDef {
+  return conforme(generee) ? generee : (pioche() ?? generee)
+}
+
+/** La salle tient-elle LA RAMPE du rang visé ? Son cahier se lit, et son
+ *  moment est celui du plan. Une salle de fin n'a pas à remplacer une salle
+ *  générée au début de la descente, même éligible au biome. */
+export function tientLaRampe(lv: LevelDef, vise: CodeAtelier): boolean {
+  return decodeCodeAtelier(lv.code)?.moment === vise.moment
+}
+
 /** La phase de la run (1 début · 2 milieu · 3 fin) au rang donné. */
 export function phaseRun(rang: number, total: number): 1 | 2 | 3 {
   const t = Math.max(1, total)
@@ -38,7 +80,7 @@ export function propositionsSalles(
   // un tableau déjà joué de la run ne se repropose pas, même s'il porte
   // l'ordre du rang : depuis que la voie pioche, un saut arrière peut
   // ramener la séquence sur un rang déjà traversé
-  const cands = candidatsAuRang(niveaux, rang).filter((lv) => !exclus.has(lv.code))
+  const cands = candidatsAuRang(niveaux, rang).filter((lv) => !dejaVue(lv, exclus))
   if (cands.length < 2) return []
   const phase = phaseRun(rang, totalRun)
   const code = (lv: LevelDef): Code21 => decodeCode21(lv.code)!
@@ -164,7 +206,8 @@ export function candidatsPool(
  *  · `vise` — ce que le rang demande (moment · difficulté ; la mécanique
  *    du cahier visé n'entre pas dans l'écart, elle est portée par
  *    `eviteMecanique`) ;
- *  · `exclus` — les codes déjà joués dans cette run : on ne repasse pas ;
+ *  · `exclus` — les salles déjà jouées dans cette run (cleSalle) : on ne
+ *    repasse pas ;
  *  · `jouable` — le filtre du jeu (un tableau qui EXIGE un état que les
  *    mémoires n'ont pas tissé est écarté) ;
  *  · `eviteMecanique` — celle qu'on vient de jouer : à écart égal, une
@@ -183,7 +226,7 @@ export function piocheEcrite(
   poids: PoidsPioche = POIDS_PIOCHE_DEFAUTS,
 ): LevelDef | null {
   const cands = candidatsPool(niveaux).filter(
-    (c) => !exclus.has(c.lv.code) && jouable(c.lv),
+    (c) => !dejaVue(c.lv, exclus) && jouable(c.lv),
   )
   if (cands.length === 0) return null
   const note = (c: { atelier: CodeAtelier | null }): number =>
@@ -226,11 +269,11 @@ export function indexNonVu(
   const depart = Math.max(0, Math.min(n - 1, vise))
   for (let k = 0; k < n; k++) {
     const i = (depart + k) % n
-    if (!vues.has(niveaux[i].code)) return i
+    if (!dejaVue(niveaux[i], vues)) return i
   }
   // tout est vu : le plus ancien passage d'abord
-  for (const code of vues) {
-    const i = niveaux.findIndex((lv) => lv.code === code)
+  for (const vue of vues) {
+    const i = niveaux.findIndex((lv) => cleSalle(lv) === vue || lv.code === vue)
     if (i >= 0) return i
   }
   return depart

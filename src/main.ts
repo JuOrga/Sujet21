@@ -84,7 +84,7 @@ import {
   type CodeAtelier,
 } from './game/levelIO'
 import { dessineMiniCarte } from './game/carte'
-import { indexNonVu, piocheEcrite, propositionsSalles } from './game/poule'
+import { cleSalle, conformeOuEcrite, dejaVue, indexDeSalle, indexNonVu, piocheEcrite, propositionsSalles, tientLaRampe } from './game/poule'
 import { accordAPaire, disponiblesDe, placeDe, salleEligible, tirePlan, type PlanMecaniques } from './game/carteNeoRegles'
 import { lieuMusical, morceauDuLieu } from './game/musiquesLieux'
 import {
@@ -1547,7 +1547,8 @@ let premiereSalleDeLaRun = false
 // se boucle quand il atteint la longueur du plan, quelle que soit la
 // séquence écrite (épuisée, elle cède la place aux salles générées)
 let voieRang = 0
-// LE REGISTRE DES SALLES VUES de la descente en cours (par code). La pioche
+// LE REGISTRE DES SALLES VUES de la descente en cours (par NOM, voir
+// cleSalle : plusieurs salles partagent un code). La pioche
 // du pool tire dans la bibliothèque sans se soucier de l'ordre : c'est lui
 // qui garantit qu'on ne rejoue pas deux fois le même tableau dans une run,
 // et c'est lui qui rend le SAUT ARRIÈRE sûr (un tableau situé plus haut
@@ -17820,13 +17821,13 @@ function avanceSalle(): void {
   // Ce qui interdit la boucle n'est plus la direction mais le REGISTRE des
   // salles vues — un tableau déjà joué n'est jamais repioché de la run.
   const elue = salleChoisie
-  // par le CODE, pas par la référence : la bibliothèque peut se recharger
+  // par son IDENTITÉ (code et nom), pas par la référence : la bibliothèque peut se recharger
   // entre la porte et le sas (sequenceCache se rebâtit), et l'élue n'était
   // alors plus « dans » la séquence — l'enchaînement retombait sur
   // `levelIndex + 1`, un tableau que personne n'avait choisi
-  const choix = elue ? playedLevels().findIndex((t) => t.code === elue.code) : -1
+  const choix = elue ? indexDeSalle(playedLevels(), elue) : -1
   salleChoisie = null
-  const sautLibre = choix >= 0 && elue !== null && !voieVues.has(elue.code)
+  const sautLibre = choix >= 0 && elue !== null && !dejaVue(elue, voieVues)
   levelIndex =
     choix > levelIndex || sautLibre
       ? choix
@@ -19752,8 +19753,28 @@ function propositionsVoie(seq: LevelDef[]): CarteVoie[] | null {
   }
   const pioche = (): LevelDef | null => {
     const lv = enPaliers((f) => piocheEcrite(seq, { moment, mecanique: 3, difficulte }, new Set([...voieVues, ...prisIci]), (x) => jouable(x) && f(x), alea, jouee, voiePlan.poids))
-    if (lv) prisIci.add(lv.code)
+    if (lv) prisIci.add(cleSalle(lv))
     return lv
+  }
+  // LA SALLE GÉNÉRÉE AUSSI SUIT LA RÈGLE DE LA RANGÉE DU MILIEU (docs/
+  // mecaniques-biomes.md, §7). Elle passait à côté : mesuré le 23/12 sur 240
+  // tirages de la Serre, 240 portaient une membrane, que cette rangée exclut.
+  // Une porte hors règle prend une salle écrite qui la tient, et qui tient
+  // aussi la rampe ; sinon la générée reste. Sans la rampe, la troisième salle
+  // d'un débutant devenait La noria, un tableau de fin de descente.
+  const rangeeStricte = biome?.rangee === 'milieu' && voiePlan.ecrites
+  const conforme = (lv: LevelDef): boolean => !rangeeStricte || salleEligible(lv, 'milieu')
+  const piocheConforme = (diff: number): LevelDef | null => {
+    const exclus = new Set<string>([...voieVues, ...prisIci])
+    const vise: CodeAtelier = { moment, mecanique: 3, difficulte: diff }
+    for (const f of paliers.slice(0, 2)) {
+      const lv = piocheEcrite(seq, vise, exclus, (x) => jouable(x) && f(x) && tientLaRampe(x, vise), alea, jouee, voiePlan.poids)
+      if (lv) {
+        prisIci.add(cleSalle(lv))
+        return lv
+      }
+    }
+    return null
   }
   // SANS SALLES GÉNÉRÉES (le réglage du plan coupé) : la mini-carte est la
   // même — mêmes nœuds, mêmes mécaniques, mêmes figures —, seule la SOURCE
@@ -19775,7 +19796,7 @@ function propositionsVoie(seq: LevelDef[]): CarteVoie[] | null {
       jouable(lv) && decodeCodeAtelier(lv.code)?.mecanique === mec
     const meme = enPaliers((f) => piocheEcrite(seq, { moment, mecanique: mec, difficulte: diff }, exclus, (x) => memeMecanique(x) && f(x), alea, null, voiePlan.poids))
     if (meme) {
-      prisIci.add(meme.code)
+      prisIci.add(cleSalle(meme))
       return { lv: meme, manque: null }
     }
     // le manque se NOTE quand le choix se prend (mbMontreSallesVoie), pas
@@ -19784,7 +19805,7 @@ function propositionsVoie(seq: LevelDef[]): CarteVoie[] | null {
     const manque = { biome: biomeCourant, mecanique: mec, moment, difficulte: diff, module: module?.id ?? '' }
     if (voiePlan.genereSiManque) return { lv: null, manque }
     const autre = enPaliers((f) => piocheEcrite(seq, { moment, mecanique: 3, difficulte: diff }, exclus, (x) => jouable(x) && f(x), alea, jouee, voiePlan.poids))
-    if (autre) prisIci.add(autre.code)
+    if (autre) prisIci.add(cleSalle(autre))
     return { lv: autre, manque }
   }
   // LA MINI-CARTE À VOIES : les portes du rang sont les nœuds joignables
@@ -19985,6 +20006,20 @@ function propositionsVoie(seq: LevelDef[]): CarteVoie[] | null {
         continue
       }
       const g = genere(p.mecanique, 1 + p.voie, p.figure, diffPorte)
+      const tenue = g ? conformeOuEcrite(g.lv, conforme, () => piocheConforme(diffPorte)) : null
+      if (g && tenue && tenue !== g.lv) {
+        cartes.push({
+          lv: tenue,
+          cahier: decodeCodeAtelier(tenue.code),
+          generee: false,
+          etiquette: 'TABLEAU DU POOL' + suffixePrime,
+          voie: p.voie,
+          ...(p.prime ? { prime: p.prime } : {}),
+          ...(manqueNote ? { manqueNote } : {}),
+          ...(depot ? { depot: true } : {}),
+        })
+        continue
+      }
       if (g)
         cartes.push({
           lv: g.lv,
@@ -25102,8 +25137,8 @@ function corpsImage(now: number): boolean {
     // la pioche ne la reproposera pas de la run ; retirée puis remise, une
     // salle rejouée (pool à sec) passe en QUEUE du registre — indexNonVu
     // rejoue d'abord le passage le plus ancien
-    voieVues.delete(level.code)
-    voieVues.add(level.code)
+    voieVues.delete(cleSalle(level))
+    voieVues.add(cleSalle(level))
     if (!sasOutil) {
       const p = chargePalmaresVoie()
       if (voieRang === rangDepartRun + 1) p.descentes += 1
