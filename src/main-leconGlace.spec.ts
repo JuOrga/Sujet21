@@ -23,7 +23,7 @@ describe('la porte des nœuds 1 et 2', () => {
   })
 
   it('choisie, elle s’intercale sans aller au butin', () => {
-    const f = corps('mbMontreSallesVoie')
+    const f = corps('prendSalleVoie')
     expect(f).toMatch(/if \(c\.lecon\) voieGenereeChoisie = c\.lv\s+else if \(c\.generee\)/)
   })
 })

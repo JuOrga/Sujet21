@@ -24,9 +24,9 @@ describe('le hub sans narration, l’éveil sans lancement automatique', () => {
     expect(gels[0]).toMatch(/^if \(EVEIL_PAR_DEFAUT && !coffre\.stockage\.getItem\(CLE_EVEIL\)\)/)
   })
 
-  it('le bouton « rejouer l’éveil » et le R en plein éveil le forcent', () => {
-    const bouton = SRC.match(/getElementById\('proto-rejouer'\)[\s\S]*?\n\}\)/)?.[0] ?? ''
-    expect(bouton).toMatch(/lanceEveil\(true\)/)
+  // Le bouton « refaire la prise en main » rejouait l'éveil ; depuis le 23/12
+  // il rejoue la première descente (main-priseEnMain.spec.ts).
+  it('le R en plein éveil le force', () => {
     expect(SRC).toMatch(/if \(eveil\.etape !== 'off'\) lanceEveil\(true\)/)
   })
 

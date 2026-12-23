@@ -228,6 +228,31 @@ Ce qu'il fait comprendre, dans l'ordre :
 
 Voir la leçon sans jouer jusque-là : `?tableau=1&lecon=vapeur`.
 
+## 4 quater. La première descente présente les mécaniques — décidé le 23/12 (22 h 33)
+
+Rien ne s'impose : **aucune suite de salles fixe, aucune règle de tirage en
+plus**. Le tirage de la Serre suit les règles de ce document, et chaque
+mécanique se présente **à la première rencontre**, dans la salle où elle
+tombe : une phrase au mur, une fois, jamais deux ensemble
+(`src/game/priseEnMain.ts`, `LECONS_RENCONTRE`).
+
+Trois défauts du tirage sont corrigés avec elle (`src/game/poule.ts`) :
+
+- **une salle générée suit la règle du milieu** quand la bibliothèque tient
+  la rangée : une salle écrite conforme la remplace, si elle tient aussi la
+  rampe de difficulté. Faute de salle, la porte reste générée ;
+- **une salle vue se reconnaît à son nom**, plus à son code : « L'ancrage »,
+  « Le sas » et « Le sablier » portent tous 101, et en voir une écartait les
+  deux autres ;
+- **une salle de fin n'arrive plus au début** : la paire du biome passait
+  avant la rampe, et « La noria » (303) tombait en quatrième salle. La salle
+  du bon moment passe d'abord ; sans elle, la porte se génère.
+
+Mesuré le 23/12 : **cinq** salles écrites du milieu conviennent à un
+débutant (« Le berceau », « Le rebond », « L'ancrage », « Le sas »,
+« Le sablier »). Les six salles de la Serre ne peuvent donc pas encore
+être toutes écrites.
+
 ## 5. Trois colonnes, et l'antichambre regroupe tout — décidé
 
 On démarre à **trois colonnes**. L'**antichambre** reste un biome unique,

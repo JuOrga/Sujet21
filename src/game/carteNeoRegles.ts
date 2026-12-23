@@ -298,7 +298,7 @@ export function orbeManquant(id: string, orbes: ReadonlySet<string>): string | n
  *  sortie, baie) ne sont pas des mécaniques. Les numéros sont ceux de
  *  level.ts (MAT_*) ; recopiés ici pour garder ce fichier sans dépendance
  *  au moteur. */
-const MECANIQUE_DU_MATERIAU: Readonly<Record<number, string>> = {
+export const MECANIQUE_DU_MATERIAU: Readonly<Record<number, string>> = {
   1: 'hydrophile',
   2: 'hydrophobe',
   4: 'aura-froide',

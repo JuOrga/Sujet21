@@ -85,7 +85,7 @@ import {
 } from './game/levelIO'
 import { dessineMiniCarte } from './game/carte'
 import { cleSalle, conformeOuEcrite, dejaVue, indexDeSalle, indexNonVu, piocheEcrite, propositionsSalles, tientLaRampe, vientTropTot } from './game/poule'
-import { accordAPaire, disponiblesDe, placeDe, salleEligible, tirePlan, type PlanMecaniques } from './game/carteNeoRegles'
+import { MECANIQUE_DU_MATERIAU, accordAPaire, disponiblesDe, placeDe, salleEligible, tirePlan, type PlanMecaniques } from './game/carteNeoRegles'
 import { lieuMusical, morceauDuLieu } from './game/musiquesLieux'
 import {
   genereNiveauAtelier,
@@ -314,6 +314,24 @@ import {
   valeurLevier,
   valeurProposee,
 } from './game/leviers'
+import {
+  cartesDuTirage,
+  CLE_PRISE_EN_MAIN,
+  ecranVisible,
+  finAllegee,
+  finPremierInstrument,
+  LECONS_RENCONTRE,
+  leconDue,
+  litPriseEnMain,
+  noteLecon,
+  poseLecon,
+  priseEnMainNeuve,
+  tempsLecon,
+  TAILLE_LECON,
+  VIES_PREMIERE_DESCENTE,
+  type PriseEnMain,
+} from './game/priseEnMain'
+import { boxContact, type ClosestPoint } from './sim/obstacles'
 import { FORME_COQUE, FORME_RECT, coquePieces, dansForme, formeOutline, type FormeBox } from './game/formes'
 import {
   VOILE_DUREE,
@@ -1515,6 +1533,43 @@ let alerteDifferee = false
 // premier applyLevel du chargement, des milliers de lignes avant que
 // `eveil` soit déclaré. Levé par lanceEveil, baissé quand l'éveil conclut.
 let eveilEnCours = false
+// ---- LA PRISE EN MAIN (game/priseEnMain.ts) ---------------------------
+// Déclarée ICI, avant le premier applyLevel, qui efface la phrase au mur.
+// Une trace d'avant (un nom, de la mémoire, une fuite, l'éveil ou la
+// signature) dit un joueur qui connaît déjà le jeu : il ne la voit pas.
+let pem: PriseEnMain = ((): PriseEnMain => {
+  try {
+    const c = coffre.stockage
+    const dejaJoue =
+      records.operator() !== '' ||
+      records.memoireAcquise() > 0 ||
+      records.essaiNumber() > 1 ||
+      !!c.getItem('sujet21-signature-v1') ||
+      !!c.getItem('sujet21-eveil-v3')
+    return litPriseEnMain(c.getItem(CLE_PRISE_EN_MAIN), dejaJoue)
+  } catch {
+    return litPriseEnMain(null, true) // stockage muet : ne jamais y enfermer un joueur
+  }
+})()
+function gardePem(p: PriseEnMain): void {
+  pem = p
+  try {
+    coffre.stockage.setItem(CLE_PRISE_EN_MAIN, JSON.stringify(p))
+  } catch {
+    // stockage refusé : elle se rejouera, sans gravité
+  }
+}
+/** La phrase écrite au mur en ce moment (une seule à la fois), et la paroi
+ *  touchée, qui s'éclaire un instant. */
+let leconMur: { id: string; t0: number; x: number; y: number; boite: FormeBox | null } | null = null
+/** AU RÉVEIL : le hub est éteint, rien n'y répond que le sas. */
+function auReveil(): boolean {
+  return pem.etape === 'reveil' && salleHub()
+}
+/** LA PREMIÈRE DESCENTE, celle où l'écran se remplit : jamais un essai. */
+function premiereDescente(): boolean {
+  return pem.etape === 'descente' && !auHub && testLevel === null
+}
 // Le tableau COMMENCE-t-il en vapeur (départ posé dans une zone qui
 // l'impose) ? Alors la vapeur est l'ÉTAT INITIAL, pas une bascule : elle ne
 // se paie pas. Le drapeau se consomme au premier basculement de l'image.
@@ -3093,6 +3148,8 @@ requestAnimationFrame(() => {
   if (homeEl) homeEl.scrollTop = 0
 })
 
+/** Demande le nom à qui n'a pas signé — posé par le bloc ci-dessous. */
+let demandeSignature: () => void = () => {}
 // ---- Voile de SIGNATURE (premier lancement) : le nom, et le geste qui
 // éveille l'audio. Il couvre tout : aucun clic inopiné ne part vers la
 // fiche ou la cuve tant qu'on n'a pas signé. La clé versionnée le montre
@@ -3100,6 +3157,7 @@ requestAnimationFrame(() => {
 {
   const sigEl = document.getElementById('signature') as HTMLDivElement
   const sigNom = document.getElementById('sig-nom') as HTMLInputElement
+  let rendLaMain = false // ouverte au hub, elle a figé l'essai : elle le rend
   const signer = (): void => {
     const nom = sigNom.value.trim()
     if (!nom) {
@@ -3122,6 +3180,8 @@ requestAnimationFrame(() => {
       // sans gravité : le voile se remontrerait, simple re-clic
     }
     sigEl.hidden = true
+    if (rendLaMain) input.paused = false
+    rendLaMain = false
   }
   document.getElementById('sig-valider')?.addEventListener('click', signer)
   sigNom.addEventListener('keydown', (e) => {
@@ -3135,17 +3195,41 @@ requestAnimationFrame(() => {
   // clic suffit) et le son s'éveille par la même occasion. La clé versionnée
   // garantit « une fois » ; la re-signature n'efface aucun record.
   const CLE_SIGNATURE = 'sujet21-signature-v1'
-  if (!records.operator() || !coffre.stockage.getItem(CLE_SIGNATURE)) {
+  const montre = (): void => {
     sigNom.value = records.operator()
     sigEl.hidden = false
     // le focus attend une image : le champ existe et la fiche est posée —
     // pas de défilement parasite ni de clavier mobile ouvert sur du vide
     requestAnimationFrame(() => sigNom.focus({ preventScroll: true }))
   }
+  const manque = (): boolean => !records.operator() || !coffre.stockage.getItem(CLE_SIGNATURE)
+  // LE NOUVEAU VENU SIGNE AU PREMIER RETOUR, pas avant d'avoir joué : un
+  // palmarès ne dit rien à qui n'a pas encore bougé. Le rapport de sa
+  // première fuite, lui, appelle un nom.
+  if (manque() && pem.etape === 'finie') montre()
+  demandeSignature = (): void => {
+    if (!manque()) return
+    const mot = (sel: string, texte: string): void => {
+      const e = sigEl.querySelector(sel)
+      if (e) e.textContent = texte
+    }
+    mot('.sig-sur', `RAPPORT — FUITE Nº ${Math.max(1, records.essaiNumber() - 1)}`)
+    mot('h3', 'SIGNEZ LE RAPPORT')
+    mot('p', 'La fuite est repompée dans la cuve. Votre nom la consigne au registre du labo, et estampillera vos records.')
+    mot('#sig-valider', 'SIGNER')
+    mot('#sig-note', '')
+    if (document.body.classList.contains('playing') && !input.paused) {
+      input.paused = true
+      rendLaMain = true
+    }
+    montre()
+  }
 }
 
 // La plongée exige un nom : on interpelle le champ au lieu d'ouvrir la cuve.
 function requireName(): boolean {
+  // la première descente se joue sans nom : on signe au retour
+  if (pem.etape !== 'finie') return false
   // le champ peut être rempli sans avoir encore perdu le focus (pas de change)
   if (recName.value.trim()) records.setOperator(recName.value)
   if (records.operator()) return false
@@ -3962,8 +4046,13 @@ function majToast(): void {
     }
     return
   }
-  const t = toastFile.shift()
-  if (!t) return
+  // LA PREMIÈRE DESCENTE NE FÉLICITE PAS : trophées, fiches et paliers de
+  // compréhension attendent le premier retour, dans la file. Ce qui répond à
+  // un geste (un achat refusé, un module qui retient) passe quand même.
+  const enSourdine = pem.etape !== 'finie'
+  const i = toastFile.findIndex((x) => !enSourdine || !(x.trophee || x.fiche || x.sur === 'COMPRÉHENSION'))
+  if (i < 0) return
+  const [t] = toastFile.splice(i, 1)
   // une fiche codex se VISITE : le toast devient un bouton — clic, toucher,
   // ou SELECT à la manette — et le codex s'ouvre, défilé sur la fiche neuve
   const voir = t.fiche
@@ -6034,25 +6123,26 @@ document.getElementById('params-fermer')?.addEventListener('click', () => {
   paramsEl.hidden = true
 })
 // ---- PROTOCOLE : rejouer l'éveil, réinitialiser l'opérateur ----
-document.getElementById('proto-rejouer')?.addEventListener('click', () => {
-  try {
-    coffre.stockage.removeItem(CLE_EVEIL)
-  } catch {
-    // sans gravité : lanceEveil rejouera quand même cette session
+// LA PRISE EN MAIN SE REFAIT DEPUIS LE RÉVEIL : la cuve, le hub éteint, la
+// première descente, toutes les leçons. Rien d'acquis ne se perd ; une
+// descente en cours, si — d'où les deux clics quand il y en a une.
+const protoRejouer = document.getElementById('proto-rejouer') as HTMLButtonElement | null
+const NOM_REJOUER = protoRejouer?.textContent ?? ''
+protoRejouer?.addEventListener('click', () => {
+  const enCours = hasPlayed ? !auHub && !testLevel : !!runSauvee()
+  if (enCours && !protoRejouer.classList.contains('arme')) {
+    protoRejouer.classList.add('arme')
+    protoRejouer.textContent = 'CONFIRMER — LA DESCENTE SERA PERDUE'
+    return
   }
+  protoRejouer.classList.remove('arme')
+  protoRejouer.textContent = NOM_REJOUER
   paramsEl.hidden = true
   if (requireName()) return
-  // l'éveil se rejoue SUR le tableau en cours : plan large, cryostase, cartes
-  document.body.classList.add('playing')
-  input.paused = false
-  hasPlayed = true
-  majAccueil()
-  homeRestartBtn.hidden = false
-  // l'éveil AVANT le restart : le hub reconstruit le voit en cours
-  // (eveilEnCours) et ferme sa cuve — l'éveil étant désactivé par défaut,
-  // le seul « pas encore joué » ne suffit plus à la fermer
-  lanceEveil(true)
-  restart()
+  quitteAuMenu() // la descente en cours se clôt comme un abandon
+  gardePem(priseEnMainNeuve())
+  rendPartie() // la pause tenait peut-être la cuve de l'accueil à l'écran
+  entrerHub()
 })
 // Réinitialiser l'opérateur : destructif, donc DEUX clics — le premier arme
 // le bouton (libellé rouge explicite), le second efface nom + registres
@@ -6276,6 +6366,9 @@ function closeHome(): void {
 // Entrer au hub : le module d'accueil, joué SANS enjeu (pas de records,
 // pas d'échantillon consommé). Son sas lance la run.
 function entrerHub(): void {
+  // une première descente quittée avant sa première salle n'a rien laissé :
+  // on se réveille à nouveau
+  if (pem.etape === 'descente') gardePem({ ...pem, etape: 'reveil' })
   auHub = true
   testLevel = null
   fromEditor = false
@@ -6791,6 +6884,7 @@ function majAccueil(): void {
   if (
     annonceEl.hidden &&
     !document.body.classList.contains('playing') &&
+    pem.etape === 'finie' && // les nouveautés ne disent rien à qui n'a pas joué
     annonceAMontrer(ANNONCE_COMMUNAUTE, { vues: annoncesVues(), lieuVisible: communauteVisible, enPause: hasPlayed })
   ) {
     ouvreAnnonce()
@@ -11116,8 +11210,10 @@ function dessinePhraseEveil(
   alpha: number,
   t: number,
   T: TeintesEveil,
+  taille = 46,
+  mini = 10,
 ): void {
-  const fs = Math.max(10, Math.round(46 * z))
+  const fs = Math.max(mini, Math.round(taille * z))
   g.save()
   g.font = `600 ${fs}px system-ui, sans-serif`
   g.textBaseline = 'middle'
@@ -11147,6 +11243,93 @@ function dessinePhraseEveil(
   g.moveTo(cx - largeur / 2, cy + fs * 0.75)
   g.lineTo(x, cy + fs * 0.75)
   g.stroke()
+  g.restore()
+}
+
+/** LA PAROI TOUCHÉE : son contour s'allume et retombe. C'est elle que la
+ *  phrase nomme, il faut la voir pour comprendre le mot. */
+function dessineParoiTouchee(
+  g: CanvasRenderingContext2D,
+  b: FormeBox,
+  S: (x: number, y: number) => { sx: number; sy: number },
+  z: number,
+  eclat: number,
+): void {
+  const contours = (b.forme ?? FORME_RECT) === FORME_COQUE ? coquePieces(b) : [formeOutline(b, 32)]
+  g.save()
+  g.strokeStyle = `rgba(214,240,255,${(0.9 * eclat).toFixed(3)})`
+  g.shadowColor = '#bfe6ff'
+  g.shadowBlur = 18 * Math.max(0.5, z) * eclat
+  g.lineWidth = Math.max(1.5, 6 * z)
+  for (const c of contours) {
+    g.beginPath()
+    c.forEach((q, i) => {
+      const p = S(q.x, q.y)
+      if (i === 0) g.moveTo(p.sx, p.sy)
+      else g.lineTo(p.sx, p.sy)
+    })
+    g.closePath()
+    g.stroke()
+  }
+  g.restore()
+}
+
+/** LE HUB ÉTEINT DU RÉVEIL : la nuit partout, sauf une lueur autour du corps
+ *  et le vert du sas. Le sas hors champ se devine au bord de l'écran, du
+ *  côté où il est : personne ne dit où aller, la lumière le montre. Peinte
+ *  au quart de la taille, c'est un flou : elle ne coûte presque rien. */
+let calqueNuit: HTMLCanvasElement | null = null
+function dessineNuitReveil(
+  g: CanvasRenderingContext2D,
+  S: (x: number, y: number) => { sx: number; sy: number },
+  z: number,
+  larg: number,
+  haut: number,
+  t: number,
+): void {
+  const Q = 4
+  const c = (calqueNuit ??= document.createElement('canvas'))
+  const w = Math.max(1, Math.ceil(larg / Q))
+  const h = Math.max(1, Math.ceil(haut / Q))
+  if (c.width !== w || c.height !== h) {
+    c.width = w
+    c.height = h
+  }
+  const n = c.getContext('2d')
+  if (!n) return
+  n.globalCompositeOperation = 'source-over'
+  n.clearRect(0, 0, w, h)
+  n.fillStyle = 'rgba(1,4,9,0.93)'
+  n.fillRect(0, 0, w, h)
+  const lueur = (x: number, y: number, r: number, force: number): void => {
+    const d = n.createRadialGradient(x / Q, y / Q, 0, x / Q, y / Q, r / Q)
+    d.addColorStop(0, `rgba(0,0,0,${force})`)
+    d.addColorStop(0.45, `rgba(0,0,0,${force * 0.75})`)
+    d.addColorStop(1, 'rgba(0,0,0,0)')
+    n.fillStyle = d
+    n.fillRect(0, 0, w, h)
+  }
+  n.globalCompositeOperation = 'destination-out'
+  const corps = S(sim.stats.centroidX, sim.stats.centroidY)
+  lueur(corps.sx, corps.sy, Math.max(120, (sim.stats.rmsRadius * 2 + 380) * z), 0.96)
+  const e = level.exit
+  const sas = S((e.minX + e.maxX) / 2, (e.minY + e.maxY) / 2)
+  const pouls = 0.78 + 0.22 * Math.sin(t * 1.8)
+  lueur(sas.sx, sas.sy, Math.max(90, 420 * z), 0.8 * pouls)
+  g.save()
+  g.imageSmoothingEnabled = true
+  g.drawImage(c, 0, 0, w * Q, h * Q)
+  // le vert : sur le sas s'il est à l'écran, sinon au bord, vers lui
+  const x = Math.max(0, Math.min(larg, sas.sx))
+  const y = Math.max(0, Math.min(haut, sas.sy))
+  const r = Math.max(110, 460 * z)
+  const v = g.createRadialGradient(x, y, 0, x, y, r)
+  v.addColorStop(0, `rgba(63,214,155,${(0.42 * pouls).toFixed(3)})`)
+  v.addColorStop(0.5, `rgba(63,214,155,${(0.14 * pouls).toFixed(3)})`)
+  v.addColorStop(1, 'rgba(63,214,155,0)')
+  g.globalCompositeOperation = 'lighter'
+  g.fillStyle = v
+  g.fillRect(x - r, y - r, 2 * r, 2 * r)
   g.restore()
 }
 
@@ -11378,6 +11561,7 @@ function drawMecanismes(vw: number, vh: number, dpr: number): void {
       // l'orbe d'éveil et sa phrase : la leçon de glace n'a rien d'autre à
       // peindre sur ce calque, qui sinon restait vide (orbe invisible)
       (orbeEveilEssai || ceremonieEveil ? 1 : 0) +
+      (leconMur || auReveil() ? 1 : 0) +
       (paroiRebours() ? 1 : 0) >
     0
   const dprC = Math.min(dpr, 2)
@@ -13306,7 +13490,7 @@ function drawMecanismes(vw: number, vh: number, dpr: number): void {
     g.globalAlpha = 1
   }
   // le BANC DES MÉMOIRES : une lueur menthe, l'atome au centre
-  if (level.bancMemoires) {
+  if (level.bancMemoires && !auReveil()) {
     const bz = level.bancMemoires
     if (!dansCacheVoilee((bz.minX + bz.maxX) / 2, (bz.minY + bz.maxY) / 2)) {
       const a = S(bz.minX, bz.maxY)
@@ -13336,7 +13520,8 @@ function drawMecanismes(vw: number, vh: number, dpr: number): void {
   // centre et sa plaque au-dessus — on doit savoir ce qu'on va ouvrir
   // AVANT de s'y poser, sans quoi le contact est une surprise, pas un
   // geste. (Même dessin que le banc, à la teinte et au titre près.)
-  for (const q of level.pupitres ?? []) {
+  // Au réveil, ils sont éteints : une plaque lisible serait un menu.
+  for (const q of auReveil() ? [] : (level.pupitres ?? [])) {
     if (dansCacheVoilee((q.minX + q.maxX) / 2, (q.minY + q.maxY) / 2)) continue
     const a = S(q.minX, q.maxY)
     const b = S(q.maxX, q.minY)
@@ -13407,6 +13592,29 @@ function drawMecanismes(vw: number, vh: number, dpr: number): void {
       const p = S(ceremonieEveil.phrase.x, ceremonieEveil.phrase.y)
       dessinePhraseEveil(g, p.sx, p.sy, z, phraseEveil(ceremonieEveil.transfo), te.lettres, te.phrase, nowPastilles, teintesEveil(ceremonieEveil.transfo))
     }
+  }
+
+  // LA LEÇON AU MUR (game/priseEnMain.ts) : la paroi touchée s'éclaire, la
+  // phrase s'écrit au-dessus du corps
+  if (leconMur) {
+    const phrase = LECONS_RENCONTRE[leconMur.id] ?? ''
+    const tl = tempsLecon(nowPastilles - leconMur.t0, phrase.length)
+    if (leconMur.boite && tl.eclat > 0) dessineParoiTouchee(g, leconMur.boite, S, z, tl.eclat)
+    const p = S(leconMur.x, leconMur.y)
+    // une ombre sous la phrase : elle tombe où le joueur est, parfois sur
+    // une lampe ou une paroi claire, et s'y perdait
+    const demi = Math.max(18, TAILLE_LECON * z) * phrase.length * 0.32 + 20
+    const ombre = g.createRadialGradient(0, 0, 0, 0, 0, demi)
+    ombre.addColorStop(0, `rgba(2,8,16,${(0.72 * tl.alpha).toFixed(3)})`)
+    ombre.addColorStop(0.6, `rgba(2,8,16,${(0.5 * tl.alpha).toFixed(3)})`)
+    ombre.addColorStop(1, 'rgba(2,8,16,0)')
+    g.save()
+    g.translate(p.sx, p.sy)
+    g.scale(1, 0.2)
+    g.fillStyle = ombre
+    g.fillRect(-demi, -demi, 2 * demi, 2 * demi)
+    g.restore()
+    dessinePhraseEveil(g, p.sx, p.sy, z, phrase, tl.lettres, tl.alpha, nowPastilles, teintesEveil(''), TAILLE_LECON, 18)
   }
 
   // LES CACHETTES, EN DERNIER : le brouillard « non cartographié » couvre
@@ -13544,6 +13752,8 @@ function drawMecanismes(vw: number, vh: number, dpr: number): void {
     colonne(cq)
     fermeCalque(g, cq, rect, (m) => effaceVolumes(m, occ, projetteRelief, devant!))
   }
+  // LE HUB ÉTEINT, par-dessus tout le reste : c'est la nuit, pas un voile
+  if (auReveil()) dessineNuitReveil(g, S, z, vw, vh, nowPastilles)
 }
 
 // Flèche de cap manette : elle apparaît dès qu'on touche le stick et montre
@@ -17263,6 +17473,7 @@ function resetLasers(): void {
   semeOrbeEveil()
   // la phrase gravée appartient à SA salle : une autre salle l'efface
   if (ceremonieEveil && ceremonieEveil.code !== level.code) ceremonieEveil = null
+  leconMur = null
   bancMemoiresDedans = false
   pupitresDedans = (level.pupitres ?? []).map(() => false)
   pupitresASemer = true
@@ -17699,7 +17910,7 @@ function boucleExpedition(sasOutil: boolean): void {
   const exp = sasOutil
     ? { newRecord: false }
     : records.noteExpedition(sallesFranchies, run.livreTotal, run.runTime)
-  if (!sasOutil)
+  if (!sasOutil && records.operator())
     pushExpeditionRecord(
       sallesFranchies,
       run.livreTotal,
@@ -18080,7 +18291,9 @@ function mbMontreVersement(): void {
     // LES DEUX CRÉDITS TOMBENT AU CLIC, seule la mise en scène attend :
     // la maîtrise créditée à l'enchaînement se perdait si la cérémonie se
     // fermait entre-temps (un essai du pupitre), la réserve non
-    const avantXp = run.xp
+    // au premier versement montré, la colonne coule depuis zéro : ce que les
+    // deux premières salles y ont mis n'a jamais été vu ni payé d'un tirage
+    const avantXp = premiereDescente() && finPremierInstrument(pem, run.conclues) ? 0 : run.xp
     if (btn === cb && !cb.disabled) {
       run.bonbonneLiters = Math.min(cap, run.bonbonneLiters + verse)
       run.xp += spill
@@ -18314,6 +18527,151 @@ function mbMontreBilanModule(): void {
   btn.focus({ preventScroll: true })
 }
 
+// ---- LA PRISE EN MAIN, à chaque image (game/priseEnMain.ts) ----
+
+/** « SE RASSEMBLER » est tenu : le bouton paraît avec sa leçon. */
+let boutonRassemble = false
+const btnRassemble = document.getElementById('pem-rassemble') as HTMLButtonElement
+{
+  const tient = (on: boolean) => (e: Event): void => {
+    e.preventDefault()
+    boutonRassemble = on
+    btnRassemble.classList.toggle('tenu', on)
+  }
+  btnRassemble.addEventListener('pointerdown', tient(true))
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave', 'contextmenu'] as const)
+    btnRassemble.addEventListener(ev, tient(false))
+}
+
+/** CE QUI NE SERT PAS ENCORE NE SE MONTRE PAS : une classe par élément, la
+ *  feuille le cache. Le bouton de la glace échappe à la règle pendant sa
+ *  cérémonie, qui le désigne. */
+let ecranPemPose = ''
+function majEcranPriseEnMain(): void {
+  const enCours = auReveil() || premiereDescente()
+  const e = ecranVisible(enCours ? pem : { ...pem, etape: 'finie' }, {
+    conclues: run.conclues,
+    vies: run.vies,
+    etatManuel: ceremonieEveil !== null || etatsOuverts().glace || etatsOuverts().vapeur,
+    economat: economatVisiteCetteRun || estEconomat(level),
+  })
+  const signe = `${auReveil()}|${Object.values(e).join()}`
+  if (signe === ecranPemPose) return
+  ecranPemPose = signe
+  const b = document.body.classList
+  b.toggle('pem-reveil', auReveil())
+  b.toggle('pem-sans-volume', !e.volume)
+  b.toggle('pem-sans-reserve', !e.reserve)
+  b.toggle('pem-sans-etats', !e.etats)
+  b.toggle('pem-sans-vies', !e.vies)
+  b.toggle('pem-sans-condensat', !e.condensat)
+  b.toggle('pem-sans-descente', !e.descente)
+}
+
+/** UN GRAIN DU CORPS TOUCHE-T-IL CETTE BOÎTE ? Un sur huit suffit : à
+ *  900 grains, le contour en garde une centaine. */
+const contactLecon: ClosestPoint = { dist: 0, nx: 0, ny: 0 }
+function corpsTouche(b: FormeBox, portee: number): boolean {
+  const { minX, minY, maxX, maxY } = b
+  const large = Math.hypot(maxX - minX, maxY - minY) / 2 + portee
+  const cx = (minX + maxX) / 2
+  const cy = (minY + maxY) / 2
+  for (let i = 0; i < sim.count; i += 8) {
+    if (sim.kind[i] !== KIND_PLAYER) continue
+    const x = sim.posX[i]
+    const y = sim.posY[i]
+    if (Math.abs(x - cx) > large || Math.abs(y - cy) > large) continue
+    boxContact(x, y, b, contactLecon)
+    if (contactLecon.dist <= portee) return true
+  }
+  return false
+}
+
+/** CE QUE LE CORPS RENCONTRE et qu'il n'a jamais vu : la première mécanique
+ *  due, avec sa paroi quand c'en est une. */
+function rencontreDue(): { id: string; boite: FormeBox | null } | null {
+  const { centroidX: x, centroidY: y } = sim.stats
+  const portee = params.particleSpacing * 2
+  for (const b of level.boxes) {
+    const id = MECANIQUE_DU_MATERIAU[b.material]
+    // un miroir seul ne dit rien du faisceau : le laser se lit plus bas
+    if (id === 'laser') continue
+    // l'aura froide et la chaudière agissent à distance : on les sent avant
+    // de les toucher
+    if (id && leconDue(pem, id) && corpsTouche(b, id === 'aura-froide' || id === 'chaudiere' ? 70 : portee))
+      return { id, boite: b }
+  }
+  const pres = (px: number, py: number, d: number): boolean => Math.hypot(px - x, py - y) < d
+  if (leconDue(pem, 'eponge'))
+    for (const e of level.sponges) {
+      const b = { minX: e.minX, minY: e.minY, maxX: e.minX + e.cols * e.cellSize, maxY: e.minY + e.rows * e.cellSize }
+      if (corpsTouche(b, portee)) return { id: 'eponge', boite: b }
+    }
+  for (const q of level.zones ?? []) {
+    const id = q.force === 'glace' ? 'zone-glace' : q.force === 'vapeur' ? 'zone-gaz' : q.force === 'eau' ? 'zone-eau' : ''
+    if (id && leconDue(pem, id) && pointInBox(x, y, q)) return { id, boite: null }
+  }
+  if (leconDue(pem, 'courant') && (level.chasses ?? []).some((q) => pointInBox(x, y, q))) return { id: 'courant', boite: null }
+  if (leconDue(pem, 'puits') && (level.puits ?? []).some((q) => pres(q.x, q.y, Math.min(q.portee ?? 700, 700))))
+    return { id: 'puits', boite: null }
+  if (
+    leconDue(pem, 'laser') &&
+    ((level.cibles ?? []).some((q) => pres(q.x, q.y, 320)) || (level.lasers ?? []).some((q) => pres(q.x, q.y, 320)))
+  )
+    return { id: 'laser', boite: null }
+  return null
+}
+
+/** LA PART DÉTACHÉE du corps, à la portée du rappel (le rayon de capture de
+ *  FluidSim.rassemble, pas un pouce de plus) : la phrase promet qu'elle peut
+ *  revenir, elle ne se dit donc que quand c'est vrai. Les gouttes qu'il vient d'éjecter n'en
+ *  sont pas (leur délai court encore) : pousser n'est pas se couper. */
+function partDetachee(): number {
+  const { centroidX: x, centroidY: y, rmsRadius } = sim.stats
+  const portee = Math.max(rmsRadius * 2.5, params.kernelRadius * 6)
+  let n = 0
+  for (let i = 0; i < sim.count; i++) {
+    if (sim.kind[i] === KIND_PLAYER || sim.duCorps[i] === 0 || sim.cooldown[i] > 0) continue
+    if (sim.frozen[i] === 1 || sim.gaseous[i] === 1) continue
+    if (Math.hypot(sim.posX[i] - x, sim.posY[i] - y) < portee) n++
+  }
+  return n
+}
+
+let leconProchaine = 0 // la recherche ne tourne que cinq fois par seconde
+let separeDepuis = -1 // l'instant où le corps s'est coupé, -1 : d'un tenant
+/** LA LEÇON DE RENCONTRE : une à la fois, jamais pendant la cérémonie d'une
+ *  orbe, jamais au hub ni dans un essai. */
+function majLeconRencontre(rassemble: boolean, salleFinie: boolean): void {
+  const enJeuIci = pem.suivi && !auHub && testLevel === null && !sim.dispersed && !salleFinie
+  const coupe = enJeuIci && partDetachee() > sim.baseVolume * 0.06
+  const t = performance.now() / 1000
+  if (!coupe) separeDepuis = -1
+  else if (separeDepuis < 0) separeDepuis = t
+  const montreBouton = enJeuIci && pem.lecons.includes('separe') && (coupe || boutonRassemble) && !input.paused
+  if (btnRassemble.hidden === montreBouton) btnRassemble.hidden = !montreBouton
+  if (!montreBouton) boutonRassemble = false
+  if (!enJeuIci || input.paused || ceremonieEveil || orbeEveilEssai) return
+  if (leconMur && tempsLecon(t - leconMur.t0, LECONS_RENCONTRE[leconMur.id].length).occupe) return
+  if (t < leconProchaine) return
+  leconProchaine = t + 0.2
+  // on apprend à bouger AVANT de lire ce qu'on touche : né contre une paroi,
+  // le corps ne lui doit pas encore une leçon
+  const immobile = leconDue(pem, 'bouger')
+  const due =
+    immobile && input.aimActive && !rassemble && sim.playerCount < sim.baseVolume * 0.985
+      ? { id: 'bouger', boite: null }
+      : leconDue(pem, 'separe') && separeDepuis >= 0 && t - separeDepuis > 0.5
+        ? { id: 'separe', boite: null }
+        : immobile
+          ? null
+          : rencontreDue()
+  if (!due) return
+  const p = poseLecon({ x: sim.stats.centroidX, y: sim.stats.centroidY }, level.bounds, LECONS_RENCONTRE[due.id].length)
+  leconMur = { ...due, t0: t, ...p }
+  gardePem(noteLecon(pem, due.id))
+}
+
 /** L'heure où la coulée s'ouvre (l'impact de la goutte) : le geste qui
  *  vient de choisir ou d'enchaîner ne la passe pas — la garde des 400 ms du
  *  versement (ceremonie.ts, gesteTropTot). */
@@ -18497,6 +18855,10 @@ function mbVerseXp(avantXp: number, vue: VueVersement, cote: Cote): void {
   // la prime est servie, elle s'éteint ici (les portes suivantes en posent
   // une autre ou aucune)
   mbTirageGaranti = run.primeSalle === 'tirage'
+  // LE PREMIER INSTRUMENT est dû à la troisième salle, où que soit parti le
+  // surplus : sinon un joueur qui remplit sa réserve n'en verrait aucun
+  if (premiereDescente() && finPremierInstrument(pem, run.conclues) && paliersAtteints(run.xp) === avant)
+    mbTirageGaranti = true
   mbDraftsRestants = paliersAtteints(run.xp) - avant + (mbTirageGaranti ? 1 : 0)
   run.primeSalle = null
   mbEtape = 'etalonnage'
@@ -18576,6 +18938,11 @@ function etatsOuverts(): EtatsOuverts {
   }
 }
 
+/** LE TOUT PREMIER TIRAGE d'une première descente, venu d'un palier ou donné
+ *  à la troisième salle : ses cartes sont offertes. Le condensat n'a encore
+ *  été ni nommé ni montré, un prix en cL n'y voudrait rien dire. */
+const premierTirage = (): boolean => premiereDescente() && run.instruments.length === 0
+
 /** Un TIRAGE d'instruments (palier franchi) : trois cartes, on en emporte
  * une — certaines payantes en condensat, jamais toutes. `donne` : il suit
  * la coulée de la maîtrise, ses cartes sortent de la colonne (mbVerseXp). */
@@ -18591,11 +18958,14 @@ function mbMontreDraft(donne = false): void {
   // titreDuTirage) ; et la BOURSE se lit là où l'on paie : une carte payante
   // se juge sur ce qu'on a
   mbEl('mb-choix-titre').textContent =
-    `${titreDuTirage(paliersAtteints(run.xp), mbDraftsRestants, mbTirageGaranti)} · EN BOURSE : ${condensat} cL`
+    (premierTirage()
+      ? 'VOTRE PREMIER INSTRUMENT'
+      : `${titreDuTirage(paliersAtteints(run.xp), mbDraftsRestants, mbTirageGaranti)} · EN BOURSE : ${condensat} cL`)
   mbReleveHors()
   // le CARNET DU SEMBLABLE ouvre une quatrième carte ; une carte d'un état
   // pas encore tissé ne se propose pas, une carte bannie de la run non plus
-  mbPoseTirage(tirage(Math.random, mbContexteTirage()), donne)
+  const cartes = tirage(Math.random, mbContexteTirage())
+  mbPoseTirage(premierTirage() ? cartes.map((c) => ({ ...c, prix: 0 })) : cartes, donne)
 }
 
 /** Ce que le tirage lit de la run : relu à chaque relance et chaque
@@ -18605,7 +18975,7 @@ function mbContexteTirage(): ContexteTirage {
     tenus: run.instruments,
     vies: run.vies,
     viesMax: VIES_MAX,
-    nbCartes: 3 + lev('cartes'),
+    nbCartes: premiereDescente() ? cartesDuTirage(pem, run.instruments.length, 3 + lev('cartes')) : 3 + lev('cartes'),
     catalogue: catalogueRecompenses(),
     ouverts: etatsOuverts(),
     bannies: run.bannies,
@@ -18814,6 +19184,9 @@ function mbPoseTirage(cartes: CarteTirage[], donne = false): void {
 function mbPoseOutils(cartes: CarteTirage[]): void {
   const barre = mbEl('mb-outils')
   barre.innerHTML = ''
+  // relancer et bannir attendent la deuxième descente : ce sont des gestes
+  // pour qui connaît déjà les cartes
+  if (premiereDescente()) return
   barre.hidden = false
   const relances = gestesRestants(RELANCES_PAR_RUN, run.relancesFaites)
   const bans = gestesRestants(BANNISSEMENTS_PAR_RUN, run.bannies.length)
@@ -18913,6 +19286,15 @@ let salleChoisie: LevelDef | null = null
  * le pool face aux salles générées ; sinon le choix du pool au rang, si
  * celui-ci offre deux tableaux — à défaut, la fin ordinaire. */
 function mbApresRecompense(): void {
+  // LA PREMIÈRE DESCENTE ne montre pas un choix qui n'en est pas un : une
+  // seule coursive ouverte, le volume la prend
+  if (premiereDescente() && moduleFini(carte, carteRun)) {
+    const ouvertes = choixModules(carte, carteRun, orbesAcquis(), finsJouees()).filter((x) => !x.orbeManquant && !x.retour)
+    if (ouvertes.length === 1) {
+      entreModuleRun(ouvertes[0].module.id)
+      return
+    }
+  }
   // LA CARTE : le module épuisé, la coursive suivante se choisit sur le plan
   if (moduleFini(carte, carteRun)) {
     mbMontreBilanModule()
@@ -20110,6 +20492,30 @@ function propositionsVoie(seq: LevelDef[]): CarteVoie[] | null {
 
 /** La ligne de fiche de la mini-carte du choix en cours (rien sans elle). */
 
+/** LA PORTE PRISE s'inscrit dans la run : la même écriture pour les portes de
+ *  la scène, celles de la mini-carte peinte et la première descente. */
+function prendSalleVoie(c: CarteVoie): void {
+  // la porte ouverte s'inscrit dans la trace : la salle suivante
+  // ne s'ouvrira que depuis ce nœud de la mini-carte
+  if (c.voie !== undefined) carteRun = choisitVoie(carteRun, c.voie)
+  // LA PRIME DE LA PORTE : la salle scellée se jouera pour ce qu'elle paie
+  run.primeSalle = c.prime ?? null
+  // la porte du dépôt : l'auréole se posera dans la salle
+  run.dansDepot = c.depot === true
+  // LE CONFINEMENT PROMIS EST SERVI : les trois portes ont été
+  // fabriquées avec ces crans en plus, la dette s'éteint ici —
+  // sinon la station resterait fâchée pour le reste de la run
+  run.confinementDu = 0
+  // LA LEÇON s'intercale comme une générée (elle n'est dans aucune
+  // séquence : salleChoisie la chercherait par son code, en vain), mais
+  // ne va pas au butin — elle n'est ni à rejouer ni à publier
+  if (c.lecon) voieGenereeChoisie = c.lv
+  else if (c.generee) {
+    voieGenereeChoisie = c.lv
+    noteSalleElue(c.lv!) // le butin retient l'élue : rejouable, publiable
+  } else salleChoisie = c.lv
+}
+
 function mbMontreSallesVoie(cartes: CarteVoie[]): void {
   mbEtape = 'salles'
   // le CHANGEMENT DE STADE s'annonce : franchir un tiers du plan est un
@@ -20152,25 +20558,7 @@ function mbMontreSallesVoie(cartes: CarteVoie[]): void {
   }
   const prendSalle = (c: CarteVoie): void => {
     noteLesManques()
-    // la porte ouverte s'inscrit dans la trace : la salle suivante
-    // ne s'ouvrira que depuis ce nœud de la mini-carte
-    if (c.voie !== undefined) carteRun = choisitVoie(carteRun, c.voie)
-    // LA PRIME DE LA PORTE : la salle scellée se jouera pour ce qu'elle paie
-    run.primeSalle = c.prime ?? null
-    // la porte du dépôt : l'auréole se posera dans la salle
-    run.dansDepot = c.depot === true
-    // LE CONFINEMENT PROMIS EST SERVI : les trois portes ont été
-    // fabriquées avec ces crans en plus, la dette s'éteint ici —
-    // sinon la station resterait fâchée pour le reste de la run
-    run.confinementDu = 0
-    // LA LEÇON s'intercale comme une générée (elle n'est dans aucune
-    // séquence : salleChoisie la chercherait par son code, en vain), mais
-    // ne va pas au butin — elle n'est ni à rejouer ni à publier
-    if (c.lecon) voieGenereeChoisie = c.lv
-    else if (c.generee) {
-      voieGenereeChoisie = c.lv
-      noteSalleElue(c.lv!) // le butin retient l'élue : rejouable, publiable
-    } else salleChoisie = c.lv
+    prendSalleVoie(c)
   }
   const mini = miniCarteDuModule()
   // LA MINI-CARTE PEINTE (carteNeo) : le module en coupe, son biome derrière,
@@ -21265,7 +21653,37 @@ function mbMontreFinDescente(issue: IssueDescente, r: ReleveDescente, suite: () 
     })
 }
 
+/** LES DEUX PREMIÈRES SALLES mènent droit aux portes : le surplus va à la
+ *  réserve tout seul (le trop-plein à la maîtrise, qui se montrera à la
+ *  troisième), sans bilan ni question. On apprend un geste par écran. */
+function mbFinAllegee(b: BilanSalle): void {
+  const { verse, excedent } = lisVersement({ surplus: b.surplus, reserve: run.bonbonneLiters, cap: capBonbonne(), xp: run.xp })
+  run.bonbonneLiters = Math.min(capBonbonne(), run.bonbonneLiters + verse)
+  run.xp += excedent
+  run.primeSalle = null
+  miseEnBonbonne = true
+  mbEtape = 'bilan'
+  mbDraftsRestants = 0
+  mbTirageGaranti = false
+  mbBilanCourant = null
+  mbVeil.hidden = false
+  mbFeuDimensionne()
+  mbCartes()
+  mbScene.classList.remove('mb-large')
+  mbScene.classList.add('mb-compact')
+  mbReleveHors()
+  mbEl('mb-verse').hidden = true
+  mbEl('mb-etal').hidden = true
+  mbEl('mb-passer').hidden = true
+  mbEl('mb-choix').hidden = false
+  mbApresRecompense()
+}
+
 function montreMiseEnBonbonne(b: BilanSalle): void {
+  if (premiereDescente() && finAllegee(pem, run.conclues) && run.primeSalle !== 'tirage') {
+    mbFinAllegee(b)
+    return
+  }
   miseEnBonbonne = true
   mbEtape = 'bilan'
   mbDraftsRestants = 0
@@ -21991,7 +22409,31 @@ function lanceRondeEssai(): void {
 }
 ;(window as unknown as { __ronde: () => void }).__ronde = lanceRondeEssai
 
-function newExpedition(avecCarte = false): void {
+/** LA PREMIÈRE DESCENTE entre d'office dans le module du milieu, le seul
+ *  ouvert à qui n'a que le liquide, et dans une de ses salles tirée comme les
+ *  autres : le tirage n'a pas de règle à part, seul le choix est épargné.
+ *  Faux : rien à ouvrir (une carte refaite), le plan prend le relais. */
+function ouvrePremiereDescente(): boolean {
+  run.vies = Math.min(VIES_MAX, Math.max(run.vies, VIES_PREMIERE_DESCENTE))
+  const ouvertes = choixModules(carte, carteRun, orbesAcquis()).filter((x) => !x.orbeManquant && x.module.niveaux > 0)
+  const m = (ouvertes.find((x) => placeDe(x.module.id).rangee === 'milieu') ?? ouvertes[0])?.module
+  const dedans = m ? entreModule(carte, carteRun, m.id, orbesAcquis()) : null
+  if (!m || !dedans) return false
+  const avant = carteRun
+  carteRun = { ...dedans, tissage: graineTissage(m.id) }
+  run.recolte = recolteNeuve(m.id, run.instruments, paliersAtteints(run.xp))
+  const salles = (propositionsVoie(playedLevels()) ?? []).filter((c) => c.lv && !c.nature)
+  const c = salles.find((x) => !x.generee) ?? salles[0]
+  if (!c) {
+    carteRun = avant
+    return false
+  }
+  prendSalleVoie(c)
+  avanceSalle()
+  return true
+}
+
+function newExpedition(avecCarte: boolean | 'premiere' = false): void {
   sauveEssai = null // la run d'avant l'essai n'est plus celle qu'on joue
   levelIndex = 0
   voieRang = 0 // une descente neuve repart du premier rang du plan
@@ -22035,10 +22477,11 @@ function newExpedition(avecCarte = false): void {
   // zéro (le viatique s'ajoute à une bonbonne vide), avant la première salle
   appliqueProvisions()
   carteRun = { ...departCarte(carte), graineRun: graineRun() }
-  premiereSalleDeLaRun = avecCarte
+  premiereSalleDeLaRun = avecCarte !== false
   // la récolte repart avec la run ; l'entrée dans le premier module la
   // rattachera à lui (entreModuleRun)
   run.recolte = recolteNeuve(carteRun.module, run.instruments, paliersAtteints(run.xp))
+  if (avecCarte === 'premiere' && ouvrePremiereDescente()) return
   if (avecCarte) {
     // AU SAS DE LANCEMENT, la carte s'ouvre : le premier module se choisit
     // sur le plan, puis ses salles en vignettes — la première salle de la
@@ -22063,9 +22506,29 @@ function newExpedition(avecCarte = false): void {
 // fuite est repompée dans la cuve — on se réveille AU HUB, prêt à relancer
 // par le sas. Le seul passage des deux issues : c'est ici que la fuite
 // suivante prend son numéro (l'abandon, lui, passe par quitteAuMenu).
+/** LE PREMIER RETOUR : l'écran et le hub redeviennent ceux de tout le monde.
+ *  Les trophées et les fiches gagnés en route attendaient dans la file :
+ *  au-delà de trois, on les compte au lieu de les dérouler un à un. Les
+ *  leçons jamais rencontrées restent dues. */
+function finitPriseEnMain(): void {
+  gardePem({ ...pem, etape: 'finie' })
+  const tus = toastFile.filter((t) => t.trophee || t.fiche)
+  if (tus.length <= 3) return
+  const autres = toastFile.filter((t) => !tus.includes(t))
+  const trophees = tus.filter((t) => t.trophee).length
+  const fiches = tus.length - trophees
+  const compte = [
+    trophees > 0 ? `${trophees} trophée${trophees > 1 ? 's' : ''}` : '',
+    fiches > 0 ? `${fiches} fiche${fiches > 1 ? 's' : ''} au codex` : '',
+  ].filter(Boolean)
+  toastFile.splice(0, toastFile.length, ...autres, { nom: compte.join(' · '), icone: '🏆', sur: 'VOTRE PREMIÈRE DESCENTE' })
+}
+
 function retourAuLabo(): void {
   sauveEssai = null // la run d'avant l'essai n'est plus celle qu'on joue
   if (!testLevel) records.noteFuite()
+  const premierRetour = !testLevel && pem.etape === 'descente'
+  if (premierRetour) finitPriseEnMain()
   // (le récit et les fins ne se livrent plus ici : une run perdue ou
   // abandonnée ne raconte rien — c'est l'expédition BOUCLÉE qui les sert)
   // LE DISTILLATEUR (réparé) : la prime du retour — le delta garanti
@@ -22121,6 +22584,7 @@ function retourAuLabo(): void {
   clefCachette = false
   entrerHub()
   majBoutonsRun()
+  if (premierRetour) demandeSignature()
 }
 // L'ÉCRAN DE DISPERSION paraît TOUT SEUL, une seconde après la perte du
 // corps — le temps de voir le nuage se défaire. Avant, il fallait deviner
@@ -22216,6 +22680,8 @@ function quitteAuMenu(): void {
   // celle qui montre le bouton QUITTER (majBoutonsRun) : rien ne se
   // compte depuis le hub ni depuis un essai d'éditeur
   if (!auHub && !testLevel && hasPlayed) records.noteFuite()
+  const premierRetour = pem.etape === 'descente'
+  if (premierRetour) finitPriseEnMain()
   effaceRun()
   ecranDispersion = 'aucun'
   overlay.classList.remove('visible')
@@ -24102,9 +24568,11 @@ function corpsImage(now: number): boolean {
   // regroupe comme le doigt — et là, le stick promène le curseur, son neutre
   // ne veut plus dire « au centre ».
   const auCurseur = manetteTenait && regroupeAuCurseur
-  const rassembleAuCentre = manetteTenait && !auCurseur && manette.force < 0.02
+  // LE BOUTON « SE RASSEMBLER » de la prise en main fait le même geste que
+  // le stick au neutre : au centre, gratuit
+  const rassembleAuCentre = boutonRassemble || (manetteTenait && !auCurseur && manette.force < 0.02)
   const rassembler =
-    input.aimActive &&
+    (input.aimActive || boutonRassemble) &&
     !input.gasIntent &&
     !sim.dispersed &&
     (rassembleAuCentre || auCurseur || corpsSousLePointeur(aim.x, aim.y))
@@ -24170,7 +24638,7 @@ function corpsImage(now: number): boolean {
       () => {
         pousseeFantome = null
         if (
-          input.aimActive &&
+          (input.aimActive || boutonRassemble) &&
           !input.gasIntent &&
           !tirAiming &&
           !sim.dispersed &&
@@ -24416,7 +24884,9 @@ function corpsImage(now: number): boolean {
   // d'une alcôve. Le hub et l'Économat modernes passent ICI — les blocs
   // hérités qui suivent ne couvrent plus que les vieux instantanés de
   // bibliothèque, sans plots dans leur fichier.
-  const plotsNiveau = level.plots ?? []
+  // AU RÉVEIL, le hub est éteint : ni étal, ni pupitre, ni banc ne répondent
+  const eteint = auReveil()
+  const plotsNiveau = eteint ? [] : (level.plots ?? [])
   if (plotsNiveau.length > 0 && !sim.dispersed) {
     for (let i = 0; i < plotsNiveau.length; i++) {
       const p = plotsNiveau[i]
@@ -24446,7 +24916,7 @@ function corpsImage(now: number): boolean {
 
   // ---- LE MÉTA AU HUB : les zones héritées (comptoir par géométrie) —
   // seulement quand le module joué n'a pas de plots en données
-  const zonesHub = salleHub() && !sim.dispersed ? zonesDuHub(level) : null
+  const zonesHub = salleHub() && !eteint && !sim.dispersed ? zonesDuHub(level) : null
   if (zonesHub && plotsNiveau.length === 0) {
     for (let i = 0; i < zonesHub.etal.length; i++) {
       const a = zonesHub.etal[i]
@@ -24504,8 +24974,9 @@ function corpsImage(now: number): boolean {
   }
   // ---- LE BANC DES MÉMOIRES : posé en données (n'importe quel tableau),
   // sinon celui du module hérité. Le contact ouvre l'écran du cycle.
-  const bancRect =
-    level.bancMemoires ?? (zonesHub && !level.plots ? zonesHub.banc : null)
+  const bancRect = eteint
+    ? null
+    : (level.bancMemoires ?? (zonesHub && !level.plots ? zonesHub.banc : null))
   if (bancRect && !sim.dispersed) {
     const surBanc = pointInBox(
       sim.stats.centroidX,
@@ -24521,7 +24992,7 @@ function corpsImage(now: number): boolean {
   // ---- LE MARCHAND : au contact de l'ÉTAL du comptoir (la boîte qui
   // englobe ses alcôves, élargie), le voile s'ouvre — une fois par entrée.
   // Les alcôves, elles, vendent toujours au contact : les deux se cumulent.
-  if (salleHub() && !sim.dispersed && !(level.pupitres ?? []).some((q) => q.ecran === 'marchand')) {
+  if (salleHub() && !eteint && !sim.dispersed && !(level.pupitres ?? []).some((q) => q.ecran === 'marchand')) {
     const plots = level.plots?.length
       ? level.plots.filter((p) => p.monnaie === 'memoire')
       : (zonesHub?.etal ?? []).map((a) => a.plot)
@@ -24544,7 +25015,7 @@ function corpsImage(now: number): boolean {
   // ---- LES PUPITRES : le contact du corps ouvre l'écran nommé. Front
   // d'entrée par pupitre (rester posé ne rouvre pas), et rien tant que le
   // même voile est déjà levé — sinon refermer le rouvrirait aussitôt.
-  const pupitres = level.pupitres ?? []
+  const pupitres = eteint ? [] : (level.pupitres ?? [])
   if (pupitres.length > 0 && !sim.dispersed) {
     const dedansDe = (q: PupitreDef): boolean =>
       pointInBox(sim.stats.centroidX, sim.stats.centroidY, q)
@@ -24582,6 +25053,8 @@ function corpsImage(now: number): boolean {
       input.togglePause()
     pupitreAPose = false
   }
+
+  majLeconRencontre(rassembler, tableauDone)
 
   // ---- Lasers : traçage, cibles, portes ----
   const lasers = level.lasers ?? []
@@ -24897,7 +25370,7 @@ function corpsImage(now: number): boolean {
   // descente — zonesDuHub rend en outre les zones codées en dur du hub pour
   // toute salle de plus de 2 600 u (sas de givre et de vapeur invisibles)
   const auSasDuHub = salleHub()
-  const zonesSas = auSasDuHub ? zonesDuHub(level) : null
+  const zonesSas = auSasDuHub && !eteint ? zonesDuHub(level) : null
   // une sortie DÉCLARÉE par le pupitre vaut le corps posé dessus : tout
   // l'aval reste le vrai chemin (mode de descente, son, cinématique,
   // reprise de la sauvegarde) — seul le déclenchement est forcé
@@ -24938,7 +25411,12 @@ function corpsImage(now: number): boolean {
     // de suite.
     const partir = (): void => {
       effaceRun()
-      newExpedition(true)
+      // AU RÉVEIL, pas de carte : le volume passe le sas et tombe dans la
+      // première salle. Le plan se montre quand il y a une route à choisir
+      if (pem.etape === 'reveil') {
+        gardePem({ ...pem, etape: 'descente' })
+        newExpedition('premiere')
+      } else newExpedition(true)
     }
     if (NARRATION_HUB) void joueMoment('lancement-run').then(partir)
     else partir()
@@ -25104,7 +25582,8 @@ function corpsImage(now: number): boolean {
     const memoireGravee = gagneMemoireRun(memSas.brut)
     // Publication au tableau d'honneur partagé : le serveur ne garde que le
     // meilleur — la réponse remet les registres affichés à jour.
-    if (!sasOutil)
+    // sans nom (la première descente), rien ne part au tableau partagé
+    if (!sasOutil && records.operator())
       pushTableauRecord(
         level.code,
         surplus,
@@ -25200,7 +25679,8 @@ function corpsImage(now: number): boolean {
         note: Math.round((surplus * 100 * 60) / (60 + run.tableauTime)),
         // l'essai de l'éditeur ne juge pas : la salle n'est pas publiée,
         // son code peut être celui d'une autre
-        codeAvis: testLevel ? null : level.code,
+        // ni la première descente : on ne note pas ce qu'on découvre
+        codeAvis: testLevel || premiereDescente() ? null : level.code,
         // LA RÉCOLTE : ce que le sas a réellement crédité, en tuiles
         gains: gainsDeSalle({
           condensat: condSas,
@@ -25572,6 +26052,7 @@ function corpsImage(now: number): boolean {
   hudViesChip.hidden = !!testLevel || auHub
   bonbonneEl.hidden = !!testLevel || auHub
   hudCondChip.hidden = !!testLevel || auHub
+  majEcranPriseEnMain()
   hudCond.textContent = `${condensat} cL`
   // le solde gravé, pas la récolte de la run : c'est ce qu'on a en poche
   // pour l'Aîné, et il bouge dès qu'un gain se grave (gagneMemoireRun)
