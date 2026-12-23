@@ -33,7 +33,9 @@ vec3 plan(vec2 u,float t){
    float fi=pow(f,5.5)*1.5;float s=S(-9.,1.5,pr);
    vec3 te=mix(vec3(.50,.07,1.05),vec3(.08,.27,1.5),s);te=mix(te,vec3(.75,1.05,2.),S(.25,.9,fi)*s);
    float pres=S(.3,5.,length(p-ro));
-   float eclair=1.+5.*pow(bruit(vec3(floor(p*.12)+floor(t*7.))),26.);
+   // l'éclair s'éteint avant le bord de sa case : allumée d'un bloc, elle
+   // découpait une arête droite dans les filaments
+   float eclair=1.+5.*pow(bruit(vec3(floor(p*.12)+floor(t*7.))),26.)*S(.5,.08,length(fract(p*.12)-.5));
    v+=te*e*(fi*8.5+.004)*ds*ext*pres*.105*eclair;ext*=exp(-e*(.05+fi*.26)*ds*pres);}}
  c=c*ext+v;
  // des grains de matière, arrachés, passent près de nous

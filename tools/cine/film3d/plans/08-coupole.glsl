@@ -58,11 +58,14 @@ vec3 plan(vec2 u,float t){
  vec3 ta=mix(vec3(.4,2.7,.2),ro+LL*4.,S(.05,.75,mo));float F=mix(1.05,1.25,mo),r_=.05*(1.-mo);
  ro+=tenue(t,.05);vec3 rd=vise(ro,ta,r_,u,F);
  float d=0.,h=1.;bool to=false;for(int i=0;i<130;i++){vec3 p=ro+rd*d;h=scene(p);if(h<.0009*d+.0005){to=true;break;}d+=h*.8;if(length(p)>RC+1.5)break;}
+ // un rayon qui rase une couronne épuise ses pas sans la toucher ni sortir : il
+ // recevait le ciel, un fil blanc que le travelling répétait en stries
+ if(!to&&h<.05&&length(ro+rd*d)<RC+1.5)to=true;
  vec3 E=vec3(.74,.90,1.2);vec3 c;
  float ouv=S(51.6,54.,t);
  vec3 cie=mix(vec3(.05,.10,.22),vec3(.10,.17,.32),sat(1.-rd.y))*1.3;
  if(!to){c=cie*mix(1.,.10,S(.72,1.,mo))+etoiles(rd,F)*mix(.07,.5,S(.8,1.,mo));d=RC*1.6;}
- else{vec3 p=ro+rd*d;scene(p);int m=MAT;vec2 e=vec2(.003,0);vec3 n=normalize(vec3(scene(p+e.xyy)-scene(p-e.xyy),scene(p+e.yxy)-scene(p-e.yxy),scene(p+e.yyx)-scene(p-e.yyx)));
+ else{vec3 p=ro+rd*d;scene(p);int m=MAT;vec2 e=vec2(max(.003,.0012*d),0);vec3 n=vec3(scene(p+e.xyy)-scene(p-e.xyy),scene(p+e.yxy)-scene(p-e.yxy),scene(p+e.yyx)-scene(p-e.yyx));float arete=S(.02,.2,1.-length(n)/(2.*e.x));n=normalize(n);
   vec3 b=vec3(.10,.115,.14);float ru=.5,me=.6;float gr=fbm(p*3.,4);
   if(m==0){b=vec3(.09,.092,.10)*(.5+gr);ru=.28+.3*gr;me=.1;float l=length(p.xz);b*=1.-.5*S(.03,.0,abs(l-3.2))-.4*S(.02,.0,abs(fract(atan(p.z,p.x)*8./PI)-.5)*l*.35);}
   if(m==1){b=vec3(.16,.17,.19)*(.6+.6*gr);ru=.6;me=.3;}
@@ -72,6 +75,9 @@ vec3 plan(vec2 u,float t){
   if(m==6){b=vec3(.022,.024,.032);ru=.85;me=0.;}   // une silhouette : la lampe ne doit pas la détailler
   float ao=sat(.35+scene(p+n*.35)*1.6+.2);
   float o=jour(p)*(dot(n,LL)>0.?ombre(p+n*.01,46):0.);
+  // la tranche des couronnes fait face à la lumière : vue par l'arête, plus fine
+  // que le pixel, elle semait des pointillés blancs
+  if(m==3||m==2)o*=1.-.9*arete;
   c=eclaire(n,-rd,LL,b,ru,me)*E*5.5*o;
   // ce que la tache de lumière renvoie dans la coupole
   float reb=ouv*.085;c+=b*(E*reb*(.55+.45*dot(n,normalize(vec3(0,2.,3.)-p)))+vec3(.010,.013,.02))*ao*1.4;

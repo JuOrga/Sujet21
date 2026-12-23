@@ -20,7 +20,7 @@ PLANS = [
     ('05-deux-soleils', 26.49, 'fondu', .5, 6),
     ('06-ville', 37.66, 'coupe', 0, 6),
     ('07-toits', 46.20, 'fondu', .7, 6),
-    ('08-coupole', 51.92, 'fondu', .8, 6),
+    ('08-coupole', 51.92, 'fondu', .8, 12),
     ('09-lumiere', 59.03, 'coupe', 0, 12),
     ('09-terre-allumee', 63.29, 'coupe', 0, 12),
     ('09-matiere', 68.95, 'fondu', 1.0, 6),
@@ -100,7 +100,7 @@ BORNES = [0, 3.76, 7.34, 14.86, 19.48, 24.46, 26.49, 37.66, 46.20, 51.92, 56.18,
           96.44, 107.52, 115.98, 125.21, 132.26, 140.03, 148.74, 154.53, 161.38, 166.0]
 
 
-def assemble(d, sortie, l, debit='1750k'):
+def assemble(d, sortie, l, debit='2200k'):
     """Le film du jeu : muet (la chanson est jouée par le jeu), deux passes à
     débit tenu, l'en-tête devant pour qu'il démarre avant d'être chargé."""
     ms = [f for _, f in morceaux(d, 0, DUREE)]
@@ -111,7 +111,7 @@ def assemble(d, sortie, l, debit='1750k'):
     open(liste, 'w').write(''.join(f"file '{os.path.abspath(f)}'\n" for f in ms))
     cles = ','.join(f'{b:.3f}' for b in BORNES)
     base = ['ffmpeg', '-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', liste, '-an', '-vf', f'scale={l}:-2:flags=lanczos',
-            '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'slow', '-b:v', debit, '-maxrate', '5M', '-bufsize', '10M', '-pix_fmt', 'yuv420p',
+            '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'slow', '-b:v', debit, '-maxrate', '6M', '-bufsize', '12M', '-pix_fmt', 'yuv420p',
             '-g', '72', '-force_key_frames', cles, '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
             '-passlogfile', os.path.join(d, 'passe')]
     subprocess.check_call(base + ['-pass', '1', '-f', 'null', '/dev/null'])
@@ -133,10 +133,13 @@ def main():
                 print('budget atteint, relancer pour la suite'); return
             H = round(o.l * 800 / 1920 / 2) * 2
             m = m or Moteur(o.l, H); d = time.time()
-            ff = ffmpeg(f + '.tmp.mp4', o.l, H)
+            # deux rendus lancés côte à côte finissent par viser le même morceau : à
+            # chacun son brouillon, sans quoi l'un écrit dans le fichier de l'autre
+            tmp = f'{f}.{os.getpid()}.tmp.mp4'
+            ff = ffmpeg(tmp, o.l, H)
             for i in range(k * PAS, min((k + 1) * PAS, round(DUREE * FPS))):
                 ff.stdin.write(rend(m, i / FPS, o.n).tobytes())
-            ff.stdin.close(); ff.wait(); os.replace(f + '.tmp.mp4', f)
+            ff.stdin.close(); ff.wait(); os.replace(tmp, f)
             print(f'{k*PAS/FPS:6.1f} s  {(time.time()-d)/PAS:.2f} s/image', flush=True)
         print('fini')
     if o.geste == 'assemble':
