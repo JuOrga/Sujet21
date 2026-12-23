@@ -40,8 +40,9 @@ export interface Adossement {
   dist: number
 }
 
-/** Le retrait de la source devant la face (u monde) : la platine de
- *  l'applique (0,07 rayon, 3,5 u) s'y plaque, son boîtier mord sur le mur. */
+/** Le retrait de la source devant la face (u monde) : le dos du
+ *  réflecteur de l'applique passe par la source, ses étriers (3,5 u) vont
+ *  jusqu'au mur. */
 export const RETRAIT_APPLIQUE = 4
 /** Idem pour un bandeau : le réflecteur et les étriers de ses réglettes
  *  tiennent dans ces 12 u (tools/images/blender/lampes.py : reglette). */

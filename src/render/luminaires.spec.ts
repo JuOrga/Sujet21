@@ -2,12 +2,12 @@ import { describe, it, expect } from 'vitest'
 import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import {
-  CADRE_CLOCHE,
+  CADRE_NEON,
   CADRE_TUBE,
-  DEMI_QUAD_CLOCHE,
+  DEMI_NEON,
+  DEMI_QUAD_NEON,
   DEMI_TUBE,
   PAS_TUBES,
-  RAYON_CLOCHE,
   RECUL_ADOSSE,
   corpsVisible,
   coteReglette,
@@ -20,12 +20,14 @@ import {
   tubesDuBandeau,
 } from './luminaires'
 
-// LE CORPS D'UNE LAMPE, troisième façon (04/12). Le capot (retiré le 03/12 :
-// « on croit que c'est des obstacles, des parois ») puis rien du tout (« je
-// n'aime pas non plus sans les assets », 04/12) ont précédé les SUSPENSIONS :
-// une cloche de verre, des tubes nus, qu'on voit À TRAVERS. Ces tests
-// tiennent ce qui les sépare d'un obstacle — et tombent si le capot, la
-// barre continue ou le trait de la monture reviennent.
+// LE CORPS D'UNE LAMPE, quatrième façon (23/12). Le capot (retiré le 03/12 :
+// « on croit que c'est des obstacles, des parois »), rien du tout (« je
+// n'aime pas non plus sans les assets », 04/12) puis la cloche de verre (« on
+// dirait des éléments du décor avec lesquels on peut interagir », 23/12) ont
+// précédé les NÉONS : un court pour la lampe ronde, une rangée de tubes pour
+// le bandeau, qu'on voit À TRAVERS. Ces tests tiennent ce qui les sépare d'un
+// obstacle — et tombent si le capot, la barre continue, le trait de la
+// monture ou le disque de la cloche reviennent.
 
 const source = readFileSync(fileURLToPath(new URL('./renderer.ts', import.meta.url)), 'utf8')
 const assets = (nom: string): string => fileURLToPath(new URL(`../../public/assets/${nom}`, import.meta.url))
@@ -50,6 +52,19 @@ describe('ce qui a été retiré ne revient pas', () => {
     expect(source).not.toMatch(/uLampeSprite/)
   })
 
+  it('ni la cloche : le corps d’une lampe ronde n’est pas un rond', () => {
+    expect(source).not.toMatch(/lampe-cloche/)
+    expect(existsSync(assets('lampe-cloche.webp'))).toBe(false)
+    // les pièces de la lampe ronde se bâtissent sans disque ni cerclage : le
+    // rond cerclé est la forme de ce qui sert (iris, vannes, mires)
+    const blender = outil('blender/lampes.py')
+    for (const piece of ['neon', 'neon_nu', 'applique']) {
+      const i = blender.indexOf(`def ${piece}(at`)
+      expect(i, piece).toBeGreaterThanOrEqual(0)
+      expect(blender.slice(i, blender.indexOf('\ndef ', i + 1)), piece).not.toMatch(/at\.(disque|anneau|prisme)\(/)
+    }
+  })
+
   it('le shader de composition ne peint ni capot, ni pattes, ni « monture »', () => {
     expect(source).not.toMatch(/float capot\s*=/)
     expect(source).not.toMatch(/float pattes\s*=/)
@@ -63,11 +78,11 @@ describe('ce qui a été retiré ne revient pas', () => {
   })
 })
 
-describe('une suspension se voit à travers', () => {
+describe('une lampe se voit à travers', () => {
   it('les deux images sont livrées, en deux moitiés (le corps, la carte de lumière)', () => {
-    expect(existsSync(assets('lampe-cloche.webp'))).toBe(true)
+    expect(existsSync(assets('lampe-neon.webp'))).toBe(true)
     expect(existsSync(assets('lampe-tube.webp'))).toBe(true)
-    expect(source).toContain("'/assets/lampe-cloche.webp'")
+    expect(source).toContain("'/assets/lampe-neon.webp'")
     expect(source).toContain("'/assets/lampe-tube.webp'")
     expect(shader).toContain('texture(uTexLuminaire, vec2(vUv.x * 0.5, vUv.y))')
     expect(shader).toContain('texture(uTexLuminaire, vec2(0.5 + vUv.x * 0.5, vUv.y)).r * uForce')
@@ -147,8 +162,12 @@ describe('un bandeau est une rangée de tubes, jamais une barre', () => {
     expect(passe).not.toMatch(/demiLong \+/)
   })
 
-  it('la cloche tient dans la moitié de son image : la marge est celle de sa lueur', () => {
-    expect(DEMI_QUAD_CLOCHE * CADRE_CLOCHE).toBe(RAYON_CLOCHE)
+  it('le néon d’une lampe ronde est le même tube, plus court', () => {
+    expect(DEMI_QUAD_NEON * CADRE_NEON).toBeCloseTo(DEMI_NEON, 12)
+    // assez court pour ne pas se lire comme un bandeau, assez long pour
+    // rester un tube et non un point
+    expect(DEMI_NEON).toBeLessThan(0.7 * DEMI_TUBE)
+    expect(DEMI_NEON).toBeGreaterThan(0.45 * DEMI_TUBE)
   })
 })
 
@@ -157,11 +176,11 @@ describe('les cadres sont les mêmes dans le moteur et dans les outils', () => {
     const blender = outil('blender/lampes.py')
     const assemble = outil('lampes.py')
     for (const src of [blender, assemble]) {
-      expect(src).toMatch(new RegExp(`^CADRE_CLOCHE = ${CADRE_CLOCHE}\\b`, 'm'))
+      expect(src).toMatch(new RegExp(`^CADRE_NEON = ${CADRE_NEON}\\b`, 'm'))
       expect(src).toMatch(new RegExp(`^CADRE_TUBE = ${CADRE_TUBE}\\b`, 'm'))
+      expect(src).toMatch(new RegExp(`^DEMI_NEON = ${DEMI_NEON}\\.0\\b`, 'm'))
+      expect(src).toMatch(new RegExp(`^DEMI_TUBE = ${DEMI_TUBE}\\.0\\b`, 'm'))
     }
-    expect(assemble).toMatch(new RegExp(`^RAYON_CLOCHE = ${RAYON_CLOCHE}\\.0\\b`, 'm'))
-    expect(assemble).toMatch(new RegExp(`^DEMI_TUBE = ${DEMI_TUBE}\\.0\\b`, 'm'))
   })
 })
 
@@ -194,14 +213,13 @@ describe('quand une lampe montre son corps', () => {
 
 // LES PIÈCES ORIENTÉES (04/12 : « est-ce que ce serait possible de choisir la
 // direction de la lumière et que l'asset s'adapte, même s'il faut le
-// changer »). Une cloche vue de dessus est ronde : rien n'y dit vers où elle
-// éclaire. Une lampe orientée prend donc une pièce qui a un DOS et un DEVANT
+// changer »). Un tube nu éclaire des deux côtés : rien n'y dit vers où. Une lampe orientée prend donc une pièce qui a un DOS et un DEVANT
 // — l'applique, la réglette — et la tourne avec elle.
 describe('une lampe orientée change de pièce, et la tourne avec elle', () => {
   const rad = (d: number): number => (d * Math.PI) / 180
 
   it('quatre pièces : libre ou orientée, ronde ou bandeau', () => {
-    expect(pieceLuminaire(false, false)).toBe('cloche')
+    expect(pieceLuminaire(false, false)).toBe('neon')
     expect(pieceLuminaire(true, false)).toBe('tube')
     expect(pieceLuminaire(false, true)).toBe('applique')
     expect(pieceLuminaire(true, true)).toBe('reglette')
@@ -215,12 +233,12 @@ describe('une lampe orientée change de pièce, et la tourne avec elle', () => {
     }
     // l'outil les assemble avec les deux autres, et le script Blender les rend
     expect(outil('lampes.py')).toContain(
-      "PIECES = (('cloche', cloche), ('tube', tube), ('applique', applique), ('reglette', reglette))",
+      "PIECES = (('neon', neon), ('tube', tube), ('applique', applique), ('reglette', reglette))",
     )
-    expect(outil('blender/lampes.py')).toContain("LAMPES = ['cloche', 'tube', 'applique', 'reglette']")
+    expect(outil('blender/lampes.py')).toContain("LAMPES = ['neon', 'tube', 'applique', 'reglette']")
   })
 
-  it('une lampe libre garde sa pose d’avant : la cloche droite, le tube sur son axe', () => {
+  it('une lampe libre garde sa pose d’avant : le néon court couché, le tube sur son axe', () => {
     expect(poseLuminaire(false, 0, null)).toEqual({ u: [1, 0], v: [0, 1] })
     // (l'angle d'une lampe ronde ne compte pas)
     expect(poseLuminaire(false, rad(40), null)).toEqual({ u: [1, 0], v: [0, 1] })
@@ -231,11 +249,11 @@ describe('une lampe orientée change de pièce, et la tourne avec elle', () => {
     expect(t.v[1]).toBeCloseTo(0, 12)
   })
 
-  it('le verre de l’applique (la droite de son image) regarde sa direction', () => {
+  it('le devant de l’applique (le haut de son image) regarde sa direction', () => {
     for (let d = 0; d < 360; d += 15) {
       const { u, v } = poseLuminaire(false, 0, rad(d))
-      expect(u[0]).toBeCloseTo(Math.cos(rad(d)), 12)
-      expect(u[1]).toBeCloseTo(Math.sin(rad(d)), 12)
+      expect(v[0]).toBeCloseTo(Math.cos(rad(d)), 12)
+      expect(v[1]).toBeCloseTo(Math.sin(rad(d)), 12)
       // une rotation, pas un miroir : l'image n'est jamais retournée
       expect(u[0] * v[1] - u[1] * v[0]).toBeCloseTo(1, 12)
     }
@@ -265,8 +283,8 @@ describe('une lampe orientée change de pièce, et la tourne avec elle', () => {
 
   it('une pièce adossée suit le sommet de sa paroi, une pièce en pleine salle ne bouge pas', () => {
     // le dos : ce peu derrière la pièce, à l'opposé de son devant
-    expect(dosLuminaire(100, 50, false, poseLuminaire(false, 0, 0))).toEqual([100 - RECUL_ADOSSE, 50])
-    const versLeBas = dosLuminaire(0, 588, true, poseLuminaire(true, 0, rad(270)))
+    expect(dosLuminaire(100, 50, poseLuminaire(false, 0, 0))).toEqual([100 - RECUL_ADOSSE, 50])
+    const versLeBas = dosLuminaire(0, 588, poseLuminaire(true, 0, rad(270)))
     expect(versLeBas[0]).toBeCloseTo(0, 9)
     expect(versLeBas[1]).toBeCloseTo(588 + RECUL_ADOSSE, 9)
     // (une applique se pose à 4 u de sa paroi, une réglette à 12 : le recul

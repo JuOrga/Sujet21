@@ -253,20 +253,24 @@ Planches livrées, dans `public/assets/cine/` :
 
 ## 12. Luminaires — des SUSPENSIONS depuis le 04/12
 
-Troisième façon. Les deux premières ont été retirées, et il faut s'en
+Quatrième façon. Les trois premières ont été retirées, et il faut s'en
 souvenir avant d'y toucher :
 
 - le **capot** (`lampe-plafonnier.webp`, `lampe-bande.webp`, retirés le
   03/12) : les joueurs prenaient ces capots de métal pour des obstacles ou
   des parois ;
 - **rien** (03/12 → 04/12) : la lumière seule ne suffisait pas à dire où
-  était la lampe.
+  était la lampe ;
+- la **cloche de verre** des lampes rondes (`lampe-cloche.webp`, 04/12 →
+  23/12) : un disque cerclé à moyeu, qu'on prenait pour un élément du décor
+  avec lequel interagir. Rien de rond ni de cerclé pour une lampe : dans ce
+  jeu, c'est la forme de ce qui sert (iris, vannes, mires, tampons).
 
-Une lampe ronde est maintenant une **cloche de verre** pendue
-(`lampe-cloche.webp`, 1024 × 512), un bandeau une **rangée de tubes nus**
+Une lampe ronde est maintenant un **néon court**, seul
+(`lampe-neon.webp`, 1024 × 512), un bandeau une **rangée de tubes nus**
 (`lampe-tube.webp`, 1024 × 256 — le moteur en pose autant que la longueur en
 demande, jamais étirés, jamais d'un seul tenant). Chaque fichier porte DEUX
-MOITIÉS côte à côte : à gauche le corps opaque (culot, cerclage, haubans),
+MOITIÉS côte à côte : à gauche le corps opaque (culots, étriers, haubans),
 alpha prémultiplié ; à droite la carte de lumière, en gris — ce que le verre
 AJOUTE au sol et au liquide qu'on voit à travers lui. Le jeu lui donne la
 couleur de la lampe.

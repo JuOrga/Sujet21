@@ -176,7 +176,7 @@ import { TERRE_NEUTRE } from './cielEtapes'
 import { OMBRE_POINTE_GLSL } from './ombrePointe'
 import { RETOMBEE_GLSL, bornesFaisceau, directionRad } from './retombee'
 import {
-  DEMI_QUAD_CLOCHE,
+  DEMI_QUAD_NEON,
   corpsVisible,
   demiQuadTube,
   forceVerre,
@@ -6548,13 +6548,13 @@ void main() {
   outColor = vec4(c, t.a * uFade * (1.0 - fluide) * ecrit);
 }`
 
-// LES SUSPENSIONS (luminaires.ts) : la cloche d'une lampe ronde, les tubes
+// LES NÉONS (luminaires.ts) : le néon court d'une lampe ronde, les tubes
 // d'un bandeau. L'image porte DEUX MOITIÉS (tools/images/lampes.py) : à
 // gauche le corps opaque, alpha prémultiplié ; à droite la carte de lumière,
 // en gris. La sortie est prémultipliée (mélange ONE, 1 − alpha) : là où le
 // corps est opaque il couvre ; ailleurs le verre S'AJOUTE à ce qu'il y a
 // dessous — le sol et le liquide se voient à travers, c'est ce qui sépare
-// une suspension d'un obstacle (le capot du 16/11 couvrait, « on croit que
+// une lampe d'un obstacle (le capot du 16/11 couvrait, « on croit que
 // c'est des parois »).
 const LUMINAIRE_FS = `#version 300 es
 precision highp float;
@@ -6827,9 +6827,9 @@ export class Renderer {
   private texPhobe: WebGLTexture | null = null
   private texPhile: WebGLTexture | null = null
   private texIris: WebGLTexture | null = null
-  // les suspensions (luminaires.ts) : tant qu'une image n'est pas arrivée,
+  // les luminaires (luminaires.ts) : tant qu'une image n'est pas arrivée,
   // sa lampe éclaire sans corps
-  private texLampeCloche: WebGLTexture | null = null
+  private texLampeNeon: WebGLTexture | null = null
   private texLampeTube: WebGLTexture | null = null
   // les deux pièces d'une lampe ORIENTÉE (luminaires.ts)
   private texLampeApplique: WebGLTexture | null = null
@@ -7154,10 +7154,10 @@ export class Renderer {
       false,
       (t) => (this.texIris = t),
     )
-    // les suspensions : avec mipmaps — à l'échelle d'une salle entière, une
-    // cloche fait une quarantaine de pixels pour 512 d'image, et ses haubans
+    // les luminaires : avec mipmaps — à l'échelle d'une salle entière, un
+    // néon court fait une trentaine de pixels pour 512 d'image, et ses haubans
     // (un pixel de large) scintilleraient
-    this.loadTexture('/assets/lampe-cloche.webp', false, true, (t) => (this.texLampeCloche = t))
+    this.loadTexture('/assets/lampe-neon.webp', false, true, (t) => (this.texLampeNeon = t))
     this.loadTexture('/assets/lampe-tube.webp', false, true, (t) => (this.texLampeTube = t))
     this.loadTexture('/assets/lampe-applique.webp', false, true, (t) => (this.texLampeApplique = t))
     this.loadTexture('/assets/lampe-reglette.webp', false, true, (t) => (this.texLampeReglette = t))
@@ -8684,7 +8684,7 @@ export class Renderer {
     // LE GIVRE (piste B) se pose PAR-DESSUS la machinerie : sous elle, le mot
     // passait derrière l'image d'une station à réparer (JuC137, 03/12)
     this.drawEtiquettes(camera, viewportW, viewportH, params, true)
-    // LES SUSPENSIONS (luminaires.ts) : par-dessus tout ce qui est au sol —
+    // LES LUMINAIRES (luminaires.ts) : par-dessus tout ce qui est au sol —
     // le liquide, les éponges, la machinerie —, elles pendent du plafond.
     // Sans lumière (réglage du joueur), pas de lampes : rien ne pend.
     if (lumiere > 0.5) this.drawLuminaires(lampes, boxes, boxCount, camera, viewportW, viewportH)
@@ -9082,7 +9082,7 @@ export class Renderer {
     return this.decalsFixes.get(kind)?.tex ?? null
   }
 
-  // LES SUSPENSIONS : une cloche par lampe ronde, une rangée de tubes par
+  // LES LUMINAIRES : un néon court par lampe ronde, une rangée de tubes par
   // bandeau (luminaires.ts dit pourquoi ce ne sont ni un capot ni une barre).
   // Un quad par pièce, jamais étiré ; le mélange est PRÉMULTIPLIÉ : le corps
   // couvre, le verre s'ajoute (LUMINAIRE_FS).
@@ -9106,7 +9106,7 @@ export class Renderer {
     viewportH: number,
   ): void {
     if (!lampes.some((l) => l.corps)) return
-    // une lampe posée sur un sas n'a pas de corps : la cloche cacherait l'iris
+    // une lampe posée sur un sas n'a pas de corps : le néon cacherait l'iris
     const sas = this.sasScratch
     sas.length = 0
     for (let i = 0; i < boxCount; i++) if (boxes[i].material === MAT_EXIT) sas.push(boxes[i])
@@ -9118,8 +9118,8 @@ export class Renderer {
       // une lampe ORIENTÉE prend la pièce qui a un dos et un devant
       const piece = pieceLuminaire(l.bandeau, l.dirRad !== null)
       const tex =
-        piece === 'cloche'
-          ? this.texLampeCloche
+        piece === 'neon'
+          ? this.texLampeNeon
           : piece === 'tube'
             ? this.texLampeTube
             : piece === 'applique'
@@ -9143,12 +9143,12 @@ export class Renderer {
       const verre = teinteVerre(l.rvb)
       gl.uniform3f(lu['uVerre'], verre[0], verre[1], verre[2])
       gl.uniform1f(lu['uForce'], forceVerre(l.intensite))
-      // la cloche : un quad carré, droit ; l'applique : le même, tourné vers
+      // le néon court : un quad carré, droit ; l'applique : le même, tourné vers
       // sa direction ; le bandeau : ses tubes le long de son axe — des
       // réglettes s'il est orienté, leur devant du côté qu'il éclaire
       const pose = poseLuminaire(l.bandeau, l.angleRad, l.dirRad)
       const rangee = l.bandeau ? tubesDuBandeau(l.demiLong) : null
-      const [hw, hh] = rangee ? demiQuadTube(rangee.echelle) : [DEMI_QUAD_CLOCHE, DEMI_QUAD_CLOCHE]
+      const [hw, hh] = rangee ? demiQuadTube(rangee.echelle) : [DEMI_QUAD_NEON, DEMI_QUAD_NEON]
       for (const c of rangee ? rangee.centres : [0]) {
         // UNE PIÈCE ADOSSÉE SUIT LE SOMMET DE SA PAROI (relief allumé), comme
         // un décalque plaqué sur un mur : restée au pied, elle se dessinait
@@ -9156,7 +9156,7 @@ export class Renderer {
         // le regarde. Une pièce qui pend en pleine salle ne bouge pas.
         let f = 0
         if (this.reliefK > 0 && l.dirRad !== null) {
-          const dos = dosLuminaire(l.x + c * pose.u[0], l.y + c * pose.u[1], l.bandeau, pose)
+          const dos = dosLuminaire(l.x + c * pose.u[0], l.y + c * pose.u[1], pose)
           const hParoi = this.hauteurSousDecal(dos[0], dos[1])
           if (hParoi > 0) f = fractionSommet(this.reliefK, this.zoomRelief, hParoi)
         }

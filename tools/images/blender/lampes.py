@@ -1,9 +1,9 @@
-"""LES LUMINAIRES, TROISIÈME FAÇON (04/12) — des SUSPENSIONS : une cloche de
-verre pour la lampe ronde, un tube nu pour le bandeau. Et, pour une lampe
-ORIENTÉE (elle n'éclaire que dans une direction, retombee.ts), leurs deux
-sœurs : l'APPLIQUE en demi-lune et la RÉGLETTE à réflecteur.
+"""LES LUMINAIRES, QUATRIÈME FAÇON (23/12) — des NÉONS : un néon court pour la
+lampe ronde, une rangée de tubes nus pour le bandeau. Et, pour une lampe
+ORIENTÉE (elle n'éclaire que dans une direction, retombee.ts), les mêmes avec
+un réflecteur au dos : l'APPLIQUE et la RÉGLETTE.
 
-Deux façons ont été retirées avant celle-ci, et il faut s'en souvenir :
+Trois façons ont été retirées avant celle-ci, et il faut s'en souvenir :
 
   · le CAPOT (16/11, retiré le 03/12) : un acier sombre cerclé d'un liseré
     clair, dessiné par-dessus l'eau. À l'échelle du jeu — quinze pixels de
@@ -11,13 +11,18 @@ Deux façons ont été retirées avant celle-ci, et il faut s'en souvenir :
     c'est des obstacles, des parois » (le concepteur, 03/12) ;
   · RIEN (03/12 → 04/12) : la lumière seule. « Je n'aime pas non plus sans
     les assets » (le concepteur, 04/12) : la flaque d'une lampe est trop
-    discrète pour dire où elle est.
+    discrète pour dire où elle est ;
+  · la CLOCHE DE VERRE de la lampe ronde (04/12 → 23/12) : un disque cerclé,
+    un moyeu, trois rayons — « on dirait des éléments du décor avec lesquels
+    on peut interagir » (le concepteur, 23/12). Le rond cerclé est, dans ce
+    jeu, la forme de ce qui sert : iris, vannes, mires, tampons. Le tube, lui,
+    n'a jamais été pris pour autre chose qu'une lampe : la ronde le reprend.
 
-Ce qui fait qu'une suspension ne se lit pas comme un mur :
+Ce qui fait qu'un néon ne se lit pas comme un mur :
 
   · elle est de VERRE ET DE LUMIÈRE. Son verre S'AJOUTE à ce qu'il y a
     dessous au lieu de le couvrir : le sol, le liquide se voient à travers.
-    Il ne reste d'opaque que peu d'acier — un culot, un cerclage, des
+    Il ne reste d'opaque que peu d'acier — des culots, des étriers, des
     haubans fins ;
   · un bandeau n'est plus UNE barre mais une RANGÉE de tubes séparés (le
     moteur en pose autant que la longueur en demande, luminaires.ts) : c'est
@@ -27,8 +32,7 @@ Chaque pièce sort DEUX FOIS, de la même scène :
 
   · « plein » : tout — sert à relever la lumière du tube ;
   · « corps » : le verre allumé caché À LA CAMÉRA seulement (il éclaire
-    toujours l'acier autour de lui) — le culot, le cerclage, les étriers, les
-    haubans. C'est la part opaque que le jeu pose.
+    toujours l'acier autour de lui) — les culots, les étriers, les haubans. C'est la part opaque que le jeu pose.
 
 tools/images/lampes.py assemble ensuite, pour chaque pièce, l'image que le
 jeu charge : le corps à gauche, la CARTE DE LUMIÈRE à droite (ce que le
@@ -36,22 +40,21 @@ verre ajoute, en gris : le moteur lui donne la couleur de la lampe).
 
 LES LAMPES ORIENTÉES (04/12, le soir). Le concepteur : « j'aimerais pouvoir
 mettre des lumières contre les parois comme si elles éclairaient sur le
-côté […] choisir la direction de la lumière et que l'asset s'adapte ». Une
-cloche ronde ne dit pas où elle éclaire. Les deux pièces orientées ont donc
+côté […] choisir la direction de la lumière et que l'asset s'adapte ». Un
+tube nu ne dit pas de quel côté il éclaire. Les deux pièces orientées ont donc
 un DOS et un DEVANT, et le moteur les tourne vers la direction choisie :
 
-  · l'APPLIQUE : la cloche coupée en deux. Son côté plat (une platine fine et
-    un petit boîtier) va contre la paroi, son verre bombe vers la pièce —
-    devant : vers +x de l'image ;
-  · la RÉGLETTE : le tube nu, doublé d'un réflecteur fin sur son dos ; ses
-    étriers et ses haubans ne partent plus que vers l'arrière — devant : vers
-    le haut de l'image.
+  · l'APPLIQUE : le néon court couché contre sa paroi, un réflecteur fin sur
+    son dos ;
+  · la RÉGLETTE : le tube nu, doublé du même réflecteur ; ses étriers et ses
+    haubans ne partent plus que vers l'arrière.
+  Devant, pour les deux : vers le haut de l'image.
 
 Mêmes règles que leurs aînées : du verre et de la lumière, presque rien
 d'opaque, jamais une barre d'un seul tenant plus longue qu'un tube.
 
-Le cadrage laisse de la place à la lueur : le corps de la cloche tient dans
-la moitié de l'image (CADRE_CLOCHE), le tube dans les 6/10 de sa longueur
+Le cadrage laisse de la place à la lueur : le néon court tient dans
+les 4/10 de l'image (CADRE_NEON), le tube dans les 6/10 de sa longueur
 (CADRE_TUBE) — mêmes nombres dans luminaires.ts.
 
 Dans Blender, ou sans interface (pip install bpy) :
@@ -67,8 +70,10 @@ _src = os.path.join(DOSSIER, 'surfaces.py')
 exec(compile(open(_src, encoding='utf-8').read(), _src, 'exec'), globals())
 
 PREFIXE = 'lampe-'
-LAMPES = ['cloche', 'tube', 'applique', 'reglette']
-CADRE_CLOCHE = 0.5        # le rayon du corps, en part de la demi-image
+LAMPES = ['neon', 'tube', 'applique', 'reglette']
+CADRE_NEON = 0.4          # la demi-longueur du néon court, en part de la demi-image
+DEMI_NEON = 36.0          # la même, en unités du jeu
+DEMI_TUBE = 62.0          # celle du tube d'un bandeau : la même section pour les deux
 CADRE_TUBE = 0.6          # la demi-longueur du tube, en part de la demi-image
 # ce qui est allumé : caché à la caméra dans la passe « corps »
 ALLUME = ('verre', 'verre2', 'coeur')
@@ -124,30 +129,30 @@ def piece(sc, mats, nom, bati, x1, z1):
     declare(nom, P, 0, x1, 0, z1, alpha=True)
 
 
-def cloche(at):
-    """la lampe ronde : une cloche de verre pendue, vue du dessus"""
+def neon(at):
+    """la lampe ronde (un point de lumière) : UN néon court, seul, le petit
+    frère du tube des bandeaux — même section, mêmes étriers, un peu plus de
+    la moitié de sa longueur. Rien de rond : un disque cerclé à moyeu se
+    lisait comme une vanne, un bouton (la cloche, retirée le 23/12)"""
     c = 0.25                       # le centre de l'image (0,5 de côté)
-    R = 0.25 * CADRE_CLOCHE        # le corps
-    # le verre (sa lumière et sa transparence se posent à l'assemblage : ici
-    # il ne sert qu'à éclairer l'acier)
-    at.disque('verre2', c, c, R * 0.96, -0.010, -0.006, 0, seg=96)
-    at.anneau('verre', c, c, R * 0.60, R * 0.30, -0.014, -0.010, 0, seg=96)
-    # son cerclage : fin — c'est lui qui dessine le rond, il ne doit pas
-    # faire un mur (à 0,94 du rayon, pas moins)
-    at.anneau('plat', c, c, R, R * 0.94, -0.016, -0.004, 0.3, seg=96)
-    # le culot, au centre, et son écrou
-    at.disque('capot', c, c, R * 0.30, -0.030, -0.010, 0, seg=64)
-    at.disque('plat', c, c, R * 0.17, -0.036, -0.030, 0.3, seg=48)
-    at.cylindre('ecrou', c, c, R * 0.08, -0.042, -0.036, 0, seg=6)
-    # trois haubans, du culot jusqu'au-delà du cerclage : ils s'effacent à
-    # l'assemblage, la cloche pend de plus haut que l'image
-    for k in range(3):
-        a = math.pi / 2 + k * 2 * math.pi / 3
-        r0, r1 = R * 0.28, R * 1.36
-        rm = (r0 + r1) / 2
-        at.boite('cable', c + math.cos(a) * rm - (r1 - r0) / 2, c + math.cos(a) * rm + (r1 - r0) / 2,
-                 c + math.sin(a) * rm - R * 0.012, c + math.sin(a) * rm + R * 0.012,
-                 -0.034, -0.031, 0, rot=Matrix.Rotation(-a, 4, 'Y'))
+    L = 0.25 * CADRE_NEON          # la demi-longueur du néon
+    H = L * DEMI_TUBE / DEMI_NEON * 0.26   # le travers du tube des bandeaux
+    neon_nu(at, c, c, L, H)
+    for sx in (-1, 1):
+        x = c + sx * L * 0.62
+        at.boite('capot', x - H * 0.13, x + H * 0.13, c - H * 0.46, c + H * 0.46, -0.022, -0.008, 0)
+        at.cylindre('ecrou', x, c, H * 0.08, -0.027, -0.022, 0, seg=6)
+        at.boite('cable', x - H * 0.028, x + H * 0.028, c - H * 2.0, c + H * 2.0, -0.020, -0.018, 0)
+
+
+def neon_nu(at, xc, zc, L, H):
+    """le verre et les deux culots d'un néon court, couché le long de x"""
+    gelule(at, 'verre2', xc, zc, L, H * 0.30, -0.013, -0.006)
+    gelule(at, 'verre', xc, zc, L - H * 0.08, H * 0.22, -0.0145, -0.006)
+    gelule(at, 'coeur', xc, zc, L - H * 0.2, H * 0.09, -0.0152, -0.006)
+    for sx in (-1, 1):
+        x = xc + sx * (L + H * 0.05)
+        at.boite('plat', x - H * 0.14, x + H * 0.14, zc - H * 0.36, zc + H * 0.36, -0.017, -0.006, 0.3)
 
 
 def tube(at):
@@ -172,38 +177,22 @@ def tube(at):
         at.boite('plat', x - H * 0.14, x + H * 0.14, zc - H * 0.36, zc + H * 0.36, -0.017, -0.006, 0.3)
 
 
-def arc(cx, cz, r, a0, a1, seg):
-    """les points d'un arc de cercle, de l'angle a0 à l'angle a1"""
-    return [(cx + r * math.cos(a0 + (a1 - a0) * i / seg), cz + r * math.sin(a0 + (a1 - a0) * i / seg))
-            for i in range(seg + 1)]
-
-
 def applique(at):
-    """la lampe ronde ORIENTÉE : une demi-lune de verre, vue du dessus. Le
-    centre de l'image est la SOURCE (là où le fichier pose la lampe) : le
-    côté plat y passe, le verre bombe vers +x. Posée au ras d'une paroi, sa
-    platine s'y adosse."""
+    """la lampe ronde ORIENTÉE : le néon court, doublé d'un réflecteur sur son
+    dos. Il éclaire vers le HAUT de l'image, comme la réglette. Le centre de
+    l'image est la SOURCE (là où le fichier pose la lampe, au ras de sa
+    paroi) : le dos du réflecteur y passe, le néon est devant."""
     c = 0.25
-    R = 0.25 * CADRE_CLOCHE
-    q = math.pi / 2
-    # le verre : une demi-lune (il ne sert ici qu'à éclairer l'acier)
-    at.prisme('verre2', arc(c, c, R * 0.96, -q, q, 64), -0.010, -0.006, 0)
-    at.prisme('verre', arc(c, c, R * 0.60, -q, q, 48) + arc(c, c, R * 0.30, q, -q, 32), -0.014, -0.010, 0)
-    # son cerclage, fin comme celui de la cloche : l'arc seul
-    at.prisme('plat', arc(c, c, R, -q, q, 64) + arc(c, c, R * 0.94, q, -q, 64), -0.016, -0.004, 0.3)
-    # LA PLATINE, le long du côté plat : fine (0,07 R : trois ou quatre
-    # unités en jeu) — c'est elle qui s'adosse à la paroi, elle ne doit pas
-    # en faire une seconde
-    at.boite('plat', c - R * 0.07, c, c - R, c + R, -0.016, -0.004, 0.3)
-    # le boîtier, derrière la platine : court (la moitié du verre), c'est par
-    # lui que l'applique tient au mur
-    at.boite('capot', c - R * 0.30, c - R * 0.05, c - R * 0.46, c + R * 0.46, -0.028, -0.008, 0)
-    # le culot, à la source, et son écrou
-    at.prisme('capot', arc(c, c, R * 0.30, -q, q, 40), -0.030, -0.010, 0)
-    at.cylindre('ecrou', c + R * 0.10, c, R * 0.08, -0.036, -0.030, 0, seg=6)
-    # deux vis sur le boîtier
-    for sz in (-1, 1):
-        at.cylindre('ecrou', c - R * 0.175, c + sz * R * 0.32, R * 0.05, -0.032, -0.028, 0, seg=6)
+    L = 0.25 * CADRE_NEON
+    H = L * DEMI_TUBE / DEMI_NEON * 0.26
+    z = c + H * 0.56               # l'axe du néon : le dos du réflecteur en c
+    neon_nu(at, c, z, L, H)
+    at.boite('plat', c - L, c + L, z - H * 0.56, z - H * 0.38, -0.020, -0.006, 0.3)
+    # deux étriers courts, vers l'arrière : ils mordent sur la paroi
+    for sx in (-1, 1):
+        x = c + sx * L * 0.62
+        at.boite('capot', x - H * 0.13, x + H * 0.13, z - H * 0.78, z + H * 0.12, -0.024, -0.008, 0)
+        at.cylindre('ecrou', x, z - H * 0.47, H * 0.08, -0.029, -0.024, 0, seg=6)
 
 
 def reglette(at):
@@ -234,7 +223,7 @@ def reglette(at):
 
 
 def lampes():
-    """bâtit les deux luminaires dans LEUR scène (« lampes »), sans vider le
+    """bâtit les luminaires dans LEUR scène (« lampes »), sans vider le
     fichier ouvert (vide_scene efface tous les objets de toutes les scènes)"""
     ancienne = bpy.data.scenes.get('lampes')
     sc = bpy.data.scenes.new('lampes-neuve')
@@ -249,7 +238,7 @@ def lampes():
     sc.name = 'lampes'
     PIECES.clear()
     mats = matieres_lampes()
-    piece(sc, mats, 'cloche', cloche, 0.5, 0.5)
+    piece(sc, mats, 'neon', neon, 0.5, 0.5)
     piece(sc, mats, 'tube', tube, 0.5, 0.25)
     piece(sc, mats, 'applique', applique, 0.5, 0.5)
     piece(sc, mats, 'reglette', reglette, 0.5, 0.25)

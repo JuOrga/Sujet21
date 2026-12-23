@@ -436,10 +436,10 @@ export interface LumiereDef {
   intensite?: number // 0..2 ; absente : 1 — 0 : lampe éteinte (le corps reste)
   couleur?: string // '#rrggbb' ; absente : blanc neutre
   // Le LUMINAIRE (l'objet visible, qui n'éclaire rien de plus) :
-  // LE CORPS de la lampe (render/luminaires.ts) : une cloche de verre pendue
-  // (ronde) ou une rangée de tubes (bandeau). Absent : visible. false : la
-  // lampe éclaire sans qu'on la voie. Une lampe posée sur un sas n'en montre
-  // jamais (elle cacherait l'iris).
+  // LE CORPS de la lampe (render/luminaires.ts) : un néon court (ronde) ou
+  // une rangée de tubes (bandeau). Absent : visible. false : la lampe éclaire
+  // sans qu'on la voie. Une lampe posée sur un sas n'en montre jamais (elle
+  // cacherait l'iris).
   corps?: false
   taille?: number // l'échelle du capot d'avant le 03/12 : sans effet, SAUF 0, qui voulait déjà dire « sans corps » et le dit toujours
   forme?: 'bandeau' // absente : lampe ronde (un point)

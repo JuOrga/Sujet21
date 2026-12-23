@@ -1,30 +1,40 @@
-// LES SUSPENSIONS — le corps visible d'une lampe, troisième façon (04/12).
+// LES NÉONS — le corps visible d'une lampe, quatrième façon (23/12).
 //
-// Deux façons ont été retirées avant celle-ci :
+// Trois façons ont été retirées avant celle-ci :
 //  - le CAPOT (16/11 → 03/12) : un acier sombre cerclé de clair, posé sur
 //    l'eau, et pour un bandeau UNE barre de toute sa longueur. « On croit
 //    que c'est des obstacles, des parois » (le concepteur, 03/12) ;
 //  - RIEN (03/12 → 04/12) : la lumière seule. « Je n'aime pas non plus sans
-//    les assets » (le concepteur, 04/12).
+//    les assets » (le concepteur, 04/12) ;
+//  - la CLOCHE DE VERRE des lampes rondes (04/12 → 23/12) : un disque de
+//    100 u cerclé, un moyeu, trois rayons. « C'est trop bizarre, on dirait des
+//    éléments du décor avec lesquels on peut interagir » (le concepteur,
+//    23/12) — et pour cause : ce qui est ROND ET CERCLÉ, dans ce jeu, c'est
+//    ce qui sert (l'iris du sas, les vannes, les mires, les tampons).
 //
-// Une lampe ronde est maintenant une CLOCHE DE VERRE pendue, un bandeau une
-// RANGÉE DE TUBES nus. Ce qui les sépare d'un obstacle :
+// Les tubes des bandeaux, eux, n'ont jamais été pris pour autre chose que
+// des lampes. Une lampe ronde est donc maintenant UN NÉON COURT, seul : la
+// même section, les mêmes étriers, un peu plus de la moitié de la longueur.
+// Une seule famille : dans une salle, un tube allumé est une lampe, et rien
+// de rond n'en est une. (« Ronde » reste le nom de la forme : un POINT de
+// lumière, qui éclaire en rond.) Un bandeau est une RANGÉE DE TUBES nus. Ce
+// qui les sépare d'un obstacle :
 //  - leur verre S'AJOUTE à ce qu'il y a dessous au lieu de le couvrir (la
 //    carte de lumière de l'image, renderer.ts : LUMINAIRE_FS) : le sol et le
-//    liquide se voient à travers. Il ne reste d'opaque qu'un culot, un
-//    cerclage fin, des haubans ;
+//    liquide se voient à travers. Il ne reste d'opaque que des culots, des
+//    étriers, des haubans ;
 //  - un bandeau n'est plus une ligne continue — c'est elle qui se lisait
 //    comme une cloison — mais des tubes SÉPARÉS, jamais étirés.
 //
 // LES LAMPES ORIENTÉES (04/12, le soir). Une lampe peut n'éclairer que dans
 // une direction (retombee.ts : le faisceau) — « mettre des lumières contre
 // les parois comme si elles éclairaient sur le côté […] et que l'asset
-// s'adapte » (le concepteur). Une cloche ronde ne dit pas où elle éclaire :
+// s'adapte » (le concepteur). Un tube nu ne dit pas de quel côté il éclaire :
 // une lampe orientée prend donc un corps qui a un DOS et un DEVANT, tourné
 // vers sa direction —
-//  - ronde : une APPLIQUE, la cloche coupée en deux ; son côté plat passe
-//    par la source (posée au ras d'une paroi, elle s'y adosse), son verre
-//    bombe vers la pièce ;
+//  - ronde : une APPLIQUE, le néon court couché le long de la paroi, un
+//    réflecteur sur son dos ; ce dos passe par la source (posée au ras d'une
+//    paroi, elle s'y adosse), le néon est devant ;
 //  - bandeau : des RÉGLETTES, les mêmes tubes doublés d'un réflecteur fin
 //    sur leur dos, du côté que la direction ne regarde pas.
 // Mêmes règles que leurs aînées : du verre qui s'ajoute, presque rien
@@ -35,10 +45,10 @@
 // corps. Les images sortent de
 // tools/images/blender/lampes.py puis tools/images/lampes.py (mêmes cadres).
 
-/** Le rayon du corps de la cloche (u monde), et la part de la demi-image
- *  qu'il occupe : la marge est celle de sa lueur. */
-export const RAYON_CLOCHE = 50
-export const CADRE_CLOCHE = 0.5
+/** La demi-longueur du néon court d'une lampe ronde (u monde), et la part de
+ *  la demi-image qu'elle occupe : la marge est celle de sa lueur. */
+export const DEMI_NEON = 36
+export const CADRE_NEON = 0.4
 
 /** La demi-longueur d'un tube (u monde), et sa part de la demi-image. */
 export const DEMI_TUBE = 62
@@ -55,8 +65,8 @@ export const PAS_TUBES = 185
  *  qu'on ne veut plus (le test « il reste du vide » l'a trouvé). */
 export const PAS_TUBES_MIN = 2 * DEMI_TUBE * 1.2
 
-/** La demi-largeur du quad de la cloche (carré), marge de lueur comprise. */
-export const DEMI_QUAD_CLOCHE = RAYON_CLOCHE / CADRE_CLOCHE
+/** La demi-largeur du quad du néon court (carré), marge de lueur comprise. */
+export const DEMI_QUAD_NEON = DEMI_NEON / CADRE_NEON
 
 /** LA RANGÉE D'UN BANDEAU : où poser ses tubes, le long de son axe (0 : le
  *  milieu du bandeau), et à quelle échelle. Autant de tubes que la longueur
@@ -83,12 +93,12 @@ export function demiQuadTube(echelle: number): [number, number] {
 }
 
 /** Les quatre pièces livrées (public/assets/lampe-<pièce>.webp). */
-export type PieceLuminaire = 'cloche' | 'tube' | 'applique' | 'reglette'
+export type PieceLuminaire = 'neon' | 'tube' | 'applique' | 'reglette'
 
 /** LA PIÈCE D'UNE LAMPE : selon sa forme, et selon qu'elle est orientée. */
 export function pieceLuminaire(bandeau: boolean, orientee: boolean): PieceLuminaire {
   if (bandeau) return orientee ? 'reglette' : 'tube'
-  return orientee ? 'applique' : 'cloche'
+  return orientee ? 'applique' : 'neon'
 }
 
 /** LE CÔTÉ QU'UN BANDEAU ORIENTÉ ÉCLAIRE : +1 si sa direction regarde le
@@ -102,8 +112,8 @@ export function coteReglette(angleRad: number, dirRad: number): 1 | -1 {
 
 /** LA POSE D'UNE PIÈCE : les deux axes (unitaires, monde) de son image —
  *  `u` vers sa droite, `v` vers son haut.
- *  - la cloche ne tourne pas ;
- *  - l'applique regarde sa direction : la droite de son image (son verre) ;
+ *  - le néon court ne tourne pas : couché ;
+ *  - l'applique regarde sa direction : le haut de son image (son devant) ;
  *  - le tube suit l'axe du bandeau ;
  *  - la réglette aussi, et le haut de son image (son devant) passe du côté
  *    que la direction regarde. */
@@ -116,7 +126,7 @@ export function poseLuminaire(
     if (dirRad === null) return { u: [1, 0], v: [0, 1] }
     const c = Math.cos(dirRad)
     const s = Math.sin(dirRad)
-    return { u: [c, s], v: [-s, c] }
+    return { u: [s, -c], v: [c, s] }
   }
   const c = Math.cos(angleRad)
   const s = Math.sin(angleRad)
@@ -131,9 +141,8 @@ export function poseLuminaire(
 export const RECUL_ADOSSE = 14
 
 /** LE POINT DERRIÈRE LE DOS d'une pièce orientée posée en (x, y) : là où
- *  doit être sa paroi si elle y est ADOSSÉE. Le dos d'une applique est
- *  l'opposé de la droite de son image (son verre), celui d'une réglette
- *  l'opposé du haut de la sienne (son devant). Relief allumé, une pièce
+ *  doit être sa paroi si elle y est ADOSSÉE : à l'opposé du haut de son
+ *  image, qui est son devant (l'applique comme la réglette). Relief allumé, une pièce
  *  adossée SUIT LE SOMMET de sa paroi (renderer.ts : drawLuminaires) —
  *  restée au pied, l'applique d'un mur qui penche vers l'écran se dessinait
  *  sur son dessus, celle d'un mur qui penche de l'autre côté à un flanc de
@@ -141,11 +150,9 @@ export const RECUL_ADOSSE = 14
 export function dosLuminaire(
   x: number,
   y: number,
-  bandeau: boolean,
-  pose: { u: readonly [number, number]; v: readonly [number, number] },
+  pose: { v: readonly [number, number] },
 ): [number, number] {
-  const devant = bandeau ? pose.v : pose.u
-  return [x - devant[0] * RECUL_ADOSSE, y - devant[1] * RECUL_ADOSSE]
+  return [x - pose.v[0] * RECUL_ADOSSE, y - pose.v[1] * RECUL_ADOSSE]
 }
 
 /** Une boîte, pour savoir si une lampe est posée sur un sas. */
@@ -161,7 +168,7 @@ interface Boite {
  *    invisible du temps du capot (`taille: 0`, qui voulait déjà dire « elle
  *    éclaire sans qu'on la voie ») ;
  *  - non si elle est posée SUR UN SAS : la balise verte qui signale la
- *    sortie y est dans la plupart des tableaux, et une cloche par-dessus
+ *    sortie y est dans la plupart des tableaux, et un néon par-dessus
  *    cacherait l'iris — la pièce du jeu qu'il faut voir entre toutes. */
 export function corpsVisible(
   l: { x: number; y: number; corps?: boolean; taille?: number },
