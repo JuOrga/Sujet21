@@ -73,6 +73,11 @@ export interface CinematiqueDef {
    *  joueur a touché pour avancer. Absente : la cinématique se déroule à la
    *  montre, planche après planche, comme avant. */
   chanson?: Chanson
+  /** Une vidéo muette, montée sur la chanson, qui remplace les images des
+   *  planches (filmCine.ts). Les planches gardent les répliques, les
+   *  bruitages, les sauts, et servent de secours si la vidéo ne vient pas.
+   *  Sans chanson, rien ne la cale : elle est ignorée. */
+  film?: string
 }
 
 export const DUREE_MIN = 1
@@ -255,6 +260,11 @@ export function parseCinematique(
     if ((CHANSONS as string[]).includes(chanson)) cine.chanson = chanson as Chanson
     else rejets.push(`chanson « ${chanson} » inconnue, retirée`)
   }
+  const film = str(o.film).trim()
+  if (film) {
+    if (/^\/assets\/[\w./-]+\.mp4$/.test(film) && !film.includes('..')) cine.film = film
+    else rejets.push(`film « ${film} » : seul un .mp4 du dossier /assets est accepté, retiré`)
+  }
   return { cine, rejets }
 }
 
@@ -323,12 +333,19 @@ export function sauveCinematiques(cines: CinematiqueDef[]): void {
 // « -- » ; la deuxième le fait défiler d'une année.
 //
 // LES PLANCHES. premisse-1 à 5 et approche-5, approche-6, ouverture-1 sont
-// celles du concepteur, comme étoile et étoile-mourante ; dessin, noir,
-// blanc, rebours-fond et volume-1, 2
+// celles du concepteur, comme étoile et étoile-mourante ; noir,
+// blanc, rebours-fond, volume-1, 2, ville-sans-nuit et toits
 // ont été fabriquées pour ce montage (tools/cine, docs/ouverture.md).
 // premisse-6, le brouillon dessiné au calcul, n'est plus montrée : la
 // station est le module Méduse vu du dehors, et la réplique du miroir tombe
 // sur son hublot, derrière lequel luit la cuve — l'image répond déjà.
+//
+// LE FILM (23/12/2026). Le concepteur : « refaire la cinématique en vraie
+// cinématique 3D, pas un enchaînement d'images ». Le champ `film` porte cette
+// vidéo muette (tools/cine/film3d, docs/ouverture.md §6), tournée sur les
+// bornes exactes de ces planches : changer une durée ici décale le texte du
+// film, il faut alors le rendre à nouveau. Les planches restent les images de
+// secours, quand la vidéo ne peut pas se jouer.
 //
 // LA MUSIQUE : « A Harmonic Minor », le morceau que le concepteur a choisi
 // le 05/12 (Suno, 2 min 54). Le montage se cale sur lui (champ `chanson`,
@@ -340,7 +357,7 @@ export function sauveCinematiques(cines: CinematiqueDef[]): void {
 //    19,48 s   la Terre de nuit, qui ne sait pas encore
 //    24,46 s   le flash, sur la montée du premier sommet (le plus fort à 26 s,
 //             où le blanc s'ouvre sur le second soleil, à 26,49 s)
-//    37,66 s   le dessin aux deux soleils, sur la rentrée de la basse après le creux
+//    37,66 s   la ville sans nuit, sur la rentrée de la basse après le creux
 //   140,03 s   la station, au seuil du sommet final
 //   148,74 s   « un miroir », sur le plus fort du sommet
 //   154,53 s   la cuve, sur le dernier coup : la musique retombe derrière
@@ -364,6 +381,7 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
   code: 'ESSAI',
   titre: "L'ouverture — la nuit où il a fait jour, les deux vagues, le bouclier, le miroir",
   chanson: 'a-harmonic-minor',
+  film: '/assets/cine/ouverture.mp4',
   planches: [
     // ——— PROLOGUE : le noir ———
     {
@@ -454,14 +472,14 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
       piste: '',
     },
     {
-      // un dessin d'enfant aux deux soleils (37,66 s : la basse rentre). Il
-      // remplace, le 05/12, les draps cloués aux fenêtres et la radio qui
-      // rassurait, que le concepteur n'aimait pas. Les adultes SAVENT (le
-      // concepteur : tout le monde savait que le front arriverait) :
-      // l'astronome ne révèle rien, il dit tout haut ce qu'ils redoutent
-      image: '/assets/cine/dessin.webp',
+      // LA VILLE SANS NUIT (37,66 s : la basse rentre). Elle remplace depuis
+      // le 23/12 le dessin d'enfant aux deux soleils, que le concepteur
+      // trouvait faible : la même idée (la nuit n'est plus venue), mais à
+      // l'échelle du monde, et qui bouge. Dans le film, les fenêtres
+      // s'éteignent quartier après quartier, et les oiseaux tournent
+      image: '/assets/cine/ville-sans-nuit.webp',
       texte:
-        'Pendant des semaines, il n’y a plus eu de nuit. Dans les écoles, les enfants se sont mis à dessiner deux soleils.',
+        'Pendant des semaines, il n’y a plus eu de nuit. Les villes ont éteint leurs lumières, et les oiseaux ont chanté à minuit.',
       duree: 8.54,
       effet: 'zoom-avant',
       fondu: 'noir',
@@ -470,8 +488,12 @@ export const CINEMATIQUE_ESSAI: CinematiqueDef = {
       piste: '',
     },
     {
-      image: '/assets/cine/dessin.webp',
-      texte: 'Leurs parents, eux, savaient ce que le second soleil annonçait.',
+      // LES TOITS. Personne ne dort plus, tout le monde est monté regarder.
+      // Ils SAVENT (le concepteur, 05/12 : tout le monde savait que le front
+      // arriverait) : l'astronome, ensuite, ne révèle rien, il dit tout haut
+      // ce qu'ils redoutent
+      image: '/assets/cine/toits.webp',
+      texte: 'Et sur les toits, tous savaient ce que le second soleil annonçait.',
       duree: 5.72,
       effet: 'zoom-arriere',
       fondu: 'aucun',

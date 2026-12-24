@@ -763,7 +763,8 @@ export class TableMontage {
       : `<label>CODE <input data-ch="code" maxlength="24" /></label>
          <label>TITRE <input data-ch="titre" maxlength="80" /></label>
          <label>CHANSON <select data-ch="chanson">${optionsHTML(CHANSONS, CHANSON_NOMS, '— aucune —')}</select></label>
-         <small data-ch="calage"></small>`
+         <small data-ch="calage"></small>
+         <label data-ch="film-ligne" hidden>FILM <input data-ch="film" maxlength="120" /></label>`
     this.corpsEl.appendChild(tete)
     // le total des durées face à la chanson ; refait à chaque durée changée
     let majCalage = (): void => {}
@@ -797,6 +798,19 @@ export class TableMontage {
           ? `planches ${total.toFixed(1)} s · chanson ${CHANSON_DUREES[c.chanson].toFixed(1)} s`
           : ''
       }
+      // LE FILM couvre les images des planches : une copie de l'ouverture
+      // qui le garderait ne montrerait aucune des images qu'on y change.
+      // Le champ se vide pour revenir aux planches.
+      const film = tete.querySelector('[data-ch=film]') as HTMLInputElement
+      if (c.film) (tete.querySelector('[data-ch=film-ligne]') as HTMLElement).hidden = false
+      film.value = c.film ?? ''
+      film.placeholder = 'vide : les images des planches'
+      film.addEventListener('change', () =>
+        this.edite(() => {
+          if (film.value.trim()) c.film = film.value.trim()
+          else delete c.film
+        }),
+      )
       chanson.value = c.chanson ?? ''
       majCalage()
       chanson.addEventListener('change', () =>

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { LecteurCinematique, poseSousTitres, type SonsCine } from './cinelecteur'
+import { FilmCine, type Video } from './filmCine'
 import { MOTS_RESTE, plancheVierge, TEXTE_DELAI, type CinematiqueDef } from './cinematique'
 
 // Le lecteur vit dans le DOM, les tests tournent sous node : un faux
@@ -28,7 +29,29 @@ class FauxEl {
   append(f: FauxEl | string): void {
     this.fils.push(f)
   }
-  addEventListener(): void {}
+  addEventListener(type: string, f: () => void): void {
+    this.ecoutes.set(type, f)
+  }
+  readonly ecoutes = new Map<string, () => void>()
+  // ce qu'une balise <video> a de plus ; `pret` : ce qu'elle a chargé
+  currentTime = 0
+  playbackRate = 1
+  readyState = 0
+  seeking = false
+  paused = true
+  refus = ''
+  play(): Promise<void> {
+    if (this.refus) return Promise.reject(Object.assign(new Error('refus'), { name: this.refus }))
+    this.paused = false
+    return Promise.resolve()
+  }
+  pause(): void {
+    this.paused = true
+  }
+  load(): void {}
+  removeAttribute(): void {
+    this.src = ''
+  }
 }
 
 let touches: ((e: unknown) => void)[] = []
@@ -226,5 +249,144 @@ describe('les sous-titres', () => {
     poseSousTitres(hote as unknown as HTMLElement, 'Mais un jour, c’est trop long : il leur fallait la seconde.', 4)
     const ms = mots(hote.fils[0] as FauxEl).map((m) => m.textContent)
     expect(ms).toContain('long\u00a0:')
+  })
+})
+
+// Le film (23/12/2026) : l'ouverture est une vidéo 3D posée sur la chanson.
+// Les planches se déroulent toujours dessous, et reprennent l'écran sans elle.
+describe('le film à la place des planches', () => {
+  const FILM = '/assets/cine/essai.mp4'
+  const avecFilm = (durees: number[]): CinematiqueDef => ({ ...cine(durees), film: FILM })
+  const monte = (sons: SonsCine): { root: FauxEl; video: FauxEl; lecteur: LecteurCinematique } => {
+    const root = new FauxEl()
+    const video = root.querySelector('.cn-film')
+    return { root, video, lecteur: new LecteurCinematique(root as unknown as HTMLElement, sons) }
+  }
+
+  it('prêt à temps : il est à l’écran dès la première note, les images ne se chargent pas', async () => {
+    const { sons } = sonsAvec(true)
+    const { root, video, lecteur } = monte(sons)
+    video.readyState = 4
+    void lecteur.joue(avecFilm([2, 3, 4]))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(video.src).toBe(FILM)
+    expect(video.hidden).toBe(false)
+    expect(affichee(root)).toBe('')
+  })
+
+  it('la chanson attend le film sur le noir, mais pas plus de 3,5 s', async () => {
+    const { sons, appels } = sonsAvec(true)
+    const { root, video, lecteur } = monte(sons)
+    void lecteur.joue(avecFilm([2, 3, 4]))
+    await vi.advanceTimersByTimeAsync(3400)
+    expect(appels).toEqual([])
+    await vi.advanceTimersByTimeAsync(200)
+    // il n'est pas venu : les planches commencent sans lui
+    expect(appels[0].nom).toBe('a-harmonic-minor')
+    expect(video.hidden).toBe(true)
+    expect(affichee(root)).toBe('/p0.webp')
+  })
+
+  it('en retard, il se cale d’abord, et ne relève les planches qu’au changement suivant', async () => {
+    const { sons, horloge } = sonsAvec(true)
+    const { root, video, lecteur } = monte(sons)
+    void lecteur.joue(avecFilm([2, 3, 4]))
+    await vi.advanceTimersByTimeAsync(3600)
+    video.readyState = 4
+    horloge.t = 1.5
+    await vi.advanceTimersByTimeAsync(60)
+    expect(video.currentTime).toBe(1.5) // calé…
+    expect(video.hidden).toBe(true) // …mais pas encore montré
+    horloge.t = 2.01
+    video.currentTime = 2
+    await vi.advanceTimersByTimeAsync(2100)
+    expect(video.hidden).toBe(false)
+    expect(affichee(root)).toBe('/p0.webp')
+  })
+
+  it('un toucher saute dans le film à l’instant où la planche suivante commence', async () => {
+    const { sons, horloge } = sonsAvec(true)
+    const { video, lecteur } = monte(sons)
+    video.readyState = 4
+    void lecteur.joue(avecFilm([2, 3, 4]))
+    await vi.advanceTimersByTimeAsync(0)
+    horloge.t = 0.5
+    video.currentTime = 0.5
+    for (const t of touches) t({ key: ' ', preventDefault: () => {} })
+    await vi.advanceTimersByTimeAsync(120)
+    expect(video.currentTime).toBeCloseTo(2, 5)
+    expect(video.hidden).toBe(false)
+  })
+
+  it('refusé par le navigateur : la planche en cours revient aussitôt', async () => {
+    const { sons, horloge } = sonsAvec(true)
+    const { root, video, lecteur } = monte(sons)
+    video.readyState = 4
+    video.refus = 'NotAllowedError'
+    void lecteur.joue(avecFilm([2, 3, 4]))
+    await vi.advanceTimersByTimeAsync(0)
+    horloge.t = 0.1
+    await vi.advanceTimersByTimeAsync(120)
+    expect(video.hidden).toBe(true)
+    expect(affichee(root)).toBe('/p0.webp')
+  })
+
+  it('passé, il ne laisse ni image ni téléchargement derrière lui', async () => {
+    const { sons } = sonsAvec(true)
+    const { video, lecteur } = monte(sons)
+    video.readyState = 4
+    const fin = lecteur.joue(avecFilm([2, 3, 4]))
+    await vi.advanceTimersByTimeAsync(0)
+    for (const t of touches)
+      t({ key: 'Escape', preventDefault: () => {}, stopImmediatePropagation: () => {} })
+    await fin
+    expect(video.hidden).toBe(true)
+    expect(video.src).toBe('')
+    expect(video.paused).toBe(true)
+  })
+})
+
+describe('l’image suit le son', () => {
+  const film = (): { v: FauxEl; f: FilmCine } => {
+    const v = new FauxEl()
+    const f = new FilmCine(v as unknown as Video)
+    f.prepare('/assets/cine/essai.mp4')
+    v.readyState = 4
+    return { v, f }
+  }
+
+  it('un petit écart se rattrape en douceur, un grand se saute', () => {
+    const { v, f } = film()
+    v.currentTime = 10
+    f.suit(10.1, 0)
+    expect(v.currentTime).toBe(10)
+    expect(v.playbackRate).toBeGreaterThan(1)
+    expect(v.playbackRate).toBeLessThanOrEqual(1.08)
+    v.currentTime = 10.3
+    f.suit(10.2, 50)
+    expect(v.playbackRate).toBeLessThan(1)
+    f.suit(14, 100)
+    expect(v.currentTime).toBe(14)
+    expect(v.playbackRate).toBe(1)
+  })
+
+  it('s’arrête quand le morceau est suspendu, repart avec lui', () => {
+    const { v, f } = film()
+    f.suit(0.1, 0)
+    expect(v.paused).toBe(false)
+    f.suit(0.1, 50) // page cachée : l'horloge du son ne bouge plus
+    expect(v.paused).toBe(true)
+    f.suit(0.15, 100)
+    expect(v.paused).toBe(false)
+  })
+
+  it('à sec trop longtemps, il rend l’écran', () => {
+    const { v, f } = film()
+    v.readyState = 1
+    expect(f.suit(1, 1000)).toBe(true)
+    expect(f.suit(2, 2000)).toBe(true)
+    expect(f.suit(3, 3000)).toBe(false)
+    v.readyState = 4
+    expect(f.suit(3.1, 3050)).toBe(true)
   })
 })
