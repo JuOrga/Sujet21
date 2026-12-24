@@ -439,18 +439,20 @@ describe('Le tri — seules les boîtes dont la portée touche la vue partent au
 })
 
 describe('La source du shader porte le test, aux trois boucles de la composition', () => {
-  const TETE = 'for (int bi = 0; bi < min(uBoxCount, MAX_BOXES); bi++) {'
-  // la première instruction de chaque boucle sur les boîtes
-  const premieres = (glsl: string): string[] =>
+  // chaque boucle suit la liste de sa tuile (tuiles.ts)
+  const TETE = /for \(int kb = 0; kb < min\(l(?:Peinte|Couv)\.y, uBoxCount\); kb\+\+\) \{/
+  // les deux premières instructions de chaque boucle sur les boîtes : lire
+  // l'indice dans la liste, puis rejeter
+  const premieres = (glsl: string): string[][] =>
     glsl
       .split(TETE)
       .slice(1)
-      .map(
-        (corps) =>
-          corps
-            .split('\n')
-            .map((l) => l.replace(/\/\/.*$/, '').trim())
-            .find((l) => l.length > 0) ?? '',
+      .map((corps) =>
+        corps
+          .split('\n')
+          .map((l) => l.replace(/\/\/.*$/, '').trim())
+          .filter((l) => l.length > 0)
+          .slice(0, 2),
       )
 
   it('la salle, la couverture et la peinture commencent par horsPortee', () => {
@@ -458,10 +460,12 @@ describe('La source du shader porte le test, aux trois boucles de la composition
     // signée, un décodage et le classement de son matériau — 13 357 des
     // 17 040 unités de travail par pixel au hub (mesuré le 16/11/2026)
     expect(premieres(compose)).toEqual([
-      'if (horsPortee(bi, world, 0.0)) continue;',
-      'if (horsPortee(bi, world, uPorteeCouv)) continue;',
-      'if (horsPortee(bi, world, 0.0)) continue;',
+      ['int bi = boiteDe(lPeinte, kb);', 'if (horsPortee(bi, world, 0.0)) continue;'],
+      ['int bi = boiteDe(lCouv, kb);', 'if (horsPortee(bi, world, porteeCouv)) continue;'],
+      ['int bi = boiteDe(lPeinte, kb);', 'if (horsPortee(bi, world, 0.0)) continue;'],
     ])
+    // plus aucune boucle de la composition sur toutes les boîtes du tableau
+    expect(compose).not.toMatch(/bi < min\(uBoxCount/)
   })
 
   it('le rayon voyage à quatre par case, et render() envoie les boîtes de la vue', () => {
@@ -472,7 +476,7 @@ describe('La source du shader porte le test, aux trois boucles de la composition
       "gl.uniform1i(cu['uBoxCount'], this.vue.n)",
       // les quatre tableaux partent ensemble, dans le bloc Boites
       "this.envoieBoites(this.composeProgram, this.blocCompo, this.vue.boxes, this.vue.aux, this.vue.hauteurs, this.vue.portees, this.vue.n)",
-      "gl.uniform1f(cu['uPorteeCouv'], this.vue.couverture)",
+      "gl.uniform1f(cu['uPorteeCouv'], this.vue.couvertureProche)",
     ])
       expect(source, envoi).toContain(envoi)
   })

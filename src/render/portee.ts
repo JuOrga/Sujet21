@@ -182,8 +182,15 @@ export interface BoitesVue {
   portees: Float32Array
   /** combien de boîtes sont gardées */
   n: number
-  /** ce dont la COUVERTURE élargit chaque rayon (uPorteeCouv) */
+  /** 1 : une ouverture sur le dehors (vide, baie) — celles dont la lumière
+   *  se règle sur le solide le plus proche, si loin soit-il (tuiles.ts) */
+  ouvertures: Uint8Array
+  /** ce dont la COUVERTURE élargit chaque rayon pour le TRI : SANS_REJET dès
+   *  qu'une ouverture est au tableau (elle a besoin de tous les solides) */
   couverture: number
+  /** le même élargissement, SANS les ouvertures : il vaut partout où aucune
+   *  d'elles ne peint (uPorteeCouv ; tuiles.ts lève le rejet ailleurs) */
+  couvertureProche: number
 }
 
 export function boitesVueVides(capacite: number): BoitesVue {
@@ -192,8 +199,10 @@ export function boitesVueVides(capacite: number): BoitesVue {
     aux: new Float32Array(capacite * 4),
     hauteurs: new Float32Array(capacite),
     portees: new Float32Array(capacite),
+    ouvertures: new Uint8Array(capacite),
     n: 0,
     couverture: SANS_REJET,
+    couvertureProche: SANS_REJET,
   }
 }
 
@@ -249,7 +258,8 @@ export function boitesDansLaVue(
   // tableau (voir l'en-tête) ; relief allumé, le sommet de celle qui peint et
   // celui de la plus proche ont glissé chacun de leur côté : deux déplacements
   // de plus. Une ouverture sur le dehors : rien n'est rejeté, rien n'est trié.
-  out.couverture = ouverture ? SANS_REJET : porteeMax + 2 * debordRelief(c)
+  out.couvertureProche = porteeMax + 2 * debordRelief(c)
+  out.couverture = ouverture ? SANS_REJET : out.couvertureProche
   const demiW = c.vueW / 2 / c.zoom
   const demiH = c.vueH / 2 / c.zoom
   const vx0 = c.cx - demiW
@@ -275,6 +285,8 @@ export function boitesDansLaVue(
     out.aux[j * 4 + 3] = aux[k * 4 + 3]
     out.hauteurs[j] = hauteurs[k]
     out.portees[j] = out.portees[k]
+    decode(aux[k * 4], b)
+    out.ouvertures[j] = b.material === MAT_EXIT || estSolide(b.material) ? 0 : 1
     j++
   }
   out.n = j
