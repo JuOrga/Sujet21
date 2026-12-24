@@ -751,12 +751,16 @@ def e04():
         s.S.un(v3(88, -9, 6), 15, (0.85, 0.82, 1), 4 * math.exp(-5 * max(0, t - 0.1)) * (t > 0.1), q)
         for i, (p, d, t0, k) in enumerate(pts):
             s.S.jet(p, d, t - t0, q, 9 + 0.8 * (8 - k), 1.5 + 0.2 * (8 - k), (0.70, 0.86, 1), 0.8, 5, 1.7)
+            # un éclair : un point brûlant et un halo à peine visible (un seul voile large faisait une boule de lampe)
             if t > t0:
                 s.S.un(
-                    p + v3(0, -1.5, 0),
-                    3.5 + 0.6 * (8 - k),
-                    (1, 0.74, 0.44),
-                    3.5 * math.exp(-11 * (t - t0)),
+                    p + v3(0, -1.5, 0), 1.0 + 0.16 * (8 - k), (1, 0.80, 0.55), 9 * math.exp(-15 * (t - t0)), q
+                )
+                s.S.un(
+                    p + v3(0, -1.7, 0),
+                    6.0 + 0.8 * (8 - k),
+                    (1, 0.66, 0.34),
+                    0.42 * math.exp(-6 * (t - t0)),
                     q,
                 )
         oeil(q, W + v3(-14, 0, 1.0) * pas(t, 1.0, 5.6), 25, roulis=0.014 * h * math.sin(t * 45))

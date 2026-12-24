@@ -784,7 +784,7 @@ def main():
     r.resolution_x = L
     r.resolution_y = Hh
     c = sc.cycles
-    c.samples = spp + (3 if nom in DEHORS else 0)
+    c.samples = spp  # 9 dehors ne se voyait pas après débruitage (comparé sur e04)
     c.use_adaptive_sampling = False
     c.use_light_tree = nom in DEHORS
     c.adaptive_min_samples = 4
