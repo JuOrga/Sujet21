@@ -5,9 +5,9 @@ import numpy as np, cv2
 from PIL import Image, ImageDraw, ImageFont
 
 L = [
-    (0.5, "FUITE SIGNALÉE — MODULE MÉDUSE"),
-    (1.75, "ORIGINE : INDÉTERMINÉE"),
-    (2.85, "VOLUME RÉCUPÉRÉ : 100 %"),
+    (0.5, "AMARRAGE INTERROMPU — MODE SURVIE"),
+    (1.75, "FUITE SIGNALÉE — MODULE MÉDUSE"),
+    (2.95, "VOLUME RÉCUPÉRÉ : 100 %"),
     (4.35, "REMISE EN CUVE"),
 ]
 CAD = 0.030

@@ -3,7 +3,12 @@ python plans.py <brouillon|final> <plan> [début:fin:pas] [part/parts]   — les
 
 from chemins import FILM
 from scene import *
-import homme as H, verre_casse as VC, breche
+
+if __name__ == "__main__":
+    sys.modules["plans"] = sys.modules[
+        "__main__"
+    ]  # accident.py s'en sert : un seul exemplaire, une seule caméra
+import homme as H, geste, verre_casse as VC, breche
 from apercu import pose_maille
 from mathutils import Vector
 
@@ -96,6 +101,14 @@ class Labo:
             d /= np.linalg.norm(d)
             u = s.g.D @ d
             V = V + d * (b * np.exp(-(np.arccos(np.clip(u, -1, 1)) ** 2) / l))[:, None]
+        # la vitre l'arrête : contre elle, l'eau s'étale au lieu de la traverser
+        X = V + np.asarray(c, float)
+        r = np.hypot(X[:, 0], X[:, 1])
+        h = r > 0.985
+        q = 1.046 - 0.061 * np.exp(-(r[h] - 0.985) / 0.061)
+        V = V.copy()
+        V[h, 0] = X[h, 0] * q / r[h] - c[0]
+        V[h, 1] = X[h, 1] * q / r[h] - c[1]
         s.eau.data.vertices.foreach_set("co", V.astype(np.float32).ravel())
         s.eau.data.update()
         s.eau.location = c
@@ -123,16 +136,9 @@ class Labo:
         pose_maille(s.eau, f)
         s.eau.location = c
 
-    def homme(s, leve, pos=(0.12, -1.66, 0.34), cap=0.0, penche=0.0):
-        """leve : 0 bras le long du corps, 1 main à plat sur la vitre"""
-        a, b, m = v3(-3.0, 0.6, 1.3), v3(-1.9, 5.2, 3.6), v3(-1.35, 6.9, 5.0)
-        u = leve
-        p = a * (1 - u) ** 2 + 2 * b * u * (1 - u) + m * u * u
-        d = v3(0, -0.6, 1) * (1 - u) + v3(0.05, 1, 0.12) * u
-        q = v3(1, 0, 0) * (1 - u) ** 2 + v3(0, 0, 1) * u
-        rot = H.bras(p, (-1, -1, 0), "R", (d, q + 1e-3))
-        rot.update(H.bras((3.2, 0.4, 1.6), (1, 0, -1), "L"))
-        H.place(s.H[0], s.H[1], rot, np.asarray(pos, float), cap, penche)
+    def homme(s, leve, pos=geste.POS, cap=0.0, penche=0.0, recul=0.0, bascule=0.0):
+        """leve : 0 bras le long du corps, 1 main à plat sur la vitre ; recul : la main en est arrachée"""
+        geste.applique(H, s.H, leve, recul, np.asarray(pos, float), cap, penche, bascule)
 
     def cache(s, *o, oui=True):
         for x in o:
@@ -288,26 +294,26 @@ def p02():
 
 
 def p03():
-    """Il lève la main."""
+    """Il lève la main, et la pose sur la vitre."""
     s = Labo(homme=True, bulle=70)
     s.feux()
 
     def maj(t):
         u = lisse(t / 5.5)
-        l = pas(t, 0.6, 3.6)
+        l = 0.90 * pas(t, 0.4, 3.1) + 0.10 * pas(t, 2.7, 3.8)
         s.volume(
-            v3(0, -0.04 - 0.10 * pas(t, 2.2, 5), 2.42 - 0.14 * u),
+            v3(0, -0.04 - 0.10 * pas(t, 2.2, 5), 2.42 - 0.12 * u),
             t + 30,
             0.05,
-            bosse=((0, -1, -0.25), 0.10 * pas(t, 3, 5.2), 0.35),
+            bosse=((0.10, -1, -0.20), 0.10 * pas(t, 3.2, 5.2), 0.35),
         )
         s.homme(l)
         oeil(
-            v3(0.95, -3.35, 2.55) * (1 - u) + v3(0.70, -2.95, 2.42) * u + main_libre(t),
-            (0, -0.6, 2.18),
-            30,
+            v3(1.02, -3.05, 2.52) * (1 - u) + v3(0.86, -2.70, 2.42) * u + main_libre(t),
+            v3(0.06, -0.8, 2.10),
+            32,
             2.6,
-            v3(0, -1.1, 2.1),
+            v3(0.2, -1.1, 2.1),
         )
 
     return s, maj, 5.0, 12
@@ -321,100 +327,42 @@ def p04():
     def maj(t):
         u = t / 3.5
         s.homme(1.0, penche=-0.03 * u)
-        s.volume(v3(0, -0.16 - 0.06 * u, 2.27), t + 40, 0.05, bosse=((0, -1, -0.25), 0.10 + 0.10 * u, 0.35))
+        s.volume(v3(0, -0.16 - 0.06 * u, 2.27), t + 40, 0.05, bosse=((0.1, -1, -0.25), 0.10 + 0.10 * u, 0.35))
         oeil(
             v3(-0.98 + 0.10 * u, -0.99 - 0.02 * u, 2.12) + main_libre(t, 0.006),
-            (0.05 - 0.02 * u, -1.54, 2.03),
+            (0.03 - 0.02 * u, -1.48, 2.03),
             54 + 5 * u,
             2.2,
-            v3(0.0, -1.45, 2.05),
+            v3(-0.02, -1.39, 2.05),
         )
 
     return s, maj, 3.0, 12
 
 
 def p05():
-    """Le volume vient à la main. Puis la lumière cligne."""
+    """Le volume vient à la main, de l'autre côté de la vitre."""
     s = Labo(homme=True, bulle=40)
+    s.feux()
 
     def maj(t):
         u = pas(t, 0, 4.2)
-        cl = (
-            0
-            if t < 4.35
-            else [1, 0.15, 0.9, 0.05, 0.6, 0.0, 0.0, 0.25, 0, 0, 0, 0, 0][min(12, int((t - 4.35) * 12))]
-        )
-        c = 1 if t < 4.35 else cl
-        rec = pas(t, 4.75, 5.5)
-        s.feux(A=0.30 * (0.25 + 0.75 * c), C=c, E=1.4 * c, R=0, ec=0.15 + 0.85 * c)
-        [setattr(l.data, "energy", e * (0.12 + 0.88 * c)) for l, e in zip(s.fill, (40, 45))]
-        s.homme(1 - 0.35 * rec, (0.12, -1.66 - 0.12 * rec, 0.34))
+        s.homme(1.0)
         s.volume(
-            v3(0, -0.18 - 0.14 * u, 2.25 - 0.10 * u),
+            v3(0.03 * u, -0.18 - 0.15 * u, 2.25 - 0.10 * u),
             t + 45,
-            0.045 + 0.05 * rec,
-            bosse=((0, -1, -0.10), 0.10 + 0.24 * u - 0.12 * rec, 0.34),
+            0.045,
+            bosse=((0.22, -1, -0.06), 0.10 + 0.24 * u, 0.34),
         )
         s.lum.data.energy = 240
         oeil(
-            v3(-0.80 + 0.08 * u, -1.42, 2.32) + main_libre(t, 0.006),
-            v3(-0.02, -1.03, 2.06),
-            38,
+            v3(-0.66 + 0.08 * u, -1.50, 2.27) + main_libre(t, 0.006),
+            v3(0.13, -1.07, 2.06),
+            36,
             2.2,
-            v3(0, -1.09, 2.06),
+            v3(0.18, -1.10, 2.06),
         )
 
-    return s, maj, 5.5, 12
-
-
-def p06():
-    """Dehors. La station s'éteint, section par section, sans un bruit."""
-    import dehors as D
-
-    bpy.ops.wm.open_mainfile(filepath=FILM + "/dehors.blend")
-    sc = bpy.context.scene
-    c = sc.cycles
-    c.samples = 12
-    c.use_adaptive_sampling = False
-    c.max_bounces = 3
-    c.diffuse_bounces = 1
-    c.glossy_bounces = 1
-    P, V = v3(-38, -46, 13), v3(6, 0, 1)
-    T_ = D.toile(P, V - P, fov=95, dec=(0, 190))
-    ordre = [4, 3, 5, 2, 6, 1, 7, 0, 8]
-    e0 = {o.name: o.data.energy for o in sc.objects if o.type == "LIGHT" and o.name.startswith("S")}
-
-    class X:
-        mob = []
-
-    X.sc = sc
-
-    def maj(t):
-        for k, i in enumerate(ordre):
-            t0 = 2.6 + k * 0.36
-            v = (
-                1.0
-                if t < t0
-                else (0.0 if t > t0 + 0.30 else [0.1, 0.9, 0.0, 0.35][int((t - t0) / 0.075) % 4])
-            )
-            for m in ("ambre", "blanc"):
-                q = bpy.data.materials.get(f"{m}_{i}")
-                if q:
-                    next(n for n in q.node_tree.nodes if n.type == "EMISSION").inputs[1].default_value = (
-                        16 * v
-                    )
-            for n, e in e0.items():
-                if n.startswith(f"S{i}_"):
-                    bpy.data.objects[n].data.energy = e * v
-        for m in ("ambre", "blanc", "cyan", "rouge"):
-            if m in bpy.data.materials:
-                next(n for n in bpy.data.materials[m].node_tree.nodes if n.type == "EMISSION").inputs[
-                    1
-                ].default_value = 9 * (1 - pas(t, 5.2, 6.0)) if m != "rouge" else 14
-        u = t / 8
-        oeil(P + v3(5.5 * u, 1.5 * u, -1.0 * u), V + v3(5 * u, 0, 0.4 * u), 26 + 1.2 * u)
-
-    return X, maj, 8.0, 12
+    return s, maj, 4.5, 12
 
 
 def p07():
@@ -815,7 +763,13 @@ def p15():
     return s, maj, 9.6, 24
 
 
-PLANS = {f.__name__: f for f in (p01, p02, p03, p04, p05, p06, p07, p08, p09, p10, p11, p12, p13, p14, p15)}
+from accident import e01, e02, e03, e04, e05
+
+DEHORS = ("e01", "e02", "e03", "e04")
+PLANS = {
+    f.__name__: f
+    for f in (p01, p02, p03, p04, p05, e01, e02, e03, e04, e05, p07, p08, p09, p10, p11, p12, p13, p14, p15)
+}
 QUAL = dict(brouillon=(576, 241, 3), essai=(960, 402, 8), final=(1440, 603, 6))
 
 
@@ -830,13 +784,13 @@ def main():
     r.resolution_x = L
     r.resolution_y = Hh
     c = sc.cycles
-    c.samples = spp + (6 if nom == "p06" else 0)
+    c.samples = spp + (3 if nom in DEHORS else 0)
     c.use_adaptive_sampling = False
-    c.use_light_tree = nom == "p06"
+    c.use_light_tree = nom in DEHORS
     c.adaptive_min_samples = 4
     c.adaptive_threshold = float(os.environ.get("SEUIL", ".06"))
     c.use_animated_seed = False
-    if nom != "p06":
+    if nom not in DEHORS:
         c.max_bounces = 5
         c.transmission_bounces = 5
         c.glossy_bounces = 2
@@ -847,7 +801,7 @@ def main():
     D = f"{FILM}/img/{mode}/{nom}/"
     os.makedirs(D, exist_ok=True)
     r.use_motion_blur = (
-        nom in ("p02", "p03", "p04", "p05", "p09", "p11", "p12", "p13", "p14") and mode != "brouillon"
+        nom in ("p02", "p03", "p04", "p05", "e05", "p09", "p11", "p12", "p13", "p14") and mode != "brouillon"
     )
     r.motion_blur_shutter = 1.0
     r.motion_blur_position = "CENTER"

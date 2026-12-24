@@ -119,13 +119,23 @@ def musique(f, a, t, d, pts, lp=None):
     met(x.astype(np.float32), t, bus=mus)
 
 
-q = P("p05", 5.05)
+q = P("e03", 0.80)  # la musique casse au contact des deux anneaux
 musique(
     "ahhh.m4a",
     1.2,
     0.5,
     q - 0.5 + 0.1,
-    [(0, -30), (1.5, -5), (9, -3), (22, -4), (q - 0.75, -4), (q - 0.5, -60)],
+    [
+        (0, -30),
+        (1.5, -5),
+        (9, -3),
+        (22, -4),
+        (P("e02"), -4),
+        (P("e02", 5), -6),
+        (P("p05", 1), -3),
+        (q - 0.75, -2),
+        (q - 0.5, -60),
+    ],
 )
 # le noir : la même musique, tirée vers le grave, qui s'arrête comme une bande
 x = lit("ahhh.m4a", 1.2 + q - 0.5, 2.0)
@@ -171,18 +181,36 @@ def nappe(d, f, o=2):
     return x / np.abs(x).max()
 
 
-t = T(27)
+t = T(48)
 hum = sum(
     np.sin(2 * np.pi * 50 * h * t + h) * a for h, a in ((1, 0.6), (2, 1), (3, 0.25), (4, 0.3), (6, 0.12))
 ).astype(np.float32)
-d = P("p05", 5.0) - P("p01", 6.6)
+d = P("e03") - P("p01", 6.6)
 x = nappe(d, 300) * 0.5
 x[:, 0] += hum[: len(x)] * 0.10
 x[:, 1] += hum[: len(x)] * 0.10
-x *= env(len(x), [(0, 0), (3.4, 0.8), (d - 0.6, 1), (d - 0.02, 0.9), (d, 0)])[:, None]
+b_ = P("p01", 6.6)
+x *= env(
+    len(x),
+    [
+        (0, 0),
+        (3.4, 0.8),
+        (P("e01") - b_ - 0.05, 1),
+        (P("e01") - b_ + 0.05, 0.18),
+        (P("p03") - b_ - 0.05, 0.18),
+        (P("p03") - b_ + 0.05, 1),
+        (P("e02") - b_ - 0.05, 1),
+        (P("e02") - b_ + 0.05, 0.2),
+        (P("p05") - b_ - 0.05, 0.2),
+        (P("p05") - b_ + 0.05, 1),
+        (d - 0.02, 1),
+        (d, 0),
+    ],
+)[:, None]
 met(x, P("p01", 6.6), -24)
-for i in range(26):  # voyants du pupitre : discrets, irréguliers
-    a = P("p02") + g.uniform(0, 12.5)
+for i in range(34):  # voyants du pupitre : discrets, irréguliers
+    z_ = [("p02", 7.6), ("p02", 7.6), ("p03", 4.6), ("p04", 2.6), ("p05", 4.2)][g.integers(5)]
+    a = P(z_[0], g.uniform(0.1, z_[1]))
     tt = T(0.09)
     met(
         (np.sin(2 * np.pi * g.choice([1174, 1568, 2093, 1318]) * tt) * np.exp(-tt * 42)).astype(np.float32),
@@ -194,9 +222,9 @@ for i in range(26):  # voyants du pupitre : discrets, irréguliers
 # le cœur : il apparaît avec l'eau, s'emballe, manque, revient
 a = P("p01", 7.6)
 l = []
-while a < P("p05", 5.0):
-    l.append((a, -13 if a > P("p03") else -17))
-    a += np.interp(a, [P("p01", 7), P("p03"), P("p05")], [1.9, 1.75, 1.15])
+while a < P("e03", 0.5):
+    l.append((a, -12 if a > P("p05") else -18 if P("e01") < a < P("p03") or P("e02") < a else -14))
+    a += np.interp(a, [P("p01", 7), P("p03"), P("p05"), P("e03")], [1.9, 1.75, 1.25, 0.9])
 a = P("p07", 0.35)
 while a < P("p09") - 0.2:
     l.append((a, -8))
@@ -218,18 +246,205 @@ for a, v in l:
     met(coeur(), a, v, r=0.15)
 # la main sur la vitre
 x = filt(bruit(0.5), 240) * np.exp(-T(0.5) * 16)
-met(norm(x), P("p03", 3.55), -13, 0.15, 0.3)
-met(filt(verre(520, 1.6), 1500), P("p03", 3.57), -27, 0.15, 0.7)
+met(norm(x), P("p03", 3.62), -13, 0.15, 0.3)
+met(filt(verre(520, 1.6), 1500), P("p03", 3.64), -27, 0.15, 0.7)
 met(filt(verre(430, 2.2), 1300), P("p05", 3.6), -24, 0.1, 0.8)
 x = filt(nappe(3.2, 700), 120, "high")
 met(x * env(len(x), [(0, 0), (2.4, 1), (3.1, 0)])[:, None], P("p05", 1.3), -22, -0.2, 0.5)
-# la lumière cligne
-for k, dt in enumerate([4.35, 4.43, 4.52, 4.60, 4.68, 4.93]):
+
+
+# ------------------------------------------------ dehors : rien ne porte dans le vide, on n'entend que ce que la coque transmet
+def plainte(d, f, h=1.0, lp=700):
+    """le métal qui plie : des modes désaccordés qui glissent, frottés par saccades"""
+    t = T(d)
+    gl = f * (1 - 0.22 * (t / d) + 0.05 * np.sin(t * 5.3) + 0.03 * np.sin(t * 13))
+    ph = 2 * np.pi * np.cumsum(gl) / SR
+    fr = 0.55 + 0.45 * np.sign(np.sin(2 * np.pi * np.cumsum(9 + 14 * np.sin(t * 1.7) ** 2) / SR))
+    x = sum(
+        np.sin(ph * r + g.uniform(0, 6)) * a
+        for r, a in ((1, 1), (1.51, 0.7), (2.27, 0.55), (3.41, 0.35), (5.1, 0.2))
+    )
+    x = x * (0.6 + 0.4 * filt(fr.astype(np.float32), 60)) + filt(bruit(d), 900) * 0.25 * fr
+    return norm(
+        filt(np.tanh(1.6 * x).astype(np.float32), lp)
+        * np.minimum(t * 9, 1)
+        * np.clip((d - t) * 2.2, 0, 1)
+        * h
+    )
+
+
+def choc(f=55, lp=420, d=2.4, k=3.2):
+    t = T(d)
+    return norm(
+        filt(
+            (
+                np.sin(2 * np.pi * (f * t + 16 * (1 - np.exp(-t * 26))))
+                + 0.5 * np.sin(2 * np.pi * f * 2.76 * t)
+                + 0.3 * np.sin(2 * np.pi * f * 4.1 * t)
+            )
+            * np.exp(-t * k)
+            + bruit(d) * np.exp(-t * 38) * 0.9,
+            lp,
+        )
+    )
+
+
+def gaz(d, lp):
+    return norm(filt(filt(bruit(d), lp), 120, "high") * np.minimum(T(d) * 30, 1) * np.exp(-T(d) * 2.4))
+
+
+for p, d in (("e01", 8.0), ("e02", 6.0), ("e03", 5.0), ("e04", 5.6)):
+    x = nappe(d, 75, 3)
+    met(
+        x * env(len(x), [(0, 0), (0.25, 1), (d - 0.15, 1), (d, 0)])[:, None],
+        P(p),
+        {"e01": -21, "e02": -18, "e03": -19, "e04": -18}[p],
+    )
+t = T(8.0)
+x = np.stack(
+    [
+        np.sin(2 * np.pi * (55 * t + 0.6 * np.sin(t * 0.7 + c)))
+        + 0.5 * np.sin(2 * np.pi * (82.4 * t + 0.8 * np.sin(t * 0.5 + c)))
+        for c in (0, 1.4)
+    ],
+    1,
+).astype(np.float32)
+met(x * env(len(x), [(0, 0), (2.5, 0.7), (7.2, 1), (8, 0)])[:, None], P("e01"), -27, 0, 0.4)
+# les bouffées des tuyères, entendues de l'intérieur du télescope
+for p, L_ in (
+    ("e01", (3.4, 5.2, 6.9)),
+    ("e02", (0.6, 2.0, 3.3, 3.75, 4.1, 4.4, 4.65, 4.95, 5.2, 5.5, 5.6)),
+    ("e03", (0.02, 0.18, 0.36, 0.52)),
+):
+    for i, a in enumerate(L_):
+        met(
+            gaz(0.55, 1300 if p != "e01" else 700),
+            P(p, a),
+            (-31 if p == "e01" else -24 + 0.5 * min(i, 8)),
+            g.uniform(-0.2, 0.5),
+            0.3,
+        )
+
+
+# le bip de distance : il se resserre, puis il crie
+def bip(f, d, v, t0, pan=0.15):
+    u = T(d)
+    met(
+        (
+            np.sin(2 * np.pi * f * u) * np.minimum(u * 300, 1) * np.clip((d - u) * 200, 0, 1)
+            + 0.18 * np.sin(4 * np.pi * f * u) * np.clip((d - u) * 200, 0, 1)
+        ).astype(np.float32),
+        t0,
+        v,
+        pan,
+        0.35,
+    )
+
+
+a = 0.35
+while a < 5.9:
+    bip(988 if a < 3.4 else 1318, 0.07, -30 if a < 3.4 else -25, P("e02", a))
+    a += np.interp(a, [0, 3.4, 5.9], [1.05, 0.55, 0.13])
+a = 0.02
+while a < 0.78:
+    bip(1318, 0.05, -24, P("e03", a))
+    a += 0.10
+t = T(6.0)
+x = norm(
+    filt(
+        (
+            np.sin(2 * np.pi * np.cumsum(41 + 22 * (t / 6) ** 2) / SR) * (t / 6) ** 1.6
+            + filt(bruit(6.0), 200) * (t / 6) ** 3
+        ).astype(np.float32),
+        260,
+    )
+    * np.clip((6 - t) * 12, 0, 1)
+)
+met(x, P("e02"), -15, 0, 0.2)
+t = T(4.5 + 0.8)
+x = np.stack(
+    [
+        np.sin(2 * np.pi * np.cumsum(f + f * 0.16 * (t / 5.3) ** 2) / SR) * (t / 5.3) ** 2
+        for f in (110, 116.5)
+    ],
+    1,
+)
+met((x * np.clip((5.3 - t) * 30, 0, 1)[:, None]).astype(np.float32), P("p05"), -24, 0, 0.4)
+# le choc : l'anneau, puis la coupole
+A = P("e03", 0.80)
+B_ = P("e03", 1.95)
+met(boum(3.2, 120, 34, 1.7), A, -3, 0.1, 0.25)
+met(choc(74, 900, 2.6, 3.0), A, -7, 0.2, 0.4)
+met(plainte(1.5, 142, 1.0, 900), A + 0.12, -13, 0.25, 0.4)
+met(filt(crac(0.8, 900), 2600), A, -16, 0.2, 0.4)
+met(boum(5.0, 98, 22, 0.75), B_, -1, 0, 0.3)
+met(choc(48, 700, 3.4, 2.0), B_, -5, 0, 0.45)
+met(plainte(2.9, 88, 1.0, 800), B_ + 0.15, -12, -0.1, 0.5)
+for k in range(5):
+    met(
+        filt(vite(lit("impact-glace.mp3"), [0.5, 0.7, 0.9, 1.15, 0.42][k]), 1900),
+        B_ + k * 0.045,
+        -11,
+        [0, -0.5, 0.5, 0.3, -0.3][k],
+        0.5,
+    )
+for k in range(44):
+    a = g.beta(1.1, 2.6) * 2.9
+    met(
+        filt(verre(g.uniform(1300, 4200), g.uniform(0.4, 1.2)), 2600),
+        B_ + a,
+        g.uniform(-37, -28),
+        g.uniform(-1, 1),
+        0.7,
+    )
+x = filt(nappe(3.05, 520), 70, "high")
+met(x * env(len(x), [(0, 0), (0.05, 1), (1.2, 0.6), (3.05, 0.0)])[:, None], B_, -12, -0.1, 0.4)
+for k in range(9):
+    met(filt(crac(0.25, 700), 2200), A + g.uniform(0, 3.6), g.uniform(-30, -22), g.uniform(-0.6, 0.6), 0.3)
+# le choc remonte la station : chaque module est plus proche, donc plus fort et plus clair
+for k in range(1, 9):
+    a = P("e04", 1.0 + 0.46 * k)
+    v = -13 + 1.15 * k
+    lp = 230 + 95 * k
+    met(choc(66 - 3.6 * k, lp, 2.4, 3.4), a, v, 0.7 - 0.13 * k, 0.45)
+    met(boum(1.5, 70 + 4 * k, 30, 3.4), a, v - 2, 0.5 - 0.1 * k, 0.25)
+    met(filt(crac(0.5, 700), 500 + 320 * k), a + 0.03, v - 11, 0.6 - 0.12 * k, 0.35)
+    met(gaz(1.4, 300 + 190 * k), a + 0.06, v - 12, 0.6 - 0.1 * k, 0.3)
+    u = T(0.5)
+    x = norm(np.sin(2 * np.pi * np.cumsum(230 * np.exp(-u * 5) + 40) / SR) * np.exp(-u * 6))
+    met(x, a + 0.10, v - 13, 0.6 - 0.12 * k, 0.4)
+met(plainte(3.6, 64, 1.0, 620), P("e04", 1.2), -17, 0.3, 0.5)
+met(plainte(2.3, 97, 1.0, 1100), P("e04", 3.2), -14, -0.2, 0.5)
+t = T(5.6)
+x = norm(
+    filt((filt(bruit(5.6), 160) * (t / 5.6) ** 1.8).astype(np.float32), 35, "high")
+    * np.clip((5.6 - t) * 25, 0, 1)
+)
+met(x, P("e04"), -9)
+# dedans : le sol se dérobe
+C_ = P("e05", 0.42)
+met(boum(3.6, 130, 26, 1.3), C_, -1, 0, 0.25)
+met(choc(58, 2600, 2.2, 3.0), C_, -6, 0, 0.4)
+met(plainte(1.7, 118, 1.0, 2200), C_ + 0.1, -14, -0.3, 0.5)
+met(filt(verre(410, 2.4), 2200), C_, -15, 0.1, 0.7)
+met(crac(0.9, 1200), C_, -11, 0, 0.4)
+x = norm(filt(filt(bruit(1.6), 240), 45, "high") * np.exp(-T(1.6) * 1.7))
+met(x, C_, -9)
+for k in range(26):
+    u = T(0.12)
+    met(
+        norm(filt(bruit(0.12), 7000) * np.exp(-u * 60)),
+        C_ + 0.03 + g.exponential(0.35),
+        g.uniform(-32, -22),
+        g.uniform(-0.8, 0.4),
+        0.3,
+    )
+for k, dt in enumerate([0.52, 0.70, 0.88, 1.07, 1.24, 1.43, 1.6, 1.70]):
     u = T(0.11)
     met(
         (np.sign(np.sin(2 * np.pi * 100 * u)) * 0.5 + bruit(0.11) * 0.3) * np.exp(-u * 26),
-        P("p05", dt),
-        -21,
+        P("e05", dt),
+        -20,
         g.uniform(-0.6, 0.6),
         0.35,
     )
@@ -238,27 +453,8 @@ x = norm(
     np.sin(2 * np.pi * np.cumsum(30 + 170 * np.exp(-t * 1.7)) / SR) * np.exp(-t * 0.9)
     + 0.3 * filt(bruit(2.6), 500) * np.exp(-t * 2)
 )
-met(x, P("p05", 5.0), -9, 0, 0.35)
-met(boum(3.5, 60, 25, 1.2), P("p05", 5.05), -7, r=0.3)
-# dehors : aucun son dans le vide, seulement ce qui passe par la coque
-x = nappe(8, 60, 3)
-met(x * env(len(x), [(0, 0), (1.5, 1), (7, 1), (8, 0)])[:, None], P("p06"), -19)
-for k in range(9):
-    u = T(1.6)
-    f = 62 - 3.2 * k
-    met(
-        norm(
-            filt(
-                (np.sin(2 * np.pi * f * u) + 0.5 * np.sin(2 * np.pi * f * 2.76 * u)) * np.exp(-u * 5.5)
-                + bruit(1.6) * np.exp(-u * 70) * 0.6,
-                330,
-            )
-        ),
-        P("p06", 2.6 + k * 0.36),
-        -10 - 0.7 * k,
-        [0, -0.2, 0.2, -0.4, 0.4, -0.6, 0.6, -0.8, 0.8][k],
-        0.45,
-    )
+met(x, P("e05", 1.72), -9, 0, 0.35)
+met(boum(3.0, 60, 25, 1.4), P("e05", 1.76), -9, r=0.3)
 
 
 # l'alarme, loin

@@ -42,6 +42,9 @@ while i < len(f):
 A0 = np.zeros((len(BN), 3))
 for k in range(len(BN)):
     A0[k] = BP[k] + (A0[PA[k]] if PA[k] >= 0 else 0)
+# le squelette du paquet est livré décalé d'une dizaine de centimètres par rapport à la peau (mesuré aux jointures des poids) :
+# sans ce recalage le poignet plie au milieu de la paume et l'avant-bras paraît cassé
+A0 += np.array([0, 0.57, -0.77])
 IX = {n.replace("____head", ""): k for k, n in enumerate(BN) if n.endswith("____head")}
 
 
@@ -78,7 +81,7 @@ def pose(rot):
     return v, P
 
 
-def bras(main, coude, cote="R", paume=None):
+def bras(main, coude, cote="R", paume=None, doigts=None):
     """place le poignet en `main` (repère du modèle), le coude poussé vers `coude`"""
     e, c, w = (A0[IX[f"{n}.{cote}"]] for n in ("upperarm01", "lowerarm01", "wrist"))
     l1, l2 = np.linalg.norm(c - e), np.linalg.norm(w - c)
@@ -95,20 +98,49 @@ def bras(main, coude, cote="R", paume=None):
     R1 = entre(c - e, C - e)
     R2 = entre(R1 @ (w - c), Wn - C)
     r = {f"upperarm01.{cote}": R1, f"lowerarm01.{cote}": R2}
-    if paume is not None:  # paume : (direction des doigts, normale de la paume) voulues
+    if paume is not None:  # paume : (direction des doigts, normale sortant de la paume) voulues
         T = R2 @ R1
+        s_ = 1 if cote == "R" else -1
         m = A0[IX[f"finger3-1.{cote}"]] - w
-        t = A0[IX[f"finger1-1.{cote}"]] - w
+        t = A0[IX[f"finger2-1.{cote}"]] - A0[IX[f"finger5-1.{cote}"]]
         f0 = m / np.linalg.norm(m)
-        n0 = np.cross(f0, t) * (1 if cote == "R" else -1)
+        n0 = np.cross(t, f0) * s_
         n0 /= np.linalg.norm(n0)
         B0 = np.stack([f0, n0, np.cross(f0, n0)], 1)
         f1, n1 = [np.asarray(q, float) for q in paume]
-        f1 /= np.linalg.norm(f1)
+        f1 = f1 / np.linalg.norm(f1)
         n1 = n1 - f1 * (n1 @ f1)
         n1 /= np.linalg.norm(n1)
         B1 = np.stack([f1, n1, np.cross(f1, n1)], 1)
-        r[f"wrist.{cote}"] = B1 @ np.linalg.inv(T @ B0)
+        Rw = B1 @ np.linalg.inv(T @ B0)
+        # l'avant-bras prend une part de la torsion : sinon la manche se tord comme un papier de bonbon
+        ax = (Wn - C) / np.linalg.norm(Wn - C)
+        qw = math.sqrt(max(0, 1 + np.trace(Rw))) / 2
+        qv = np.array([Rw[2, 1] - Rw[1, 2], Rw[0, 2] - Rw[2, 0], Rw[1, 0] - Rw[0, 1]]) / (4 * max(qw, 1e-3))
+        tw = 2 * math.atan2(qv @ ax, qw)
+        tw = (tw + math.pi) % (2 * math.pi) - math.pi
+        Tw = axe(ax, tw * 0.55)
+        r[f"lowerarm02.{cote}"] = Tw
+        r[f"wrist.{cote}"] = Rw @ Tw.T
+        if doigts is not None:  # doigts : (écart, pli) ; chaque phalange est orientée pour elle-même
+            ec, pli = doigts
+            Rh = Rw @ T
+            lat = np.cross(f1, n1) * s_
+            for i in range(1, 6):
+                R = Rh
+                for j in (1, 2, 3):
+                    v = A0[IX[f"finger{i}-{min(j, 2) + 1}.{cote}"]] - A0[IX[f"finger{i}-{min(j, 2)}.{cote}"]]
+                    v = R @ (v / np.linalg.norm(v))
+                    if i == 1:
+                        e = [0.62, 0.50, 0.34][j - 1] + ec * 1.3
+                        c = [0.42, 0.30, 0.22][j - 1] * (0.35 + pli)
+                    else:
+                        e = ec * [0, 1.05, 0.15, -0.75, -1.75][i - 1] + [0, 0.05, 0.0, -0.05, -0.12][i - 1]
+                        c = pli * [0.55, 1.25, 1.75][j - 1] * (1 + 0.12 * (i - 2))
+                    g = (f1 * math.cos(e) + lat * math.sin(e)) * math.cos(c) + n1 * math.sin(c)
+                    q = entre(v, g)
+                    r[f"finger{i}-{j}.{cote}"] = q
+                    R = q @ R
     return r
 
 
@@ -132,10 +164,15 @@ def corps(rot, ech=0.1085):
         np.sin(V[:, 1] * 9 + 2 * np.sin(V[:, 0] * 3.1) + V[:, 2] * 4) * 0.5
         + np.sin(V[:, 1] * 17 + V[:, 0] * 11) * 0.3
     )
-    v = v + n * (0.035 + g * (0.22 + 0.05 * pli))[:, None]
+    tr = (
+        np.clip((V[:, 1] + 1.5) / 1.5, 0, 1)
+        * np.clip((6.4 - V[:, 1]) / 0.8, 0, 1)
+        * np.clip((2.3 - abs(V[:, 0])) / 0.8, 0, 1)
+    )  # le torse : une combinaison pressurisée n'est pas un collant
+    v = v + n * (0.035 + g * (0.22 + 0.05 * pli + 0.20 * tr))[:, None]
     y0 = v[:, 1].min()
     q = (v - [0, y0, 0]) @ M.T * ech
-    tete = (P[IX["head"]] - [0, y0, 0] + [0, 0.75, 0.25]) @ M.T * ech
+    tete = (P[IX["head"]] - [0, y0, 0] + [0, 0.18, 1.02]) @ M.T * ech
     return (
         q,
         tete,
@@ -211,9 +248,9 @@ def objet(nom="homme"):
     # visière
     p.boite((0, -0.21, -0.30), (0.36, 0.18, 0.52), "clair", ch=0.04)
     p.boite((0, -0.31, -0.28), (0.26, 0.05, 0.36), "acier", ch=0.02)
-    p.boite((0, 0.155, -0.36), (0.24, 0.09, 0.17), "acier", ch=0.02)
+    p.boite((0, 0.135, -0.37), (0.24, 0.09, 0.17), "acier", ch=0.02)
     [
-        p.boite((-0.07 + i * 0.047, 0.205, -0.33), (0.022, 0.015, 0.022), c, ar=None, ch=0.002)
+        p.boite((-0.07 + i * 0.047, 0.185, -0.34), (0.022, 0.015, 0.022), c, ar=None, ch=0.002)
         for i, c in enumerate(("cyan", "ambre", "cyan", "noir"))
     ]
     c = p.objet(nom + "_casque")
@@ -243,16 +280,16 @@ def objet(nom="homme"):
         p = Piece()
         p.tour(
             [
-                (0.030, -0.075),
-                (0.052, -0.075),
-                (0.054, -0.066),
-                (0.054, -0.030),
-                (0.049, -0.026),
+                (0.028, -0.088),
+                (0.047, -0.088),
+                (0.049, -0.080),
+                (0.049, -0.050),
+                (0.045, -0.046),
+                (0.045, -0.040),
+                (0.049, -0.036),
                 (0.049, -0.018),
-                (0.054, -0.014),
-                (0.054, 0.004),
-                (0.047, 0.012),
-                (0.030, 0.012),
+                (0.043, -0.010),
+                (0.026, -0.010),
             ],
             "metal",
             32,
@@ -261,17 +298,19 @@ def objet(nom="homme"):
     return o, c
 
 
-def place(o, c, rot, pos, cap=0.0, penche=0.0):
+def place(o, c, rot, pos, cap=0.0, penche=0.0, bascule=0.0):
     import bpy
     from mathutils import Vector
 
     q, t, ex = corps(rot)
-    Rz = np.array([[math.cos(cap), -math.sin(cap), 0], [math.sin(cap), math.cos(cap), 0], [0, 0, 1]])
+    Rz = np.array([[math.cos(cap), -math.sin(cap), 0], [math.sin(cap), math.cos(cap), 0], [0, 0, 1]]) @ axe(
+        (1, 0, 0), bascule
+    )
     q = q @ Rz.T + pos
     o.data.vertices.foreach_set("co", q.astype(np.float32).ravel())
     o.data.update()
     c.location = Rz @ t + pos
-    c.rotation_euler = (penche, 0, cap)
+    c.rotation_euler = (penche + bascule, 0, cap)
     for s_ in "RL":
         k = bpy.data.objects[f"{o.name}_poignet{s_}"]
         w, e = ex["wrist." + s_], ex["lowerarm02." + s_]
