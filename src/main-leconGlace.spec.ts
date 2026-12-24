@@ -70,6 +70,8 @@ describe('l’orbe d’éveil', () => {
     expect(corps('absorbeOrbeEveil')).toContain('if (!testLevel && leconParAide) eveilPrete = o.transfo')
     expect(corps('semeOrbeEveil')).toContain('eveilPrete = null')
     expect(SRC).toContain('transfoTenue(t.id, eveilEnMain(), records.verrousCycle())')
+    // au nœud 2 on tient déjà la glace du nœud 1
+    expect(corps('eveilEnMain')).toContain('leconParAide?.colonne === 2) acquis.push(LECONS[0].orbe)')
   })
 
   it('la cérémonie gèle le corps, puis désigne le bouton — au rythme de SA phrase', () => {

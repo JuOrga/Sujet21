@@ -224,15 +224,23 @@ du nœud de la deuxième colonne tant que la transformation manque, comme la
 leçon de glace prend celle du nœud 1 ; `src/game/lecons.ts` décide laquelle
 est due, et une seule porte s'en occupe dans `main.ts`.
 
-Ce qu'il fait comprendre, dans l'ordre :
+Depuis le 24/12, la salle est une **turbine** : deux passages autour du rotor,
+puis trois galeries, soit six trajets sans impasse. La première version était
+une galerie droite, et le solveur y a montré un défaut : un nuage n'a pas
+d'élan, il s'arrêtait contre la grille et s'y étiolait. Ce qu'elle fait
+comprendre, dans l'ordre :
 
 1. **Hors de la route, sans danger**, une grille d'essai où l'eau bute et une
    conduite d'essai où l'on devient nuage.
-2. **On la subit.** La grille barre toute la route, au cœur d'une conduite
-   rompue : le corps y passe en vapeur sans rien demander, et la traverse.
-3. **On la boit.** L'orbe d'éveil attend passé la grille, ambre au lieu de
-   givre. La boire donne la transformation et un goût de vapeur immédiat.
-4. **On la commande.** Une galerie libre, la phrase au mur, puis le sas.
+2. **On la subit.** Les pales du rotor sont des grilles, au cœur d'une conduite
+   rompue : par-dessus ou par-dessous, le corps y passe en vapeur sans rien
+   demander. La conduite souffle, et c'est ce courant qui le porte à travers.
+3. **On la boit.** L'orbe d'éveil attend au col où les deux passages se
+   rejoignent, ambre au lieu de givre. La boire donne la transformation et un
+   goût de vapeur immédiat.
+4. **On la commande.** Une galerie par état : une grille en haut (la vapeur),
+   un rideau en bas (la glace du nœud 1), rien au milieu (l'eau). Aucune n'est
+   obligatoire.
 
 Voir la leçon sans jouer jusque-là : `?tableau=1&lecon=vapeur`.
 

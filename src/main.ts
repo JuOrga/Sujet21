@@ -792,7 +792,7 @@ import {
   type ArticleEconomat,
 } from './game/economat'
 import { ouSeGagne } from './game/marchand'
-import { leconParNom, leconPour } from './game/lecons'
+import { LECONS, leconParNom, leconPour } from './game/lecons'
 import { RAYON_ORBE_EVEIL, etatGoute, phraseEveil, posePhrase, tempsEveil } from './game/orbeEveil'
 import {
   fetchSharedBoard,
@@ -1774,8 +1774,12 @@ function semeOrbeEveil(): void {
 let eveilPrete: string | null = null
 /** ce que le joueur tient à cet instant : les registres, et le prêt */
 function eveilEnMain(): string[] {
-  const acquis = records.eveilAcquis()
-  return eveilPrete ? [...acquis, eveilPrete] : acquis
+  const acquis = [...records.eveilAcquis()]
+  // qui joue le nœud 2 est passé par le nœud 1 : l'aide ?lecon=vapeur prête
+  // donc aussi la glace, sans quoi la galerie du rideau ne s'essaie pas
+  if (!testLevel && leconParAide?.colonne === 2) acquis.push(LECONS[0].orbe)
+  if (eveilPrete) acquis.push(eveilPrete)
+  return acquis
 }
 let ceremonieEveil: { t0: number; transfo: string; x: number; y: number; phrase: { x: number; y: number }; code: string } | null = null
 // la transformation vient de s'ouvrir : le prochain plan de la station

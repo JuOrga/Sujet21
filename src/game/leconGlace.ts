@@ -28,8 +28,8 @@
 // que la glace manque. Qui la tient déjà (achetée avant ce changement,
 // trouvée, tissée) retrouve au nœud son tableau ordinaire.
 
-import { FORME_COIN, FORME_DISQUE } from './formes'
-import { MAT_BAIE, MAT_HYDROPHILE, MAT_HYDROPHOBE, MAT_RIDEAU, MAT_WALL, type LevelDef, type ObstacleBox } from './level'
+import { box, disque, facette, planche } from './leconPieces'
+import { MAT_BAIE, MAT_HYDROPHILE, MAT_HYDROPHOBE, MAT_RIDEAU, MAT_WALL, type LevelDef } from './level'
 
 /** L'orbe que le nœud 1 donne. */
 export const ORBE_DU_NOEUD_1 = 'solidification'
@@ -40,30 +40,6 @@ export const CODE_LECON_GLACE = 'N1-GEL'
 
 export function estLeconGlace(level: { code: string }): boolean {
   return level.code === CODE_LECON_GLACE
-}
-
-function box(minX: number, minY: number, maxX: number, maxY: number, material: number): ObstacleBox {
-  return { minX, minY, maxX, maxY, material }
-}
-
-/** une pièce ronde, posée par son centre et son rayon */
-function disque(cx: number, cy: number, r: number, material: number): ObstacleBox {
-  return { ...box(cx - r, cy - r, cx + r, cy + r, material), forme: FORME_DISQUE }
-}
-
-/** une facette : la moitié d'une boîte. `coin` dit où est l'angle droit,
- *  0 bas-gauche, 1 bas-droite, 2 haut-droite, 3 haut-gauche */
-function facette(minX: number, minY: number, maxX: number, maxY: number, coin: number, material: number): ObstacleBox {
-  return { ...box(minX, minY, maxX, maxY, material), forme: FORME_COIN, p0: coin }
-}
-
-/** une planche d'un point à l'autre : le serti de la gemme */
-function planche(a: { x: number; y: number }, b: { x: number; y: number }, epaisseur: number, material: number): ObstacleBox {
-  const demi = Math.hypot(b.x - a.x, b.y - a.y) / 2
-  const cx = (a.x + b.x) / 2
-  const cy = (a.y + b.y) / 2
-  const angle = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI
-  return { ...box(cx - demi, cy - epaisseur / 2, cx + demi, cy + epaisseur / 2, material), angle }
 }
 
 // Le monde a y vers le HAUT. La salle est une GÉODE : une gemme sertie au
