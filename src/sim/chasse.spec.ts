@@ -105,3 +105,42 @@ describe('la LISIÈRE de la chasse — un corps à cheval sur son bord n’est p
     expect(s.stats.centroidX).toBeGreaterThan(-500) // et il est bien parti vers l'est
   })
 })
+
+describe('ON PEUT EN SORTIR — une poussée en travers fait changer de file', () => {
+  const COULOIR = { minX: -2500, minY: -200, maxX: 2500, maxY: 200, angle: 0, allure: 200 }
+  /** le corps porté 0,5 s, puis poussé `dur` s dans la direction `dir` */
+  const essai = (dir: number, dur: number, total: number): FluidSim => {
+    const s = new FluidSim({ ...DEFAULT_PARAMS }, OPEN, 1024)
+    s.setLevel([], [])
+    s.spawnDisc(-1500, 0, 300, KIND_PLAYER)
+    s.relabel()
+    const dt = s.params.dt
+    const a = (dir * Math.PI) / 180
+    for (let k = 0; k < total / dt; k++) {
+      s.updatePlayerStats()
+      const t = k * dt
+      if (t > 0.5 && t < 0.5 + dur)
+        s.eject(s.stats.centroidX - Math.cos(a) * 600, s.stats.centroidY - Math.sin(a) * 600, dt)
+      s.applyChasse(COULOIR, dt)
+      s.step(dt)
+    }
+    s.updatePlayerStats()
+    return s
+  }
+
+  it('deux tiers de seconde de poussée l’écartent franchement, et le courant porte toujours', () => {
+    const s = essai(90, 0.66, 2.5)
+    expect(s.stats.centroidY).toBeGreaterThan(80)
+    expect(s.stats.velX).toBeGreaterThan(180)
+  })
+
+  it('l’écart s’éteint : la poussée finie, on ne dérive pas sans fin', () => {
+    const s = essai(90, 0.3, 5)
+    expect(Math.abs(s.stats.velY)).toBeLessThan(12)
+  })
+
+  it('à rebours, il ne cède rien', () => {
+    const s = essai(180, 0.66, 2.5)
+    expect(s.stats.velX).toBeGreaterThan(185)
+  })
+})

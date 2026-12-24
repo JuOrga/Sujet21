@@ -189,6 +189,13 @@ const LIVRAISON_VITESSE = 150
 // sens cette fois (peint à 75, il n'arrêtait la vapeur qu'à 27).
 export const COEUR_PART = 0.9
 
+// L'ÉCART PRIS DANS UN COURANT (applyChasse) : ce qu'une poussée donne de
+// vitesse en travers du souffle s'éteint sur cette durée une fois le geste
+// fini, et ne dépasse pas ce plafond — un dash de vapeur en demanderait deux
+// ou trois fois plus et jetterait le nuage contre la paroi.
+const ECART_DUREE = 0.8
+const ECART_MAX = 260
+
 export class FluidSim {
   readonly params: SimParams
   readonly bounds: Bounds
@@ -421,6 +428,12 @@ export class FluidSim {
   basculeFactor = 1 // vitesse des bascules d'état volontaires
   perteGazFactor = 1 // évaporation du nuage au repos
   perteGrilleFactor = 1 // vapeur perdue dans les mailles d'un évent
+  // L'ÉCART : la vitesse que le joueur s'est donnée DANS le courant où il est
+  // (applyChasse) ; et le témoin, en pas, que son centre y est.
+  private ecartX = 0
+  private ecartY = 0
+  private dansCourant = 0
+  private ecartTenu = 0 // s : le geste dure encore, l'écart ne s'éteint pas
   priseSasGlaceFactor = 1 // prise du courant du sas sur un palet
   glisseGlaceFactor = 1 // prise de l'hydrophile sur la glace
   // LE JET LUI-MÊME (« tuyère », « surpresseur ») : le geste unique n'avait
@@ -1377,6 +1390,17 @@ export class FluidSim {
     return poses
   }
 
+  private ecarte(dvx: number, dvy: number): void {
+    this.ecartTenu = 0.1
+    this.ecartX += dvx
+    this.ecartY += dvy
+    const e = Math.hypot(this.ecartX, this.ecartY)
+    if (e > ECART_MAX) {
+      this.ecartX *= ECART_MAX / e
+      this.ecartY *= ECART_MAX / e
+    }
+  }
+
   // Le verbe unique (§3.3) : la matière part vers le point visé, le corps part
   // à l'opposé. Conservation exacte : la réaction est répartie uniformément
   // sur les particules restantes du corps.
@@ -1448,6 +1472,8 @@ export class FluidSim {
       const dvy = newVy - this.velY[best]
       this.velX[best] = newVx
       this.velY[best] = newVy
+      // dans un courant, la poussée s'y inscrit comme un écart (applyChasse)
+      if (this.dansCourant > 0) this.ecarte(-dvx / Math.max(1, this.playerCount), -dvy / Math.max(1, this.playerCount))
       // La gouttelette décolle hors de la couche de surface : sans ce
       // décalage, elle traverse ses voisines à pleine vitesse au pas suivant
       // et la projection PBF injecte de l'énergie dans le corps.
@@ -1920,6 +1946,7 @@ export class FluidSim {
       this.velX[i] = dx * p.gasDashSpeed * power
       this.velY[i] = dy * p.gasDashSpeed * power
     }
+    if (this.dansCourant > 0) this.ecarte(dx * p.gasDashSpeed * power, dy * p.gasDashSpeed * power)
     return 1
   }
 
@@ -2143,11 +2170,42 @@ export class FluidSim {
     const ty = Math.sin(rad) * allure
     const blend = 1 - Math.exp(-6 * dt)
     const grip = 1 - Math.exp(-2.5 * dt)
+    // ON PEUT EN SORTIR. Le courant tenait toute la vitesse, et le sixième de
+    // seconde suffisait à effacer une poussée : on y entrait, et l'on n'y
+    // décidait plus de rien. Il porte toujours aussi ferme, mais ce qu'il vise
+    // comprend désormais L'ÉCART que le joueur s'y est donné, en travers du
+    // souffle : on change de file, on le quitte. Dans son axe il ne cède
+    // rien : un courant ne se remonte pas.
+    // Relâcher simplement sa prise a été essayé : le corps gardait aussi
+    // l'élan de son ENTRÉE et s'éventrait au virage (« Le sapin » : 81 % au
+    // sas, puis 54 %). Sans poussée, l'écart est nul et le calcul est celui
+    // d'avant au bit près : les salles bâties sur des courants qui portent se
+    // jouent à l'identique.
+    const ux = Math.cos(rad)
+    const uy = Math.sin(rad)
+    const mx = this.stats.centroidX
+    const my = this.stats.centroidY
+    const ecart = this.ecartY * ux - this.ecartX * uy
+    if (mx >= c.minX && mx <= c.maxX && my >= c.minY && my <= c.maxY) {
+      this.dansCourant = 2
+      // seul l'écart EN TRAVERS survit : la part poussée dans l'axe, gardée,
+      // devenait un écart au virage suivant et jetait le corps sur la paroi
+      this.ecartX = -uy * ecart
+      this.ecartY = ux * ecart
+    }
+    const devie = ecart !== 0
+    const jx = tx - uy * ecart
+    const jy = ty + ux * ecart
     for (let i = 0; i < this.count; i++) {
       const x = this.posX[i]
       const y = this.posY[i]
       if (x < c.minX || x > c.maxX || y < c.minY || y > c.maxY) continue
       const k = this.frozen[i] === 1 ? grip : blend
+      if (devie && this.kind[i] === KIND_PLAYER && this.frozen[i] !== 1) {
+        this.velX[i] += (jx - this.velX[i]) * k
+        this.velY[i] += (jy - this.velY[i]) * k
+        continue
+      }
       this.velX[i] += (tx - this.velX[i]) * k
       this.velY[i] += (ty - this.velY[i]) * k
     }
@@ -2469,6 +2527,14 @@ export class FluidSim {
   }
 
   step(dt: number): void {
+    // l'écart s'éteint de lui-même ; hors de tout courant, il n'a pas de sens
+    if (this.dansCourant > 0) {
+      this.dansCourant--
+      this.ecartTenu -= dt
+      const reste = this.ecartTenu > 0 ? 1 : Math.exp(-dt / ECART_DUREE)
+      this.ecartX *= reste
+      this.ecartY *= reste
+    } else this.ecartX = this.ecartY = 0
     this.refreshDerived()
     const p = this.params
     const n = this.count
