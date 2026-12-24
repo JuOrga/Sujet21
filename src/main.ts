@@ -438,6 +438,8 @@ import {
 } from './render/porteBlindee'
 import { remetReglagesParDefaut } from './game/remiseReglages'
 import { Motes, VIE_STRIDE, remplitVie, toucheLeCorps } from './render/vie'
+import { Souffle } from './render/souffle'
+import { veinesDe } from './render/veines'
 import { panDepuis } from './game/ouie'
 import { corpsBuParLeSas } from './game/sortieSas'
 import { dangerDevant, directionDeMarche, saccade, type Saccade } from './game/regard'
@@ -448,7 +450,6 @@ import { Input } from './game/input'
 import {
   MAT_EXIT,
   sansPhysique,
-  CHASSE_ALLURE_DEFAUT,
   CHASSE_DUREE_DEFAUT,
   MAT_FROID,
   TABLEAU_1BIS,
@@ -456,6 +457,8 @@ import {
   TABLEAUX_ECOLE,
   MAT_CHAUD,
   MAT_WALL,
+  MAT_VIDE,
+  MAT_BAIE,
   pointInBox,
   ZONE_CAUSES,
   zoneForceAt,
@@ -11545,8 +11548,6 @@ function drawMecanismes(vw: number, vh: number, dpr: number): void {
       portes.length +
       rails.length +
       caches.length +
-      (level.chasses?.length ?? 0) + // un tableau qui n'a QU'une chasse se dessine aussi
-      gestesDe(sim).courants.length + // le courant d'air laissé par le souffle
       (gestesDe(sim).partPosee ? 1 : 0) +
       (level.puits?.length ?? 0) + // les puits et la ligne prédite
       (level.mires?.length ?? 0) + // les cibles à points
@@ -12131,39 +12132,11 @@ function drawMecanismes(vw: number, vh: number, dpr: number): void {
     g.restore()
   }
 
-  // LES GESTES EN COURS (game/gestes.ts). Le courant d'air se lit comme une
-  // chasse — c'en est une, que le joueur a soufflée — mais sans cadre : il n'a
-  // pas de conduit, et ses chevrons pâlissent avec lui. La part laissée porte
-  // un anneau pointillé : une flaque à soi ne doit pas se confondre avec une
-  // goutte perdue.
+  // LES GESTES EN COURS (game/gestes.ts). La part laissée porte un anneau
+  // pointillé : une flaque à soi ne doit pas se confondre avec une goutte
+  // perdue. (Le courant d'air du joueur, lui, est de l'air : majSouffle.)
   {
     const gestes = gestesDe(sim)
-    for (const c of gestes.courants) {
-      const f = Math.min(1, c.reste / 0.6)
-      const o = S(c.x, c.y)
-      g.save()
-      g.translate(o.sx, o.sy)
-      g.rotate(-Math.atan2(c.dy, c.dx))
-      const L = c.long * z
-      const demi = (c.large / 2) * z
-      const pas = Math.max(14, 90 * z)
-      const taille = Math.max(5, 22 * z)
-      const decal = (elapsed * 300 * z) % pas
-      g.lineWidth = 2
-      for (let x = decal; x < L; x += pas) {
-        // il naît et meurt en fondu, aux deux bouts comme dans le temps
-        const bout = Math.min(1, x / (pas * 1.5), (L - x) / (pas * 1.5))
-        g.strokeStyle = `rgba(242,214,170,${(0.62 * f * bout).toFixed(3)})`
-        g.beginPath()
-        for (let y = -demi + taille; y <= demi - taille * 0.5; y += pas) {
-          g.moveTo(x - taille, y - taille * 0.6)
-          g.lineTo(x, y)
-          g.lineTo(x - taille, y + taille * 0.6)
-        }
-        g.stroke()
-      }
-      g.restore()
-    }
     const p = gestes.partLaissee
     if (p) {
       const o = S(p.x, p.y)
@@ -12176,67 +12149,6 @@ function drawMecanismes(vw: number, vh: number, dpr: number): void {
       g.arc(o.sx, o.sy, Math.max(14, (p.rayon + 16) * z), 0, Math.PI * 2)
       g.stroke()
       g.restore()
-    }
-  }
-
-  // chasses : des courants de poussée — des chevrons qui FILENT dans le sens
-  // du souffle tant qu'elle est active, un cadre discret et des chevrons
-  // immobiles quand elle se tait. Le sens se lit avant d'y entrer.
-  //
-  // RELIEF ALLUMÉ, ELLE PREND LE SOMMET DES MURS, comme les portes : une
-  // chasse remplit l'espace entre deux cloisons hautes. Dessinée au pied, un
-  // jour s'ouvrait entre elle et le mur d'un côté et elle mordait sous celui
-  // d'en face — « les éléments paraissent décalés selon le point de vue »
-  // (le concepteur, 16/11 ; relief éteint, ils tombaient juste).
-  {
-    const chasses = level.chasses ?? []
-    for (let i = 0; i < chasses.length; i++) {
-      const c = chasses[i]
-      if (dansCacheVoilee((c.minX + c.maxX) / 2, (c.minY + c.maxY) / 2)) continue
-      fPortes = fractionAppui(c)
-      const a = auSommet(c.minX, c.maxY)
-      const b = auSommet(c.maxX, c.minY)
-      const w = b.sx - a.sx
-      const h = b.sy - a.sy
-      const active = laserEtat.chassesActives[i] === true
-      const rad = (c.angle * Math.PI) / 180
-      const ux = Math.cos(rad)
-      const uy = -Math.sin(rad) // l'écran a l'axe y vers le bas
-      const px = -uy
-      const py = ux
-      g.save()
-      g.beginPath()
-      g.rect(a.sx, a.sy, w, h)
-      g.clip()
-      if (active) {
-        g.fillStyle = 'rgba(80,200,255,0.10)'
-        g.fillRect(a.sx, a.sy, w, h)
-      }
-      const pas = Math.max(14, 90 * z)
-      const decal = active ? ((elapsed * (c.allure ?? CHASSE_ALLURE_DEFAUT) * z) % pas) : 0
-      const cx = (a.sx + b.sx) / 2
-      const cy = (a.sy + b.sy) / 2
-      const L = Math.hypot(w, h)
-      const taille = Math.max(5, 22 * z)
-      g.strokeStyle = active ? 'rgba(120,225,255,0.75)' : 'rgba(120,180,220,0.28)'
-      g.lineWidth = active ? 2 : 1.2
-      g.beginPath()
-      for (let r = -L / 2; r <= L / 2; r += pas * 1.4) {
-        for (let t = -L / 2 - pas + decal; t <= L / 2; t += pas) {
-          const x = cx + ux * t + px * r
-          const y = cy + uy * t + py * r
-          g.moveTo(x - ux * taille - px * taille * 0.6, y - uy * taille - py * taille * 0.6)
-          g.lineTo(x, y)
-          g.lineTo(x - ux * taille + px * taille * 0.6, y - uy * taille + py * taille * 0.6)
-        }
-      }
-      g.stroke()
-      g.restore()
-      g.strokeStyle = active ? 'rgba(120,225,255,0.8)' : 'rgba(120,180,220,0.35)'
-      g.setLineDash(active ? [] : [5, 7])
-      g.lineWidth = 1.5
-      g.strokeRect(a.sx, a.sy, w, h)
-      g.setLineDash([])
     }
   }
 
@@ -14373,6 +14285,65 @@ const presence = {
 const motes = new Motes()
 const vieTampon = new Float32Array((CAPACITY + 128) * VIE_STRIDE)
 ;(window as unknown as { __motes: Motes }).__motes = motes
+// LE SOUFFLE DES COURANTS (render/souffle.ts) : les filets d'air et la brume
+// que portent les chasses, peints par le renderer SOUS le liquide. Ils
+// remplacent le cadre et les petites flèches du calque 2D.
+const souffle = new Souffle()
+let souffleTableau: LevelDef | null = null
+let souffleBlocs: { b: ObstacleBox; x: number; y: number; r2: number }[] = []
+;(window as unknown as { __souffle: Souffle }).__souffle = souffle
+function majSouffle(dtReal: number, vw: number, vh: number): void {
+  const chasses = level.chasses ?? []
+  const laisses = gestesDe(sim).courants
+  if (souffleTableau !== level) {
+    souffleTableau = level
+    souffle.reset()
+    // seuls les blocs proches d'un courant comptent : une salle en a parfois
+    // quatre cents, et chaque filet les interroge à chaque image. Leur cercle
+    // d'abord, leur forme ensuite.
+    souffleBlocs = []
+    for (const b of level.boxes) {
+      if (b.material === MAT_VIDE || b.material === MAT_BAIE) continue
+      const r = Math.hypot(b.maxX - b.minX, b.maxY - b.minY) / 2 + 4
+      const x = (b.minX + b.maxX) / 2
+      const y = (b.minY + b.maxY) / 2
+      const R = r + 160
+      if (chasses.some((c) => x + R > c.minX && x - R < c.maxX && y + R > c.minY && y - R < c.maxY))
+        souffleBlocs.push({ b, x, y, r2: r * r })
+    }
+  }
+  const enJeu = document.body.classList.contains('playing')
+  const veines = enJeu ? veinesDe(chasses, laserEtat.chassesActives, laisses, dansCacheVoilee) : []
+  const portes = level.portes ?? []
+  const solide = (x: number, y: number): boolean => {
+    const B = sim.bounds
+    if (x < B.minX || x > B.maxX || y < B.minY || y > B.maxY) return true
+    for (const q of souffleBlocs) {
+      const dx = x - q.x
+      const dy = y - q.y
+      if (dx * dx + dy * dy < q.r2 && dansForme(q.b, x, y)) return true
+    }
+    for (let i = 0; i < portes.length; i++) {
+      const p = portes[i]
+      if (x > p.minX && x < p.maxX && y > p.minY && y < p.maxY && (laserEtat.portesAvance[i] ?? 0) >= 1) return true
+    }
+    return false
+  }
+  const corps =
+    !sim.dispersed && sim.playerCount > 12
+      ? { x: sim.stats.centroidX, y: sim.stats.centroidY, r: Math.sqrt(sim.playerCount) * params.particleSpacing * 0.525 }
+      : null
+  const dx = vw / 2 / camera.zoom
+  const dy = vh / 2 / camera.zoom
+  souffle.avance(
+    input.paused ? 0 : dtReal,
+    veines,
+    { solide, bornes: sim.bounds, corps },
+    { minX: camera.x - dx, maxX: camera.x + dx, minY: camera.y - dy, maxY: camera.y + dy, zoom: camera.zoom },
+  )
+  renderer.setSouffle(souffle)
+}
+
 /** L'humeur de l'image, pour les motes et le halo : ce que le corps
  *  ressent se lit déjà dans l'état du jeu (péril, visée, abandon). */
 function majVie(dtReal: number): void {
@@ -25815,6 +25786,7 @@ function corpsImage(now: number): boolean {
   aimMonde.x = aim.x
   aimMonde.y = aim.y
   majVie(dtReal)
+  majSouffle(dtReal, vw, vh)
   // LE SOL DES MODULES : un tableau bâti en coques n'a pas de cuve — son
   // fond ne se peint qu'à l'intérieur des modules, et le dehors est le vide.
   // Le réglage se pose ICI, à l'image, et non dans applyLevel : applyLevel
