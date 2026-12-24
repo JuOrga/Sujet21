@@ -174,9 +174,17 @@ Ce que le choix entraîne — **fait le 03/12** (`src/game/leconGlace.ts`,
   glace.** À la première run, le nœud 1 n'est pas l'examen de 1A : la
   leçon *présente* le rideau lamellaire — un rideau d'essai hors de la
   route (l'eau bute), un hublot d'essai hors de la route (on gèle sans
-  risque), puis le grand rideau pleine hauteur au cœur d'un hublot fendu
-  qui impose la glace. Qui tient la glace retrouve au nœud son tableau
+  risque), puis les rideaux de la route au cœur d'un hublot fendu qui
+  impose la glace. Qui tient la glace retrouve au nœud son tableau
   ordinaire.
+- **La salle est une géode à quatre trajets** (revue le 24/12, retour du
+  concepteur : « il y a un seul chemin en général avec des cul de sac avec
+  des bonus dedans, c'est dommage »). On contourne une gemme par-dessus ou
+  par-dessous, un rideau dans chaque passage ; les deux se rejoignent au
+  col de l'orbe, trop étroit pour la manquer ; puis deux galeries, l'une
+  barrée d'un rideau **sans hublot** (la glace qu'on vient de gagner y
+  sert tout de suite), l'autre libre, pour que personne ne reste bloqué.
+  Les condensats sont sur les trajets, autant en haut qu'en bas.
 - **La glace se prend en absorbant une orbe** posée passé le rideau
   (`LevelDef.orbeEveil`) : une sphère de givre rayonnante, plus grosse
   qu'une pastille de condensat, animée (halo, couronne de rais, flocon,
