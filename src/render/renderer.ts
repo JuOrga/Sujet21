@@ -87,6 +87,7 @@ import { sondeRetournement, type Retournement } from './retournement'
 import { boutsEnMur, cleBoite } from '../game/conduite'
 import { MODULE2D_FS, MODULE2D_VS } from './module2dShader'
 import { boitesDansLaVue, boitesVueVides } from './portee'
+import { TOUTES, TUILES_GLSL, rangeTuiles, tuilesVides } from './tuiles'
 
 // Budgets de rendu : au-delà, les éléments excédentaires ne sont plus
 // dessinés (la physique, elle, les voit tous) — l'éditeur avertit quand un
@@ -1058,6 +1059,10 @@ bool horsPortee(int bi, vec2 w, float e) {
   vec4 b = uBoxes[bi];
   return w.x < b.x - r || w.y < b.y - r || w.x > b.z + r || w.y > b.w + r;
 }
+// LES BOÎTES DE CETTE TUILE D'ÉCRAN (render/tuiles.ts) : les trois boucles ne
+// parcourent plus que la liste de leur tuile, dans l'ordre de peinture —
+// horsPortee tranche ensuite au pixel, comme avant.
+${TUILES_GLSL}
 ${RETOMBEE_TOIT_GLSL}
 // LES SURFACES SCULPTÉES PAR LES LAMPES (volume des parois, volet 3) : le
 // relief des surfaces voyage dans leur alpha (élévation = alpha × profondeur,
@@ -3082,6 +3087,13 @@ void main() {
   // la largeur d'un pixel de la toile en unités monde : c'est la dérivée
   // d'écran de world, écrite explicitement pour les textureGrad des boucles
   float pxMonde = 1.0 / (uDpr * uZoom);
+  // la tuile de ce pixel et ses deux listes de boîtes (tuiles.ts)
+  highp ivec2 caseT = clamp(ivec2(uv * vec2(uTuilesGrille)), ivec2(0), uTuilesGrille - 1);
+  highp int tuile = caseT.y * uTuilesGrille.x + caseT.x;
+  highp ivec2 lPeinte = listeTuile(tuile, 0);
+  highp ivec2 lCouv = listeTuile(tuile, 1);
+  // la liste entière : une ouverture sur le dehors peint ici, rien n'est rejeté
+  float porteeCouv = lCouv.x == ${TOUTES} ? 1.0e9 : uPorteeCouv;
 
   // La cuve d'essai flotte dans le vide : le décor se scinde en deux mondes
   // de part et d'autre de la coque (roomD < 0 : intérieur).
@@ -3091,7 +3103,8 @@ void main() {
     // rectangle de la toile, c'est l'union des creux des COQUES posées.
     // Aucun uniforme de plus : les coques sont déjà là, dans uBoxes.
     roomD = 1.0e9;
-    for (int bi = 0; bi < min(uBoxCount, MAX_BOXES); bi++) {
+    for (int kb = 0; kb < min(lPeinte.y, uBoxCount); kb++) {
+      int bi = boiteDe(lPeinte, kb);
       // hors de sa portée, une coque n'est plus la salle de ce pixel (portee.ts)
       if (horsPortee(bi, world, 0.0)) continue;
       vec4 dec = decodeAux(uBoxAux[bi].x);
@@ -3505,9 +3518,10 @@ void main() {
   // suivante : deux nombres, pas une seconde boucle.
   int iVis = -1;
   float zVis2 = -1.0;
-  for (int bi = 0; bi < min(uBoxCount, MAX_BOXES); bi++) {
+  for (int kb = 0; kb < min(lCouv.y, uBoxCount); kb++) {
+    int bi = boiteDe(lCouv, kb);
     // seules comptent les boîtes dont la portée, élargie, atteint ce pixel
-    if (horsPortee(bi, world, uPorteeCouv)) continue;
+    if (horsPortee(bi, world, porteeCouv)) continue;
     float mc = decodeAux(uBoxAux[bi].x).x;
     if (mc > 2.5 && mc < 3.5) continue; // le sas est une bouche, il n'enterre rien
     if (mc > 10.5) continue;             // le vide et la baie sont des trous : rien à enterrer
@@ -3600,7 +3614,8 @@ void main() {
   // LA VITRE DE LA VITRINE sous ce pixel (baie d'habillage 1), 0..1 : retenue
   // dans la boucle, le reflet du corps s'y peint après elle (refletCorps)
   float vitreVitrine = 0.0;
-  for (int bi = 0; bi < min(uBoxCount, MAX_BOXES); bi++) {
+  for (int kb = 0; kb < min(lPeinte.y, uBoxCount); kb++) {
+    int bi = boiteDe(lPeinte, kb);
     // LA PORTÉE D'ABORD (portee.ts) : hors de son rectangle, la boîte ne peut
     // rien peindre ici — ni distance, ni décodage, ni matériau à classer. Le
     // court-circuit plus bas, lui, tranche au plus juste parmi celles qui restent.
@@ -6906,6 +6921,9 @@ export class Renderer {
   // Les scratchs ci-dessus restent ENTIERS : le cuiseur de la carte de lumière
   // et la coque les lisent sans tri.
   private readonly vue = boitesVueVides(MAX_BOXES)
+  // les boîtes de la vue, tuile d'écran par tuile d'écran (tuiles.ts)
+  private readonly tuiles = tuilesVides()
+  private tuilesTampon: WebGLBuffer | null = null
   // LES BLOCS D'UNIFORMES des boîtes (Boites, dans COMPOSE_FS et LIGHT_FS) :
   // un tampon par programme, chacun à son point de liaison — les deux
   // passes n'envoient pas les mêmes boîtes (la vue, rognée à l'écran ; la
@@ -8494,7 +8512,10 @@ export class Renderer {
     )
     gl.uniform1i(cu['uBoxCount'], this.vue.n)
     this.envoieBoites(this.composeProgram, this.blocCompo, this.vue.boxes, this.vue.aux, this.vue.hauteurs, this.vue.portees, this.vue.n)
-    gl.uniform1f(cu['uPorteeCouv'], this.vue.couverture)
+    gl.uniform1f(cu['uPorteeCouv'], this.vue.couvertureProche)
+    rangeTuiles(this.vue, { zoom: camera.zoom, vueW: viewportW, vueH: viewportH, cx: camera.x, cy: camera.y }, this.tuiles)
+    gl.uniform2i(cu['uTuilesGrille'], this.tuiles.cols, this.tuiles.rangs)
+    this.envoieTuiles()
     gl.uniform1f(cu['uTime'], timeSec)
     gl.uniform1f(cu['uExitRadius'], params.exitRadius)
     gl.uniform1f(cu['uColdBand'], bandeFroid)
@@ -8769,6 +8790,22 @@ export class Renderer {
     gl.bindBuffer(gl.UNIFORM_BUFFER, bloc.tampon)
     gl.bufferSubData(gl.UNIFORM_BUFFER, 0, bloc.donnees)
     gl.bindBufferBase(gl.UNIFORM_BUFFER, bloc.point, bloc.tampon)
+  }
+
+  // LES TUILES partent dans leur propre bloc (point 2), à la suite des boîtes :
+  // seuls les mots écrits voyagent.
+  private envoieTuiles(): void {
+    const gl = this.gl
+    if (!this.tuilesTampon) {
+      this.tuilesTampon = gl.createBuffer()
+      gl.bindBuffer(gl.UNIFORM_BUFFER, this.tuilesTampon)
+      gl.bufferData(gl.UNIFORM_BUFFER, this.tuiles.mots.byteLength, gl.DYNAMIC_DRAW)
+      const idx = gl.getUniformBlockIndex(this.composeProgram, 'Tuiles')
+      if (idx !== gl.INVALID_INDEX) gl.uniformBlockBinding(this.composeProgram, idx, 2)
+    }
+    gl.bindBuffer(gl.UNIFORM_BUFFER, this.tuilesTampon)
+    gl.bufferSubData(gl.UNIFORM_BUFFER, 0, this.tuiles.mots, 0, this.tuiles.n)
+    gl.bindBufferBase(gl.UNIFORM_BUFFER, 2, this.tuilesTampon)
   }
 
   // LE DÉCOR NET (voir decorNet) : la couche d'eau vient d'être calculée

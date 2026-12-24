@@ -1008,6 +1008,99 @@ export function arcRayons(b: {
   }
 }
 
+type ArcBoite = {
+  minX: number
+  minY: number
+  maxX: number
+  maxY: number
+  p0?: number
+  p1?: number
+  p2?: number
+}
+
+/** Ce qu'un arc a de FIXE, calculé une fois par boîte. Le solveur interroge
+ *  la même boîte pour chaque particule, à chaque pas, et refaisait à chaque
+ *  fois les cosinus de l'ouverture et un objet neuf. Le champ des arcs pesait
+ *  un tiers du pas de calcul dans les salles qui en sont faites (mesuré le
+ *  24/12/2026 sur « AH crop circle »). La boîte peut bouger ou changer de réglage (l'éditeur, un
+ *  mobile) : ses sept nombres sont relus, le moindre écart refait le calcul.
+ *  Les valeurs sont celles d'arcRayons au bit près : la physique, et donc les
+ *  parties rejouées, n'en savent rien. */
+interface ArcFixe {
+  minX: number
+  minY: number
+  maxX: number
+  maxY: number
+  p0: number | undefined
+  p1: number | undefined
+  p2: number | undefined
+  rm: number
+  ht: number
+  ouverture: number
+  bout: number
+  cu: number
+  sx: number
+  sy: number
+  cosO: number
+  sinO: number
+  phi: number // la fin du corps d'une griffe
+  cosPhi: number
+  sinPhi: number
+  creux: number // le rayon où aucun morceau de l'arc n'entre
+}
+const arcParBoite = new WeakMap<object, ArcFixe>()
+function arcFixe(b: ArcBoite): ArcFixe {
+  const c = arcParBoite.get(b)
+  if (
+    c &&
+    c.minX === b.minX &&
+    c.minY === b.minY &&
+    c.maxX === b.maxX &&
+    c.maxY === b.maxY &&
+    c.p0 === b.p0 &&
+    c.p1 === b.p1 &&
+    c.p2 === b.p2
+  )
+    return c
+  const { rm, ht, ouverture, taper, bout, cu, sx, sy } = arcRayons(b)
+  const phi = ouverture - taper
+  // le creux : le rayon intérieur, sauf pour une griffe, dont le tranchant
+  // DROIT coupe la corde et passe un peu en dessous
+  let creux = Math.max(0, rm - ht)
+  if (bout === ARC_BOUT_POINTE) {
+    const ix = creux * Math.cos(phi)
+    const iy = creux * Math.sin(phi)
+    const ex = rm * Math.cos(ouverture) - ix
+    const ey = rm * Math.sin(ouverture) - iy
+    const t = Math.min(1, Math.max(0, -(ix * ex + iy * ey) / (ex * ex + ey * ey || 1)))
+    creux = Math.min(creux, Math.hypot(ix + t * ex, iy + t * ey))
+  }
+  const neuf: ArcFixe = {
+    minX: b.minX,
+    minY: b.minY,
+    maxX: b.maxX,
+    maxY: b.maxY,
+    p0: b.p0,
+    p1: b.p1,
+    p2: b.p2,
+    rm,
+    ht,
+    ouverture,
+    bout,
+    cu,
+    sx,
+    sy,
+    cosO: Math.cos(ouverture),
+    sinO: Math.sin(ouverture),
+    phi,
+    cosPhi: Math.cos(phi),
+    sinPhi: Math.sin(phi),
+    creux,
+  }
+  arcParBoite.set(b, neuf)
+  return neuf
+}
+
 // Arc d'anneau : bande radiale sur ±ouverture autour de +x (la rotation de
 // la boîte oriente l'arc), et des BOUTS au choix (p2) — calotte ronde,
 // coupe franche à 90° de la courbe, ou griffe en pointe. Évalué en espace
@@ -1020,18 +1113,10 @@ export function arcRayons(b: {
 function arcContactAxe(
   x: number,
   y: number,
-  b: {
-    minX: number
-    minY: number
-    maxX: number
-    maxY: number
-    p0?: number
-    p1?: number
-    p2?: number
-  },
+  b: ArcBoite,
   out: FormeContact,
 ): void {
-  const { rm, ht, ouverture, taper, bout, cu, sx, sy } = arcRayons(b)
+  const { rm, ht, ouverture, bout, cu, sx, sy, cosO, sinO, phi, cosPhi, sinPhi } = arcFixe(b)
   const qx = (x - (b.minX + b.maxX) / 2) / sx + cu
   const qy = (y - (b.minY + b.maxY) / 2) / sy
   const L = Math.hypot(qx, qy)
@@ -1070,16 +1155,14 @@ function arcContactAxe(
       const scut = L * Math.sin(a - ouverture)
       if (scut > dU) {
         dU = scut
-        nx = -Math.sin(ouverture)
-        ny = Math.cos(ouverture) * sg
+        nx = -sinO
+        ny = cosO * sg
       }
     } else {
       // au-delà de la coupe : le plus proche est le SEGMENT de coupe (ri→ro)
-      const ca = Math.cos(ouverture)
-      const sa = Math.sin(ouverture)
-      const t = Math.min(ro, Math.max(ri, qx * ca + Math.abs(qy) * sa))
-      const dx = qx - t * ca
-      const dy = Math.abs(qy) - t * sa
+      const t = Math.min(ro, Math.max(ri, qx * cosO + Math.abs(qy) * sinO))
+      const dx = qx - t * cosO
+      const dy = Math.abs(qy) - t * sinO
       const d = Math.hypot(dx, dy)
       dU = d
       if (d > 1e-9) {
@@ -1093,15 +1176,12 @@ function arcContactAxe(
     // bords droits, c'est une boîte englobante exacte (les extrêmes sont aux
     // sommets) — et la distance se lit sur les quatre morceaux de bord d'un
     // seul tenant : aucune couture, donc aucun trait clair en travers.
-    const phi = ouverture - taper
-    const cf = Math.cos(phi)
-    const sf = Math.sin(phi)
-    const px = ro * cf // le bout de l'arc extérieur
-    const py = ro * sf
-    const ix = ri * cf // celui de l'arc intérieur
-    const iy = ri * sf
-    const tx = rm * Math.cos(ouverture) // la pointe
-    const ty = rm * Math.sin(ouverture)
+    const px = ro * cosPhi // le bout de l'arc extérieur
+    const py = ro * sinPhi
+    const ix = ri * cosPhi // celui de l'arc intérieur
+    const iy = ri * sinPhi
+    const tx = rm * cosO // la pointe
+    const ty = rm * sinO
     const ax = qx
     const ay = Math.abs(qy)
     let bd2 = Infinity
@@ -1155,9 +1235,8 @@ function arcContactAxe(
     radiale()
   } else {
     // bouts RONDS (l'historique) : la calotte au bout du rayon médian
-    const ca = th >= 0 ? ouverture : -ouverture
-    const dx = qx - rm * Math.cos(ca)
-    const dy = qy - rm * Math.sin(ca)
+    const dx = qx - rm * cosO
+    const dy = qy - rm * (th >= 0 ? sinO : -sinO)
     const d = Math.hypot(dx, dy)
     dU = d - ht
     if (d > 1e-9) {
@@ -1327,6 +1406,44 @@ export function creuxDeCoque(
   if (hix <= 0 || hiy <= 0) return false
   const ci = Math.max(0, c - t * (Math.SQRT2 - 1))
   return -octoSdf(px, py, hix, hiy, ci) > marge
+}
+
+/** LE CREUX D'UN ARC, et ses coins : le point est-il à plus de `marge` de la
+ *  bande, à en juger par son seul rayon ? Un demi-anneau occupe une petite
+ *  part de sa boîte, et une salle en arcs concentriques les emboîte tous :
+ *  chaque goutte payait l'angle et la distance complète pour des arcs dont
+ *  elle est loin.
+ *
+ *  POURQUOI C'EST EXACT. Tout l'arc, bouts compris, tient entre `creux` et
+ *  le rayon extérieur : la distance unitaire vaut au moins l'écart à cette
+ *  couronne, et le retour au monde la multiplie par au moins la plus petite
+ *  des deux échelles. Au-delà de la marge, l'appelant n'en aurait rien fait
+ *  (même contrat que creuxDeCoque). Un cheveu de garde couvre l'arrondi. */
+export function horsCouronneArc(
+  b: FormeBox,
+  x: number,
+  y: number,
+  marge: number,
+): boolean {
+  if (b.forme !== FORME_ARC) return false
+  const a = arcFixe(b)
+  let px = x - (b.minX + b.maxX) / 2
+  let py = y - (b.minY + b.maxY) / 2
+  if (b.angle) {
+    const rad = (b.angle * Math.PI) / 180
+    const ca = Math.cos(rad)
+    const sa = Math.sin(rad)
+    const lx = px * ca + py * sa
+    py = -px * sa + py * ca
+    px = lx
+  }
+  const qx = px / a.sx + a.cu
+  const qy = py / a.sy
+  const l2 = qx * qx + qy * qy
+  const m = marge / Math.min(a.sx, a.sy) + 1e-6
+  const ro = a.rm + a.ht + m
+  const ri = a.creux - m
+  return l2 > ro * ro || (ri > 0 && l2 < ri * ri)
 }
 
 /** LES MORCEAUX d'une coque, en polygones MONDE : de quoi la TRACER (à

@@ -17,7 +17,7 @@ import { labelComponents } from './components'
 import { accelerationPuits, type Accel } from '../game/puits'
 import type { PuitsDef } from '../game/level'
 import { boxContact, Sponge, type ClosestPoint } from './obstacles'
-import { FORME_SURCHAUFFEUR, creuxDeCoque, type FormeBox } from '../game/formes'
+import { FORME_SURCHAUFFEUR, creuxDeCoque, horsCouronneArc, type FormeBox } from '../game/formes'
 import { formePhysique } from '../game/conduite'
 import { VIDE_COURANT, VIDE_PORTEE } from '../game/vide'
 import {
@@ -130,11 +130,12 @@ function horsBoite(
 
 /** La forme est-elle à plus de `marge` du point ? La boîte englobante
  *  d'abord, puis le creux des coques (formes.ts, creuxDeCoque) : une coque
- *  est une pièce, sa boîte ne rejette rien de ce qui s'y trouve. À
+ *  est une pièce, sa boîte ne rejette rien de ce qui s'y trouve. De même la
+ *  couronne des arcs (horsCouronneArc), presque vides eux aussi. À
  *  réserver aux boucles qui se taisent au-delà de la marge — le résultat
  *  y est identique, seul le calcul évité change. */
 function horsForme(b: FormeBox, x: number, y: number, marge: number): boolean {
-  return horsBoite(b, x, y, marge) || creuxDeCoque(b, x, y, marge)
+  return horsBoite(b, x, y, marge) || creuxDeCoque(b, x, y, marge) || horsCouronneArc(b, x, y, marge)
 }
 
 /** LES BORNES DE REJET de chaque boîte, rangées à plat (minX, minY, maxX,
