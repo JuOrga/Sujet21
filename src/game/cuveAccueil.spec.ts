@@ -120,8 +120,8 @@ describe('la cuve de l’accueil — une vitrine, pas une salle', () => {
     expect(i).toBeGreaterThan(-1)
     expect(RENDU.slice(i, i + 300)).toContain('(bx.skin ?? 0)')
     // deux reflets fixés au verre, et le corps renvoyé dessous
-    expect(RENDU).toContain('vitreVitrine = max(vitreVitrine, verre)')
-    expect(RENDU).toContain('vec2 rc = refletCorps(world)')
+    expect(RENDU).toContain('vitreBaie = max(vitreBaie, verre)')
+    expect(RENDU).toContain('vec3 rc = refletCorps(world)')
   })
 
   it('montre un ciel étoilé derrière la vitre — ni la Terre, ni la Voie lactée — quel que soit le ciel de la partie', () => {
