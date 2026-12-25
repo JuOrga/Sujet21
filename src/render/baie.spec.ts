@@ -57,4 +57,18 @@ describe('le reflet d’une baie vitrée', () => {
     expect(source).not.toContain('(world.x + world.y) * 0.016')
     expect(REFLET_BAIE_GLSL).toContain('float refletBaie(')
   })
+
+  it('toute baie reflète le corps, et celles du jeu les lampes — sauf derrière ce qui se dresse devant', () => {
+    // le verre est retenu pour les DEUX habillages : au sortir du if, pas dedans
+    expect(source).toMatch(/vitreLampes = max\(vitreLampes, verre\);\s+\}\s+vitreBaie = max\(vitreBaie, verre\);/)
+    // une paroi, un sas ou un trou posés sur la baie cachent son reflet
+    const i = source.indexOf('vitreBaie *= smoothstep(-edgeW, 0.0, dCouv)')
+    const j = source.indexOf('refletLampes(world)')
+    const k = source.indexOf('refletCorps(world)')
+    expect(i).toBeGreaterThan(-1)
+    expect(j).toBeGreaterThan(i)
+    expect(k).toBeGreaterThan(i)
+    expect(source).toContain('vitreBaie *= 1.0 - aMask')
+    expect(source).toContain('vitreBaie *= 1.0 - fill')
+  })
 })

@@ -1858,28 +1858,53 @@ vec2 rdFluide(vec2 pw) {
 // que le verre prend autour. Le reflet tombe SOUS le corps à l'écran, comme
 // sur un sol brillant vu de face : décalé vers le centre de l'écran (le point
 // de fuite du relief), il restait caché derrière le corps — un croissant de
-// quelques pixels, qu'on ne voyait pas. L'image est lue floue (cinq
-// prélèvements), la lueur plus large encore : une vitre ne rend qu'une part
-// de la lumière, et pas nette.
+// quelques pixels, qu'on ne voyait pas. Une vitre ne rend qu'une part de la
+// lumière : l'image reste translucide, on voit le dehors au travers.
 float presenceChamp(vec2 pw, float seuil) {
   vec2 fuv = ((pw - uCenter) * uZoom + uViewport * 0.5) / uViewport;
   if (fuv.x < 0.0 || fuv.x > 1.0 || fuv.y < 0.0 || fuv.y > 1.0) return 0.0;
   return smoothstep(0.35 * seuil, seuil, textureLod(uField, fuv, 0.0).r / uFieldScale);
 }
-vec2 refletCorps(vec2 w) {
-  vec2 q = w + vec2(0.0, 75.0); // le monde a y vers le haut : l'image descend
-  float r = 18.0;
-  float image = (presenceChamp(q, uThreshold) * 2.0 +
-                 presenceChamp(q + vec2(r, 0.0), uThreshold) +
-                 presenceChamp(q - vec2(r, 0.0), uThreshold) +
-                 presenceChamp(q + vec2(0.0, r), uThreshold) +
-                 presenceChamp(q - vec2(0.0, r), uThreshold)) / 6.0;
-  float R = 60.0;
-  float lueur = (presenceChamp(w + vec2(R, 0.0), uThreshold * 0.5) +
-                 presenceChamp(w - vec2(R, 0.0), uThreshold * 0.5) +
-                 presenceChamp(w + vec2(0.0, R), uThreshold * 0.5) +
-                 presenceChamp(w - vec2(0.0, R), uThreshold * 0.5)) * 0.25;
-  return vec2(image, lueur);
+vec3 refletCorps(vec2 w) {
+  vec2 q = w + vec2(0.0, 90.0); // le monde a y vers le haut : l'image descend
+  // DEUX IMAGES, une par face du verre : la seconde, plus faible, à côté.
+  // Cinq prélèvements écartés devaient flouter l'image : le champ ayant un
+  // bord franc, l'œil voyait cinq silhouettes en escalier (26/12).
+  float nette = presenceChamp(q, uThreshold);
+  float double_ = presenceChamp(q + vec2(9.0, 7.0), uThreshold);
+  // le bord renvoie plus que le ventre : c'est lui qui dessine le corps
+  float ventre = presenceChamp(q, uThreshold * 3.0);
+  float image = (0.72 * nette + 0.28 * double_) * (1.0 - 0.45 * ventre);
+  // la lueur suit le corps, pas le champ : prélevée, elle avait des marches
+  float rC = max(uRayonCorps, 40.0);
+  float dC = length(w + vec2(0.0, 45.0) - uCentroide) / rC;
+  float lueur = exp(-dC * dC * 0.55);
+  // z : la part de glace dans l'image — un bloc gelé se renvoie plus pâle
+  return vec3(image, lueur, nette > 0.0 ? rdFluide(q).x : 0.0);
+}
+
+// LES LAMPES DANS LE VERRE. Une lampe pend devant la vitre, à sa hauteur h :
+// son image ne tombe pas derrière elle mais entre elle et l'œil (au-dessus du
+// centre de l'écran, à une hauteur d'écran de recul). Quand la caméra glisse,
+// l'image glisse donc sur le verre, moins vite que la salle — c'est ce
+// mouvement, plus que l'éclat, qui dit qu'il y a une vitre.
+vec3 refletLampes(vec2 w) {
+  vec3 somme = vec3(0.0);
+  float recul = uViewport.y / max(uZoom, 1e-4);
+  for (int li = 0; li < MAX_LUMIERES; li++) {
+    if (li >= uLampeCount) break;
+    float h = max(uLampes[li].z, 60.0);
+    vec2 v = w - mix(uLampes[li].xy, uCenter, h / (h + recul));
+    vec2 axe = vec2(cos(uLampesFix[li].w), sin(uLampesFix[li].w));
+    float demi = uLampesFix[li].y > 0.5 ? uLampesFix[li].z : 22.0;
+    if (uLampesFix[li].y < 0.5) axe = vec2(1.0, 0.0);
+    v -= axe * clamp(dot(v, axe), -demi, demi);
+    float r2 = dot(v, v);
+    // le tube, net ; son bavé dans le verre ; et la salle éclairée autour
+    float eclat = 0.80 * exp(-r2 / 484.0) + 0.24 * exp(-sqrt(r2) / 70.0) + 0.09 * exp(-r2 / 160000.0);
+    somme += uLampesCol[li] * min(uLampesInt[li], 2.0) * 0.5 * eclat;
+  }
+  return somme;
 }
 
 // LE CORPS DEVANT LE PIED D'UNE TRANCHE, 0..1 : ce qui, là, éclaire la face
@@ -3614,9 +3639,11 @@ void main() {
   // corps y passe et s'y voit au travers, un étanche le cache tout à fait
   // (corpsSousSommets, reliefParois.ts). Réunis après la boucle.
   float solSousPermeable = 0.0;
-  // LA VITRE DE LA VITRINE sous ce pixel (baie d'habillage 1), 0..1 : retenue
-  // dans la boucle, le reflet du corps s'y peint après elle (refletCorps)
-  float vitreVitrine = 0.0;
+  // LE VERRE D'UNE BAIE sous ce pixel, 0..1 : retenu dans la boucle, ce qu'il
+  // reflète s'y peint après elle (refletCorps, refletLampes). La vitrine de
+  // l'accueil (habillage 1) ne rend que le corps : son éclairage est réglé.
+  float vitreBaie = 0.0;
+  float vitreLampes = 0.0;
   for (int kb = 0; kb < min(lPeinte.y, uBoxCount); kb++) {
     int bi = boiteDe(lPeinte, kb);
     // LA PORTÉE D'ABORD (portee.ts) : hors de son rectangle, la boîte ne peut
@@ -4180,6 +4207,7 @@ void main() {
         // prend la lumière de la salle : le sol a une épaisseur, le vide
         // est DESSOUS, pas peint dessus.
         col = mix(col, voidCol, fill);
+        vitreBaie *= 1.0 - fill; // un trou percé dans la vitre : plus de verre
         // AU-DEHORS, LE TROU N'A PLUS DE BORD. Sa tranche et son liseré sont
         // ceux d'un plancher ou d'une paroi coupés : là où il n'y a ni cuve,
         // ni coque, ni solide, le vide débouche sur le vide — un cadre y
@@ -4234,13 +4262,14 @@ void main() {
           // sur les étoiles claires, une lueur ajoutée ne se lisait pas
           ciel = mix(ciel, vec3(0.78, 0.86, 0.95), clamp(0.22 * large + 0.40 * fin, 0.0, 1.0) * segment);
           sweep = 0.0;
-          vitreVitrine = max(vitreVitrine, verre);
         } else {
           // un seul reflet à la fois, à la taille de la baie (baie.ts) : la
           // bande se répétait tous les 393 u et rayait les grandes vitres
           vec2 etV = uBoxes[bi].zw - uBoxes[bi].xy;
           sweep = refletBaie(dot(wb - uBoxes[bi].xy, vec2(1.0)), etV.x + etV.y, uTime);
+          vitreLampes = max(vitreLampes, verre);
         }
+        vitreBaie = max(vitreBaie, verre);
         ciel += vec3(0.10, 0.13, 0.17) * sweep * eclSolide;
         // un reflet fixe sur le bord intérieur de la vitre : le verre a une épaisseur
         float lisere = (1.0 - smoothstep(0.0, edgeW * 1.5, abs(d + montW))) * fill;
@@ -4680,6 +4709,7 @@ void main() {
         irisCol *= eclFond;
         float joint = 1.0 - smoothstep(0.0, max(1.5 * pxMonde, 1.0), abs(dh - rCadre));
         col = mix(col, irisCol, aMask);
+        vitreBaie *= 1.0 - aMask; // l'iris est posé devant le verre
         col *= 1.0 - 0.55 * joint;
         // l'anneau sarcelle respire par-dessus l'image (il était VERT, hors
         // charte — docs/assets-ia.md §4 ; même luminance qu'avant)
@@ -4770,14 +4800,23 @@ void main() {
     col = mix(col, col * vec3(0.44, 0.51, 0.66), ombre * 0.72);
   }
 
-  // LE REFLET DU VOLUME dans la vitre de la vitrine (« il faudrait un reflet
-  // du volume », le concepteur, 18/11). Lu ICI, hors de la boucle des boîtes,
-  // qui n'a retenu que la part de verre : ses lectures du champ y seraient
-  // recopiées pour chaque boîte par les compilateurs qui la déroulent.
-  if (vitreVitrine > 0.0) {
-    vec2 rc = refletCorps(world);
-    col = mix(col, vec3(0.42, 0.64, 0.88), rc.x * 0.45 * vitreVitrine);
-    col += vec3(0.05, 0.10, 0.15) * rc.y * vitreVitrine;
+  // CE QUE LE VERRE REFLÈTE. D'abord la vitrine de l'accueil (« il faudrait un
+  // reflet du volume », le concepteur, 18/11), puis toutes les baies (« il
+  // faudrait que les vitres reflètent », 26/12) : une fenêtre où rien ne se
+  // renvoie se lisait comme une image collée au mur. Lu ICI, hors de la boucle
+  // des boîtes, qui n'a retenu que la part de verre : ces lectures du champ y
+  // seraient recopiées pour chaque boîte par les compilateurs qui la déroulent.
+  // Une baie est un FOND : ce qui se dresse devant elle cache aussi son reflet.
+  vitreBaie *= smoothstep(-edgeW, 0.0, dCouv);
+  if (uRelief > 0.0) vitreBaie *= 1.0 - step(0.0, zVis);
+  if (vitreBaie > 0.0) {
+    if (uLumiere > 0.5 && vitreLampes > 0.0) {
+      vec3 rl = refletLampes(world) * min(vitreLampes, vitreBaie);
+      col += rl * (1.0 - 0.5 * clamp(col, 0.0, 1.0)); // sur la Terre claire, sans la brûler
+    }
+    vec3 rc = refletCorps(world);
+    col = mix(col, mix(vec3(0.42, 0.64, 0.88), vec3(0.74, 0.88, 0.98), rc.z), rc.x * 0.62 * vitreBaie);
+    col += vec3(0.05, 0.10, 0.15) * rc.y * vitreBaie;
   }
 
   // Ondes d'éjection : anneaux qui traversent le volume depuis le point
