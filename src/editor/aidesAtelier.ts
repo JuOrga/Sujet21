@@ -205,7 +205,7 @@ export const AIDES_ATELIER: Readonly<Record<string, AideAtelier>> = {
   chasse: {
     geste: 'Glissez pour tracer le rectangle du courant.',
     aSavoir: [
-      'Tout ce qui est dedans est poussé dans sa direction, sans être coupé.',
+      'Tout y est emporté dans sa direction ; une poussée en travers en sort.',
       'Réglages : la poussée, et quand elle fonctionne (toujours, ou commandée).',
       'Commandée : reliez-la à une pastille ou une coupelle.',
     ],

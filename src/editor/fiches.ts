@@ -337,6 +337,7 @@ export const FICHES_GENRES: Record<string, Fiche> = {
       { cle: 'EAU', txt: 'balayée à l’allure de la chasse — rien n’est déchiré.' },
       { cle: 'GLACE', txt: 'entraînée aussi, avec l’inertie d’un bloc.' },
       { cle: 'VAPEUR', txt: 'soufflée comme l’eau.' },
+      { cle: '·', txt: 'Une poussée (ou un dash) en travers écarte le corps et le fait sortir ; à rebours, le courant ne se remonte pas.' },
       { cle: '·', txt: 'Sans canal : permanente. Avec un canal : souffle tant que ses pastilles l’alimentent. Une séquence (action « chasse ») la déclenche pour une bouffée.' },
     ],
   },

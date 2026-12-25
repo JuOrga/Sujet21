@@ -8818,7 +8818,7 @@ export class LevelEditor {
         numField('Y max', 'p-maxY', q.maxY),
       )
       rows.push(
-        `<p class="ed-empty">Une CHASSE entraîne tout ce qui est dans son rectangle à l’allure réglée, dans sa direction — l’éjection sans déchirure. Sans canal elle souffle toujours ; avec un canal, tant que ses pastilles l’alimentent ; une séquence (action « chasse », valeur = son indice ${s.index}) la déclenche pour une bouffée.</p>`,
+        `<p class="ed-empty">Une CHASSE entraîne tout ce qui est dans son rectangle à l’allure réglée, dans sa direction — l’éjection sans déchirure. Une poussée en travers permet au joueur d’en sortir ; à rebours, il ne se remonte pas. Sans canal elle souffle toujours ; avec un canal, tant que ses pastilles l’alimentent ; une séquence (action « chasse », valeur = son indice ${s.index}) la déclenche pour une bouffée.</p>`,
       )
     } else if (s.kind === 'porte') {
       const q = (this.level.portes ?? [])[s.index]
@@ -10839,8 +10839,9 @@ export class LevelEditor {
         }
       }
     }
-    // chasses : le rectangle, et des chevrons dans le sens du souffle — le
-    // même dessin qu'en jeu, immobile
+    // chasses : des filets effilés dans le sens du souffle, comme en jeu mais
+    // immobiles, plus longs quand le courant est plus rapide. Le cadre reste,
+    // discret : ici, c'est lui qu'on attrape et qu'on étire.
     const chasses = this.level.chasses ?? []
     for (let i = 0; i < chasses.length; i++) {
       const q = chasses[i]
@@ -10852,32 +10853,41 @@ export class LevelEditor {
       g.beginPath()
       g.rect(p.sx, p.sy, w, h)
       g.clip()
-      g.fillStyle = 'rgba(79,200,255,0.10)'
+      g.fillStyle = 'rgba(102,190,240,0.09)'
       g.fillRect(p.sx, p.sy, w, h)
       const rad = (q.angle * Math.PI) / 180
       const ux = Math.cos(rad)
       const uy = -Math.sin(rad)
-      const pas = Math.max(14, 90 * this.zoom)
-      const taille = Math.max(5, 22 * this.zoom)
+      const long = Math.max(18, Math.min(190, 0.4 * (q.allure ?? CHASSE_ALLURE_DEFAUT) + 25) * this.zoom)
+      const rang = Math.max(11, 48 * this.zoom)
+      const demi = Math.max(1.1, 3.2 * this.zoom)
       const L = Math.hypot(w, h)
       const cx = (p.sx + r.sx) / 2
       const cy = (p.sy + r.sy) / 2
-      g.strokeStyle = 'rgba(120,225,255,0.6)'
-      g.lineWidth = 1.5
-      g.beginPath()
-      for (let rr = -L / 2; rr <= L / 2; rr += pas * 1.4) {
-        for (let t = -L / 2; t <= L / 2; t += pas) {
-          const x = cx + ux * t - uy * rr
-          const y = cy + uy * t + ux * rr
-          g.moveTo(x - ux * taille + uy * taille * 0.6, y - uy * taille - ux * taille * 0.6)
-          g.lineTo(x, y)
-          g.lineTo(x - ux * taille - uy * taille * 0.6, y - uy * taille + ux * taille * 0.6)
+      for (let k = Math.ceil(-L / 2 / rang); k * rang <= L / 2; k++) {
+        // chaque rang décalé du précédent (le nombre d'or) : ni grille ni colonnes
+        const decal = (((k * 0.618) % 1) + 1) % 1
+        for (let t = -L / 2 + (decal - 1) * long * 1.7; t <= L / 2; t += long * 1.7) {
+          const qx = cx + ux * t - uy * k * rang
+          const qy = cy + uy * t + ux * k * rang
+          const tx = qx + ux * long
+          const ty = qy + uy * long
+          const fil = g.createLinearGradient(qx, qy, tx, ty)
+          fil.addColorStop(0, 'rgba(150,222,255,0)')
+          fil.addColorStop(1, 'rgba(205,241,255,0.85)')
+          g.fillStyle = fil
+          g.beginPath()
+          g.moveTo(qx, qy)
+          g.lineTo(tx - ux * demi * 3 - uy * demi, ty - uy * demi * 3 + ux * demi)
+          g.lineTo(tx, ty)
+          g.lineTo(tx - ux * demi * 3 + uy * demi, ty - uy * demi * 3 - ux * demi)
+          g.closePath()
+          g.fill()
         }
       }
-      g.stroke()
       g.restore()
-      g.strokeStyle = '#4fc8ff'
-      g.lineWidth = 1.5
+      g.strokeStyle = 'rgba(120,200,240,0.55)'
+      g.lineWidth = 1
       g.strokeRect(p.sx, p.sy, w, h)
       g.fillStyle = '#9fe0ff'
       g.font = '600 10px ui-monospace, monospace'
