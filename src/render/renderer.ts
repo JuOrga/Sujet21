@@ -3,6 +3,7 @@
 //      résolution (R = champ, G = champ·vitesse, B = champ·appartenance) ;
 //   B. seuillage du champ plein écran + trame de repère procédurale du décor.
 
+import { REFLET_BAIE_GLSL } from './baie'
 import type { FluidSim } from '../sim/solver'
 import { KIND_PLAYER, etatRendu } from '../sim/solver'
 import type { SimParams } from '../sim/params'
@@ -1073,6 +1074,7 @@ ${RELIEF_SURFACES_GLSL}
 // LE RELIEF 2.5D (volume des parois, volet 1) : la part du déplacement que
 // prend chaque sommet (sa hauteur), et le sol qu'un sommet déplacé cache.
 ${RELIEF_PAROIS_GLSL}
+${REFLET_BAIE_GLSL}
 ${CORPS_RELIEF_GLSL}
 const float PROF_ATLAS[8] = float[8](${PROFONDEUR_RELIEF_ATLAS.map(glslFloat).join(', ')});
 // les UV d'un point de l'atlas des habillages, case \`tuile\`, motif calé sur
@@ -4234,8 +4236,10 @@ void main() {
           sweep = 0.0;
           vitreVitrine = max(vitreVitrine, verre);
         } else {
-          float band = 0.5 + 0.5 * sin((world.x + world.y) * 0.016 - uTime * 0.22);
-          sweep = smoothstep(0.88, 0.995, band);
+          // un seul reflet à la fois, à la taille de la baie (baie.ts) : la
+          // bande se répétait tous les 393 u et rayait les grandes vitres
+          vec2 etV = uBoxes[bi].zw - uBoxes[bi].xy;
+          sweep = refletBaie(dot(wb - uBoxes[bi].xy, vec2(1.0)), etV.x + etV.y, uTime);
         }
         ciel += vec3(0.10, 0.13, 0.17) * sweep * eclSolide;
         // un reflet fixe sur le bord intérieur de la vitre : le verre a une épaisseur
