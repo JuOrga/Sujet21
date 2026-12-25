@@ -592,22 +592,16 @@ describe('les portes suivent le sommet des murs', () => {
   })
 })
 
-// LES CHASSES SUIVENT LE SOMMET DES MURS (retour du concepteur, 16/11) :
-// relief allumé, le cadre et les chevrons d'un courant de poussée restaient
-// au PIED quand le dessus des murs qui le bordent fuyait le centre de
-// l'écran — un jour entre la chasse et la cloison d'un côté, la chasse qui
-// mord sous le mur de l'autre ; relief éteint, elle tombait juste. Une
-// chasse remplit l'espace entre deux murs hauts, comme une porte : elle
-// prend le même sommet (auSommet), dessinée elle aussi sur la toile 2D.
-describe('les chasses suivent le sommet des murs', () => {
-  const a = main.indexOf('// chasses : des courants de poussée')
-  const chasses = a < 0 ? '' : main.slice(a, main.indexOf('// rails magnétiques', a))
-
-  it('le cadre de la chasse passe par le sommet, plus aucun coin au pied', () => {
-    expect(chasses).toContain('const chasses = level.chasses')
-    expect(chasses).not.toMatch(/[^A-Za-z]S\(/)
-    expect(chasses).toMatch(/const a = auSommet\(c\.minX, c\.maxY\)/)
-    expect(chasses).toMatch(/const b = auSommet\(c\.maxX, c\.minY\)/)
+// LE SOUFFLE DES CHASSES PASSE SOUS LE SOMMET DES MURS. Le cadre et les
+// chevrons d'autrefois, peints sur la toile 2D, devaient suivre ce sommet
+// pour ne pas laisser un jour contre la cloison (16/11). L'air, lui, court
+// dans le plan du liquide : le renderer le cache sous les sommets, comme lui.
+describe('le souffle des chasses passe sous le sommet des murs', () => {
+  it('la passe se teste contre le masque des sommets', () => {
+    const r = readFileSync('src/render/renderer.ts', 'utf8')
+    const a = r.indexOf('  private drawSouffle(')
+    expect(a).toBeGreaterThan(0)
+    expect(r.slice(a, a + 2400)).toContain('if (sommetsCachent) this.passeSousSommets(true)')
   })
 })
 
@@ -1431,7 +1425,6 @@ describe("une porte ou une chasse prend le sommet des solides qui la bordent", (
     // relief éteint : pas de sonde
     expect(main).toMatch(/if \(fMurHaut <= 0\) return 0/)
     expect(main).toMatch(/fPortes = fractionAppui\(p\)\n\s*const avance =/)
-    expect(main).toMatch(/fPortes = fractionAppui\(c\)\n\s*const a = auSommet\(c\.minX, c\.maxY\)/)
   })
 })
 

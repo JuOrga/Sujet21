@@ -48,6 +48,7 @@ import {
 } from '../game/formes'
 import type { Camera } from './camera'
 import { VIE_STRIDE } from './vie'
+import { SOUFFLE_FLOTTANTS, SOUFFLE_STRIDE, type Souffle } from './souffle'
 import { Programmes } from './programmes'
 import {
   COQUE_EPAISSEUR,
@@ -5877,6 +5878,72 @@ void main() {
   outColor = vec4(col * a, 0.0); // additif (ONE, ONE)
 }`
 
+// LE SOUFFLE des courants de poussée (render/souffle.ts) : les rubans des
+// filets et les nappes de brume, d'un seul appel. Le liquide passe DEVANT :
+// là où le champ dit qu'il y en a, le souffle s'efface.
+const SOUFFLE_VS = `#version 300 es
+layout(location = 0) in vec2 aPos;
+layout(location = 1) in vec2 aUv;
+layout(location = 2) in vec4 aDonnees; // alpha, genre, deux réglages
+uniform vec2 uCenter;
+uniform vec2 uViewport;
+uniform float uZoom;
+out vec2 vUv;
+out vec4 vDonnees;
+void main() {
+  gl_Position = vec4((aPos - uCenter) * uZoom / (uViewport * 0.5), 0.0, 1.0);
+  vUv = aUv;
+  vDonnees = aDonnees;
+}`
+
+const SOUFFLE_FS = `#version 300 es
+precision highp float;
+in vec2 vUv;
+in vec4 vDonnees;
+uniform sampler2D uField;
+uniform vec2 uCanvasSize;
+uniform float uThreshold;
+uniform float uFieldScale;
+out vec4 outColor;
+float alea(vec2 p) {
+  p = fract(p * vec2(0.1031, 0.1130));
+  p += dot(p, p.yx + 33.33);
+  return fract((p.x + p.y) * p.x);
+}
+float bruit(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(alea(i), alea(i + vec2(1.0, 0.0)), f.x),
+             mix(alea(i + vec2(0.0, 1.0)), alea(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+void main() {
+  float champ = texture(uField, gl_FragCoord.xy / uCanvasSize).r / uFieldScale;
+  float libre = 1.0 - 0.92 * smoothstep(uThreshold * 0.5, uThreshold * 1.3, champ);
+  if (vDonnees.y < 0.5) {
+    // LE FILET : doux en travers, vif vers la tête, éteint en queue
+    float bord = 1.0 - vUv.y * vUv.y;
+    float long_ = 1.0 - vUv.x;
+    float a = bord * bord * long_ * sqrt(long_) * smoothstep(-0.03, 0.14, vUv.x) * vDonnees.x * libre;
+    vec3 c = mix(vec3(0.66, 0.90, 1.0), vec3(1.0, 0.86, 0.66), vDonnees.z);
+    c = mix(c, vec3(1.0), 0.40 * long_ * long_ * long_);
+    outColor = vec4(c * a, a * 0.32);
+  } else {
+    // LA NAPPE : trois échelles de stries, étirées dans le sens du souffle
+    float s = vDonnees.x;
+    s = s * s * (3.0 - 2.0 * s);
+    vec2 p = vUv + vec2(0.0, vDonnees.z * 911.0);
+    p.y += 9.0 * sin(p.x * 0.011);
+    float n = 0.50 * bruit(p * vec2(0.0044, 0.021))
+            + 0.32 * bruit(p * vec2(0.0100, 0.055) + 17.0)
+            + 0.18 * bruit(p * vec2(0.0210, 0.130) + 41.0);
+    float strie = smoothstep(0.36, 0.80, n);
+    vec3 c = mix(vec3(0.40, 0.74, 0.95), vec3(0.95, 0.76, 0.52), vDonnees.w);
+    float a = s * libre * (0.05 + 0.26 * strie);
+    outColor = vec4(c * a, a * 0.35);
+  }
+}`
+
 // LA RECOPIE de la scène (image intermédiaire basse résolution) sur la
 // toile native — voir render, « la conduite nette »
 const RECOPIE_FS = `#version 300 es
@@ -6743,6 +6810,11 @@ export class Renderer {
   private readonly luminaireProgram: WebGLProgram
   private readonly module2dProgram: WebGLProgram
   private readonly lightProgram: WebGLProgram
+  private readonly souffleProgram: WebGLProgram
+  private readonly souffleVao: WebGLVertexArrayObject
+  private readonly souffleVbo: WebGLBuffer
+  private readonly souffleIbo: WebGLBuffer
+  private souffle: Souffle | null = null
   private readonly vieProgram: WebGLProgram
   private readonly vieVao: WebGLVertexArrayObject
   private readonly vieVbo: WebGLBuffer
@@ -6976,6 +7048,7 @@ export class Renderer {
       { nom: 'module2d', vs: MODULE2D_VS, fs: MODULE2D_FS },
       { nom: 'light', vs: COMPOSE_VS, fs: LIGHT_FS },
       { nom: 'vie', vs: VIE_VS, fs: VIE_FS },
+      { nom: 'souffle', vs: SOUFFLE_VS, fs: SOUFFLE_FS },
       { nom: 'recopie', vs: COMPOSE_VS, fs: RECOPIE_FS },
     ])
     this.splatProgram = this.programmes.programme('splat')
@@ -6987,6 +7060,7 @@ export class Renderer {
     this.module2dProgram = this.programmes.programme('module2d')
     this.lightProgram = this.programmes.programme('light')
     this.vieProgram = this.programmes.programme('vie')
+    this.souffleProgram = this.programmes.programme('souffle')
     this.recopieProgram = this.programmes.programme('recopie')
 
     this.scratch = new Float32Array(capacity * 7)
@@ -7038,6 +7112,20 @@ export class Renderer {
     gl.vertexAttribPointer(2, 1, gl.FLOAT, false, vieStride, 12)
     gl.enableVertexAttribArray(3)
     gl.vertexAttribPointer(3, 1, gl.FLOAT, false, vieStride, 16)
+    gl.bindVertexArray(null)
+
+    // le souffle des courants : rubans et nappes, au plus ce que souffle.ts pose
+    this.souffleVao = gl.createVertexArray()!
+    this.souffleVbo = gl.createBuffer()!
+    this.souffleIbo = gl.createBuffer()!
+    gl.bindVertexArray(this.souffleVao)
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.souffleVbo)
+    gl.bufferData(gl.ARRAY_BUFFER, SOUFFLE_FLOTTANTS * 4, gl.DYNAMIC_DRAW)
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.souffleIbo)
+    for (const [place, taille, debut] of [[0, 2, 0], [1, 2, 8], [2, 4, 16]]) {
+      gl.enableVertexAttribArray(place)
+      gl.vertexAttribPointer(place, taille, gl.FLOAT, false, SOUFFLE_STRIDE * 4, debut)
+    }
     gl.bindVertexArray(null)
 
     this.hullVao = gl.createVertexArray()!
@@ -7295,7 +7383,7 @@ export class Renderer {
   pret(): boolean {
     if (this.programmesPrets) return true
     if (!this.programmes.pret()) return false
-    for (const nom of ['splat', 'compose', 'sponge', 'hull', 'decal', 'luminaire', 'light', 'vie', 'recopie', 'module2d'])
+    for (const nom of ['splat', 'compose', 'sponge', 'hull', 'decal', 'luminaire', 'light', 'vie', 'souffle', 'recopie', 'module2d'])
       this.uniforms[nom] = this.programmes.uniformes(nom)
     // la teinte des décalques, posée une fois : seules les étiquettes la
     // changent, et elles la rendent en partant (drawEtiquettes)
@@ -8679,6 +8767,10 @@ export class Renderer {
     // Passe B ter — décalques de décor (tuyaux, vannes), effacés sous l'eau
     this.drawDecals(decals, camera, viewportW, viewportH, params, timeSec)
 
+    // LE SOUFFLE DES COURANTS (souffle.ts) : devant le décor qu'il balaie,
+    // derrière le liquide qu'il porte, sous les sommets des murs
+    this.drawSouffle(camera, viewportW, viewportH, params, sommetsCachent)
+
     // Passe C — cellules d'éponge
     this.drawSponges(sim, camera, viewportW, viewportH, dprPasses)
     // LE GIVRE (piste B) se pose PAR-DESSUS la machinerie : sous elle, le mot
@@ -8818,6 +8910,49 @@ export class Renderer {
       gl.disable(gl.DEPTH_TEST)
       gl.depthMask(true)
     }
+  }
+
+  /** Le souffle des courants (render/souffle.ts) : à poser AVANT render.
+   *  Consommé par l'image — sans appel, la passe ne dessine rien. */
+  setSouffle(s: Souffle | null): void {
+    this.souffle = s && s.nIndices > 0 ? s : null
+  }
+
+  private drawSouffle(
+    camera: Camera,
+    viewportW: number,
+    viewportH: number,
+    params: SimParams,
+    sommetsCachent: boolean,
+  ): void {
+    const s = this.souffle
+    this.souffle = null
+    if (!s) return
+    const gl = this.gl
+    gl.bindVertexArray(this.souffleVao)
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.souffleVbo)
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, s.tampon, 0, s.nSommets * SOUFFLE_STRIDE)
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, s.indices, gl.DYNAMIC_DRAW, 0, s.nIndices)
+    gl.enable(gl.BLEND)
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
+    // il court au ras du sol, dans le plan du liquide : le dessus d'un mur le
+    // cache comme il cache le corps
+    if (sommetsCachent) this.passeSousSommets(true)
+    gl.useProgram(this.souffleProgram)
+    const u = this.uniforms['souffle']
+    gl.uniform2f(u['uCenter'], camera.x, camera.y)
+    gl.uniform2f(u['uViewport'], viewportW, viewportH)
+    gl.uniform1f(u['uZoom'], camera.zoom)
+    gl.uniform2f(u['uCanvasSize'], this.cibleW, this.cibleH)
+    gl.uniform1f(u['uThreshold'], params.fieldThreshold)
+    gl.uniform1f(u['uFieldScale'], this.fieldScale)
+    gl.activeTexture(gl.TEXTURE0)
+    gl.bindTexture(gl.TEXTURE_2D, this.fieldTex)
+    gl.uniform1i(u['uField'], 0)
+    gl.drawElements(gl.TRIANGLES, s.nIndices, gl.UNSIGNED_SHORT, 0)
+    gl.bindVertexArray(null)
+    gl.disable(gl.BLEND)
+    if (sommetsCachent) this.passeSousSommets(false)
   }
 
   private drawVie(
