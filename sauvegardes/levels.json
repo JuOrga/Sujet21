@@ -25402,7 +25402,7 @@
     {
       "id": "serpentin",
       "auteur": "BOIZ",
-      "majAt": "2026-12-21T16:38:35.940Z",
+      "majAt": "2026-12-24T14:53:03.440Z",
       "codeAuteur": "BOIZ",
       "codeAt": "2026-12-15T16:21:47.223Z",
       "level": {
@@ -25411,7 +25411,7 @@
         "journal": "Entrée de journal du protocole : ce que le laboratoire a observé dans cette cuve.",
         "bounds": {
           "minX": -1599,
-          "minY": -1600,
+          "minY": -760,
           "maxX": 1700,
           "maxY": 751
         },
@@ -25440,7 +25440,7 @@
           },
           {
             "minX": -1199.5,
-            "minY": -556,
+            "minY": -250,
             "maxX": -1099.5,
             "maxY": 250,
             "material": 9
@@ -25519,86 +25519,10 @@
           },
           {
             "minX": 1299,
-            "minY": -556,
+            "minY": -250,
             "maxX": 1399,
             "maxY": 250,
             "material": 9
-          },
-          {
-            "minX": 1173.1519715523407,
-            "minY": -929.8944578384145,
-            "maxX": 1333.2662552707282,
-            "maxY": -499.11738382454985,
-            "angle": -45.75,
-            "forme": 4,
-            "p0": 0.33,
-            "p1": 45.75,
-            "p2": 1,
-            "material": 6
-          },
-          {
-            "minX": -1134.1967198534028,
-            "minY": -925.7643058060528,
-            "maxX": -975.9593559520406,
-            "maxY": -500.51711359744513,
-            "angle": -135,
-            "forme": 4,
-            "p0": 0.33,
-            "p1": 45,
-            "p2": 1,
-            "material": 6
-          },
-          {
-            "minX": -898,
-            "minY": -859,
-            "maxX": -397,
-            "maxY": -759,
-            "material": 9
-          },
-          {
-            "minX": -319,
-            "minY": -1125,
-            "maxX": -157.62103426363183,
-            "maxY": -690.5772864981818,
-            "angle": 43.75,
-            "forme": 4,
-            "p0": 0.33,
-            "p1": 46.25,
-            "p2": 1,
-            "material": 6
-          },
-          {
-            "minX": -196,
-            "minY": -1569,
-            "maxX": -96,
-            "maxY": -1069,
-            "material": 7
-          },
-          {
-            "minX": 596.5,
-            "minY": -859,
-            "maxX": 1097.5,
-            "maxY": -759,
-            "material": 9
-          },
-          {
-            "minX": 357,
-            "minY": -1122,
-            "maxX": 518.3789657363682,
-            "maxY": -687.5772864981818,
-            "angle": 135,
-            "forme": 4,
-            "p0": 0.33,
-            "p1": 46.25,
-            "p2": 1,
-            "material": 6
-          },
-          {
-            "minX": 292,
-            "minY": -1564,
-            "maxX": 392,
-            "maxY": -1064,
-            "material": 5
           }
         ],
         "sponges": [],
