@@ -795,7 +795,7 @@ import {
   type ArticleEconomat,
 } from './game/economat'
 import { ouSeGagne } from './game/marchand'
-import { leconParNom, leconPour } from './game/lecons'
+import { LECONS, leconParNom, leconPour } from './game/lecons'
 import { RAYON_ORBE_EVEIL, etatGoute, phraseEveil, posePhrase, tempsEveil } from './game/orbeEveil'
 import {
   fetchSharedBoard,
@@ -1765,9 +1765,24 @@ let orbeEveilPour: string | null = null
 /** L'orbe d'éveil ne se montre qu'à qui n'a pas sa transformation. */
 function semeOrbeEveil(): void {
   orbeEveilPour = level.code
+  eveilPrete = null // l'orbe revient, sa transformation repart avec elle
   const oe = level.orbeEveil
   orbeEveilEssai =
     oe && !transfoTenue(oe.transfo, records.eveilAcquis(), records.verrousCycle()) ? { ...oe } : null
+}
+// PAR L'AIDE DE CONCEPTION (?lecon=…) l'orbe ne s'écrit dans aucun registre :
+// sa transformation est seulement PRÊTÉE, le temps de la salle. La leçon de
+// glace demande de se figer seul juste après l'orbe ; sans ce prêt, le
+// bouton restait cadenassé et la galerie haute ne s'essayait pas.
+let eveilPrete: string | null = null
+/** ce que le joueur tient à cet instant : les registres, et le prêt */
+function eveilEnMain(): string[] {
+  const acquis = [...records.eveilAcquis()]
+  // qui joue le nœud 2 est passé par le nœud 1 : l'aide ?lecon=vapeur prête
+  // donc aussi la glace, sans quoi la galerie du rideau ne s'essaie pas
+  if (!testLevel && leconParAide?.colonne === 2) acquis.push(LECONS[0].orbe)
+  if (eveilPrete) acquis.push(eveilPrete)
+  return acquis
 }
 let ceremonieEveil: { t0: number; transfo: string; x: number; y: number; phrase: { x: number; y: number }; code: string } | null = null
 // la transformation vient de s'ouvrir : le prochain plan de la station
@@ -19782,6 +19797,7 @@ function absorbeOrbeEveil(o: { x: number; y: number; transfo: string; phrase?: {
     transfoADevoiler = o.transfo
     majMemoireUI()
   }
+  if (!testLevel && leconParAide) eveilPrete = o.transfo
   ceremonieEveil = { t0: performance.now() / 1000, transfo: o.transfo, x: o.x, y: o.y, phrase: posePhrase(o), code: level.code }
   reveilleAth() // le cadran doit se voir : c'est lui qu'on va désigner
   audio.collect(panDepuis(sim.stats.centroidX, o.x))
@@ -23400,7 +23416,7 @@ input.peutDevenir = (vers) => {
   )
   return (
     t !== null &&
-    transfoTenue(t.id, records.eveilAcquis(), records.verrousCycle())
+    transfoTenue(t.id, eveilEnMain(), records.verrousCycle())
   )
 }
 // Un refus MONTRE le verrou : le logement visé paraît quelques secondes,
@@ -23421,7 +23437,7 @@ function majCadranEtats(zoneActive: ZoneForce): void {
     verrouEtat.slot !== null && performance.now() / 1000 < verrouEtat.jusqua
       ? verrouEtat.slot
       : null
-  const acquis = records.eveilAcquis()
+  const acquis = eveilEnMain()
   const verrousCycle = records.verrousCycle()
   const gate = cycleGateActif()
   const zone = zoneActive !== 'libre'
@@ -23638,7 +23654,7 @@ function majDossier(): void {
   // commande vraie (celle de la table, redéfinie ou non, de l'appareil qui
   // a la main), ou le verrou si la mémoire n'est pas tissée
   const cur = input.etatManuel()
-  const acquis = records.eveilAcquis()
+  const acquis = eveilEnMain()
   const verrous = records.verrousCycle()
   const gate = cycleGateActif()
   const droit = gelPartoutTenu()
