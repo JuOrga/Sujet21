@@ -168,7 +168,38 @@ export function dansPolygone(pts: readonly Point[], x: number, y: number): boole
 
 // le calque où la porte (ou un faisceau) se peint avant que les murs n'y
 // soient effacés
-let calque: HTMLCanvasElement | null = null
+//
+// À LA TAILLE DE CE QU'ON Y PEINT. Il faisait toute la toile, et il servait
+// plusieurs fois par image : chaque face de porte, chaque cachette, les
+// faisceaux, leurs émetteurs. Or poser un calque sur la toile puis le
+// repeindre oblige le navigateur à en recopier TOUTE la surface à chaque
+// fois. Mesuré le 24/12/2026 sur « Le cœur » (portes et lasers) : 7 ms par
+// image pour ces seules poses, plus que le calcul du liquide ; 1,6 ainsi. Trois tailles
+// par côté, au plus neuf calques gardés : une porte prend un petit, un
+// faisceau en travers de la salle le grand.
+const COTES_CALQUE = [128, 512]
+const calques = new Map<string, HTMLCanvasElement>()
+let toileCalques = ''
+
+function calqueDe(W: number, H: number, w: number, h: number): HTMLCanvasElement {
+  // la toile a changé de taille (fenêtre, résolution) : on repart de zéro
+  const toile = `${W}x${H}`
+  if (toile !== toileCalques) {
+    toileCalques = toile
+    calques.clear()
+  }
+  const cw = COTES_CALQUE.find((c) => c >= w && c < W) ?? W
+  const ch = COTES_CALQUE.find((c) => c >= h && c < H) ?? H
+  const cle = `${cw}x${ch}`
+  let c = calques.get(cle)
+  if (!c) {
+    c = document.createElement('canvas')
+    c.width = cw
+    c.height = ch
+    calques.set(cle, c)
+  }
+  return c
+}
 
 /** Le rectangle écran (unités de `g`) en pixels de la toile, borné à elle. */
 function rectPixels(
@@ -185,6 +216,12 @@ function rectPixels(
   }
 }
 
+/** Le pixel de la toile où se pose l'origine du calque. Un nombre ENTIER de
+ *  pixels, pour que le dessin tombe sur les mêmes ; et un multiple de 8, le
+ *  pas de la trame dont le navigateur adoucit ses dégradés : décalée, elle
+ *  changerait une unité de couleur çà et là. */
+const coinCalque = (v: number): number => v - (v % 8)
+
 /** OUVRE le calque : vidé dans le rectangle, à la transformation de `g`.
  *  Ce qu'on y peint ensuite n'atteint `g` qu'à `fermeCalque`. Rend null s'il
  *  n'y a rien à peindre (hors écran, ou pas de document). Les deux moitiés
@@ -195,20 +232,22 @@ export function ouvreCalque(
   rect: { x0: number; y0: number; x1: number; y1: number },
 ): CanvasRenderingContext2D | null {
   if (typeof document === 'undefined') return null
-  const W = g.canvas.width
-  const H = g.canvas.height
-  if (!calque) calque = document.createElement('canvas')
-  if (calque.width !== W || calque.height !== H) {
-    calque.width = W
-    calque.height = H
-  }
-  const c = calque.getContext('2d')
-  if (!c) return null
   const { bx0, by0, bx1, by1 } = rectPixels(g, rect)
   if (bx1 <= bx0 || by1 <= by0) return null
+  const ox = coinCalque(bx0)
+  const oy = coinCalque(by0)
+  const c = calqueDe(g.canvas.width, g.canvas.height, bx1 - ox, by1 - oy).getContext('2d')
+  if (!c) return null
   c.setTransform(1, 0, 0, 1, 0, 0)
-  c.clearRect(bx0, by0, bx1 - bx0, by1 - by0)
-  c.setTransform(g.getTransform())
+  c.clearRect(0, 0, bx1 - ox, by1 - oy)
+  // le bord de la toile coupe le dessin là où il le coupait : l'anticrénelage
+  // d'un trait qui sort de l'écran dépend de l'endroit où on le tranche
+  c.save()
+  c.beginPath()
+  c.rect(0, 0, g.canvas.width - ox, g.canvas.height - oy)
+  c.clip()
+  const m = g.getTransform()
+  c.setTransform(m.a, m.b, m.c, m.d, m.e - ox, m.f - oy)
   c.globalCompositeOperation = 'source-over'
   return c
 }
@@ -227,9 +266,10 @@ export function fermeCalque(
   c.globalCompositeOperation = 'destination-out'
   masque(c)
   c.restore()
+  c.restore() // la coupe au bord de la toile (ouvreCalque)
   g.save()
   g.setTransform(1, 0, 0, 1, 0, 0)
-  g.drawImage(c.canvas, bx0, by0, bx1 - bx0, by1 - by0, bx0, by0, bx1 - bx0, by1 - by0)
+  g.drawImage(c.canvas, bx0 - coinCalque(bx0), by0 - coinCalque(by0), bx1 - bx0, by1 - by0, bx0, by0, bx1 - bx0, by1 - by0)
   g.restore()
 }
 

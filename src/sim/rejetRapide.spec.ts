@@ -23,6 +23,8 @@ import {
   FORME_COQUE,
   coquePack,
   creuxDeCoque,
+  FORME_ARC,
+  horsCouronneArc,
   formeContact,
   type FormeBox,
 } from '../game/formes'
@@ -90,6 +92,54 @@ describe('creuxDeCoque — le rejet ne ment jamais', () => {
   it('ne se prononce que sur les coques', () => {
     const rect: FormeBox = { minX: -500, minY: -500, maxX: 500, maxY: 500 }
     expect(creuxDeCoque(rect, 0, 0, 1)).toBe(false)
+  })
+})
+
+describe('horsCouronneArc — le rejet des arcs ne ment jamais', () => {
+  it("un point rejeté est au-delà de la marge, quels que soient le bout, l'étirement et la rotation", () => {
+    const alea = hasard(77)
+    let rejets = 0
+    for (let k = 0; k < 600; k++) {
+      const hx = 30 + alea() * 900
+      const hy = 30 + alea() * 900
+      const b: FormeBox = {
+        minX: 100 - hx,
+        minY: -50 - hy,
+        maxX: 100 + hx,
+        maxY: -50 + hy,
+        forme: FORME_ARC,
+        angle: k % 2 ? (alea() - 0.5) * 360 : undefined,
+        p0: 0.08 + alea() * 0.92,
+        p1: 15 + alea() * 165,
+        p2: k % 3,
+      }
+      for (let j = 0; j < 200; j++) {
+        const x = 100 + (alea() - 0.5) * 2.6 * hx
+        const y = -50 + (alea() - 0.5) * 2.6 * hy
+        const marge = alea() * 80
+        if (!horsCouronneArc(b, x, y, marge)) continue
+        rejets++
+        const out = { dist: 0, nx: 0, ny: 0 }
+        formeContact(x, y, b, out)
+        expect(out.dist).toBeGreaterThan(marge)
+      }
+    }
+    expect(rejets).toBeGreaterThan(10000)
+  })
+
+  it("un arc retouché en place (l'éditeur, un mobile) est relu : rien ne périme", () => {
+    const b: FormeBox = { minX: 0, minY: 0, maxX: 400, maxY: 400, forme: FORME_ARC, p0: 0.2, p1: 180 }
+    const lit = (de: FormeBox): number => {
+      const out = { dist: 0, nx: 0, ny: 0 }
+      formeContact(60, 200, de, out)
+      return out.dist
+    }
+    lit(b)
+    for (const retouche of [{ p0: 0.6 }, { p1: 90 }, { p2: 1 }, { maxX: 700 }, { minY: -100 }]) {
+      Object.assign(b, retouche)
+      // une copie neuve n'a pas de mémoire : c'est elle qui fait foi
+      expect(lit(b)).toBe(lit({ ...b }))
+    }
   })
 })
 
