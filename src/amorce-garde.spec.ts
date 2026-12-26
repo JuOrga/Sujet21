@@ -36,7 +36,7 @@ interface Element {
 type Ecouteur = (e: unknown) => void
 
 function monde(
-  options: { webgl2?: boolean; moduleArrive?: boolean; jeuArrive?: boolean; preRendu?: boolean } = {},
+  options: { webgl2?: boolean; moduleArrive?: boolean; jeuArrive?: boolean; preRendu?: boolean; cartePerdue?: boolean } = {},
 ) {
   const elements = new Map<string, Element>()
   const el = (id: string): Element => {
@@ -91,12 +91,17 @@ function monde(
   // que vitest a posées sur globalThis
   const setTimeout = (f: () => void, d: number) => globalThis.setTimeout(f, d)
   const clearTimeout = (id: number) => globalThis.clearTimeout(id)
-  new Function('window', 'document', 'performance', 'setTimeout', 'clearTimeout', scriptDeLaGarde())(
+  const sessionStorage = {
+    getItem: (k: string) =>
+      options.cartePerdue && k === 'sujet21.contextePerdu' ? '1766764000000' : null,
+  }
+  new Function('window', 'document', 'performance', 'setTimeout', 'clearTimeout', 'sessionStorage', scriptDeLaGarde())(
     w,
     document,
     performance,
     setTimeout,
     clearTimeout,
+    sessionStorage,
   )
   return {
     panne: el('panne'),
@@ -105,6 +110,7 @@ function monde(
     etape: el('amorce-etape'),
     amorce: el('amorce'),
     demarre: () => (w.__sujet21Demarre as () => void)(),
+    cartePerdue: () => (w.__sujet21CartePerdue as () => void)(),
     franchit: (nom: string) => (w.__sujet21Etape as (n: string) => void)(nom),
     pouls: (fait: number, total: number) =>
       (w.__sujet21Compile as (f: number, t: number) => void)(fait, total),
@@ -310,6 +316,22 @@ describe('La garde d’amorçage', () => {
     vi.advanceTimersByTime(12_100)
     expect(m.panne.classList.contains('visible')).toBe(false)
     expect(m.etape.textContent).toMatch(/connexion est lente/)
+  })
+
+  // 26/12, le PC du concepteur : un Chrome qui refuse WebGL2 après une
+  // perte de la carte n'est pas un navigateur incapable.
+  it('sans WebGL2 après une perte de la carte, le panneau dit de fermer le navigateur', () => {
+    const m = monde({ webgl2: false, cartePerdue: true })
+    expect(m.titre.textContent).toMatch(/CARTE GRAPHIQUE S’EST ARRÊTÉE/)
+    expect(m.corps.innerHTML).toMatch(/Fermez complètement le navigateur/)
+  })
+
+  it('la carte perdue se dit même par-dessus un jeu démarré', () => {
+    const m = monde()
+    m.demarre()
+    m.cartePerdue()
+    expect(m.panne.classList.contains('visible')).toBe(true)
+    expect(m.titre.textContent).toMatch(/CARTE GRAPHIQUE/)
   })
 
   it('sans WebGL2, le panneau est là tout de suite et la veille ne s’arme pas', () => {

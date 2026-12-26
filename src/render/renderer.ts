@@ -4,6 +4,7 @@
 //   B. seuillage du champ plein écran + trame de repère procédurale du décor.
 
 import { REFLET_BAIE_GLSL } from './baie'
+import { apresPerte } from './perteContexte'
 import type { FluidSim } from '../sim/solver'
 import { KIND_PLAYER, etatRendu } from '../sim/solver'
 import type { SimParams } from '../sim/params'
@@ -7196,7 +7197,9 @@ export class Renderer {
     // pire qu'un rechargement — on repart proprement.
     canvas.addEventListener('webglcontextlost', (e) => {
       e.preventDefault()
-      location.reload()
+      // … mais pas en boucle : voir perteContexte.ts
+      if (apresPerte(Date.now(), () => sessionStorage) === 'recharger') location.reload()
+      else (window as unknown as { __sujet21CartePerdue?: () => void }).__sujet21CartePerdue?.()
     })
 
     this.floatField = gl.getExtension('EXT_color_buffer_float') !== null

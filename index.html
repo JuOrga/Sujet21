@@ -13466,6 +13466,25 @@
           } catch (e) {}
         }
 
+        // LA CARTE GRAPHIQUE A LÂCHÉ DEUX FOIS DE SUITE (perteContexte.ts).
+        // Le panneau passe par-dessus tout, même un jeu démarré : son image
+        // est morte, et recharger encore ferait refuser WebGL au navigateur.
+        var TITRE_CARTE = 'LA CARTE GRAPHIQUE S’EST ARRÊTÉE'
+        var CORPS_CARTE =
+          '<p>Le navigateur a perdu la main sur la carte graphique. Votre' +
+          ' partie enregistrée n’est pas touchée.</p>' +
+          '<ul>' +
+          '<li><b>Fermez complètement le navigateur</b> (toutes ses fenêtres),' +
+          ' puis rouvrez-le&nbsp;: recharger la page ne suffit pas.</li>' +
+          '<li>Si ça revient, mettez à jour le pilote graphique, ou essayez un' +
+          ' autre navigateur.</li>' +
+          '</ul>'
+        window.__sujet21CartePerdue = function () {
+          demarre = false
+          montre = false
+          affiche(TITRE_CARTE, CORPS_CARTE)
+        }
+
         // Le jeu dit où il en est : le mot avance, la veille repart de zéro.
         window.__sujet21Etape = function (nom) {
           if (demarre || montre) return
@@ -13667,7 +13686,16 @@
           } catch (e) {
             aWebGL2 = false
           }
-          if (!aWebGL2) {
+          // Un navigateur qui dessinait le jeu tout à l'heure sait le faire :
+          // s'il refuse après une perte de la carte, dire « il manque une
+          // capacité » serait faux (26/12, le PC du concepteur).
+          var cartePerdue = false
+          try {
+            cartePerdue = !!sessionStorage.getItem('sujet21.contextePerdu')
+          } catch (e) {}
+          if (!aWebGL2 && cartePerdue) {
+            affiche(TITRE_CARTE, CORPS_CARTE)
+          } else if (!aWebGL2) {
             affiche(
               'CE NAVIGATEUR NE SAIT PAS AFFICHER LE PROTOCOLE',
               '<p>Le jeu dessine son fluide avec <b>WebGL&nbsp;2</b>, que ce' +
@@ -13677,6 +13705,9 @@
                 '<li>Essayez un Chrome, Edge, Firefox ou Safari <b>à jour</b>.</li>' +
                 '<li>Sur un poste ancien, l’accélération matérielle est parfois' +
                 ' désactivée dans les réglages du navigateur.</li>' +
+                '<li>Si le jeu marchait avant, <b>fermez complètement le' +
+                ' navigateur</b> et rouvrez-le&nbsp;: il coupe parfois WebGL' +
+                ' après un incident de la carte graphique.</li>' +
                 '<li>En bureau à distance ou en machine virtuelle, le GPU n’est' +
                 ' souvent pas transmis.</li>' +
                 '</ul>',
