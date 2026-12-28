@@ -1,6 +1,6 @@
 # Sauvegarde des documents partagés
 
-Prise le **2026-12-27T10:24:27.045Z** depuis `https://sujet21.vercel.app/api`.
+Prise le **2026-12-28T11:41:05.506Z** depuis `https://sujet21.vercel.app/api`.
 
 | Famille | Fichier | Entrées | Détail |
 | --- | --- | ---: | --- |
