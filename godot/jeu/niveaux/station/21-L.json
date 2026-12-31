@@ -1,0 +1,162 @@
+{
+  "name": "À travers l’évent",
+  "code": "21-L",
+  "journal": "L’évent arrête le fluide à l’état liquide. En vapeur, il le laisse passer, et le rail porte le nuage jusqu’au bout de la ligne, même après la perte du faisceau. [Rémanence du champ], à documenter. Les techniciens disent que « [le champ se souvient] ». Expression à proscrire du rapport. — Maintenance",
+  "bounds": {
+    "minX": -1200,
+    "minY": -750,
+    "maxX": 1200,
+    "maxY": 750
+  },
+  "spawn": {
+    "x": -950,
+    "y": 0,
+    "n": 900
+  },
+  "exit": {
+    "minX": 1040,
+    "minY": -120,
+    "maxX": 1180,
+    "maxY": 120
+  },
+  "boxes": [
+    {
+      "minX": 300,
+      "minY": -750,
+      "maxX": 340,
+      "maxY": 750,
+      "material": 5
+    },
+    {
+      "minX": -320,
+      "minY": -140,
+      "maxX": -160,
+      "maxY": -80,
+      "material": 6
+    },
+    {
+      "minX": 560,
+      "minY": -360,
+      "maxX": 720,
+      "maxY": -300,
+      "material": 4
+    },
+    {
+      "minX": 900,
+      "minY": -750,
+      "maxX": 940,
+      "maxY": -160,
+      "material": 0
+    },
+    {
+      "minX": 900,
+      "minY": 160,
+      "maxX": 940,
+      "maxY": 750,
+      "material": 0
+    },
+    {
+      "minX": -700,
+      "minY": 620,
+      "maxX": -480,
+      "maxY": 750,
+      "material": 0
+    }
+  ],
+  "sponges": [],
+  "labels": [
+    {
+      "x": -700,
+      "y": 40,
+      "text": "ÉMETTEUR",
+      "tone": "chaud"
+    },
+    {
+      "x": -240,
+      "y": -200,
+      "text": "COLONNE CHAUDE",
+      "tone": "chaud"
+    },
+    {
+      "x": -260,
+      "y": 40,
+      "text": "PIED DU RAIL",
+      "tone": "phobe"
+    },
+    {
+      "x": 320,
+      "y": -420,
+      "text": "ÉVENT",
+      "tone": "grille"
+    },
+    {
+      "x": 620,
+      "y": 200,
+      "text": "RÉCEPTEUR",
+      "tone": "sas"
+    },
+    {
+      "x": 640,
+      "y": -420,
+      "text": "DÉPÔT FROID",
+      "tone": "froid"
+    },
+    {
+      "x": 920,
+      "y": -60,
+      "text": "PORTE",
+      "tone": "chaud"
+    },
+    {
+      "x": 1110,
+      "y": 160,
+      "text": "SAS",
+      "tone": "sas"
+    }
+  ],
+  "lasers": [
+    {
+      "x": -700,
+      "y": 100,
+      "angle": 0
+    }
+  ],
+  "cibles": [
+    {
+      "x": 700,
+      "y": 280,
+      "r": 46
+    }
+  ],
+  "portes": [
+    {
+      "minX": 900,
+      "minY": -160,
+      "maxX": 940,
+      "maxY": 160,
+      "canal": 1
+    }
+  ],
+  "rails": [
+    {
+      "points": [
+        {
+          "x": -200,
+          "y": 100
+        },
+        {
+          "x": -200,
+          "y": 500
+        },
+        {
+          "x": 700,
+          "y": 500
+        },
+        {
+          "x": 700,
+          "y": 340
+        }
+      ]
+    }
+  ]
+}

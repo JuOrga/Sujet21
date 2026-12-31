@@ -1,0 +1,122 @@
+{
+  "name": "Le prisme",
+  "code": "21-I",
+  "journal": "À l’état liquide, le fluide ne renvoie pas la lumière : il la [plie]. Le faisceau ressort dévié vers le récepteur, à un degré près. L’optique parlerait de prisme. Rendement si régulier qu’on vérifie deux fois les capteurs. [Capteurs conformes]. — Contrôle optique",
+  "bounds": {
+    "minX": -1200,
+    "minY": -750,
+    "maxX": 1200,
+    "maxY": 750
+  },
+  "spawn": {
+    "x": -950,
+    "y": -200,
+    "n": 900
+  },
+  "exit": {
+    "minX": 1040,
+    "minY": -120,
+    "maxX": 1180,
+    "maxY": 120
+  },
+  "boxes": [
+    {
+      "minX": 40,
+      "minY": 60,
+      "maxX": 400,
+      "maxY": 130,
+      "material": 1
+    },
+    {
+      "minX": 760,
+      "minY": 140,
+      "maxX": 820,
+      "maxY": 340,
+      "material": 0
+    },
+    {
+      "minX": 900,
+      "minY": -750,
+      "maxX": 940,
+      "maxY": -160,
+      "material": 0
+    },
+    {
+      "minX": 900,
+      "minY": 160,
+      "maxX": 940,
+      "maxY": 750,
+      "material": 0
+    },
+    {
+      "minX": -500,
+      "minY": -750,
+      "maxX": -320,
+      "maxY": -660,
+      "material": 0
+    },
+    {
+      "minX": 300,
+      "minY": 660,
+      "maxX": 520,
+      "maxY": 750,
+      "material": 0
+    }
+  ],
+  "sponges": [],
+  "labels": [
+    {
+      "x": -900,
+      "y": 380,
+      "text": "ÉMETTEUR",
+      "tone": "chaud"
+    },
+    {
+      "x": 220,
+      "y": 20,
+      "text": "HYDROPHILE",
+      "tone": "phile"
+    },
+    {
+      "x": 660,
+      "y": 0,
+      "text": "RÉCEPTEUR",
+      "tone": "sas"
+    },
+    {
+      "x": 920,
+      "y": -60,
+      "text": "PORTE",
+      "tone": "chaud"
+    },
+    {
+      "x": 1110,
+      "y": 160,
+      "text": "SAS",
+      "tone": "sas"
+    }
+  ],
+  "lasers": [
+    {
+      "x": -900,
+      "y": 300,
+      "angle": 0
+    }
+  ],
+  "cibles": [
+    {
+      "x": 660,
+      "y": 80,
+      "r": 52
+    }
+  ],
+  "portes": [
+    {
+      "minX": 900,
+      "minY": -160,
+      "maxX": 940,
+      "maxY": 160,
+      "canal": 1
+    }
+  ]
+}

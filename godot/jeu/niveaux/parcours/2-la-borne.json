@@ -1,0 +1,554 @@
+{
+  "name": "La borne",
+  "code": "203",
+  "journal": "La borne d’arcade de la salle de repos, celle que plus personne n’a battue. On a gardé le plateau et jeté l’écran. Deux verrous à couper, par le haut ou par le bas, et la cage du milieu s’ouvre. Les spectres, eux, ne bougent plus. Ce sont des trous. Il vaut mieux ne pas s’arrêter dessus. — Meilleur score : 2 1",
+  "par": 3,
+  "ambiante": 0.35,
+  "bounds": {
+    "minX": -1550,
+    "minY": -1050,
+    "maxX": 1550,
+    "maxY": 1050
+  },
+  "spawn": {
+    "x": -1060,
+    "y": -600,
+    "n": 900
+  },
+  "exit": {
+    "minX": -80,
+    "minY": -80,
+    "maxX": 80,
+    "maxY": 80
+  },
+  "boxes": [
+    {
+      "minX": -1550,
+      "minY": -1050,
+      "maxX": 1550,
+      "maxY": -850,
+      "material": 0
+    },
+    {
+      "minX": -1550,
+      "minY": 850,
+      "maxX": 1550,
+      "maxY": 1050,
+      "material": 0
+    },
+    {
+      "minX": -1550,
+      "minY": -850,
+      "maxX": -1300,
+      "maxY": 850,
+      "material": 0
+    },
+    {
+      "minX": 1300,
+      "minY": -850,
+      "maxX": 1550,
+      "maxY": 850,
+      "material": 0
+    },
+    {
+      "minX": -850,
+      "minY": 215,
+      "maxX": -640,
+      "maxY": 385,
+      "material": 0
+    },
+    {
+      "minX": -850,
+      "minY": -385,
+      "maxX": -640,
+      "maxY": -215,
+      "material": 0
+    },
+    {
+      "minX": 640,
+      "minY": 215,
+      "maxX": 850,
+      "maxY": 385,
+      "material": 0
+    },
+    {
+      "minX": 640,
+      "minY": -385,
+      "maxX": 850,
+      "maxY": -215,
+      "material": 0
+    },
+    {
+      "minX": -215,
+      "minY": 215,
+      "maxX": 215,
+      "maxY": 385,
+      "material": 0
+    },
+    {
+      "minX": -215,
+      "minY": -385,
+      "maxX": 215,
+      "maxY": -215,
+      "material": 0
+    },
+    {
+      "minX": -1165,
+      "minY": -75,
+      "maxX": -955,
+      "maxY": 135,
+      "forme": 1,
+      "material": 11
+    },
+    {
+      "minX": -1165,
+      "minY": -70,
+      "maxX": -955,
+      "maxY": 30,
+      "material": 11
+    },
+    {
+      "minX": -1165,
+      "minY": -105,
+      "maxX": -1095,
+      "maxY": -35,
+      "forme": 1,
+      "material": 11
+    },
+    {
+      "minX": -1095,
+      "minY": -105,
+      "maxX": -1025,
+      "maxY": -35,
+      "forme": 1,
+      "material": 11
+    },
+    {
+      "minX": -1025,
+      "minY": -105,
+      "maxX": -955,
+      "maxY": -35,
+      "forme": 1,
+      "material": 11
+    },
+    {
+      "minX": 955,
+      "minY": 525,
+      "maxX": 1165,
+      "maxY": 735,
+      "forme": 1,
+      "material": 11
+    },
+    {
+      "minX": 955,
+      "minY": 530,
+      "maxX": 1165,
+      "maxY": 630,
+      "material": 11
+    },
+    {
+      "minX": 955,
+      "minY": 495,
+      "maxX": 1025,
+      "maxY": 565,
+      "forme": 1,
+      "material": 11
+    },
+    {
+      "minX": 1025,
+      "minY": 495,
+      "maxX": 1095,
+      "maxY": 565,
+      "forme": 1,
+      "material": 11
+    },
+    {
+      "minX": 1095,
+      "minY": 495,
+      "maxX": 1165,
+      "maxY": 565,
+      "forme": 1,
+      "material": 11
+    },
+    {
+      "minX": -533,
+      "minY": 525,
+      "maxX": -323,
+      "maxY": 735,
+      "forme": 1,
+      "material": 11
+    },
+    {
+      "minX": -533,
+      "minY": 530,
+      "maxX": -323,
+      "maxY": 630,
+      "material": 11
+    },
+    {
+      "minX": -533,
+      "minY": 495,
+      "maxX": -463,
+      "maxY": 565,
+      "forme": 1,
+      "material": 11
+    },
+    {
+      "minX": -463,
+      "minY": 495,
+      "maxX": -393,
+      "maxY": 565,
+      "forme": 1,
+      "material": 11
+    },
+    {
+      "minX": -393,
+      "minY": 495,
+      "maxX": -323,
+      "maxY": 565,
+      "forme": 1,
+      "material": 11
+    },
+    {
+      "minX": 323,
+      "minY": -675,
+      "maxX": 533,
+      "maxY": -465,
+      "forme": 1,
+      "material": 11
+    },
+    {
+      "minX": 323,
+      "minY": -670,
+      "maxX": 533,
+      "maxY": -570,
+      "material": 11
+    },
+    {
+      "minX": 323,
+      "minY": -705,
+      "maxX": 393,
+      "maxY": -635,
+      "forme": 1,
+      "material": 11
+    },
+    {
+      "minX": 393,
+      "minY": -705,
+      "maxX": 463,
+      "maxY": -635,
+      "forme": 1,
+      "material": 11
+    },
+    {
+      "minX": 463,
+      "minY": -705,
+      "maxX": 533,
+      "maxY": -635,
+      "forme": 1,
+      "material": 11
+    },
+    {
+      "minX": -1490,
+      "minY": -570,
+      "maxX": -1350,
+      "maxY": -430,
+      "forme": 1,
+      "material": 12
+    },
+    {
+      "minX": -1490,
+      "minY": -70,
+      "maxX": -1350,
+      "maxY": 70,
+      "forme": 1,
+      "material": 12
+    },
+    {
+      "minX": -1490,
+      "minY": 430,
+      "maxX": -1350,
+      "maxY": 570,
+      "forme": 1,
+      "material": 12
+    },
+    {
+      "minX": 1350,
+      "minY": -570,
+      "maxX": 1490,
+      "maxY": -430,
+      "forme": 1,
+      "material": 12
+    },
+    {
+      "minX": 1350,
+      "minY": -70,
+      "maxX": 1490,
+      "maxY": 70,
+      "forme": 1,
+      "material": 12
+    },
+    {
+      "minX": 1350,
+      "minY": 430,
+      "maxX": 1490,
+      "maxY": 570,
+      "forme": 1,
+      "material": 12
+    },
+    {
+      "minX": -560,
+      "minY": 890,
+      "maxX": 560,
+      "maxY": 980,
+      "forme": 2,
+      "material": 12
+    }
+  ],
+  "sponges": [],
+  "labels": [
+    {
+      "x": 0,
+      "y": 150,
+      "text": "SAS",
+      "tone": "sas"
+    }
+  ],
+  "lasers": [
+    {
+      "x": -1265,
+      "y": 300,
+      "angle": 0
+    },
+    {
+      "x": 0,
+      "y": -805,
+      "angle": 90
+    },
+    {
+      "x": 0,
+      "y": 805,
+      "angle": 270
+    },
+    {
+      "x": 1265,
+      "y": -300,
+      "angle": 180
+    }
+  ],
+  "cibles": [
+    {
+      "x": -850,
+      "y": 300,
+      "r": 34,
+      "mode": "nor"
+    },
+    {
+      "x": 0,
+      "y": -385,
+      "r": 34,
+      "mode": "nor",
+      "canal": 1
+    },
+    {
+      "x": 0,
+      "y": 385,
+      "r": 34,
+      "mode": "nor",
+      "canal": 2
+    },
+    {
+      "x": 850,
+      "y": -300,
+      "r": 34,
+      "mode": "nor",
+      "canal": 2
+    }
+  ],
+  "portes": [
+    {
+      "minX": -181,
+      "minY": -215,
+      "maxX": -159,
+      "maxY": 215,
+      "canal": 1,
+      "regle": "et",
+      "repos": "ouverte",
+      "materialisation": "rideau",
+      "sens": 90,
+      "allure": 300
+    },
+    {
+      "minX": 159,
+      "minY": -215,
+      "maxX": 181,
+      "maxY": 215,
+      "canal": 1,
+      "regle": "et",
+      "repos": "ouverte",
+      "materialisation": "rideau",
+      "sens": 90,
+      "allure": 300
+    },
+    {
+      "minX": -211,
+      "minY": -215,
+      "maxX": -189,
+      "maxY": 215,
+      "canal": 2,
+      "regle": "et",
+      "repos": "ouverte",
+      "materialisation": "rideau",
+      "sens": 90,
+      "allure": 300
+    },
+    {
+      "minX": 189,
+      "minY": -215,
+      "maxX": 211,
+      "maxY": 215,
+      "canal": 2,
+      "regle": "et",
+      "repos": "ouverte",
+      "materialisation": "rideau",
+      "sens": 90,
+      "allure": 300
+    }
+  ],
+  "condensats": [
+    {
+      "x": -428,
+      "y": 0,
+      "cl": 3
+    },
+    {
+      "x": 428,
+      "y": 0,
+      "cl": 3
+    },
+    {
+      "x": -428,
+      "y": -600,
+      "cl": 3
+    },
+    {
+      "x": -745,
+      "y": -600,
+      "cl": 3
+    },
+    {
+      "x": -1060,
+      "y": -600,
+      "cl": 3
+    },
+    {
+      "x": -1060,
+      "y": -300,
+      "cl": 3
+    },
+    {
+      "x": -1060,
+      "y": 600,
+      "cl": 3
+    },
+    {
+      "x": -428,
+      "y": 600,
+      "cl": 3
+    },
+    {
+      "x": 428,
+      "y": 600,
+      "cl": 3
+    },
+    {
+      "x": 1060,
+      "y": 0,
+      "cl": 3
+    },
+    {
+      "x": 1060,
+      "y": -300,
+      "cl": 3
+    },
+    {
+      "x": 1060,
+      "y": -600,
+      "cl": 3
+    },
+    {
+      "x": 745,
+      "y": -600,
+      "cl": 3
+    },
+    {
+      "x": 428,
+      "y": -600,
+      "cl": 3
+    },
+    {
+      "x": -745,
+      "y": 0,
+      "cl": 3
+    },
+    {
+      "x": 745,
+      "y": 0,
+      "cl": 3
+    },
+    {
+      "x": -428,
+      "y": 300,
+      "cl": 3
+    },
+    {
+      "x": 428,
+      "y": 300,
+      "cl": 3
+    },
+    {
+      "x": -428,
+      "y": -300,
+      "cl": 3
+    },
+    {
+      "x": 428,
+      "y": -300,
+      "cl": 3
+    }
+  ],
+  "lumieres": [
+    {
+      "x": -1060,
+      "y": -600,
+      "h": 260,
+      "portee": 1300,
+      "intensite": 1.9,
+      "couleur": "#3a6aff"
+    },
+    {
+      "x": 1060,
+      "y": -600,
+      "h": 260,
+      "portee": 1300,
+      "intensite": 1.8,
+      "couleur": "#ff4ab0"
+    },
+    {
+      "x": 0,
+      "y": 600,
+      "h": 280,
+      "portee": 1500,
+      "intensite": 1.8,
+      "couleur": "#ffd23a"
+    },
+    {
+      "x": 0,
+      "y": 0,
+      "h": 200,
+      "portee": 700,
+      "intensite": 1.8,
+      "couleur": "#4affb0"
+    }
+  ]
+}

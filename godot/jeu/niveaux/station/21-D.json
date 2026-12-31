@@ -1,0 +1,117 @@
+{
+  "name": "La cuve thermique",
+  "code": "21-D",
+  "journal": "Une chaudière et une cryobaie dans la même cuve : [trois chemins], trois états. L’échantillon a emprunté les trois en trois essais, sans répétition. Le rapport parle de [fuite contrôlée] ; le terme est discuté au briefing, puis [conservé]. — Contrôle de production",
+  "bounds": {
+    "minX": -1200,
+    "minY": -750,
+    "maxX": 1200,
+    "maxY": 750
+  },
+  "spawn": {
+    "x": -950,
+    "y": 0,
+    "n": 900
+  },
+  "exit": {
+    "minX": 1040,
+    "minY": -120,
+    "maxX": 1180,
+    "maxY": 120
+  },
+  "boxes": [
+    {
+      "minX": -420,
+      "minY": -750,
+      "maxX": -360,
+      "maxY": -160,
+      "material": 0
+    },
+    {
+      "minX": -420,
+      "minY": 160,
+      "maxX": -360,
+      "maxY": 750,
+      "material": 0
+    },
+    {
+      "minX": -80,
+      "minY": 520,
+      "maxX": 320,
+      "maxY": 640,
+      "material": 6
+    },
+    {
+      "minX": -80,
+      "minY": -640,
+      "maxX": 320,
+      "maxY": -520,
+      "material": 4
+    },
+    {
+      "minX": 560,
+      "minY": 440,
+      "maxX": 620,
+      "maxY": 750,
+      "material": 0
+    }
+  ],
+  "sponges": [
+    {
+      "minX": 560,
+      "minY": -360,
+      "cols": 2,
+      "rows": 30,
+      "cellSize": 24,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 660,
+      "minY": -420,
+      "cols": 10,
+      "rows": 2,
+      "cellSize": 24,
+      "capacityPerCell": 4
+    },
+    {
+      "minX": 660,
+      "minY": -750,
+      "cols": 10,
+      "rows": 2,
+      "cellSize": 24,
+      "capacityPerCell": 4
+    }
+  ],
+  "labels": [
+    {
+      "x": 120,
+      "y": 580,
+      "text": "CHAUDIÈRE",
+      "tone": "chaud"
+    },
+    {
+      "x": 120,
+      "y": -580,
+      "text": "CRYOBAIE",
+      "tone": "froid"
+    },
+    {
+      "x": 584,
+      "y": 0,
+      "text": "ÉPONGE",
+      "tone": "eponge"
+    },
+    {
+      "x": 780,
+      "y": -580,
+      "text": "ÉPONGE",
+      "tone": "eponge"
+    },
+    {
+      "x": 1110,
+      "y": 0,
+      "text": "SAS",
+      "tone": "sas"
+    }
+  ]
+}

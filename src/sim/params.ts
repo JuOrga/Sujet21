@@ -22,6 +22,21 @@ export interface SimParams {
   ejectSpeed: number // vitesse d'éjection relative au corps (unités monde / s)
   ejectEntrain: number // part de la vitesse d'éjection communiquée au liquide voisin du point de départ (le corps se creuse)
   recoilLocality: number // 0 : recul uniforme (corps rigide) ; 1 : recul concentré au point d'éjection, propagé par pression (le corps se déforme)
+  recoilPortee: number // rayon de la zone qui encaisse le recul, en multiples de h
+  ejectBille: number // gouttes voisines qui partent ENSEMBLE à chaque éjection : même débit, même élan, par billes au lieu d'un filet (1 = goutte à goutte)
+  // LA TENSION DU VOLUME : en apesanteur l'eau se ramasse en boule. Chaque
+  // particule du corps est attirée par la matière à portée, au-delà de ses
+  // seules voisines : au cœur tout s'annule, à la surface cela tire vers
+  // l'intérieur, plus fort là où la forme est tourmentée. Interne : l'élan
+  // d'ensemble n'en sait rien. À 0 (le jeu web), la forme reste comme on l'a laissée.
+  tensionForce: number // accélération vers l'intérieur au ras d'une surface plane (u/s²)
+  tensionPortee: number // portée de l'attraction (unités monde)
+  // l'eau en volume (version 3D, voir volume.ts) ; relief = 0 : le jeu web, à plat
+  relief: number // demi-hauteur de la salle, en unités ; > 0 allume la troisième dimension
+  grains: number // particules par goutte du jeu web : la finesse de l'eau
+  rayonBoule: number // rayon au repos de 900 gouttes, en unités
+  ejectDuree: number // s que met une goutte à s'arracher de la surface
+  recoilRayon: number // rayon (u) de l'eau qui encaisse le recul du jet
   reabsorbCooldown: number // délai avant qu'une gouttelette éjectée soit réabsorbable (s)
 
   // Rassemblement (impulsion sans direction) : le corps se reforme sur place
@@ -243,6 +258,15 @@ export const DEFAULT_PARAMS: SimParams = {
   ejectSpeed: 1400,
   ejectEntrain: 0.16,
   recoilLocality: 0.6,
+  recoilPortee: 3,
+  ejectBille: 1,
+  tensionForce: 0,
+  tensionPortee: 48,
+  relief: 0,
+  grains: 1,
+  rayonBoule: 100,
+  ejectDuree: 0.07,
+  recoilRayon: 60,
   reabsorbCooldown: 1.2,
 
   regroupAccel: 700,

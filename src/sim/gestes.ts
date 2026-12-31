@@ -138,7 +138,7 @@ export class Gestes {
   get partLaissee(): { x: number; y: number; rayon: number; rappel: boolean } | null {
     const p = this.part
     if (!p.posee) return null
-    return { x: p.x, y: p.y, rayon: this.sim.params.particleSpacing * Math.sqrt((p.n * 0.866) / Math.PI), rappel: p.rappel > 0 }
+    return { x: p.x, y: p.y, rayon: this.rayonDe(p.n), rappel: p.rappel > 0 }
   }
   get abrite(): 'coque' | 'capsule' | null {
     return this.abri.sorte
@@ -162,10 +162,22 @@ export class Gestes {
   }
   /** 0..1 : où en est le dash que l'aspiration rallume */
   get chargeFrac(): number {
-    return this.ajouts.has('charge') ? this.charge / G.chargeGouttes : 0
+    return this.ajouts.has('charge') ? this.charge / this.plein : 0
   }
 
   // ---- Les outils -------------------------------------------------------------
+
+  /** gouttes à boire pour rallumer un dash, en particules */
+  private get plein(): number {
+    return G.chargeGouttes * this.sim.params.grains
+  }
+
+  /** Le rayon d'une masse de `n` particules au repos : un disque, ou une boule. */
+  private rayonDe(n: number): number {
+    const s = this.sim
+    const e = s.params.particleSpacing
+    return s.vol ? s.vol.rayon(n, e) : e * Math.sqrt((n * 0.866) / Math.PI)
+  }
 
   private *corps(): Generator<number> {
     const s = this.sim
@@ -363,6 +375,7 @@ export class Gestes {
       }
       s.velX[i] += (vx + (x - s.posX[i]) * 2 - s.velX[i]) * k
       s.velY[i] += (vy + (y - s.posY[i]) * 2 - s.velY[i]) * k
+      if (s.vol) s.vol.velZ[i] += (-s.vol.posZ[i] * 2 - s.vol.velZ[i]) * k
     }
   }
 
@@ -381,7 +394,8 @@ export class Gestes {
       if (s.frozen[i] === 1 || s.gaseous[i] === 1) continue
       const rx = s.posX[i] - s.stats.centroidX
       const ry = s.posY[i] - s.stats.centroidY
-      rang.push({ i, d: rx * v.dx + ry * v.dy - Math.abs(ry * v.dx - rx * v.dy) * 0.8 })
+      const la = ry * v.dx - rx * v.dy
+      rang.push({ i, d: rx * v.dx + ry * v.dy - (s.vol ? Math.hypot(la, s.vol.posZ[i]) : Math.abs(la)) * 0.8 })
     }
     if (rang.length < n * 2) return false
     rang.sort((p, q) => q.d - p.d)
@@ -435,7 +449,7 @@ export class Gestes {
     by /= m
     bvx /= m
     bvy /= m
-    const R = s.params.particleSpacing * Math.sqrt((m * 0.866) / Math.PI) * 0.8
+    const R = this.rayonDe(m) * 0.8
     const tenu = this.tenu === 'filament' && !b.servi
 
     if (b.accroche) {
@@ -499,7 +513,7 @@ export class Gestes {
         b.dx = Math.cos(a)
         b.dy = Math.sin(a)
       }
-      const but = Math.max(20, Math.min(d - R, G.brasLong, (b.n / 3) * s.params.particleSpacing * 0.9))
+      const but = Math.max(20, Math.min(d - R, G.brasLong, (b.n / (s.vol ? 7 : 3)) * s.params.particleSpacing * 0.9))
       b.L = Math.min(but, b.L + G.brasVitesse * dt, Math.max(20, tipL + 60))
       if (this.ajouts.has('grappin') && touche >= 2) {
         this.accroche(tx / touche, ty / touche)
@@ -518,7 +532,10 @@ export class Gestes {
       // les rangées se suivent à écart FIXE derrière la pointe : ce qui n'est
       // pas encore sorti reste du corps ordinaire. Le bras coule hors du corps
       // et y rentre — il ne se tasse jamais, sinon il éclaterait en rentrant.
-      const le = R + b.L - Math.floor(s.place[i] / 3) * e * 0.9
+      // à plat, un ruban de trois gouttes de large ; en volume, une corde de sept brins
+      const brins = s.vol ? 7 : 3
+      const brin = s.place[i] % brins
+      const le = R + b.L - Math.floor(s.place[i] / brins) * e * 0.9
       if (le < R * 0.6) {
         if (!tenu) {
           // rentrée : elle rend sa vitesse au corps au lieu de le traverser
@@ -530,7 +547,9 @@ export class Gestes {
         }
         continue
       }
-      const la = ((s.place[i] % 3) - 1) * e * 0.9
+      const tourne = (brin * Math.PI) / 3
+      const la = s.vol ? (brin === 6 ? 0 : Math.cos(tourne) * e) : (brin - 1) * e * 0.9
+      if (s.vol) s.vol.velZ[i] += (((brin === 6 ? 0 : Math.sin(tourne) * e) - s.vol.posZ[i]) * 14 - s.vol.velZ[i]) * k
       const ex = bx + b.dx * le - b.dy * la - s.posX[i]
       const ey = by + b.dy * le + b.dx * la - s.posY[i]
       const d = Math.hypot(ex, ey)
@@ -1050,11 +1069,11 @@ export class Gestes {
     }
     this.charge = Math.max(0, this.charge + n)
     // réserve pleine, la charge attend : boire n'est jamais perdu
-    if (this.charge >= G.chargeGouttes && s.dashBudget < s.dashBudgetMax) {
-      this.charge -= G.chargeGouttes
+    if (this.charge >= this.plein && s.dashBudget < s.dashBudgetMax) {
+      this.charge -= this.plein
       s.dashBudget++
     }
-    this.charge = Math.min(this.charge, G.chargeGouttes)
+    this.charge = Math.min(this.charge, this.plein)
   }
 
   // ---- LES FRONTIÈRES ---------------------------------------------------------
@@ -1062,7 +1081,8 @@ export class Gestes {
   /** les gouttes de la surface du corps, sur `epaisseur` unités */
   private surface(epaisseur: number, max = Infinity): number[] {
     const s = this.sim
-    const R = 22
+    const vol = s.vol
+    const R = vol ? s.params.particleSpacing * 2.3 : 22
     const cases = new Map<number, number[]>()
     const cle = (x: number, y: number): number => Math.floor(x / R) * 65536 + Math.floor(y / R)
     const tous = [...this.corps()]
@@ -1072,13 +1092,14 @@ export class Gestes {
       if (l) l.push(i)
       else cases.set(c, [i])
     }
-    const autour = (i: number, r: number, f: (j: number, dx: number, dy: number) => boolean | void): boolean => {
+    const autour = (i: number, r: number, f: (j: number, dx: number, dy: number, dz: number) => boolean | void): boolean => {
       for (let ox = -1; ox <= 1; ox++)
         for (let oy = -1; oy <= 1; oy++)
           for (const j of cases.get(cle(s.posX[i] + ox * R, s.posY[i] + oy * R)) ?? []) {
             const dx = s.posX[j] - s.posX[i]
             const dy = s.posY[j] - s.posY[i]
-            if (j !== i && dx * dx + dy * dy < r * r && f(j, dx, dy)) return true
+            const dz = vol ? vol.posZ[j] - vol.posZ[i] : 0
+            if (j !== i && dx * dx + dy * dy + dz * dz < r * r && f(j, dx, dy, dz)) return true
           }
       return false
     }
@@ -1089,12 +1110,14 @@ export class Gestes {
       let n = 0
       let sx = 0
       let sy = 0
-      autour(i, R, (_j, dx, dy) => {
+      let sz = 0
+      autour(i, R, (_j, dx, dy, dz) => {
         n++
         sx += dx
         sy += dy
+        sz += dz
       })
-      const e = n === 0 ? 99 : Math.hypot(sx, sy) / n
+      const e = n === 0 ? 99 : (vol ? Math.hypot(sx, sy, sz) : Math.hypot(sx, sy)) / n
       ecart.push({ i, e })
       if (e > R * 0.24) bord[i] = 1
     }
@@ -1155,7 +1178,7 @@ export class Gestes {
     if (sorte === 'capsule') {
       const c: { i: number; d: number }[] = []
       for (const i of this.corps())
-        if (s.marque[i] !== MARQUE_COQUE) c.push({ i, d: Math.hypot(s.posX[i] - s.stats.centroidX, s.posY[i] - s.stats.centroidY) })
+        if (s.marque[i] !== MARQUE_COQUE) c.push({ i, d: s.vol ? Math.hypot(s.posX[i] - s.stats.centroidX, s.posY[i] - s.stats.centroidY, s.vol.posZ[i]) : Math.hypot(s.posX[i] - s.stats.centroidX, s.posY[i] - s.stats.centroidY) })
       c.sort((a, b) => a.d - b.d)
       for (const { i } of c.slice(0, Math.round(s.playerCount * G.capsuleGaz))) s.marque[i] = MARQUE_COEUR
     }
@@ -1221,6 +1244,7 @@ export class Gestes {
       s.velY[best] = ny
       s.posX[best] = s.stats.centroidX + v.dx * (bordD + 16)
       s.posY[best] = s.stats.centroidY + v.dy * (bordD + 16)
+      if (s.vol) s.vol.pose(best, 0)
       s.kind[best] = KIND_FREE
       s.marque[best] = MARQUE_RIEN
       s.cooldown[best] = p.reabsorbCooldown * s.reabsorbFactor
@@ -1268,6 +1292,7 @@ export class Gestes {
         // le gaz reste au centre : c'est l'eau qui touche la coque
         s.velX[i] += (s.stats.centroidX - s.posX[i]) * 6 * dt
         s.velY[i] += (s.stats.centroidY - s.posY[i]) * 6 * dt
+        if (s.vol) s.vol.velZ[i] -= s.vol.posZ[i] * 6 * dt
       }
     }
     a.vx += (s.stats.velX - a.vx) * Math.min(1, 40 * dt)

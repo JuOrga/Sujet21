@@ -1,0 +1,112 @@
+{
+  "name": "Le dépôt de givre",
+  "code": "21-F",
+  "journal": "Le givre des plaques n’est pas du givre : c’est le [produit]. Ce que les évents arrachent perle sur les parois froides, puis rejoint la masse principale. [Rien ne se perd]. Ça m’inquiète, sans que je sache dire pourquoi. — Quart d’observation",
+  "bounds": {
+    "minX": -1200,
+    "minY": -750,
+    "maxX": 1200,
+    "maxY": 750
+  },
+  "spawn": {
+    "x": -950,
+    "y": 0,
+    "n": 900
+  },
+  "exit": {
+    "minX": 1040,
+    "minY": -120,
+    "maxX": 1180,
+    "maxY": 120
+  },
+  "boxes": [
+    {
+      "minX": -460,
+      "minY": -750,
+      "maxX": -420,
+      "maxY": 750,
+      "material": 5
+    },
+    {
+      "minX": -220,
+      "minY": -750,
+      "maxX": -160,
+      "maxY": -280,
+      "material": 4
+    },
+    {
+      "minX": -220,
+      "minY": 280,
+      "maxX": -160,
+      "maxY": 750,
+      "material": 4
+    },
+    {
+      "minX": 180,
+      "minY": -480,
+      "maxX": 260,
+      "maxY": -120,
+      "material": 2
+    },
+    {
+      "minX": 330,
+      "minY": 140,
+      "maxX": 410,
+      "maxY": 500,
+      "material": 2
+    },
+    {
+      "minX": 680,
+      "minY": -750,
+      "maxX": 720,
+      "maxY": 750,
+      "material": 5
+    },
+    {
+      "minX": 850,
+      "minY": -750,
+      "maxX": 910,
+      "maxY": -380,
+      "material": 4
+    }
+  ],
+  "sponges": [],
+  "labels": [
+    {
+      "x": -440,
+      "y": 320,
+      "text": "ÉVENT",
+      "tone": "grille"
+    },
+    {
+      "x": -190,
+      "y": 520,
+      "text": "DÉPÔT DE GIVRE",
+      "tone": "froid"
+    },
+    {
+      "x": 220,
+      "y": -300,
+      "text": "HYDROPHOBE",
+      "tone": "phobe"
+    },
+    {
+      "x": 700,
+      "y": 320,
+      "text": "ÉVENT",
+      "tone": "grille"
+    },
+    {
+      "x": 880,
+      "y": -560,
+      "text": "DÉPÔT",
+      "tone": "froid"
+    },
+    {
+      "x": 1110,
+      "y": 0,
+      "text": "SAS",
+      "tone": "sas"
+    }
+  ]
+}
