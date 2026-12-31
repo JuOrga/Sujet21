@@ -102,7 +102,8 @@ def ecrit(nom, c, n, o, r, m, h, q=2048):
     def t(a): 
         im = Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)); return im if im.size[0] == q else im.resize((q, q), Image.LANCZOS)
     hh = (h - h.min()) / max(1e-6, h.max() - h.min())
-    t(c).save(f'{SORTIE}/{nom}_c.png'); t(n * .5 + .5).save(f'{SORTIE}/{nom}_n.png'); t(np.stack([o, r, m, hh], -1)).save(f'{SORTIE}/{nom}_o.png'); print(nom, 'fait')
+# les normales veulent plus de soin : une marche de compression s'y voit en facettes
+    t(c).save(f'{SORTIE}/{nom}_c.webp', quality=88, method=6); t(n * .5 + .5).save(f'{SORTIE}/{nom}_n.webp', quality=95, method=6); t(np.stack([o, r, m, hh], -1)).save(f'{SORTIE}/{nom}_o.webp', quality=88, method=6); print(nom, 'fait')
 def mele(a, b, m): return a * (1 - m[..., None]) + np.asarray(b, np.float32) * m[..., None]
 def rayures(n, graine, nb):
     r = R(graine); im = Image.new('L', (n, n)); d = ImageDraw.Draw(im)

@@ -28,3 +28,4 @@ static func nappe(col: Color, genre: int, taille: Vector2, force := 1.0, allure 
 	var m := ShaderMaterial.new(); m.shader = load("res://shaders/zone.gdshader")
 	for k in [["teinte", col], ["genre", genre], ["taille", taille], ["force", force], ["allure", allure]]: m.set_shader_parameter(k[0], k[1])
 	return m
+static func givre() -> ShaderMaterial: var m := matiere("givre", Color(0.35, 0.75, 1.0), 0.12, 0.0, 1.3); m.set_shader_parameter("teinte", Color(0.52, 0.66, 0.78)); return m

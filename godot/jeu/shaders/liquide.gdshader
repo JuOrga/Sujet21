@@ -64,7 +64,7 @@ void fragment() {
 	float crac = gl * smoothstep(0.10, 0.0, d1 - d0); coeur += vec3(0.55, 0.8, 0.95) * crac * 0.20;
 	vec3 bl = vec3(0.70, 0.85, 0.95); float bu = bout * smoothstep(0.55, 0.8, texture(bruits, q.xz * 2.2 + TIME * vec2(0.13, 0.21)).b); 
 	coeur += vec3(1.0, 0.45, 0.16) * bout * 0.10 + bl * bu * 0.25;
-	float ecume = smoothstep(0.62, 0.9, r2.x * 0.5 + vv * 0.75) * (1.0 - gl) * 0.35;
+	float ecume = smoothstep(0.80, 1.15, r2.x * 0.6 + vv * 0.62) * (1.0 - gl) * 0.12 * smoothstep(0.08, 0.22, h.x); // jamais sur une goutte : elle deviendrait une perle blanche
 	coeur += vec3(0.65, 0.30, 1.0) * ion * (0.6 + 0.8 * caustique(q.xz * 1.4, TIME * 5.0));
 	float voile = clamp(givre * 0.75 + ecume + crac * 0.25 + gl * 0.10, 0.0, 0.9);
 	ALBEDO = mix(vec3(0.0), bl, voile); EMISSION = fond * trans * (1.0 - voile) * (1.0 - fr * 0.6) + coeur; ROUGHNESS = mix(mix(0.035, 0.13, gl), 0.6, givre); METALLIC = 0.0; SPECULAR = 0.62;

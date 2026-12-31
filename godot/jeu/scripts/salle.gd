@@ -25,7 +25,7 @@ var caches: Array[Dictionary] = []
 var pales: Node3D
 var lueur_sas: ShaderMaterial
 var lampes: Array[Light3D] = []
-var eponge: MeshInstance3D
+var eponge: MeshInstance3D; var tapis: MeshInstance3D
 var cedees := -1
 var carte: Image
 
@@ -198,7 +198,7 @@ func _froid(q: Dictionary, i: int) -> void:
 		f.pose(self, gel); g.pose(self, Matieres.metal("bride", Color(0.35, 0.40, 0.45), 0.4, 0.5, 0.8, 0.7))
 	else:
 		var k := minf(1.0, largeur(c) / 46.0)
-		pose_maille(c, PackedVector2Array([Vector2(1, 9), Vector2(0, 66), Vector2(5 * k, 78), Vector2(14 * k, 84)]), Matieres.matiere("givre", Color(0.35, 0.75, 1.0), 0.18, 0.0, 1.3))
+		pose_maille(c, PackedVector2Array([Vector2(1, 9), Vector2(0, 66), Vector2(5 * k, 78), Vector2(14 * k, 84)]), Matieres.givre())
 	_halo(c[0], Color(0.45, 0.8, 1.0), 0.8); _brume(q, Color(0.75, 0.9, 1.0, 0.16), 0.10)
 
 ## Le nuage bas des plaques froides et des chaudières.
@@ -274,18 +274,18 @@ func _miroir(q: Dictionary, i: int) -> void:
 	var c := [s.contour_boite(i)]; pose_maille(c, PackedVector2Array([Vector2(-2, 0), Vector2(-2, 9), Vector2(0, 11)]), Matieres.sombre(), true, false)
 	pose_maille(c, PackedVector2Array([Vector2(0, 11), Vector2(0, 80), Vector2(2.5, 84)]), Matieres.shader("miroir", "metal", {"teinte": Color(0.86, 0.90, 0.93), "rugueux": 0.10, "usure": 0.0, "metal": 1.0, "t_n": Matieres.tex("givre_n")}))
 
+## L'éponge a deux âges : poreuse, un tapis bas où l'on s'enfonce et qui boit ;
+## gorgée, un bloc plein qui barre la route. On ne relève que ce qui est gorgé.
 func maj_eponges(force := false) -> void:
 	if liste("sponges").is_empty(): return
-	var r := s.eponges(false); if r.is_empty():
-		if cedees < 0 and force: _tranche_eponge(s.fond(liste("sponges").map(func(e: Dictionary) -> PackedVector2Array: return rect({minX = e.minX, minY = e.minY, maxX = e.minX + e.cols * e.cellSize, maxY = e.minY + e.rows * e.cellSize}))))
-		return
-	if int(r.cedees) == cedees and not force: return
-	cedees = r.cedees; _tranche_eponge(s.eponges(true).contours)
+	if tapis == null: tapis = _tranche_eponge(s.fond(liste("sponges").map(func(e: Dictionary) -> PackedVector2Array: return rect({minX = e.minX, minY = e.minY, maxX = e.minX + e.cols * e.cellSize, maxY = e.minY + e.rows * e.cellSize}))), 26.0, "eponge", Color.WHITE)
+	var r := s.eponges(false); if r.is_empty() or (int(r.cedees) == cedees and not force): return
+	cedees = r.cedees; if eponge: eponge.queue_free(); eponge = null
+	if cedees > 0: eponge = _tranche_eponge(s.eponges(true).contours, 75.0, "eponge_pleine", Color(0.36, 0.42, 0.48))
 
-func _tranche_eponge(c: Array) -> void:
-	if eponge: eponge.queue_free()
-	# arrondie des deux côtés : ses trous sont mangés, pas découpés
-	var doux := s.gonfle(s.gonfle(s.gonfle(c, 5), -11), 6); eponge = pose_maille(doux, PackedVector2Array([Vector2(-1, 0), Vector2(0, 50), Vector2(2, 62), Vector2(6, 71), Vector2(10, 75)]), Matieres.matiere("eponge", Color.BLACK, 0.0, 0.06, 1.7))
+func _tranche_eponge(c: Array, haut: float, cle: String, teinte: Color) -> MeshInstance3D:
+	var m := Matieres.shader("m_" + cle, "matiere", Matieres.trio("t", "eponge")); m.set_shader_parameter("vie", 0.06); m.set_shader_parameter("echelle", 1.7); m.set_shader_parameter("teinte", teinte); m.set_shader_parameter("satin", 0.0 if haut < 50.0 else 0.8)
+	return pose_maille(s.gonfle(s.gonfle(s.gonfle(c, 5), -11), 6), PackedVector2Array([Vector2(-1, 0), Vector2(0, haut * 0.66), Vector2(2, haut * 0.83), Vector2(6, haut * 0.95), Vector2(10, haut)]), m)
 
 # ---- les machines ----------------------------------------------------------------
 
@@ -349,7 +349,7 @@ func _mecanismes() -> void:
 		f.tour(t * Transform3D(Basis(Vector3.BACK, -PI * 0.5), Vector3(-0.04, 0.44, 0)), PackedVector2Array([Vector2(0.085, 0), Vector2(0.085, 0.10), Vector2(0.06, 0.13), Vector2(0.045, 0.09)]), 20); f.pose(self, Matieres.metal("canon", Color(0.32, 0.07, 0.05), 0.4, 0.7, 0.6))
 	for q: Dictionary in liste("cibles"):
 		var r: float = maxf(0.12, float(q.get("r", 22.0)) * 0.01); var t := Transform3D(Basis(), m3(q.x, q.y)); var f := Forge.new(); f.tour(t, PackedVector2Array([Vector2(r + 0.07, 0), Vector2(r + 0.07, 0.32), Vector2(r + 0.02, 0.40), Vector2(r * 0.86, 0.36)]), 32); f.pose(self, Matieres.acier())
-		var g := Forge.new(); g.tour(t, PackedVector2Array([Vector2(r * 0.9, 0.36), Vector2(r * 0.6, 0.44), Vector2(0, 0.47)]), 28, true); var m := Matieres.shader("cible%d" % cibles.size(), "lueur", {"teinte": Color(1.0, 0.2, 0.12), "force": 1.2}); g.pose(self, m, false)
+		var g := Forge.new(); g.tour(t, PackedVector2Array([Vector2(r * 0.9, 0.36), Vector2(r * 0.6, 0.44), Vector2(0, 0.47)]), 28, true); var m := Matieres.shader("cible%d" % cibles.size(), "lueur", {"teinte": Color(1.0, 0.2, 0.12), "force": 0.55}); g.pose(self, m, false)
 		var o := OmniLight3D.new(); o.light_color = Color(0.3, 1.0, 0.5); o.light_energy = 0.0; o.omni_range = 2.5; o.position = m3(q.x, q.y, 0.9); add_child(o); cibles.append({mat = m, lampe = o, allumee = false})
 	var i := 0
 	for q: Dictionary in liste("portes"):
@@ -389,7 +389,7 @@ func _etiquettes() -> void:
 	var po: Font = load("res://polices/michroma-400-latin.ttf")
 	for q: Dictionary in liste("labels"):
 		var t := str(q.get("text", "")).strip_edges(); if t == "": continue
-		var l := Label3D.new(); l.text = t; l.font = po; l.font_size = 64; l.pixel_size = 0.0024; l.outline_size = 0; l.shaded = true; l.double_sided = false; l.modulate = Color(TONS.get(q.get("tone", ""), Color(0.72, 0.80, 0.84)), 0.80); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if t.length() > 26 else TextServer.AUTOWRAP_OFF; l.width = 1500.0
+		var l := Label3D.new(); l.text = t; l.font = po; l.font_size = 64; l.pixel_size = 0.0024; l.outline_size = 26; l.outline_modulate = Color(0.01, 0.015, 0.02, 0.85); l.shaded = false; l.double_sided = false; l.modulate = Color(TONS.get(q.get("tone", ""), Color(0.72, 0.80, 0.84)), 0.80); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if t.length() > 26 else TextServer.AUTOWRAP_OFF; l.width = 1500.0
 		l.rotation.x = -PI * 0.5; l.position = m3(q.x, q.y, (H + 0.012) if mur(q.x, q.y) < -0.02 else 0.018); l.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC; add_child(l)
 
 func _lumieres() -> void:
@@ -457,7 +457,7 @@ func maj(e: Dictionary, dt: float) -> void:
 	for i in mini(eclats.size(), e.eclats.size()): eclats[i].visible = not e.eclats[i]; eclats[i].rotation.y = t * 0.8
 	for i in cibles.size():
 		var on: bool = e.cibles[i]; if on == cibles[i].allumee: continue
-		cibles[i].allumee = on; cibles[i].mat.set_shader_parameter("teinte", Color(0.25, 1.0, 0.45) if on else Color(1.0, 0.2, 0.12)); cibles[i].mat.set_shader_parameter("force", 3.2 if on else 1.2); cibles[i].lampe.light_energy = 2.2 if on else 0.0
+		cibles[i].allumee = on; cibles[i].mat.set_shader_parameter("teinte", Color(0.25, 1.0, 0.45) if on else Color(1.0, 0.2, 0.12)); cibles[i].mat.set_shader_parameter("force", 2.0 if on else 0.55); cibles[i].lampe.light_energy = 2.2 if on else 0.0
 	for i in souffles.size(): souffles[i].set_shader_parameter("actif", 1.0 if e.chasses[i] else 0.0)
 	for i in mini(conduits.size(), e.rails.size()): conduits[i].set_shader_parameter("lueur", 0.8 if e.rails[i] else 0.03)
 	for i in coupelles.size(): var k: float = e.coupelles[i]; coupelles[i].eau.visible = k > 0.02; coupelles[i].eau.position.y = 0.05 + 0.11 * k

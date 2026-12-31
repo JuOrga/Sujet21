@@ -13,7 +13,7 @@ func _ready() -> void:
 	env.adjustment_enabled = true; env.adjustment_contrast = 1.06; env.adjustment_saturation = 1.08
 	soleil.rotation = Vector3(deg_to_rad(-52), deg_to_rad(-38), 0); soleil.light_color = Color(0.72, 0.84, 1.0); soleil.light_energy = 0.55; soleil.light_angular_distance = 0.4; soleil.shadow_enabled = true; soleil.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL; soleil.directional_shadow_max_distance = 60.0; soleil.shadow_blur = 0.6; soleil.shadow_bias = 0.03; add_child(soleil)
 
-func ambiance(a: float) -> void: env.ambient_light_energy = lerpf(0.10, 0.75, clampf(a, 0.0, 1.0)); soleil.light_energy = lerpf(0.12, 0.95, clampf(a, 0.0, 1.0))
+func ambiance(a: float) -> void: env.ambient_light_energy = lerpf(0.22, 1.05, clampf(a, 0.0, 1.0)); soleil.light_energy = lerpf(0.2, 1.15, clampf(a, 0.0, 1.0))
 
 ## 0 légère (Steam Deck), 1 belle, 2 tout allumé
 func qualite(q: int, vp: Viewport) -> void:

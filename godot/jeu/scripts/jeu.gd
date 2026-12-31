@@ -4,15 +4,17 @@ extends Node3D
 ## du joueur et raconter ce qui arrive.
 
 const LEVIERS := ["glaceTir", "glaceTirVitesse", "dashs", "rosee", "sasPortee", "reabsorption", "peageVapeur", "rebondGlace", "priseEponge", "seuilDispersion", "bascule", "perteVapeur", "perteGrille", "priseSasGlace", "glisseGlace", "vitesseJet", "debitJet", "visee", "froid", "primeGlace"]
-var s := Sujet21.new(); var salle: Salle; var corps := Corps.new(); var regard := Regard.new(); var monde := Monde.new(); var ui := Ui.new(); var mains := Mains.new(); var sons := Sons.new()
+var s := Sujet21.new(); var salle: Salle; var corps := Corps.new(); var signes := Signes.new(); var choc_avant := 0.0; var v_avant := Vector2.ZERO; var regard := Regard.new(); var monde := Monde.new(); var ui := Ui.new(); var mains := Mains.new(); var sons := Sons.new()
 var reglages := {qualite = 1, echelle = 1.0, plein = false, son = 0.8, musique = 0.55, compteur = false}
 var catalogue: Array = []; var parcours: Array = []; var rang := -1; var courante := {}; var joue := false; var fini := 0.0; var fin := ""; var fuites := 0; var faites := {}; var froid := 0.0
-var cartes: Array = []; var gestes: Array = []; var gel := false; var equipe: Array = []; var bannies: Array = []; var bans := 2; var relances := 2; var bourse := 0.0; var table: Array = []
-var avant_ecran := ""; var zoom := 1.0; var e := {}; var visee: MeshInstance3D; var t_titre := 0.0; var lent := 1.0; var ms := 0.0; var pilote: Array = []; var n_image := 0; var essai := {}
+var cartes: Array = []; var choisies: Array = [] ## celles de l'atelier, gardées d'une descente à l'autre
+var gestes: Array = []; var gel := false; var equipe: Array = []; var bannies: Array = []; var bans := 2; var relances := 2; var bourse := 0.0; var table: Array = []
+var avant_ecran := ""; var zoom := 1.0; var e := {}; var visee: MeshInstance3D; var t_titre := 0.0; var lent := 1.0; var ms := 0.0; var essai := {} ## réglages de la ligne de commande : banc d'essai, voir essai.gd
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args(): if "=" in a: essai[a.get_slice("=", 0)] = a.substr(a.find("=") + 1)
-	_lit(); catalogue = s.cartes(); add_child(monde); add_child(corps); add_child(regard); add_child(sons); add_child(ui); ui.ordre.connect(_ordre); _applique()
+	if not essai.is_empty(): var b := Essai.new(); b.jeu = self; b.process_priority = -1; add_child(b)
+	_lit(); catalogue = s.cartes(); add_child(monde); add_child(corps); add_child(signes); add_child(regard); add_child(sons); add_child(ui); ui.ordre.connect(_ordre); _applique()
 	visee = MeshInstance3D.new(); visee.mesh = ImmediateMesh.new(); visee.material_override = Matieres.shader("visee", "visee"); visee.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; visee.custom_aabb = AABB(Vector3(-200, -5, -200), Vector3(400, 10, 400)); add_child(visee)
 	parcours = _dossier("res://niveaux/parcours"); get_window().files_dropped.connect(_depose); DirAccess.make_dir_recursive_absolute(_mes_niveaux())
 	if essai.has("salle"): _ouvre({chemin = essai.salle}); return
@@ -37,28 +39,33 @@ func _ouvre(q: Dictionary, decor := false) -> bool:
 	if not decor: ui.joue(str(r.niveau.get("name", "")), str(r.niveau.get("code", ""))); sons.met("cuve-glaciale-v2" if not salle.liste("boxes").filter(func(b: Dictionary) -> bool: return int(b.material) == 4).is_empty() else "cuve-tiede-v2"); if r.rejets.size() > 0: print("rejets : ", r.rejets)
 	return true
 func _pose() -> void:
-	s.demarre(PackedStringArray(cartes), PackedStringArray(gestes), PackedStringArray(equipe), 1.0, gel); s.refroidit(froid); corps.prepare(s); salle.cedees = -1; salle.maj_eponges(true); fini = 0.0; fin = ""; e = s.etat(); sons.coupe(); lent = 1.0
+	s.demarre(PackedStringArray(cartes), PackedStringArray(gestes), PackedStringArray(equipe), 1.0, gel); s.refroidit(froid); corps.prepare(s); signes.prepare(s, salle); salle.cedees = -1; salle.maj_eponges(true); fini = 0.0; fin = ""; e = s.etat(); sons.coupe(); lent = 1.0
 func _recommence() -> void:
 	# les surchauffeurs, les portes et les cachettes ont changé d'aspect : on remonte la salle
 	_ouvre(courante)
 
 func _process(dt: float) -> void:
-	n_image += 1; dt = minf(dt, 0.05); mains.jeu = self; if salle == null: return
-	_scene()
+	dt = minf(dt, 0.05); mains.jeu = self; if salle == null: return
 	var c := {}; var actif := joue and ui.nom == ""
 	if actif or not joue:
 		if actif: c = mains.lit(regard, e, essai.get("souris", get_viewport().get_mouse_position()))
 		if mains.continuer: mains.continuer = false; if actif and e.assez: s.conclut()
-		if joue or n_image % 1 == 0: var t0 := Time.get_ticks_usec(); s.image(dt, c); ms = lerpf(ms, (Time.get_ticks_usec() - t0) / 1000.0, 0.05); e = s.etat()
+		var t0 := Time.get_ticks_usec(); s.image(dt, c); ms = lerpf(ms, (Time.get_ticks_usec() - t0) / 1000.0, 0.05); e = s.etat()
 		salle.maj(e, dt)
 		if joue: sons.suit(e, actif and c.get("appuie", false) and e.etat == "eau", dt)
 		if actif: _suit_fin(dt)
 	if joue: regard.cible = Vector2(e.x, e.y) + Vector2(e.vx, e.vy).limit_length(400.0) * 0.45; regard.champ_but = clampf((820.0 + e.rayon * 2.2 + Vector2(e.vx, e.vy).length() * 0.5) * zoom, 500.0, 3200.0)
 	else: t_titre += dt; var b := salle.bornes; regard.cible = b.get_center() + Vector2(cos(t_titre * 0.05) * b.size.x * 0.22, sin(t_titre * 0.07) * b.size.y * 0.16); regard.champ_but = b.size.y * 0.55
 	if e.choc > 140.0: regard.secousse = maxf(regard.secousse, minf(0.8, e.choc / 700.0))
-	regard.maj(dt); corps.maj(e, regard.vue(), dt); _vise(c if actif else {})
+	regard.maj(dt); corps.maj(e, regard.vue(), dt); _choc(); signes.maj(e, e.choc > choc_avant + 40.0, dt); choc_avant = e.choc; _vise(c if actif else {})
 	if joue: ui.maj(e, mains.manette, _conseil())
 	ui.h.ips.text = "%d images/s · physique %.1f ms" % [Engine.get_frames_per_second(), ms] if reglages.compteur else ""
+
+## La bibliothèque ne mesure le choc que pour la glace ; en eau, c'est la
+## vitesse perdue d'une image à l'autre qui le dit.
+func _choc() -> void:
+	var v := Vector2(e.vx, e.vy); if e.etat == "eau" and e.temps > 0.5 and (v - v_avant).length() > 45.0 and v.length() < v_avant.length(): e.choc = maxf(e.choc, (v - v_avant).length() * 2.5)
+	v_avant = v
 
 func _suit_fin(dt: float) -> void:
 	if fin == "" and e.gagne: fin = "gagne"; sons.joue("sting-collecte", -3.0)
@@ -110,7 +117,7 @@ func _salles(message := "") -> void:
 func _descend(i: int) -> void: rang = i; _garde(); _ouvre(parcours[i])
 func _ordre(quoi: String, x: Variant) -> void:
 	match quoi:
-		"descend": cartes = cartes if essai.has("cartes") else []; bannies = []; bans = 2; relances = 2; bourse = 0.0; froid = 0.0; _descend(0)
+		"descend": cartes = choisies.duplicate(); bannies = []; bans = 2; relances = 2; bourse = 0.0; froid = 0.0; _descend(0)
 		"reprend": _descend(clampi(rang, 0, parcours.size() - 1))
 		"suite": _descend(rang + 1)
 		"joue": rang = parcours.find(x) if parcours.has(x) else -1; _ouvre(x)
@@ -126,10 +133,11 @@ func _ordre(quoi: String, x: Variant) -> void:
 			if x[2] == "gel": gel = x[1]
 			else:
 				var l := gestes if x[2] == "geste" else cartes; l.erase(x[0]); if x[1]: l.append(x[0])
+				if x[2] == "carte": choisies = cartes.duplicate()
 				# le dernier geste pris est celui qu'on a en main
 				if x[2] == "geste": equipe.erase(x[0]); if x[1]: equipe.append(x[0])
 			s.tient(PackedStringArray(gestes), PackedStringArray(equipe)); _garde()
-		"tous": gestes = ui.donnees.gestes.map(func(g: Dictionary) -> String: return g.id) if x else []; equipe = []; gel = x; cartes = [] if not x else cartes; s.tient(PackedStringArray(gestes), PackedStringArray(equipe)); _garde(); ui.atelier(catalogue, cartes, gestes, gel, _agit)
+		"tous": gestes = ui.donnees.gestes.map(func(g: Dictionary) -> String: return g.id) if x else []; equipe = []; gel = x; cartes = [] if not x else cartes; choisies = cartes.duplicate(); s.tient(PackedStringArray(gestes), PackedStringArray(equipe)); _garde(); ui.atelier(catalogue, cartes, gestes, gel, _agit)
 		"regle": reglages[x[0]] = x[1]; _applique(); _garde(); ui.reglages(reglages)
 		"prend":
 			if x != null: cartes.append(x.carte.id); bourse -= x.prix; sons.joue("sting-record", -6.0)
@@ -173,42 +181,15 @@ func _qualite_salle() -> void:
 	if salle: for l in salle.lampes: if l.has_meta("ombre"): l.shadow_enabled = l.get_meta("ombre") and (reglages.qualite > 0 or l == salle.lampes.filter(func(x: Light3D) -> bool: return x.has_meta("ombre"))[0])
 func _garde() -> void:
 	if essai.size() > 0: return
-	var f := FileAccess.open("user://partie.json", FileAccess.WRITE); if f: f.store_string(JSON.stringify({reglages = reglages, faites = faites, fuites = fuites, cartes = cartes, gestes = gestes, equipe = equipe, gel = gel, rang = rang, bourse = bourse}))
+	var f := FileAccess.open("user://partie.json", FileAccess.WRITE); if f: f.store_string(JSON.stringify({reglages = reglages, faites = faites, fuites = fuites, cartes = cartes, choisies = choisies, gestes = gestes, equipe = equipe, gel = gel, rang = rang, bourse = bourse}))
 func _lit() -> void:
 	if essai.size() > 0 or not FileAccess.file_exists("user://partie.json"):
 		# premier lancement : le Steam Deck part sur l'image légère
 		if OS.get_environment("SteamDeck") == "1": reglages.qualite = 0; reglages.plein = true
 		if essai.has("q"): reglages.qualite = int(essai.q)
 		if essai.has("gestes"): gestes = Array(str(essai.gestes).split(",", false))
-		if essai.has("cartes"): cartes = Array(str(essai.cartes).split(",", false))
+		if essai.has("cartes"): cartes = Array(str(essai.cartes).split(",", false)); choisies = cartes.duplicate()
 		return
 	var j: Variant = JSON.parse_string(FileAccess.get_file_as_string("user://partie.json")); if not j is Dictionary: return
 	for k in reglages: if j.get("reglages", {}).has(k): reglages[k] = type_convert(j.reglages[k], typeof(reglages[k]))
-	faites = j.get("faites", {}); fuites = int(j.get("fuites", 0)); cartes = j.get("cartes", []); gestes = j.get("gestes", []); equipe = j.get("equipe", []); gel = j.get("gel", false); rang = int(j.get("rang", -1)); bourse = j.get("bourse", 0.0)
-
-# ---- le banc : de VRAIS événements écrits dans un fichier (essai=scene.json), pour jouer
-# et filmer sans mains. Chaque ligne : {n: image, …} avec souris, clic, relache, touche,
-# leve, bouton, axe, vue. Le rendu ne tourne que pour les images gardées.
-func _scene() -> void:
-	if not essai.has("scene"): return
-	if pilote.is_empty(): pilote = JSON.parse_string(FileAccess.get_file_as_string(essai.scene))
-	var proche := false
-	for q: Dictionary in pilote:
-		if q.has("vue") and n_image <= int(q.n) and n_image >= int(q.n) - 4: proche = true
-		if q.has("film") and n_image >= int(q.n) and n_image <= int(q.a): proche = true
-		if int(q.n) == n_image: _evenement(q)
-		elif q.has("film") and n_image > int(q.n) and n_image <= int(q.a) and (n_image - int(q.n)) % int(q.pas) == 0: _photo("%s-%05d" % [q.film, (n_image - int(q.n)) / int(q.pas)])
-	RenderingServer.render_loop_enabled = proche
-func _evenement(q: Dictionary) -> void:
-	var ev: InputEvent = null; var g := get_viewport().get_screen_transform()
-	if q.has("dir"): # vers l'angle donné, depuis le corps
-		var z := Vector2(e.x + cos(deg_to_rad(q.dir)) * 260.0, e.y + sin(deg_to_rad(q.dir)) * 260.0); var o := regard.unproject_position(Salle.m3(z.x, z.y, 0.44)); q.souris = [o.x, o.y]
-	if q.has("souris"): ev = InputEventMouseMotion.new(); ev.position = g * Vector2(q.souris[0], q.souris[1]); ev.global_position = ev.position; essai.souris = Vector2(q.souris[0], q.souris[1]); Input.parse_input_event(ev)
-	if q.has("clic") or q.has("relache"): ev = InputEventMouseButton.new(); ev.button_index = int(q.get("clic", q.get("relache"))); ev.pressed = q.has("clic"); ev.position = g * essai.get("souris", Vector2.ZERO); ev.global_position = ev.position; Input.parse_input_event(ev)
-	if q.has("touche") or q.has("leve"): ev = InputEventKey.new(); ev.physical_keycode = OS.find_keycode_from_string(q.get("touche", q.get("leve"))); ev.keycode = ev.physical_keycode; ev.pressed = q.has("touche"); Input.parse_input_event(ev)
-	if q.has("bouton"): ev = InputEventJoypadButton.new(); ev.button_index = int(q.bouton); ev.pressed = q.get("bas", true); Input.parse_input_event(ev)
-	if q.has("axe"): ev = InputEventJoypadMotion.new(); ev.axis = int(q.axe); ev.axis_value = q.val; Input.parse_input_event(ev)
-	if q.has("dit"): print(n_image, " ", ui.nom, " joue=", joue, " t=%.2f x=%.0f y=%.0f v=(%.0f,%.0f) %.2f/%.2f L %s geste=%s dashs=%d fin=%s ms=%.2f" % [e.temps, e.x, e.y, e.vx, e.vy, e.litres, e.base, e.etat, e.gesteNom, e.dashs, fin, ms])
-	if q.has("vue"): _photo(str(q.vue))
-	if q.has("fin"): get_tree().quit()
-func _photo(nom_f: String) -> void: await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/%s.png" % [essai.get("sortie", "/tmp"), nom_f])
+	faites = j.get("faites", {}); fuites = int(j.get("fuites", 0)); cartes = j.get("cartes", []); choisies = j.get("choisies", []); gestes = j.get("gestes", []); equipe = j.get("equipe", []); gel = j.get("gel", false); rang = int(j.get("rang", -1)); bourse = j.get("bourse", 0.0)

@@ -131,9 +131,9 @@ public:
 		gd::Dictionary r; I ced = 0; geo::Chemins c; if (!p) return r;
 		for (auto &s : p->sim->sponges->v) {
 			I co = (I)s->def->cols, n = s->saturation->taille(), av = ced; double e = s->def->cellSize, x = s->def->minX, y = s->def->minY;
-			for (I k = 0; k < n; k++) if (!s->isSolid((double)k)) ced++;
+			for (I k = 0; k < n; k++) if (s->isSolid((double)k)) ced++;
 			if (!dessine) continue;
-			if (ced == av) { c.push_back(geo::rectangle(x, y, x + co * e, y + (n / co) * e)); continue; }
+			if (ced == av) continue; if (ced - av == n) { c.push_back(geo::rectangle(x, y, x + co * e, y + (n / co) * e)); continue; }
 			for (I l = 0; l < n / co; l++) for (I k = 0; k < co; k++) { I d = k; while (k < co && s->isSolid((double)(l * co + k))) k++; if (k > d) c.push_back(geo::rectangle(x + d * e, y + l * e, x + k * e, y + (l + 1) * e)); }
 		}
 		r["cedees"] = (int64_t)ced; if (dessine) r["contours"] = contours(geo::union_(c)); return r;
