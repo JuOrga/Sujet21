@@ -25,6 +25,8 @@ func _process(_dt: float) -> void:
 			if h.mem.memoire >= avant and not a.offres[0].get("pris", false): rate("l’Aîné n’a rien pris"); return
 			jeu._ordre("quitte_halte", null)
 		"station":
+			# quitter et revenir : la sauvegarde passe par du JSON, où tout nombre revient à virgule
+			var a := JSON.stringify(h.garde()); h.lit(JSON.parse_string(a)); h.run.grilles = {}; if JSON.stringify(h.garde()) != a: rate("la sauvegarde change en route :\n" + a + "\n" + JSON.stringify(h.garde())); return
 			var c: Array = h.run.choix().filter(func(q: Dictionary) -> bool: return q.manque == ""); if c.is_empty(): rate("rien d’ouvert depuis " + h.run.module); return
 			jeu._ordre("entre", c.pick_random().id)
 		"chemin": jeu._ordre("noeud", h.run.portes().pick_random())

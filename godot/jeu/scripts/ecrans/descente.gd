@@ -111,7 +111,7 @@ func garde() -> Dictionary: return {graine = graine, module = module, rang = ran
 func lit(j: Dictionary) -> void:
 	for k in ["graine", "rang", "vies", "condensat", "franchies", "gagnee"]: set(k, int(j.get(k, get(k))))
 	for k in ["module", "visites", "jouees", "instruments", "depot"]: set(k, j.get(k, get(k)))
-	trace = j.get("trace", []).map(func(x: Variant) -> int: return int(x)); essence = j.get("essence", 1.0)
+	trace = j.get("trace", []).map(func(x: Variant) -> int: return int(x)); essence = j.get("essence", 1.0); if depot.has("cl"): depot.cl = int(depot.cl)
 func en_cours() -> bool: return module != "HUB" or not visites.is_empty()
 
 static func lis_salles(dossiers: Array) -> Array: ## ce que chaque salle demande, lu dans son plan

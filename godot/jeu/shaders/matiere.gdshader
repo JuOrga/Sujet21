@@ -17,6 +17,7 @@ void vertex() {
 	if (vie > 0.0) { float b = textureLod(bruits, wp.xz * 0.35 + TIME * 0.02, 0.0).r; VERTEX += NORMAL * (b - 0.5) * vie * smoothstep(0.15, 0.6, wp.y); }
 }
 void fragment() {
+	if (percee(wp, FRAGCOORD.xy)) discard;
 	vec3 a = abs(wn); a = pow(a, vec3(6.0)); a /= a.x + a.y + a.z;
 	vec2 ux = wp.zy / echelle, uy = wp.xz / echelle, uz = wp.xy / echelle;
 	vec3 c = texture(t_c, ux).rgb * a.x + texture(t_c, uy).rgb * a.y + texture(t_c, uz).rgb * a.z;
@@ -24,7 +25,7 @@ void fragment() {
 	vec3 nx = texture(t_n, ux).xyz * 2.0 - 1.0, ny = texture(t_n, uy).xyz * 2.0 - 1.0, nz = texture(t_n, uz).xyz * 2.0 - 1.0;
 	vec3 w = normalize(wn + 1.0 * (vec3(0.0, nx.y, nx.x) * a.x + vec3(ny.x, 0.0, -ny.y) * a.y + vec3(nz.x, nz.y, 0.0) * a.z));
 	NORMAL = normalize((VIEW_MATRIX * vec4(w, 0.0)).xyz);
-	float g = texture(bruits, wp.xz * 0.2).r; float bas = smoothstep(0.55, 0.05, wp.y);
+	float g = texture(bruits, wp.xz * 0.2).r; float bas = smoothstep(0.9, 0.05, wp.y);
 	float pouls = 0.75 + 0.25 * sin(TIME * 1.7 + g * 9.0);
 	ALBEDO = c * teinte * (0.75 + 0.5 * g) * mix(1.0, 0.5, bas); ROUGHNESS = mix(o.g, 0.12, satin * o.a); METALLIC = o.b; AO = o.r; AO_LIGHT_AFFECT = 0.6; SPECULAR = 0.6;
 	float fr = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);

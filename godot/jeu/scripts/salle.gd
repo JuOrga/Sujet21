@@ -5,7 +5,8 @@ class_name Salle extends Node3D
 ## mètres : cent unités font un mètre). Rien ici ne touche à la physique : on
 ## lit le tableau que la bibliothèque a compris, et on le construit.
 
-const H := 0.95 ## la hauteur des parois ; le corps flotte à mi-hauteur
+const H := 0.95 ## la hauteur DESSINÉE des parois ; `haut` dit la vraie
+const MILIEU := 1.08 ## là où flotte le corps : une boule d'un mètre de rayon, entre le plancher et le plafond de la physique
 const MARGE := 130.0
 const PAROI := 0; const PHILE := 1; const PHOBE := 2; const FROID := 4; const GRILLE := 5; const CHAUD := 6
 const MEMBRANE := 7; const RIDEAU := 8; const SURCHAUFFEUR := 9; const MIROIR := 10; const VIDE := 11; const BAIE := 12
@@ -30,6 +31,10 @@ var cedees := -1
 var carte: Image
 
 static func m3(x: float, y: float, h := 0.0) -> Vector3: return Vector3(x * 0.01, h, -y * 0.01)
+## Les pièces ont été dessinées pour un corps à 0,44 m. La boule est bien plus
+## haute : tout ce qui est à mi-paroi monte avec elle, les pieds s'allongent, et
+## ce qui est posé au sol y reste.
+static func haut(y: float) -> float: return y if y <= 0.10 else 0.10 + (y - 0.10) * 4.2 if y < 0.30 else y + MILIEU - 0.44
 static func rect(r: Dictionary) -> PackedVector2Array: return PackedVector2Array([Vector2(r.minX, r.minY), Vector2(r.maxX, r.minY), Vector2(r.maxX, r.maxY), Vector2(r.minX, r.maxY)])
 static func rond(x: float, y: float, r: float, n := 48) -> PackedVector2Array:
 	var p := PackedVector2Array()
@@ -38,6 +43,7 @@ static func rond(x: float, y: float, r: float, n := 48) -> PackedVector2Array:
 
 func pose_maille(contours: Array, profil: PackedVector2Array, mat: Material, dessus := true, ombre := true, parent: Node3D = self) -> MeshInstance3D:
 	if contours.is_empty(): return null
+	profil = profil.duplicate(); for k in profil.size(): profil[k].y = haut(profil[k].y * 0.01) * 100.0
 	var a := s.maille(contours, profil, dessus, false); if a.is_empty(): return null
 	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 	var x := MeshInstance3D.new(); x.mesh = m; x.material_override = mat; parent.add_child(x)
@@ -86,6 +92,7 @@ func monte(sujet: Sujet21, niveau: Dictionary) -> void:
 			MIROIR: _miroir(q, k)
 		k += 1
 	_sas(); _mecanismes(); _butin(); _etiquettes(); _lumieres(); _decor()
+	for n in get_children(): if n is Node3D and n != pales: n.position.y = haut(n.position.y)
 	maj_eponges(true)
 
 # ---- le socle ------------------------------------------------------------------
@@ -193,7 +200,7 @@ func _froid(q: Dictionary, i: int) -> void:
 		var a := _axe(q); var t: Transform3D = a[0]; var L: float = a[1]; var E: float = a[2]; var n := clampi(int(round(E / 0.24)), 1, 12); var r := minf(0.17, E / n * 0.42); var f := Forge.new(); var g := Forge.new()
 		for k in n:
 			var z := (k + 0.5) / n * E - E * 0.5
-			for y in ([0.24, 0.62] if r > 0.09 else [0.18, 0.42, 0.66]): f.tube(PackedVector3Array([t * Vector3(-L * 0.5 + 0.04, y, z), t * Vector3(L * 0.5 - 0.04, y, z)]), r, 14)
+			for y in ([0.12, 0.24, 0.62] if r > 0.09 else [0.13, 0.20, 0.27, 0.42, 0.66]): f.tube(PackedVector3Array([t * Vector3(-L * 0.5 + 0.04, y, z), t * Vector3(L * 0.5 - 0.04, y, z)]), r, 14)
 		for k in maxi(2, int(L / 0.55) + 1): var x := lerpf(-L * 0.5 + 0.05, L * 0.5 - 0.05, float(k) / maxi(1, int(L / 0.55))); g.pave(t * Transform3D(Basis(), Vector3(x, 0.05, 0)), Vector3(0.06, 0.80, E * 0.98), 0.02)
 		f.pose(self, gel); g.pose(self, Matieres.metal("bride", Color(0.35, 0.40, 0.45), 0.4, 0.5, 0.8, 0.7))
 	else:
@@ -253,9 +260,9 @@ func _rideau(q: Dictionary, i: int) -> void:
 	for x in [-0.5, 0.5]: f.pave(t * Transform3D(Basis(), Vector3(x * L, 0, 0)), Vector3(0.08, 0.94, maxf(E, 0.10) + 0.04), 0.02)
 	f.pave(t * Transform3D(Basis(), Vector3(0, 0.86, 0)), Vector3(L, 0.08, maxf(0.09, minf(E, 0.2))), 0.015); f.pose(self, Matieres.acier())
 	pose_maille([s.contour_boite(i)], PackedVector2Array([Vector2(0, 0), Vector2(0, 1.5)]), Matieres.sombre(), true, false)
-	var n := maxi(2, int(L / 0.105)); var qd := BoxMesh.new(); qd.size = Vector3(L / n * 1.12, 0.82, 0.014); qd.subdivide_height = 5
+	var n := maxi(2, int(L / 0.105)); var qd := BoxMesh.new(); qd.size = Vector3(L / n * 1.12, 1.46, 0.014); qd.subdivide_height = 8
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = qd; mm.instance_count = n
-	for k in n: mm.set_instance_transform(k, t * Transform3D(Basis(Vector3.UP, 0.10 if k % 2 else -0.10), Vector3(-L * 0.5 + (k + 0.5) * L / n, 0.45, 0.02 if k % 2 else -0.02)))
+	for k in n: mm.set_instance_transform(k, t * Transform3D(Basis(Vector3.UP, 0.10 if k % 2 else -0.10), Vector3(-L * 0.5 + (k + 0.5) * L / n, 0.77, 0.02 if k % 2 else -0.02)))
 	var x := MultiMeshInstance3D.new(); x.multimesh = mm; x.material_override = Matieres.shader("rideau", "rideau"); add_child(x)
 
 func _surchauffeur(q: Dictionary, i: int) -> void:
@@ -298,7 +305,7 @@ func _sas() -> void:
 	e.tour(t, PackedVector2Array([Vector2(0.655, 0.082), Vector2(0.625, 0.090), Vector2(0.605, 0.060)]), 64)
 	for k in 3: e.tour(t, PackedVector2Array([Vector2(0.575 - k * 0.085, -0.16 - k * 0.135), Vector2(0.560 - k * 0.085, -0.18 - k * 0.135)]), 48)
 	lueur_sas = Matieres.shader("sas", "lueur", {"teinte": Color(0.35, 1.0, 0.72), "force": 2.6, "pouls": 0.35, "vitesse": 0.5}); e.pose(self, lueur_sas, false)
-	pales = Node3D.new(); pales.position = m3(c.x, c.y, -0.34); add_child(pales); var p := Forge.new()
+	pales = Node3D.new(); pales.position = m3(c.x, c.y, -0.34); add_child(pales); var p := Forge.new(); p.leve = false
 	for k in 7: p.pave(Transform3D(Basis(Vector3.UP, TAU * k / 7) * Basis(Vector3.RIGHT, 0.6), Vector3.ZERO) * Transform3D(Basis(), Vector3(0.26, 0, 0)), Vector3(0.40, 0.014, 0.17), 0.005)
 	p.tour(Transform3D(), PackedVector2Array([Vector2(0.10, -0.06), Vector2(0.10, 0.03), Vector2(0.0, 0.08)]), 20, true); p.pose(pales, Matieres.acier(), false)
 	var o := OmniLight3D.new(); o.light_color = Color(0.35, 1.0, 0.72); o.light_energy = 1.6; o.omni_range = 3.2; o.position = m3(c.x, c.y, 0.55); add_child(o)
@@ -381,7 +388,7 @@ func _butin() -> void:
 		var n := Node3D.new(); n.position = m3(q.x, q.y, 0.44); add_child(n); pastilles.append(n); var x := MeshInstance3D.new(); x.mesh = sph; x.material_override = Matieres.shader("condensat", "metal", {"teinte": Color(0.25, 0.75, 1.0), "rugueux": 0.05, "usure": 0.0, "metal": 0.0, "lueur": Color(0.25, 0.75, 1.0), "force": 1.5, "t_n": Matieres.tex("givre_n")}); n.add_child(x)
 		var h := QuadMesh.new(); h.size = Vector2(0.62, 0.62); h.orientation = PlaneMesh.FACE_Y; var y := MeshInstance3D.new(); y.mesh = h; y.material_override = Matieres.shader("halo_c", "zone", {"genre": 3, "teinte": Color(0.25, 0.7, 1.0), "force": 0.55}); y.position.y = -0.42; y.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.add_child(y)
 	for q: Dictionary in liste("eclats"):
-		var n := Node3D.new(); n.position = m3(q.x, q.y, 0.44); add_child(n); eclats.append(n); var f := Forge.new(); for k in 5: f.tour(Transform3D(Basis(Vector3(cos(k * 2.4), 0, sin(k * 2.4)).normalized(), 0.5 * float(k > 0)), Vector3.ZERO), PackedVector2Array([Vector2(0.0, -0.16), Vector2(0.05, -0.02), Vector2(0.035, 0.10), Vector2(0, 0.20 - k * 0.015)]), 6)
+		var n := Node3D.new(); n.position = m3(q.x, q.y, 0.44); add_child(n); eclats.append(n); var f := Forge.new(); f.leve = false; for k in 5: f.tour(Transform3D(Basis(Vector3(cos(k * 2.4), 0, sin(k * 2.4)).normalized(), 0.5 * float(k > 0)), Vector3.ZERO), PackedVector2Array([Vector2(0.0, -0.16), Vector2(0.05, -0.02), Vector2(0.035, 0.10), Vector2(0, 0.20 - k * 0.015)]), 6)
 		f.pose(n, Matieres.shader("eclat", "metal", {"teinte": Color(1.0, 0.72, 0.35), "rugueux": 0.1, "usure": 0.0, "metal": 0.1, "lueur": Color(1.0, 0.6, 0.2), "force": 1.6, "t_n": Matieres.tex("givre_n")}), false)
 
 const TONS := {"phobe": Color(0.80, 0.52, 1.0), "phile": Color(0.35, 0.95, 0.85), "eponge": Color(0.95, 0.72, 0.35), "sas": Color(0.45, 1.0, 0.75), "froid": Color(0.62, 0.88, 1.0), "chaud": Color(1.0, 0.6, 0.3), "glace": Color(0.62, 0.88, 1.0), "vapeur": Color(1.0, 0.72, 0.5)}
@@ -426,10 +433,10 @@ func _decor() -> void:
 				for x in [-0.35, 0.0, 0.35]: f.pave(t * Transform3D(Basis(), Vector3(w * x, 0, 0)), Vector3(0.06, 0.13, h * 0.8), 0.015)
 				f.pose(self, Matieres.metal("tuyau", Color(0.16, 0.19, 0.22), 0.35, 0.6))
 			"vanne":
-				f.tour(t, PackedVector2Array([Vector2(w * 0.32, 0), Vector2(w * 0.32, 0.05), Vector2(w * 0.12, 0.08), Vector2(w * 0.08, 0.20)]), 24); var p := PackedVector3Array()
-				for k in 24: p.append(t * Vector3(cos(TAU * k / 24) * w * 0.3, 0.21, sin(TAU * k / 24) * w * 0.3))
+				f.tour(t, PackedVector2Array([Vector2(w * 0.32, 0), Vector2(w * 0.32, 0.05), Vector2(w * 0.12, 0.07), Vector2(w * 0.08, 0.09)]), 24); var p := PackedVector3Array()
+				for k in 24: p.append(t * Vector3(cos(TAU * k / 24) * w * 0.3, 0.095, sin(TAU * k / 24) * w * 0.3))
 				f.tube(p, 0.022, 8, true)
-				for k in 3: f.tube(PackedVector3Array([t * Vector3(0, 0.2, 0), t * Vector3(cos(TAU * k / 3) * w * 0.3, 0.21, sin(TAU * k / 3) * w * 0.3)]), 0.016, 6)
+				for k in 3: f.tube(PackedVector3Array([t * Vector3(0, 0.09, 0), t * Vector3(cos(TAU * k / 3) * w * 0.3, 0.095, sin(TAU * k / 3) * w * 0.3)]), 0.016, 6)
 				f.pose(self, Matieres.metal("vanne", Color(0.42, 0.10, 0.07), 0.4, 0.6, 0.6))
 	for q: Dictionary in liste("caches"):
 		var i := caches.size(); var c := [_contour(q)]; var x := pose_maille(c, PackedVector2Array([Vector2(0, 1), Vector2(0, H * 100 - 5), Vector2(5, H * 100 - 1)]), Matieres.paroi("cache", Color(0.92, 0.96, 1.0), i)); if x: caches.append({maille = x, r = Rect2(q.minX, q.minY, q.maxX - q.minX, q.maxY - q.minY), v = 0.0})
@@ -453,7 +460,7 @@ func maj(e: Dictionary, dt: float) -> void:
 	maj_portes(e.portes); maj_eponges()
 	pales.rotation.y -= dt * (1.2 + 9.0 * clampf(float(e.avale) / maxf(0.1, float(e.base)) * 4.0, 0.0, 1.0))
 	var t := Time.get_ticks_msec() * 0.001
-	for i in pastilles.size(): pastilles[i].visible = not e.pastilles[i]; pastilles[i].position.y = 0.44 + sin(t * 1.4 + i) * 0.04
+	for i in pastilles.size(): pastilles[i].visible = not e.pastilles[i]; pastilles[i].position.y = MILIEU + sin(t * 1.4 + i) * 0.04
 	for i in mini(eclats.size(), e.eclats.size()): eclats[i].visible = not e.eclats[i]; eclats[i].rotation.y = t * 0.8
 	for i in cibles.size():
 		var on: bool = e.cibles[i]; if on == cibles[i].allumee: continue

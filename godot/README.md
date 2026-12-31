@@ -15,13 +15,22 @@ une copie : elle est **traduite** du code du site, et vérifiée nombre par nomb
 - **La physique, les cartes, les gestes** se changent dans `src/` (le jeu web),
   jamais dans `extension/src/genere.hpp`. Ensuite : `pont/parite.sh`, qui
   retraduit, rejoue les mêmes parties des deux côtés et s'arrête au premier écart.
+- **L'eau est simulée en trois dimensions** (`src/sim/volume.ts`) dès que
+  `params.relief` n'est pas nul : 2 700 particules, une boule d'un mètre de
+  rayon dans une salle haute de 2,16 m. Le site garde `relief: 0` et son plan.
+  Les parois, elles, montent tout droit : un niveau de l'éditeur vaut des deux côtés.
 - **Ce que la 3D règle autrement que le site** tient dans `reglages3D()`
-  (`pont/partie.ts`) : le recul du jet ne frappe que l'eau voisine, l'eau part
-  par billes de six gouttes, et une tension ramasse le corps en boule. Le site
-  garde ses valeurs ; le banc de parité joue les deux jeux de réglages.
-- **Le volume** : la bibliothèque calcule l'épaisseur (`epaisseur()` dans
-  `extension/src/bind.cpp`), `shaders/liquide.gdshader` la sculpte. `ROND` y
-  règle l'écart à la boule parfaite.
+  (`pont/partie.ts`) : débit du jet, tension, prise de l'hydrophile. Le banc de
+  parité joue les deux jeux de réglages.
+- **La surface** est un vrai maillage, tendu à chaque image sur les particules
+  (`extension/src/surface.hpp`). `shaders/liquide.gdshader` ne dit que la
+  matière : une bosse à l'écran est une bosse de la simulation.
+- **La physique et le maillage tournent sur un autre fil** (`_calcule` dans
+  `jeu.gd`) : appeler `_attend()` avant de toucher à `s` hors de `_process`.
+- **Les hauteurs du décor** ont été dessinées pour un corps à 0,44 m ; `Salle.haut()`
+  les porte à celles de la boule (milieu à 1,08 m). Une pièce qui a son propre
+  repère le dit : `forge.leve = false`.
+- **Les caméras** sont dans `regard.gd` : ajouter une ligne à `VUES` suffit.
 - **Les niveaux** sont les JSON de l'éditeur actuel, lus tels quels. Ceux de
   `jeu/niveaux/parcours/` font la descente, dans l'ordre de leur nom.
 

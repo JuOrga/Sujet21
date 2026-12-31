@@ -8,6 +8,7 @@ uniform float lueur = 0.0;
 varying vec3 wp;
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; if (onde > 0.0) VERTEX += NORMAL * (textureLod(bruits, wp.xz * 0.4 + vec2(wp.y * 0.3, TIME * 0.05), 0.0).r - 0.5) * onde; }
 void fragment() {
+	if (percee(wp, FRAGCOORD.xy)) discard;
 	float b = texture(bruits, wp.xz * 0.5 + wp.y * 0.4 + TIME * 0.02 * step(0.001, onde)).r, f = texture(bruits, wp.xz * 1.6 + wp.y - TIME * 0.05 * step(0.001, onde)).a;
 	if (onde > 0.0) NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(b - 0.5, 0.0, f - 0.5, 0.0)).xyz * 0.7);
 	float fr = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 2.5);
