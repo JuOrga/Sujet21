@@ -15,6 +15,13 @@ une copie : elle est **traduite** du code du site, et vérifiée nombre par nomb
 - **La physique, les cartes, les gestes** se changent dans `src/` (le jeu web),
   jamais dans `extension/src/genere.hpp`. Ensuite : `pont/parite.sh`, qui
   retraduit, rejoue les mêmes parties des deux côtés et s'arrête au premier écart.
+- **Ce que la 3D règle autrement que le site** tient dans `reglages3D()`
+  (`pont/partie.ts`) : le recul du jet ne frappe que l'eau voisine, l'eau part
+  par billes de six gouttes, et une tension ramasse le corps en boule. Le site
+  garde ses valeurs ; le banc de parité joue les deux jeux de réglages.
+- **Le volume** : la bibliothèque calcule l'épaisseur (`epaisseur()` dans
+  `extension/src/bind.cpp`), `shaders/liquide.gdshader` la sculpte. `ROND` y
+  règle l'écart à la boule parfaite.
 - **Les niveaux** sont les JSON de l'éditeur actuel, lus tels quels. Ceux de
   `jeu/niveaux/parcours/` font la descente, dans l'ordre de leur nom.
 

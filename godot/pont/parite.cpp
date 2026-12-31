@@ -41,7 +41,7 @@ int main(int argc, char **argv) {
 		if (!level) { s << "N " << k << " null\n"; continue; }
 		s << "N " << k << " " << json::ecrit(level) << "\n";
 		if (mode == "niveaux") continue;
-		auto p = neuf<Partie>(level, DEFAULT_PARAMS, CARTES[k % 3], GESTES[k % 5], mots({}), 1.0, k % 4 == 3);
+		auto p = neuf<Partie>(level, k % 5 == 4 ? DEFAULT_PARAMS : reglages3D(DEFAULT_PARAMS), CARTES[k % 3], GESTES[k % 5], mots({}), 1.0, k % 4 == 3);
 		auto t0 = std::chrono::steady_clock::now();
 		for (int i = 0; i < IMAGES; i++) {
 			p->image(1.0 / 60, commandes(p, i, k));

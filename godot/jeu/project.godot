@@ -50,6 +50,18 @@ champ_f={
 "type": "vec4",
 "value": Vector4(0, 0, 1, 1)
 }
+epais={
+"type": "sampler2D",
+"value": ""
+}
+epais_f={
+"type": "vec4",
+"value": Vector4(0, 0, 1, 1)
+}
+milieu={
+"type": "float",
+"value": 0.44
+}
 trace={
 "type": "sampler2D",
 "value": ""

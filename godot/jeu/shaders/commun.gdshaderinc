@@ -3,6 +3,9 @@
 global uniform sampler2D champ_a : filter_linear, repeat_disable; // eau, glace, vapeur, étendue
 global uniform sampler2D champ_b : filter_linear, repeat_disable; // vitesse, givre, ionisation
 global uniform vec4 champ_f;  // coin et taille de la fenêtre des champs (x, z, l, h), en mètres
+global uniform sampler2D epais : filter_linear, repeat_disable;   // carré de la demi-épaisseur de l'eau, en m²
+global uniform vec4 epais_f;  // sa fenêtre à elle, plus lâche
+global uniform float milieu;  // hauteur où flotte le corps : plus il est gros, plus il est haut
 global uniform sampler2D trace : filter_linear, repeat_disable;   // eau et givre laissés au sol
 global uniform sampler2D murs_d : filter_linear, repeat_disable;  // distance aux parois (r) et aux autres matières (g), en mètres
 global uniform vec4 salle_f;  // coin et taille de la salle, en mètres
@@ -42,6 +45,8 @@ vec3 tourne(vec3 n, Pose o) { vec2 v = n.xy * 2.0 - 1.0; v.y = -v.y; v = vec2(v.
 // La lumière que le corps jette autour de lui : ombre douce dessous, éclats sur les bords.
 void sous_le_corps(vec2 p, float t, inout vec3 albedo, inout vec3 lueur) {
 	vec2 uv = uv_champ(p); if (hors(uv) < 0.5) return;
+	// l'ombre portée se décale d'autant plus que le corps flotte haut : c'est elle qui dit qu'il ne touche pas le sol
+	albedo *= 1.0 - 0.55 * smoothstep(0.05, 0.85, lit_doux(champ_a, uv_champ(p - vec2(0.616, -0.788) * 0.78 * milieu)).a);
 	vec4 a = texture(champ_a, uv); float m = a.a, eau = smoothstep(0.02, 0.5, m);
 	albedo *= 1.0 - 0.30 * eau;
 	if (m < 0.01) return;

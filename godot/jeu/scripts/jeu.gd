@@ -57,7 +57,7 @@ func _process(dt: float) -> void:
 	if joue: regard.cible = Vector2(e.x, e.y) + Vector2(e.vx, e.vy).limit_length(400.0) * 0.45; regard.champ_but = clampf((820.0 + e.rayon * 2.2 + Vector2(e.vx, e.vy).length() * 0.5) * zoom, 500.0, 3200.0)
 	else: t_titre += dt; var b := salle.bornes; regard.cible = b.get_center() + Vector2(cos(t_titre * 0.05) * b.size.x * 0.22, sin(t_titre * 0.07) * b.size.y * 0.16); regard.champ_but = b.size.y * 0.55
 	if e.choc > 140.0: regard.secousse = maxf(regard.secousse, minf(0.8, e.choc / 700.0))
-	regard.maj(dt); corps.maj(e, regard.vue(), dt); _choc(); signes.maj(e, e.choc > choc_avant + 40.0, dt); choc_avant = e.choc; _vise(c if actif else {})
+	regard.plan = corps.milieu; regard.maj(dt); corps.maj(e, regard.vue(), dt); _choc(); signes.maj(e, e.choc > choc_avant + 40.0, dt); choc_avant = e.choc; _vise(c if actif else {})
 	if joue: ui.maj(e, mains.manette, _conseil())
 	ui.h.ips.text = "%d images/s · physique %.1f ms" % [Engine.get_frames_per_second(), ms] if reglages.compteur else ""
 
@@ -96,7 +96,7 @@ func _vise(c: Dictionary) -> void:
 	m.surface_end()
 func _ruban(m: ImmediateMesh, a: Vector2, b: Vector2, w: float, col: Color, genre: float) -> void:
 	var n := (b - a).normalized().orthogonal() * w; var L := a.distance_to(b)
-	for q in [[a - n, 0.0, 0.0], [b - n, L, 0.0], [b + n, L, 1.0], [a - n, 0.0, 0.0], [b + n, L, 1.0], [a + n, 0.0, 1.0]]: m.surface_set_color(col); m.surface_set_uv(Vector2(q[1] / L, q[2])); m.surface_set_uv2(Vector2(genre, L * 0.01)); m.surface_add_vertex(Salle.m3(q[0].x, q[0].y, 0.86))
+	for q in [[a - n, 0.0, 0.0], [b - n, L, 0.0], [b + n, L, 1.0], [a - n, 0.0, 0.0], [b + n, L, 1.0], [a + n, 0.0, 1.0]]: m.surface_set_color(col); m.surface_set_uv(Vector2(q[1] / L, q[2])); m.surface_set_uv2(Vector2(genre, L * 0.01)); m.surface_add_vertex(Salle.m3(q[0].x, q[0].y, maxf(0.86, corps.milieu)))
 
 # ---- les cartes --------------------------------------------------------------------
 func _agit(k: Dictionary) -> bool: return k.effets.any(func(x: Dictionary) -> bool: return LEVIERS.has(x.levier))

@@ -680,6 +680,15 @@ export { menaceVide } from '../../src/game/vide'
 export { portePart } from '../../src/game/porte'
 // ce que la lecture des tableaux et le choix des cartes demandent
 export { DEFAULT_PARAMS } from '../../src/sim/params'
+
+/** LES RÉGLAGES DE LA 3D, posés sur ceux du jeu web avant ceux de la salle.
+ *  Vu du dessus, en volume, le recul réparti sur tout le corps se lisait comme
+ *  un point qu'on déplace : un C restait un C en avançant. Ici le recul ne
+ *  frappe que la matière voisine du jet ; elle enfonce la suivante, le corps se
+ *  creuse, s'étire, et la tension le ramasse en boule. L'élan total est le même. */
+export function reglages3D(base: SimParams): SimParams {
+  return { ...base, recoilLocality: 1, recoilPortee: 4, ejectBille: 6, tensionForce: 3000, tensionPortee: 56 }
+}
 export { STRUCT_CHAMBRE, STRUCT_COULOIR, CHANFREIN_MAX, EP_MIN, EP_MAX } from '../../src/game/structures'
 export { FORME_COQUE, FORME_COIN, ARC_EPAISSEUR_DEFAUT } from '../../src/game/formes'
 export { PORTE_SENS_DEFAUT } from '../../src/game/level'

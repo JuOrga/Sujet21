@@ -6,7 +6,7 @@ import { parseLevel } from '../../src/game/levelIO'
 import { serializeLevel } from '../../src/game/levelIO'
 import { TABLEAUX } from '../../src/game/level'
 import { DEFAULT_PARAMS } from '../../src/sim/params'
-import { Partie, type Commandes } from './partie'
+import { Partie, reglages3D, type Commandes } from './partie'
 
 // voir TRANSC dans js.hpp : les fonctions sans dernier chiffre garanti sont
 // arrondies des deux côtés, pour que l'écart restant soit une vraie faute
@@ -73,7 +73,7 @@ fichiers.forEach((f, rang) => {
   for (const c of OUBLIS) delete nu[c]
   lignes.push(`N ${k} ${JSON.stringify(nu)}`)
   if (mode === 'niveaux') return
-  const p = new Partie(nu as never, { ...DEFAULT_PARAMS }, CARTES[k % 3], GESTES[k % 5], [], 1, k % 4 === 3)
+  const p = new Partie(nu as never, k % 5 === 4 ? { ...DEFAULT_PARAMS } : reglages3D(DEFAULT_PARAMS), CARTES[k % 3], GESTES[k % 5], [], 1, k % 4 === 3)
   const t0 = performance.now()
   for (let i = 0; i < IMAGES; i++) {
     p.image(1 / 60, commandes(p, i, k))

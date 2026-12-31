@@ -80,6 +80,7 @@ export const MILIEU_VAPEUR = 4
 
 // Voisins retenus par particule et par pas (au-delà : ignorés — les zones
 // aussi denses sont déjà sur-contraintes)
+const NAPPE_MAX = 96 // côté de la grille de la tension : au-delà, ses cases grandissent
 const MAX_NEIGHBORS = 48
 
 export interface Bounds {
@@ -501,7 +502,11 @@ export class FluidSim {
   private lastKernelRadius: number
   private lastSpacing: number
   private ejectCarry = 0
+  private dernierJet = -1000 // le pas de la dernière éjection (billes)
   private stepIndex = 0
+  // la tension du volume (tireLaSurface) : la matière du corps sur une grille
+  private readonly nappe = new Float32Array(NAPPE_MAX * NAPPE_MAX)
+  private readonly nappeTmp = new Float32Array(NAPPE_MAX * NAPPE_MAX)
   private readonly stack: Int32Array
   // Voisinages en listes plates, construits une fois par pas et réutilisés
   // par toutes les itérations (et la viscosité) : les corrections par
@@ -1452,6 +1457,15 @@ export class FluidSim {
     // voisinage et donc le recul en découlent tous — la conservation reste
     // exacte, seul ce que chaque goutte emporte change
     const vJet = p.ejectSpeed * this.jetVitesseFactor
+    // PAR BILLES : on attend d'avoir la bille entière, puis elle part d'un
+    // coup. Le temps passé doigt levé la prépare aussi : un tap tire tout de
+    // suite, sans que tapoter débite plus que tenir.
+    if (p.ejectBille > 1) {
+      const repos = (this.stepIndex - this.dernierJet - 1) * dt
+      if (repos > 0) this.ejectCarry = Math.min(p.ejectBille, this.ejectCarry + repos * p.ejectRate * this.jetDebitFactor)
+      this.dernierJet = this.stepIndex
+      if (this.ejectCarry < p.ejectBille) return
+    }
     while (this.ejectCarry >= 1) {
       this.ejectCarry -= 1
       if (this.playerCount <= 1) {
@@ -1567,7 +1581,7 @@ export class FluidSim {
       // concentré à l'émission et se propage par pression : le côté éjection
       // s'écrase d'abord, le corps se déforme en accélérant.
       const locality = Math.min(1, Math.max(0, p.recoilLocality))
-      const localR = p.kernelRadius * 3
+      const localR = p.kernelRadius * p.recoilPortee
       let wSum = 0
       let liquid = 0
       for (let i = 0; i < this.count; i++) {
@@ -1651,6 +1665,114 @@ export class FluidSim {
     resteY: 0,
     uX: 0, // vitesse de translation commune actuellement prêtée au corps
     uY: 0,
+  }
+
+  // LA TENSION DU VOLUME. La matière du corps est posée sur une grille,
+  // étalée sur la portée (trois moyennes glissantes : presque une gaussienne),
+  // et chaque particule remonte la pente. Au cœur la pente est nulle ; au ras
+  // d'une surface elle tire vers l'intérieur, davantage sur une pointe que
+  // dans un creux : un C se referme, un filament rentre, une boule oscille.
+  // Dépôt et lecture ont les mêmes poids, et la moyenne est retirée : la
+  // tension déforme, elle ne propulse jamais.
+  private tireLaSurface(dt: number): void {
+    const p = this.params
+    if (p.tensionForce <= 0 || this.playerCount < 2) return
+    let x0 = Infinity
+    let y0 = Infinity
+    let x1 = -Infinity
+    let y1 = -Infinity
+    let n = 0
+    for (let i = 0; i < this.count; i++) {
+      if (this.kind[i] !== KIND_PLAYER || this.frozen[i] === 1 || this.gaseous[i] === 1) continue
+      n++
+      if (this.posX[i] < x0) x0 = this.posX[i]
+      if (this.posX[i] > x1) x1 = this.posX[i]
+      if (this.posY[i] < y0) y0 = this.posY[i]
+      if (this.posY[i] > y1) y1 = this.posY[i]
+    }
+    if (n < 2) return
+    const marge = p.tensionPortee * 1.5 + 2
+    x0 -= marge
+    y0 -= marge
+    const etendue = Math.max(x1 - x0, y1 - y0) + marge
+    const cell = Math.max(p.kernelRadius, etendue / (NAPPE_MAX - 3))
+    const w = Math.min(NAPPE_MAX, Math.ceil((x1 + marge - x0) / cell) + 2)
+    const h = Math.min(NAPPE_MAX, Math.ceil((y1 + marge - y0) / cell) + 2)
+    const a = this.nappe
+    a.fill(0, 0, w * h)
+    // 1 = la densité d'une eau pleine
+    const poids = (p.particleSpacing * p.particleSpacing * Math.sqrt(3) * 0.5) / (cell * cell)
+    for (let i = 0; i < this.count; i++) {
+      if (this.kind[i] !== KIND_PLAYER || this.frozen[i] === 1 || this.gaseous[i] === 1) continue
+      const fx = (this.posX[i] - x0) / cell
+      const fy = (this.posY[i] - y0) / cell
+      const ix = Math.floor(fx)
+      const iy = Math.floor(fy)
+      const u = fx - ix
+      const v = fy - iy
+      const k = iy * w + ix
+      a[k] += poids * (1 - u) * (1 - v)
+      a[k + 1] += poids * u * (1 - v)
+      a[k + w] += poids * (1 - u) * v
+      a[k + w + 1] += poids * u * v
+    }
+    const r = Math.max(1, Math.round((p.tensionPortee * 0.5) / cell))
+    for (let t = 0; t < 3; t++) this.etaleNappe(w, h, r)
+    // la pente d'un bord droit vaut à peu près 1 / portée : le facteur la ramène à 1
+    const g = (p.tensionForce * p.tensionPortee * dt) / cell
+    let mx = 0
+    let my = 0
+    for (let i = 0; i < this.count; i++) {
+      this.dvX[i] = 0
+      this.dvY[i] = 0
+      if (this.kind[i] !== KIND_PLAYER || this.frozen[i] === 1 || this.gaseous[i] === 1) continue
+      const fx = (this.posX[i] - x0) / cell
+      const fy = (this.posY[i] - y0) / cell
+      const ix = Math.floor(fx)
+      const iy = Math.floor(fy)
+      const u = fx - ix
+      const v = fy - iy
+      const k = iy * w + ix
+      const gx = (a[k + 1] - a[k]) * (1 - v) + (a[k + w + 1] - a[k + w]) * v
+      const gy = (a[k + w] - a[k]) * (1 - u) + (a[k + w + 1] - a[k + 1]) * u
+      this.dvX[i] = gx * g
+      this.dvY[i] = gy * g
+      mx += gx * g
+      my += gy * g
+    }
+    mx /= n
+    my /= n
+    for (let i = 0; i < this.count; i++) {
+      if (this.kind[i] !== KIND_PLAYER || this.frozen[i] === 1 || this.gaseous[i] === 1) continue
+      this.velX[i] += this.dvX[i] - mx
+      this.velY[i] += this.dvY[i] - my
+    }
+  }
+
+  /** Une moyenne glissante de rayon `r`, en largeur puis en hauteur. */
+  private etaleNappe(w: number, h: number, r: number): void {
+    const a = this.nappe
+    const b = this.nappeTmp
+    const k = 1 / (2 * r + 1)
+    for (let y = 0; y < h; y++) {
+      const l = y * w
+      let s = 0
+      for (let x = 0; x <= Math.min(r, w - 1); x++) s += a[l + x]
+      for (let x = 0; x < w; x++) {
+        b[l + x] = s * k
+        if (x + r + 1 < w) s += a[l + x + r + 1]
+        if (x - r >= 0) s -= a[l + x - r]
+      }
+    }
+    for (let x = 0; x < w; x++) {
+      let s = 0
+      for (let y = 0; y <= Math.min(r, h - 1); y++) s += b[y * w + x]
+      for (let y = 0; y < h; y++) {
+        a[y * w + x] = s * k
+        if (y + r + 1 < h) s += b[(y + r + 1) * w + x]
+        if (y - r >= 0) s -= b[(y - r) * w + x]
+      }
+    }
   }
 
   /** Le rayon du corps ramassé en disque compact (pavage hexagonal). */
@@ -2596,6 +2718,7 @@ export class FluidSim {
     // le geste de rassemblement relâché : la translation prêtée est reprise
     if (this.rass.actif && !this.rass.vu) this.finRassemble()
     this.rass.vu = false
+    this.tireLaSurface(dt)
     // Le re-tri ne concerne que les vraies scènes (les rigs de test suivent
     // des particules par indice) ; cadence 0,25 s — coût ~0,05 ms.
     if (n >= 128 && this.stepIndex % 30 === 0) this.reorderByCell()

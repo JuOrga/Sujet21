@@ -37,7 +37,7 @@ class Sujet21 : public gd::RefCounted {
 	P<jeu::O_LevelDef> niveau, joue;
 	P<jeu::Partie> p;
 	P<jeu::O_Commandes> cmd;
-	std::vector<float> A, B, masque, tmp;
+	std::vector<float> A, B, masque, tmp, plein_, rond_; 
 	std::vector<uint8_t> film; int filmL = 0, filmH = 0; double filmX = 0, filmY = 0; float filmReste = 0;
 	static constexpr double FILM = 10, MARGE = 130; // une trace d'eau n'a pas besoin de mieux ; la marge couvre la coque
 
@@ -74,7 +74,7 @@ public:
 	}
 	bool demarre(const gd::PackedStringArray &cartes, const gd::PackedStringArray &gestes, const gd::PackedStringArray &equipe, double essence, bool gelPartout) {
 		if (!niveau) return false;
-		p = neuf<jeu::Partie>(niveau, jeu::DEFAULT_PARAMS, mots(cartes), mots(gestes), mots(equipe), essence, gelPartout);
+		p = neuf<jeu::Partie>(niveau, jeu::reglages3D(jeu::DEFAULT_PARAMS), mots(cartes), mots(gestes), mots(equipe), essence, gelPartout);
 		cmd = neuf<jeu::O_Commandes>();
 		auto b = p->sim->bounds;
 		filmX = b->minX - MARGE; filmY = b->minY - MARGE; filmL = std::max(4, (int)std::ceil((b->maxX - b->minX + 2 * MARGE) / FILM)); filmH = std::max(4, (int)std::ceil((b->maxY - b->minY + 2 * MARGE) / FILM));
@@ -173,9 +173,38 @@ public:
 		}
 		int rb = std::max(1, (int)std::lround(26 / cell)); for (int t = 0; t < 2; t++) flou(masque, w, h, rb);
 		for (size_t i = 0; i < n; i++) A[i * 4 + 3] = masque[i];
-		r.push_back(image4(A, w, h)); r.push_back(image4(B, w, h));
+		r.push_back(image4(A, w, h)); r.push_back(image4(B, w, h)); epaisseur(r, x0, y0, cell, w, h);
 		traces((float)dt);
 		return r;
+	}
+	/** L'ÉPAISSEUR : quel volume tient sur cette silhouette ? Celui d'une
+	 *  membrane gonflée dessus, −Δu = 1 et u = 0 au bord. Sur un disque,
+	 *  4u = R² − r² : la racine est une boule, exactement. Sur un filament,
+	 *  un boudin ; sur un C, un tore ouvert, et le passage de l'un à l'autre ne
+	 *  se voit pas. Une grille lâche suffit, u est lisse.
+	 *  Ajoute à `r` : l'image (4u, en m²), son cadre (coin et taille, en
+	 *  unités) et la plus grande demi-hauteur, en mètres. */
+	void epaisseur(gd::Array &r, double x0, double y0, double cell, int w, int h) {
+		const int k = std::max(1, (int)std::lround(8 / cell)); const double c = cell * k;
+		// calée sur le monde, sinon le relief frémit quand la caméra glisse
+		auto cale = [&](double v) { int m = (int)std::lround(v / cell) % k; return m < 0 ? m + k : m; };
+		const int ox = cale(x0), oy = cale(y0), W = (w + ox + k - 1) / k + 2, H = (h + oy + k - 1) / k + 2; size_t n = (size_t)W * H;
+		plein_.assign(n, 0.f); const float un = 1.f / (k * k);
+		for (int b = 0; b < h; b++) for (int a = 0; a < w; a++) {
+			const float *q = &A[((size_t)b * w + a) * 4]; float d = q[0] + q[1]; if (d < 0.08f) continue;
+			d = std::min(1.f, (d - 0.08f) / 0.22f); plein_[(size_t)((b + oy) / k + 1) * W + (a + ox) / k + 1] += d * un;
+		}
+		if (rond_.size() != n) rond_.assign(n, 0.f);
+		std::vector<int> dedans; for (int b = 1; b < H - 1; b++) for (int a = 1; a < W - 1; a++) { int i = b * W + a; if (plein_[i] > 0.02f) dedans.push_back(i); }
+		for (size_t i = 0; i < n; i++) if (plein_[i] <= 0.02f) rond_[i] = 0; // le reste repart de l'image d'avant
+		const float om = 1.82f;
+		for (int t = 0; t < 44; t++) for (int i : dedans) {
+			float v = 1 - plein_[i], u = (rond_[i - 1] + rond_[i + 1] + rond_[i - W] + rond_[i + W] + plein_[i]) / (4 + 24 * v * v); rond_[i] += om * (u - rond_[i]);
+		}
+		float haut = 0; gd::PackedByteArray o; o.resize((int64_t)n * 4); float *f = (float *)o.ptrw(); const float m2 = (float)(4 * c * c * 1e-4);
+		for (size_t i = 0; i < n; i++) { f[i] = std::max(0.f, rond_[i]) * m2; haut = std::max(haut, f[i]); }
+		r.push_back(gd::Image::create_from_data(W, H, false, gd::Image::FORMAT_RF, o));
+		r.push_back(gd::Rect2((float)(x0 - (ox + k) * cell), (float)(y0 - (oy + k) * cell), (float)(W * c), (float)(H * c))); r.push_back(std::sqrt(haut));
 	}
 	/** Ce que le corps a laissé : R l'eau au sol, G le givre, B l'eau bue par
 	 *  les éponges (la salle et sa marge). */
@@ -238,7 +267,7 @@ public:
 	gd::Array cartes() { return enGodot(jeu::CATALOGUE); }
 	gd::Array gestes() { return enGodot(jeu::GESTES); }
 	gd::Array ajouts() { return enGodot(jeu::AJOUTS); }
-	gd::Dictionary reglages() { return p ? enGodot(p->params) : enGodot(jeu::DEFAULT_PARAMS); }
+	gd::Dictionary reglages() { return p ? enGodot(p->params) : enGodot(jeu::reglages3D(jeu::DEFAULT_PARAMS)); }
 
 private:
 	static void flou(std::vector<float> &m, int w, int h, int r) {

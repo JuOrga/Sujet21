@@ -29,7 +29,7 @@ func clic(b: int, bas: bool) -> void: var ev := InputEventMouseButton.new(); ev.
 func touche(k: String, bas: bool) -> void: var ev := InputEventKey.new(); ev.physical_keycode = OS.find_keycode_from_string(k); ev.keycode = ev.physical_keycode; ev.pressed = bas; Input.parse_input_event(ev)
 func bouton(b: int, bas: bool) -> void: var ev := InputEventJoypadButton.new(); ev.button_index = b as JoyButton; ev.pressed = bas; Input.parse_input_event(ev)
 func axe(a: int, v: float) -> void: var ev := InputEventJoypadMotion.new(); ev.axis = a as JoyAxis; ev.axis_value = v; Input.parse_input_event(ev)
-func vers(x: float, y: float) -> void: souris(jeu.regard.unproject_position(Salle.m3(x, y, 0.44)))
+func vers(x: float, y: float) -> void: souris(jeu.regard.unproject_position(Salle.m3(x, y, jeu.regard.plan)))
 
 func _evenement(q: Dictionary) -> void:
 	var e: Dictionary = jeu.e
@@ -71,7 +71,7 @@ func _joueur() -> void:
 		if v.length() < float(o.get("calme", 110.0)): vers(q[0], q[1]); tient = true; gestes += 1; clic(1, true); pause_ = e.temps + 0.1
 		return
 	if e.etat == "glace":
-		if av > float(o.get("fond", 0.62)) or v.length() < 15.0: touche("F", true); touche("F", false); pause_ = e.temps + 1.2; glacee = i
+		if av > float(o.get("fond", 0.62)) or v.length() < 15.0 or (mode != "gel" and o.get("fonds", false)): touche("F", true); touche("F", false); pause_ = e.temps + 1.2; glacee = i
 		return
 	var err := (Vector2(q[0], q[1]) - ici).normalized() * float(q[3] if q.size() > 3 else o.get("v", 125.0)) - v
 	if tient:
