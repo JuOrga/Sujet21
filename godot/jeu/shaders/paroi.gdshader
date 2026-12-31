@@ -9,12 +9,13 @@ uniform sampler2D d_c : source_color, filter_linear_mipmap_anisotropic, repeat_e
 uniform sampler2D d_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D d_o : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 teinte : source_color = vec3(1.0);
-uniform float haut = 0.95;
+uniform float haut = 1.59;
 uniform float rang = 0.0;     // quelle bande de panneaux
 uniform float coque = 0.0;
 varying vec3 wp;
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
+	if (percee(wp, FRAGCOORD.xy)) discard;
 	int g = int(UV2.x + 0.5); vec2 us = uv_salle(wp.xz); float d = texture(murs_d, us).r * hors(us) - (1.0 - hors(us)) * 0.6;
 	float b = texture(bruits, wp.xz * 0.13 + wp.y * 0.2).r, b2 = texture(bruits, wp.xz * 0.9 + wp.y).g;
 	vec3 c; vec3 n; vec4 o;
@@ -30,7 +31,7 @@ void fragment() {
 		float r = rang + floor(UV.x / 400.0) * 1.0; vec2 uv = vec2(UV.x / 400.0, (mod(r, 4.0) + 1.0 - clamp(UV.y * 0.01 / haut, 0.004, 0.996)) / 4.0);
 		c = texture(f_c, uv).rgb; n = texture(f_n, uv).xyz; o = texture(f_o, uv);
 		if (g == 1 || g == 3) { c = mix(vec3(0.10, 0.115, 0.13), vec3(0.20, 0.22, 0.235), smoothstep(0.40, 0.75, b2 * 0.5 + b * 0.5)); n = vec3(0.5, 0.5, 1.0); o = vec4(1.0, 0.55, 0.4, 1.0); }
-		c *= mix(0.45, 1.0, smoothstep(0.0, 0.5, wp.y)); // la crasse monte du plancher
+		c *= mix(0.45, 1.0, smoothstep(0.0, 0.8, wp.y)); // la crasse monte du plancher
 	}
 	c *= 1.6 * teinte * (0.8 + 0.4 * b);
 	vec3 l = vec3(0.0); if (g != 2) { vec2 uc = uv_champ(wp.xz); if (hors(uc) > 0.5) { float m = texture(champ_a, uc).a; if (m > 0.02) l = corps_c.rgb * (caustique(wp.xz + wp.y, TIME) * 0.6 + 0.06) * smoothstep(0.02, 0.4, m); } }

@@ -31,6 +31,12 @@ export interface SimParams {
   // d'ensemble n'en sait rien. À 0 (le jeu web), la forme reste comme on l'a laissée.
   tensionForce: number // accélération vers l'intérieur au ras d'une surface plane (u/s²)
   tensionPortee: number // portée de l'attraction (unités monde)
+  // l'eau en volume (version 3D, voir volume.ts) ; relief = 0 : le jeu web, à plat
+  relief: number // demi-hauteur de la salle, en unités ; > 0 allume la troisième dimension
+  grains: number // particules par goutte du jeu web : la finesse de l'eau
+  rayonBoule: number // rayon au repos de 900 gouttes, en unités
+  ejectDuree: number // s que met une goutte à s'arracher de la surface
+  recoilRayon: number // rayon (u) de l'eau qui encaisse le recul du jet
   reabsorbCooldown: number // délai avant qu'une gouttelette éjectée soit réabsorbable (s)
 
   // Rassemblement (impulsion sans direction) : le corps se reforme sur place
@@ -256,6 +262,11 @@ export const DEFAULT_PARAMS: SimParams = {
   ejectBille: 1,
   tensionForce: 0,
   tensionPortee: 48,
+  relief: 0,
+  grains: 1,
+  rayonBoule: 100,
+  ejectDuree: 0.07,
+  recoilRayon: 60,
   reabsorbCooldown: 1.2,
 
   regroupAccel: 700,

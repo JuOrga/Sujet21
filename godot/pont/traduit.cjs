@@ -482,6 +482,17 @@ function fleche(f, capture) {
   retourCourant = r0; generateur = g0; global = gl
   return s
 }
+// Un tableau typé sorti d'un objet par `const { x } = …` : le C++ garde
+// l'adresse de ses données. Sans elle, chaque lecture d'une boucle refait deux
+// sauts en mémoire, et la pression y passe la moitié de son temps. Un tableau
+// typé ne change jamais de taille : l'adresse reste bonne.
+function brut(e) {
+  if (!ts.isIdentifier(e)) return false
+  const s = symDe(e), d = s && s.valueDeclaration
+  if (!d || !ts.isBindingElement(d) || !ts.isObjectBindingPattern(d.parent) || !ts.isVariableDeclaration(d.parent.parent) || !(d.parent.parent.parent.flags & ts.NodeFlags.Const)) return false
+  const t = ck.getTypeAtLocation(d); return !t.isUnion() && sorteObjet(t) === 'typé'
+}
+function donnees(e) { return brut(horsPar(e)) ? `${ex(e)}_d` : `${ex(e)}->d` }
 function decompose(f) { return f.parameters.map((p, i) => ts.isIdentifier(p.name) ? '' : lie(p.name, `_p${i}`, ck.getTypeAtLocation(p))).join('') }
 function lie(motif, val, t) {
   let s = ''
@@ -491,6 +502,7 @@ function lie(motif, val, t) {
     const sy = symDe(b.name)
     const ty = typeVar(sy, ck.getTypeAtLocation(b), b)
     s += `${ty} ${id(b.name.text)} = ${val}->${id(champ)}${appelAccesseur(t, champ)}; `
+    if (brut(b.name)) s += `auto *${id(b.name.text)}_d = ${id(b.name.text)}->d.data(); `
   } else motif.elements.forEach((b, i) => {
     if (ts.isOmittedExpression(b)) return
     const ty = cpp(ck.getTypeAtLocation(b), b)
@@ -579,7 +591,7 @@ function lval(e) {
   e = horsPar(e)
   if (ts.isElementAccessExpression(e)) {
     const to = nonNul(typeE(e.expression))[0], so = sorteObjet(to)
-    if (so === 'typé') return `${ex(e.expression)}->d[${indice(e.argumentExpression)}]`
+    if (so === 'typé') return `${donnees(e.expression)}[${indice(e.argumentExpression)}]`
     if (so === 'tableau') return `${ex(e.expression)}->ref(${indice(e.argumentExpression)})`
     return err(e, 'écriture indexée')
   }
@@ -623,7 +635,7 @@ function ex(e) {
     }
     case SK.ElementAccessExpression: {
       const t = nonNul(typeE(e.expression))[0], so = sorteObjet(t)
-      if (so === 'typé') { const b = `${ex(e.expression)}->d[${indice(e.argumentExpression)}]`; return ['Float32Array', 'Float64Array'].includes(t.symbol.name) ? `(double)${b}` : `(I)${b}` }
+      if (so === 'typé') { const b = `${donnees(e.expression)}[${indice(e.argumentExpression)}]`; return ['Float32Array', 'Float64Array'].includes(t.symbol.name) ? `(double)${b}` : `(I)${b}` }
       if (so === 'tableau') return `${ex(e.expression)}->at(${indice(e.argumentExpression)})`
       return err(e, 'lecture indexée')
     }
@@ -789,7 +801,7 @@ const REMPLACE = {
   c->coupelles = coupelles->template map<P<O_CoupelleSim>>([](const P<O_CoupelleSim> &k) { auto o = neuf<O_CoupelleSim>(); copie(*o, *k); return o; });
   if (boxes != baseBoxes) c->setDoors(boxes->slice(baseBoxes->length()));
   for (I k = 0; k < sponges->length() && k < c->sponges->length(); k++) c->sponges->at(k)->saturation->d = sponges->at(k)->saturation->d;
-  c->count = count;
+  c->count = count; if (c->vol && vol) c->vol->prends(vol, (double)count);
   #define C_(x) c->x->d = x->d;
   C_(posX) C_(posY) C_(prdX) C_(prdY) C_(velX) C_(velY) C_(cooldown) C_(frost) C_(vapor) C_(ionise) C_(gasLink) C_(contactTime)
   C_(contactNX) C_(contactNY) C_(contactVn) C_(souffle) C_(place) C_(kind) C_(frozen) C_(gaseous) C_(welded) C_(duCorps) C_(labels) C_(iceLabels) C_(contactMat) C_(marque)

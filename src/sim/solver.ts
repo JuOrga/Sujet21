@@ -14,6 +14,7 @@ import type { NoyauxWasm } from './wasm'
 import { SpatialGrid } from './grid'
 import { makeKernels, computeRestDensity, type Kernels } from './kernels'
 import { labelComponents } from './components'
+import { Volume } from './volume'
 import { accelerationPuits, type Accel } from '../game/puits'
 import type { PuitsDef } from '../game/level'
 import { boxContact, Sponge, type ClosestPoint } from './obstacles'
@@ -216,6 +217,8 @@ const ECART_DUREE = 0.8
 const ECART_MAX = 260
 
 export class FluidSim {
+  /** la troisième dimension, en version 3D ; null : le jeu web, à plat */
+  readonly vol: Volume | null
   readonly params: SimParams
   readonly bounds: Bounds
   readonly capacity: number
@@ -532,6 +535,8 @@ export class FluidSim {
     this.params = params
     this.bounds = bounds
     this.capacity = capacity
+    this.vol = params.relief > 0 ? new Volume(capacity, params.relief) : null
+    if (this.vol) this.vol.regle(params)
 
     this.posX = new Float32Array(capacity)
     this.posY = new Float32Array(capacity)
@@ -1254,10 +1259,11 @@ export class FluidSim {
       this.marque[i] = this.marque[last]
       this.place[i] = this.place[last]
     }
+    if (this.vol) this.vol.copie(i, last)
     this.count = last
   }
 
-  addParticle(x: number, y: number, kind: number): number {
+  addParticle(x: number, y: number, kind: number, z = 0): number {
     if (this.count >= this.capacity) return -1
     const i = this.count++
     this.posX[i] = x
@@ -1278,6 +1284,7 @@ export class FluidSim {
     this.duCorps[i] = 0
     this.marque[i] = MARQUE_RIEN
     this.place[i] = 0
+    if (this.vol) this.vol.pose(i, z)
     if (kind === KIND_PLAYER) this.playerCount++
     return i
   }
@@ -1303,6 +1310,13 @@ export class FluidSim {
   // Disque de n particules sur réseau hexagonal, centré en (cx, cy).
   spawnDisc(cx: number, cy: number, n: number, kind: number): void {
     const s = this.params.particleSpacing
+    if (this.vol) {
+      const places = this.vol.boule(n, s)
+      for (let i = 0; i < n && i < places.length; i++) this.addParticle(cx + places[i].x, cy + places[i].y, kind, places[i].z)
+      if (kind === KIND_PLAYER) this.baseVolume += n
+      this.updatePlayerStats()
+      return
+    }
     const rowH = s * Math.sqrt(3) * 0.5
     const extent = Math.ceil(Math.sqrt(n)) + 2
     const pts: { x: number; y: number; d2: number }[] = []
@@ -1359,7 +1373,7 @@ export class FluidSim {
       else casier.set(k, [i])
     }
     for (let i = 0; i < this.count; i++) range(i)
-    const libre = (px: number, py: number): boolean => {
+    const libre = (px: number, py: number, pz: number): boolean => {
       if (
         px < this.bounds.minX + rp ||
         px > this.bounds.maxX - rp ||
@@ -1377,7 +1391,8 @@ export class FluidSim {
           for (const i of c) {
             const dx = this.posX[i] - px
             const dy = this.posY[i] - py
-            if (dx * dx + dy * dy < seuil2) return false
+            const dz = this.vol ? this.vol.posZ[i] - pz : 0
+            if (dx * dx + dy * dy + dz * dz < seuil2) return false
           }
         }
       }
@@ -1397,6 +1412,21 @@ export class FluidSim {
     // l'étendue GRANDIT tant qu'il reste à poser : le cœur du réseau est
     // occupé par le corps lui-même, les places libres sont plus loin
     let extent = Math.ceil(Math.sqrt(n)) + 2
+    if (this.vol) {
+      // autour du corps, couche après couche, jusqu'au premier trou libre
+      for (const pt of this.vol.boule((this.count + n) * 6, s)) {
+        if (poses >= n) break
+        if (!libre(cx + pt.x, cy + pt.y, pt.z)) continue
+        const idx = this.addParticle(cx + pt.x, cy + pt.y, kind, pt.z)
+        if (idx < 0) break
+        range(idx)
+        this.velX[idx] = mvx
+        this.velY[idx] = mvy
+        poses++
+      }
+      this.updatePlayerStats()
+      return poses
+    }
     for (let essai = 0; essai < 6 && poses < n; essai++) {
       const pts: { x: number; y: number; d2: number }[] = []
       for (let row = -extent; row <= extent; row++) {
@@ -1412,7 +1442,7 @@ export class FluidSim {
         if (poses >= n) break
         const px = cx + pt.x
         const py = cy + pt.y
-        if (!libre(px, py)) continue
+        if (!libre(px, py, 0)) continue
         const idx = this.addParticle(px, py, kind)
         if (idx < 0) break // capacité atteinte : on s'arrête là
         range(idx) // la place est prise pour les suivantes
@@ -1451,6 +1481,10 @@ export class FluidSim {
   // sur les particules restantes du corps.
   eject(aimX: number, aimY: number, dt: number): void {
     if (this.dispersed) return
+    if (this.vol) {
+      this.vol.ejecte(this, aimX, aimY, dt, this.stepIndex)
+      return
+    }
     const p = this.params
     this.ejectCarry += p.ejectRate * this.jetDebitFactor * dt
     // la vitesse du jet, carte comprise : la goutte, l'entraînement du
@@ -1778,6 +1812,7 @@ export class FluidSim {
   /** Le rayon du corps ramassé en disque compact (pavage hexagonal). */
   rayonCompact(): number {
     const s = this.params.particleSpacing
+    if (this.vol) return this.vol.rayon(this.stats.count, s)
     return Math.sqrt((this.stats.count * s * s * Math.sqrt(3) * 0.5) / Math.PI)
   }
 
@@ -1884,10 +1919,12 @@ export class FluidSim {
       n++
       const dx = cx - this.posX[i]
       const dy = cy - this.posY[i]
-      const d = Math.hypot(dx, dy)
+      const dz = this.vol ? -this.vol.posZ[i] : 0
+      const d = this.vol ? Math.hypot(dx, dy, dz) : Math.hypot(dx, dy)
       if (d < 1e-6) continue
       const ux = dx / d
       const uy = dy / d
+      const uz = dz / d
       // rappel proportionné à l'éloignement : doux au cœur (le corps ne
       // s'écrase pas sur lui-même), plein au-delà de trois rayons de noyau
       const g = Math.min(1, d / (p.kernelRadius * 3))
@@ -1895,12 +1932,14 @@ export class FluidSim {
       let ivy = uy * rappel * g
       // la composante de vitesse qui FUIT le centre est amortie : c'est elle
       // qui étale le corps — la composante rentrante et l'élan commun restent
-      const vr = this.velX[i] * ux + this.velY[i] * uy // < 0 : s'éloigne
+      const vr = this.velX[i] * ux + this.velY[i] * uy + (this.vol ? this.vol.velZ[i] * uz : 0) // < 0 : s'éloigne
+      let cut = 0
       if (vr < 0) {
-        const cut = -vr * (1 - keep)
+        cut = -vr * (1 - keep)
         ivx += ux * cut
         ivy += uy * cut
       }
+      if (this.vol) this.vol.velZ[i] += uz * (rappel * g + cut)
       this.velX[i] += ivx
       this.velY[i] += ivy
       sumX += ivx
@@ -1994,7 +2033,9 @@ export class FluidSim {
       if (vus % stride !== 0) continue
       let ux = this.posX[i] - cx
       let uy = this.posY[i] - cy
-      const d = Math.hypot(ux, uy)
+      const uz = this.vol ? this.vol.posZ[i] : 0
+      const d = this.vol ? Math.hypot(ux, uy, uz) : Math.hypot(ux, uy)
+      if (this.vol && d > 1e-6) this.vol.velZ[i] += (uz / d) * v
       if (d < 1e-6) {
         const a = (i * 2.399963) % (Math.PI * 2) // angle d'or : gerbe régulière
         ux = Math.cos(a)
@@ -2221,11 +2262,13 @@ export class FluidSim {
       const ty = (uy * vIn + ux * vTan * tanScale) * rim
       this.velX[i] += (tx - this.velX[i]) * blend
       this.velY[i] += (ty - this.velY[i]) * blend
+      // la bouche est à mi-hauteur : l'eau s'y effile
+      if (this.vol) this.vol.velZ[i] += (-this.vol.posZ[i] * 3 * rim - this.vol.velZ[i]) * blend
     }
 
     // Le trou avale : toute particule qui atteint l'œil est retirée de la
     // simulation et comptée — elle sera mise en bonbonne à la sortie.
-    const swallowR = p.kernelRadius * 2.8
+    const swallowR = this.gueule()
     const swallowR2 = swallowR * swallowR
     let i = 0
     while (i < this.count) {
@@ -2284,7 +2327,7 @@ export class FluidSim {
       this.velY[i] += (ty - this.velY[i]) * blend * grip
     }
     // l'œil avale : retirée, comptée perdue — au débit permis
-    const swallowR = this.params.kernelRadius * 2.8
+    const swallowR = this.gueule()
     const swallowR2 = swallowR * swallowR
     this.videCarry = Math.min(this.count, this.videCarry + debit * force * dt)
     let i = 0
@@ -2618,6 +2661,7 @@ export class FluidSim {
       [this.marque, c.marque],
     ]
     for (const [a, b] of entiers) b.set(a.subarray(0, n))
+    if (c.vol && this.vol) c.vol.prends(this.vol, n)
     c.baseVolume = this.baseVolume
     c.playerCount = this.playerCount
     c.freezeIntent = this.freezeIntent
@@ -2694,6 +2738,7 @@ export class FluidSim {
     permuteI(this.duCorps)
     permuteI(this.marque)
     permuteF(this.place)
+    if (this.vol) this.vol.permute(perm, n)
     permuteI(this.labels)
     permuteI(this.iceLabels)
     permuteI(this.contactMat)
@@ -2718,7 +2763,11 @@ export class FluidSim {
     // le geste de rassemblement relâché : la translation prêtée est reprise
     if (this.rass.actif && !this.rass.vu) this.finRassemble()
     this.rass.vu = false
-    this.tireLaSurface(dt)
+    const vol = this.vol
+    if (vol) {
+      vol.lance(this, dt)
+      vol.tire(this, dt)
+    } else this.tireLaSurface(dt)
     // Le re-tri ne concerne que les vraies scènes (les rigs de test suivent
     // des particules par indice) ; cadence 0,25 s — coût ~0,05 ms.
     if (n >= 128 && this.stepIndex % 30 === 0) this.reorderByCell()
@@ -2790,7 +2839,8 @@ export class FluidSim {
     // les noyaux compilés (asm/noyaux.ts) — mêmes formules, même ordre
     // d'opérations, vérifié par le test de parité. Le reste du pas (glace,
     // gaz, matériaux, obstacles) continue en JS sur les mêmes tableaux.
-    const wasm = this.moteurWasm && besoinVoisins ? this.noyauxWasm : null
+    const wasm = this.moteurWasm && besoinVoisins && !vol ? this.noyauxWasm : null
+    if (vol) vol.presse(this, dt, phasePalet)
     if (wasm) {
       wasm.assure(this.capacity, grid.nx * grid.ny)
       wasm.prdX.set(prdX.subarray(0, n))
@@ -2807,7 +2857,7 @@ export class FluidSim {
         grid.nx,
         grid.ny,
       )
-    } else if (besoinVoisins) {
+    } else if (besoinVoisins && !vol) {
       let cursor = 0
       for (let i = 0; i < n; i++) {
         nbStart[i] = cursor
@@ -2860,7 +2910,7 @@ export class FluidSim {
     }
     for (
       let iter = 0;
-      iter < (phasePalet || wasm ? 0 : p.solverIterations);
+      iter < (phasePalet || wasm || vol ? 0 : p.solverIterations);
       iter++
     ) {
       for (let i = 0; i < n; i++) {
@@ -3025,9 +3075,12 @@ export class FluidSim {
 
     // 4bis. Réponses matériaux : rebond hydrophobe, adhérence hydrophile,
     // bandes d'influence (§6)
+    if (vol) vol.vitesses(this, dt)
     this.applyMaterialVelocities(dt)
 
-    if (p.xsphC > 0 && !phasePalet && wasm) {
+    if (vol) {
+      if (!phasePalet) vol.freine(this)
+    } else if (p.xsphC > 0 && !phasePalet && wasm) {
       // les obstacles et les bords ont bougé prd, les matériaux ont changé
       // vel : on recopie l'état courant avant le noyau (comme le JS qui lit
       // les tableaux à jour), et on relit les vitesses lissées
@@ -3077,10 +3130,12 @@ export class FluidSim {
     this.icePass(dt)
 
     // 4quater. Vapeur : expansion douce et flottement
-    this.applyGasDynamics(dt)
+    if (vol) vol.souffle(this, dt, this.stepIndex * dt)
+    else this.applyGasDynamics(dt)
     this.fadeIonise(dt)
 
     // 5. Validation des positions, cooldowns, identité du corps
+    if (vol) vol.fin(n)
     for (let i = 0; i < n; i++) {
       posX[i] = prdX[i]
       posY[i] = prdY[i]
@@ -3328,6 +3383,11 @@ export class FluidSim {
   // Rayon de capture du corps : le voisinage où la matière égarée compte
   // encore comme « à portée » — le même pour le rappel et pour le HUD (⟳),
   // pour que la promesse d'affichage soit exactement la portée du retour.
+  /** Le rayon où une bouche avale : le même à plat et en volume. */
+  private gueule(): number {
+    return this.vol ? 40 : this.params.kernelRadius * 2.8
+  }
+
   private captureRadius(): number {
     const p = this.params
     return Math.max(this.stats.rmsRadius * 2.5, p.kernelRadius * 6)
@@ -4480,6 +4540,7 @@ export class FluidSim {
     // étant rigide, sa connexité ne change jamais entre deux événements —
     // c'était LE poste dominant de la phase palet (~1,6 ms/pas à 900).
     let comps: number
+    const vol = this.vol
     if (this.iceDirty || --this.iceLabelTtl <= 0) {
       const forEachIce = (i: number, cb: (j: number) => void) => {
         // le liquide : singletons, hors des blocs ; une cale aussi, clouée —
@@ -4487,6 +4548,11 @@ export class FluidSim {
         if (frozen[i] === 0 || this.marque[i] === MARQUE_FIGE) return
         const xi = prdX[i]
         const yi = prdY[i]
+        if (vol) {
+          const fin = vol.autour(i, xi, yi, vol.prdZ[i], linkR, scratch)
+          for (let e = 0; e < fin; e++) if (frozen[scratch[e]] === 1 && this.marque[scratch[e]] !== MARQUE_FIGE) cb(scratch[e])
+          return
+        }
         const end = grid.collect(
           prdX,
           prdY,
@@ -4506,7 +4572,11 @@ export class FluidSim {
           if (dx * dx + dy * dy <= linkR2) cb(j)
         }
       }
-      comps = labelComponents(n, labels, forEachIce, this.stack)
+      comps = vol ? vol.familles(this, prdX, prdY, vol.prdZ, linkR, labels, true, MARQUE_FIGE, MARQUE_FIGE) : -1
+      if (comps < 0) {
+        if (vol) vol.range(this, prdX, prdY, vol.prdZ, linkR)
+        comps = labelComponents(n, labels, forEachIce, this.stack)
+      }
       this.iceComps = comps
       this.iceDirty = false
       this.iceLabelTtl = 6
@@ -4727,6 +4797,7 @@ export class FluidSim {
       velX[i] = this.iceVxSum[c] + cm1 * rx - sn * ry
       velY[i] = this.iceVySum[c] + sn * rx + cm1 * ry
     }
+    if (vol) vol.tientBlocs(this, labels, comps, dt)
   }
 
   // Le corps du joueur est la composante connexe qui recouvre le mieux le
@@ -4763,6 +4834,7 @@ export class FluidSim {
     // le parcours en profondeur ne paie plus deux couches de fermetures par
     // particule visitée (relabel était le pic CPU périodique de la frame).
     const scratch = this.relabelScratch
+    const vol = this.vol
     // une part laissée, une cale, une mue : dans la salle, plus dans le corps
     const marque = this.marque
     const aPart = (i: number): boolean => marque[i] === MARQUE_PART || marque[i] === MARQUE_FIGE
@@ -4771,6 +4843,20 @@ export class FluidSim {
       const xi = posX[i]
       const yi = posY[i]
       const gi = gasLink[i]
+      if (vol) {
+        const { posZ } = vol
+        const fin = vol.autour(i, xi, yi, posZ[i], gasLinkR, scratch)
+        for (let e = 0; e < fin; e++) {
+          const j = scratch[e]
+          if (aPart(j)) continue
+          const dx = xi - posX[j]
+          const dy = yi - posY[j]
+          const dz = posZ[i] - posZ[j]
+          const lr = linkR * (1 + gasSpan * Math.max(gi, gasLink[j]))
+          if (dx * dx + dy * dy + dz * dz <= lr * lr) cb(j)
+        }
+        return
+      }
       const end = grid.collect(
         posX,
         posY,
@@ -4798,12 +4884,16 @@ export class FluidSim {
         }
       }
     }
-    const componentCount = labelComponents(
-      n,
-      labels,
-      forEachNeighbor,
-      this.stack,
-    )
+    let componentCount = vol ? vol.familles(this, posX, posY, vol.posZ, gasLinkR, labels, false, MARQUE_PART, MARQUE_FIGE) : -1
+    if (componentCount < 0) {
+      if (vol) vol.range(this, posX, posY, vol.posZ, gasLinkR)
+      componentCount = labelComponents(
+        n,
+        labels,
+        forEachNeighbor,
+        this.stack,
+      )
+    }
 
     // Composante contenant le plus de particules de l'ancien corps
     // (tampon réutilisé : relabel tourne à chaque frame, une allocation ici

@@ -4,9 +4,6 @@
   "journal": "Quelqu’un a gravé la salle d’après un scanner. Le mien, d’après la date : la semaine où l’on m’a versé dans la cuve. Les sillons retiennent d’un côté et repoussent de l’autre, comme les souvenirs. Aucun courant ne passe ici. Si l’on ne fait rien, on n’arrive nulle part. — Laboratoire",
   "par": 3,
   "ambiante": 0.35,
-  "reglages": {
-    "hydrophilePull": 450
-  },
   "bounds": {
     "minX": -1750,
     "minY": -1250,

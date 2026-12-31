@@ -8,6 +8,7 @@ class_name Demo extends CanvasLayer
 ## pour expliquer. Ici le jeu ne s'arrête qu'une fois par salle, sur la surface.
 
 const PRESENTE := 5.5 ## secondes ; une pression passe
+const BORD := 1.6 ## du rayon annoncé au bord visible de la boule
 const COINCE := 75.0 ## secondes dans une salle avant de montrer le chemin
 var jeu: Node3D; var en := false; var rang := 0; var rang_max := 0; var vus: Array = []; var finie := false
 var compte := {eau = 0.0, base = 0.0, temps = 0.0, fuites = 0, salles = 0}
@@ -84,9 +85,9 @@ func filtre(c: Dictionary) -> void:
 
 func regarde(r: Regard) -> void:
 	projecteur.light_energy = move_toward(projecteur.light_energy, 3.2 if en and pres and l.has("vue") and l.surface not in ["vide", "froid"] else 0.0, 0.12); projecteur.visible = projecteur.light_energy > 0.0
-	if en and pres and l.has("vue"): projecteur.position = Salle.m3(l.vue[0] - 90.0, l.vue[1] + 30.0, 3.6)
+	if en and pres and l.has("vue"): projecteur.position = Salle.m3(l.vue[0] - 90.0, l.vue[1] + 30.0, 4.4)
 	if not (en and pres): return
-	if l.has("vue") and t_pres < PRESENTE - 0.9: r.cible = Vector2(l.vue[0] + l.vue[2] * 0.36, l.vue[1]); r.champ_but = l.vue[2]
+	if l.has("vue") and t_pres < PRESENTE - 0.9: r.cible = Vector2(l.vue[0], l.vue[1]) + r.oriente(Vector2(l.vue[2] * 0.36, 0)); r.champ_but = l.vue[2]
 
 func suit(e: Dictionary, c: Dictionary, dt: float) -> void:
 	if not en: return
@@ -133,7 +134,7 @@ func _fait(e: Dictionary, dt: float) -> bool:
 
 ## Du bord du corps à la surface la plus proche de cette sorte, en unités.
 func distance(quoi: String, e: Dictionary) -> float:
-	var r := INF; var p := Vector2(e.x, e.y); var rayon: float = e.rayon * 1.4
+	var r := INF; var p := Vector2(e.x, e.y); var rayon: float = e.rayon * BORD
 	if quoi == "eponge": for q: Dictionary in jeu.salle.liste("sponges"): r = minf(r, _vers(p, Vector2(q.minX, q.minY), Vector2(q.minX + q.cols * q.cellSize, q.minY + q.rows * q.cellSize)))
 	elif quoi == "zones": for q: Dictionary in jeu.salle.liste("zones"): r = minf(r, _vers(p, Vector2(q.minX, q.minY), Vector2(q.maxX, q.maxY)))
 	else:
@@ -146,7 +147,7 @@ static func _vers(p: Vector2, a: Vector2, b: Vector2) -> float: return p.distanc
 func _montre_main(e: Dictionary) -> void:
 	var d := Vector2.ZERO; var quoi := str(l.etapes[i][2])
 	if valide <= 0.0 and main() != "manette" and l.etapes[i][1] == "pousse" and e.etat == "eau": d = Vector2(-1, 0) if quoi == "avance" else Vector2(e.vx, e.vy).normalized() if quoi == "freine" else Vector2.ZERO
-	anneau.visible = d != Vector2.ZERO; if anneau.visible: var p: Vector2 = Vector2(e.x, e.y) + d * (e.rayon * 1.4 + 85.0); anneau.position = Salle.m3(p.x, p.y, 0.44); anneau.scale = Vector3.ONE * (1.0 + 0.12 * sin(m.t * 5.0))
+	anneau.visible = d != Vector2.ZERO; if anneau.visible: var p: Vector2 = Vector2(e.x, e.y) + d * (e.rayon * BORD + 85.0); anneau.position = Salle.m3(p.x, p.y, Salle.MILIEU); anneau.scale = Vector3.ONE * (1.0 + 0.12 * sin(m.t * 5.0))
 
 ## Le chemin : un fil de lumière d'un passage sûr. Il ne vient qu'à qui bloque.
 func _trace(oui: bool) -> void:
@@ -181,7 +182,7 @@ func _ferme_fiche() -> void:
 ## Le trait qui relie la fiche à la vraie surface : c'est d'elle qu'on parle.
 func _dessine_lien() -> void:
 	if fiche == null or not l.has("vue"): return
-	var p: Vector2 = jeu.regard.unproject_position(Salle.m3(l.vue[0], l.vue[1], 0.5)); var q := Vector2(fiche.position.x, clampf(p.y, fiche.position.y + 30.0, fiche.position.y + fiche.size.y - 30.0)); var col := Color(Vignette.COULEURS[l.surface], fiche.modulate.a)
+	var p: Vector2 = jeu.regard.unproject_position(Salle.m3(l.vue[0], l.vue[1], Salle.haut(0.5))); var q := Vector2(fiche.position.x, clampf(p.y, fiche.position.y + 30.0, fiche.position.y + fiche.size.y - 30.0)); var col := Color(Vignette.COULEURS[l.surface], fiche.modulate.a)
 	if p.x < q.x - 40.0: lien.draw_line(p + Vector2(34, 0), q, col, 2.0, true); lien.draw_arc(p, 34.0 + 3.0 * sin(t_pres * 4.0), 0, TAU, 48, col, 2.5, true)
 
 # ---- les écrans de la démo --------------------------------------------------------------
@@ -193,7 +194,7 @@ func accueil() -> void:
 	ui._premier(premier)
 
 func pause() -> void:
-	var e := ui._neuf("pause", 0.6); var v := ui._cadre(e, "PAUSE"); var b := ui.bouton("CONTINUER", func() -> void: ui.ordre.emit("reprise", null), 22, 520); v.add_child(b); ui._premier(b)
+	var e := ui._neuf("pause", 0.6); var v := ui._cadre(e, "PAUSE", {souris = "Caméra : C change de vue, le bouton du milieu la tourne.", manette = "Caméra : croix gauche ou droite change de vue, stick droit la tourne.", doigt = "Caméra : deux doigts la tournent."}[main()]); var b := ui.bouton("CONTINUER", func() -> void: ui.ordre.emit("reprise", null), 22, 520); v.add_child(b); ui._premier(b)
 	for q in [["RECOMMENCER LA SALLE", "recommence"], ["MONTRER LE CHEMIN", "demo-chemin"], ["PASSER CETTE SALLE", "demo-passe"], ["CARNET DES SURFACES", "carnet"], ["RÉGLAGES", "reglages"], ["ACCUEIL", "accueil"]]: v.add_child(ui.bouton(q[0], func() -> void: ui.ordre.emit(q[1], null), 18, 520))
 
 func carnet() -> void:

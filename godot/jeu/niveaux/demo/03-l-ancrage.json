@@ -4,9 +4,6 @@
   "journal": "Cellule 3, revêtement [mouillant]. La surface retient le fluide : il s’y étale, y glisse, s’y immobilise. S’en détacher coûte une impulsion. Les décollements surviennent presque toujours [dans l’axe de la sortie]. Biais du montage, à vérifier. — Quart d’observation",
   "par": 6,
   "ambiante": 0.42,
-  "reglages": {
-    "hydrophilePull": 450
-  },
   "bounds": {
     "minX": -1200,
     "minY": -750,

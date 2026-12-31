@@ -25,10 +25,42 @@ func evenement(e: InputEvent) -> void:
 			JOY_BUTTON_B: demande = "vapeur"
 			JOY_BUTTON_Y: continuer = true
 
+## LA CAMÉRA À LA MAIN. Manette : stick droit pour tourner, avec LT pour glisser,
+## croix pour changer de vue et zoomer, stick droit enfoncé pour recentrer.
+## Souris : bouton du milieu pour tourner, avec Maj pour glisser. Clavier : C,
+## les flèches, Origine. Rend le zoom demandé.
+func cadre(regard: Regard, dt: float) -> float:
+	var d := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)); d = Vector2.ZERO if d.length() < 0.22 else d * d.length()
+	if d != Vector2.ZERO:
+		if Input.get_joy_axis(0, JOY_AXIS_TRIGGER_LEFT) > 0.35: regard.glisse(Vector2(d.x, -d.y) * dt * 0.9)
+		else: regard.tourne(Vector2(-d.x * 2.2, -d.y * 1.5) * dt)
+	var f := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down") if not manette else Vector2.ZERO
+	if f != Vector2.ZERO: regard.tourne(Vector2(-f.x * 1.8, -f.y * 1.2) * dt)
+	var z := 1.0
+	if Input.is_joy_button_pressed(0, JOY_BUTTON_DPAD_UP) or Input.is_physical_key_pressed(KEY_PAGEUP): z -= dt * 1.1
+	if Input.is_joy_button_pressed(0, JOY_BUTTON_DPAD_DOWN) or Input.is_physical_key_pressed(KEY_PAGEDOWN): z += dt * 1.1
+	return z
+func camera(e: InputEvent, regard: Regard) -> bool: ## vrai si la vue a changé
+	if e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_MIDDLE:
+		if e.shift_pressed: regard.glisse(Vector2(-e.relative.x, e.relative.y) / 900.0)
+		else: regard.tourne(-e.relative * 0.006)
+	var k := 0
+	if e is InputEventKey and e.pressed and not e.echo:
+		if e.physical_keycode == KEY_C: k = -1 if e.shift_pressed else 1
+		elif e.physical_keycode == KEY_HOME: regard.recentre(); return true
+	elif e is InputEventJoypadButton and e.pressed:
+		match e.button_index:
+			JOY_BUTTON_DPAD_RIGHT: k = 1
+			JOY_BUTTON_DPAD_LEFT: k = -1
+			JOY_BUTTON_RIGHT_STICK: regard.recentre(); return true
+	if k != 0: regard.choisit(regard.rang + k)
+	return k != 0
+
 func lit(regard: Regard, etat: Dictionary, souris: Vector2) -> Dictionary:
 	var c := {}; var corps := Vector2(etat.x, etat.y); var j := 0
 	stick = Vector2(Input.get_joy_axis(j, JOY_AXIS_LEFT_X), -Input.get_joy_axis(j, JOY_AXIS_LEFT_Y)); if stick.length() < 0.28: stick = Vector2.ZERO
 	if manette:
+		stick = regard.oriente(stick) # le haut du stick est le haut de l'image, où que soit la caméra
 		var tire := Input.is_joy_button_pressed(j, JOY_BUTTON_A) or Input.get_joy_axis(j, JOY_AXIS_TRIGGER_RIGHT) > 0.35; var d := stick.normalized()
 		# en eau, on pousse du côté opposé à celui où l'on va
 		var sens := -1.0 if etat.etat == "eau" else 1.0

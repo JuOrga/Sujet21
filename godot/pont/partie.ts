@@ -12,6 +12,7 @@ import { FluidSim } from '../../src/sim/solver'
 import { Gestes } from '../../src/sim/gestes'
 import { KIND_PLAYER } from '../../src/sim/solver'
 import type { SimParams } from '../../src/sim/params'
+import { enVolume } from '../../src/sim/volume'
 import type { FormeBox } from '../../src/game/formes'
 import { zoneForceAt, CHASSE_DUREE_DEFAUT, type LevelDef, type ObstacleBox, type ZoneForce } from '../../src/game/level'
 import { niveauExpanse } from '../../src/game/structures'
@@ -154,6 +155,10 @@ export class Partie {
     // LES RÉGLAGES DU TABLEAU recouvrent ceux du banc, sur une copie : la
     // salle suivante repart du banc sans rien avoir à rendre
     params = { ...params, ...(level.reglages ?? {}) }
+    // l'eau en volume compte en grains, plusieurs par goutte du jeu web
+    const volume = params.relief > 0
+    const grains = volume ? Math.max(1, params.grains) : 1
+    if (volume) params = enVolume(params)
     this.params = params
     // LES CARTES : celles de la run, puis celles que la salle impose
     this.cartes = cartesActives(instruments, level.cartes)
@@ -161,7 +166,7 @@ export class Partie {
     if (bonusTir > 0) params.glaceTir = partTirEffective(params.glaceTir, bonusTir)
     params.glaceTirVitesse = params.glaceTirVitesse * this.lev('glaceTirVitesse')
 
-    const sim = new FluidSim(params, level.bounds, CAPACITE)
+    const sim = new FluidSim(params, level.bounds, volume ? Math.ceil(Math.max(CAPACITE, level.spawn.n * grains * 1.35 + 600)) : CAPACITE)
     this.sim = sim
     sim.dashBudgetMax = level.dashBudget ?? params.gasDashBudget
     sim.dashBudgetMax = Math.max(1, sim.dashBudgetMax + this.lev('dashs'))
@@ -183,9 +188,9 @@ export class Partie {
     this.visee = this.lev('visee')
     this.froid = Math.max(0.2, this.lev('froid'))
     sim.dashBudget = sim.dashBudgetMax
-    sim.setLevel(level.boxes, level.sponges)
+    sim.setLevel(level.boxes, volume ? level.sponges.map((e) => ({ ...e, capacityPerCell: e.capacityPerCell * grains })) : level.sponges)
     sim.setConduits(level.rails ?? [], params.plasmaRailRadius * 2.5, params.plasmaRailRadius)
-    const n = Math.max(1, Math.round(level.spawn.n * essence))
+    const n = Math.max(1, Math.round(level.spawn.n * grains * essence))
     sim.spawnDisc(level.spawn.x, level.spawn.y, n, KIND_PLAYER)
     this.impulsionEnAttente = level.spawn.impulsion !== undefined
     const naitVapeur = zoneForceAt(level, level.spawn.x, level.spawn.y) === 'vapeur'
@@ -196,7 +201,7 @@ export class Partie {
     sim.setCoupelles(
       (level.coupelles ?? []).map((c) => {
         const champ = champCoupelle(c.r, c.aspiration)
-        return { x: c.x, y: c.y, r: c.r, capacite: capaciteCoupelle(c.seuil, reference), portee: champ.portee, courant: champ.courant, debit: COUPELLE_DEBIT }
+        return { x: c.x, y: c.y, r: c.r, capacite: capaciteCoupelle(c.seuil, reference), portee: champ.portee, courant: champ.courant, debit: COUPELLE_DEBIT * grains }
       }),
     )
     this.gestes = new Gestes(sim)
@@ -270,7 +275,7 @@ export class Partie {
   /** Le pointeur est-il SUR le corps ? Alors on se rassemble au lieu d'éjecter. */
   corpsSous(x: number, y: number): boolean {
     const sim = this.sim
-    const r = this.params.kernelRadius * 1.6
+    const r = this.params.relief > 0 ? 19 : this.params.kernelRadius * 1.6
     const r2 = r * r
     for (let i = 0; i < sim.count; i++) {
       if (sim.kind[i] !== KIND_PLAYER || sim.gaseous[i] === 1) continue
@@ -655,7 +660,7 @@ export class Partie {
       this.lastCall = sim.liters() <= params.criticalVolumeLiters
       const vise = c.appuie && !rassembler
       if (this.lastCall && this.wasAiming && !vise) this.spent = true
-      if (sim.playerCount <= 8) this.spent = true
+      if (sim.playerCount <= 8 * (params.relief > 0 ? params.grains : 1)) this.spent = true
       this.wasAiming = vise
     }
     if (this.spent) {
@@ -686,8 +691,31 @@ export { DEFAULT_PARAMS } from '../../src/sim/params'
  *  un point qu'on déplace : un C restait un C en avançant. Ici le recul ne
  *  frappe que la matière voisine du jet ; elle enfonce la suivante, le corps se
  *  creuse, s'étire, et la tension le ramasse en boule. L'élan total est le même. */
-export function reglages3D(base: SimParams): SimParams {
-  return { ...base, recoilLocality: 1, recoilPortee: 4, ejectBille: 6, tensionForce: 3000, tensionPortee: 56 }
+export function reglages3D(base: SimParams, grains = 3): SimParams {
+  return {
+    ...base,
+    // l'eau en volume : une boule de 1 m de rayon, dans une salle haute de 2,16 m
+    relief: 108,
+    grains,
+    rayonBoule: 100,
+    solverIterations: 2,
+    xsphC: 0.07,
+    sCorrK: 0.17,
+    // un même jet doit rendre la même vitesse pour les mêmes litres qu'à plat (mesuré)
+    ejectRate: base.ejectRate * 1.7,
+    epsilonLambda: 3e-5,
+    // le jet : des gouttes de trois environ, arrachées en 7 centièmes de seconde
+    ejectBille: 3 * grains,
+    ejectDuree: 0.07,
+    recoilRayon: 60,
+    tensionForce: 3000,
+    tensionPortee: 56,
+    // le nuage tient aussi en hauteur : les liens n'ont plus à porter si loin
+    gasLinkFactor: 2.2,
+    // l'hydrophile pose toujours le corps, mais une poussée franche l'en décolle
+    // en deux secondes : à 900, dix secondes de jet n'y suffisaient pas
+    hydrophilePull: base.hydrophilePull * 0.5,
+  }
 }
 export { STRUCT_CHAMBRE, STRUCT_COULOIR, CHANFREIN_MAX, EP_MIN, EP_MAX } from '../../src/game/structures'
 export { FORME_COQUE, FORME_COIN, ARC_EPAISSEUR_DEFAUT } from '../../src/game/formes'

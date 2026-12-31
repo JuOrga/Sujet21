@@ -3,7 +3,12 @@ class_name Forge extends RefCounted
 ## coulées dans UN SEUL maillage par matière. Une salle en pose des centaines ;
 ## une par une, elles coûteraient des centaines d'appels de dessin.
 
+var leve := true ## les hauteurs sont celles du monde (voir Salle.haut) ; faux pour une pièce qui a son propre repère
 var v := PackedVector3Array(); var n := PackedVector3Array(); var u := PackedVector2Array(); var i := PackedInt32Array()
+
+## Porte à leur vraie hauteur les sommets posés depuis `k`.
+func _hisse(k: int) -> void:
+	if leve: for j in range(k, v.size()): v[j].y = Salle.haut(v[j].y)
 
 func _quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, na: Vector3, nb: Vector3, nc: Vector3, nd: Vector3) -> void:
 	var k := v.size()
@@ -19,6 +24,7 @@ func _tri(a: Vector3, b: Vector3, c: Vector3, no: Vector3) -> void:
 
 ## Un pavé posé sur son pied, arêtes hautes chanfreinées.
 func pave(t: Transform3D, s: Vector3, b := 0.012) -> void:
+	var debut_v := v.size()
 	var x := s.x * 0.5; var z := s.z * 0.5; var y := s.y; b = minf(b, minf(minf(x, z), y) * 0.7)
 	var bas := [Vector3(-x, 0, -z), Vector3(x, 0, -z), Vector3(x, 0, z), Vector3(-x, 0, z)]
 	var no := [Vector3(0, 0, -1), Vector3(1, 0, 0), Vector3(0, 0, 1), Vector3(-1, 0, 0)]
@@ -30,9 +36,13 @@ func pave(t: Transform3D, s: Vector3, b := 0.012) -> void:
 		_quad(t * (a + h), t * (c + h), t * (c + rc), t * (a + ra), q, q, q, q)
 	var hy := t.basis.y.normalized()
 	_quad(t * Vector3(-x + b, y, -z + b), t * Vector3(x - b, y, -z + b), t * Vector3(x - b, y, z - b), t * Vector3(-x + b, y, z - b), hy, hy, hy, hy)
+	_hisse(debut_v)
 
 ## Une pièce tournée autour de l'axe y : le profil donne (rayon, hauteur).
 func tour(t: Transform3D, profil: PackedVector2Array, cotes := 32, lisse := false, debut := 0.0, fin := TAU) -> void:
+	# une pièce basse ou suspendue garde sa forme ; un pied qui part du sol s'allonge
+	var debut_v := v.size(); var etire := t.origin.y < 0.1 and profil[0].y < 0.1 and Array(profil).any(func(q: Vector2) -> bool: return q.y > 0.3)
+	if leve and not etire: t.origin.y = Salle.haut(t.origin.y)
 	var b := t.basis.orthonormalized()
 	for p in profil.size() - 1:
 		var a := profil[p]; var c := profil[p + 1]; var d := c - a
@@ -45,10 +55,12 @@ func tour(t: Transform3D, profil: PackedVector2Array, cotes := 32, lisse := fals
 			var a0 := debut + (fin - debut) * k / cotes; var a1 := debut + (fin - debut) * (k + 1) / cotes
 			var r0 := Vector3(cos(a0), 0, sin(a0)); var r1 := Vector3(cos(a1), 0, sin(a1)); var h := Vector3.UP
 			_quad(t * (r0 * a.x + h * a.y), t * (r1 * a.x + h * a.y), t * (r1 * c.x + h * c.y), t * (r0 * c.x + h * c.y), b * (r0 * ma.x + h * ma.y), b * (r1 * ma.x + h * ma.y), b * (r1 * mc.x + h * mc.y), b * (r0 * mc.x + h * mc.y))
+	if etire: _hisse(debut_v)
 
 ## Un tube le long d'un chemin (coudes adoucis par les points eux-mêmes).
 func tube(pts: PackedVector3Array, r: float, cotes := 10, ferme := false, bouts := true) -> void:
 	var m := pts.size(); if m < 2: return
+	if leve: pts = pts.duplicate(); for k in m: pts[k].y = Salle.haut(pts[k].y) # l'axe monte, le tube reste rond
 	var haut := Vector3.UP; var x0: Vector3; var anneaux: Array = []
 	for k in m:
 		var av := pts[(k - 1 + m) % m] if (k > 0 or ferme) else pts[0]; var ap := pts[(k + 1) % m] if (k < m - 1 or ferme) else pts[m - 1]

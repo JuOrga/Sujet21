@@ -1,7 +1,7 @@
 class_name Essai extends Node
 ## LE BANC D'ESSAI du vrai jeu : jeu.tscn -- cle=valeur…
 ##   salle=res://…json  ouvre une salle          cartes=a,b  gestes=a,b  q=0..2
-##   scene=fichier.json de VRAIS événements : [{"n": image, "souris"|"dir"|"clic"|"relache"|"touche"|"leve"|"bouton"|"axe"|"vue"|"dit"|"fin": …}]
+##   scene=fichier.json de VRAIS événements : [{"n": image, "souris"|"dir"|"clic"|"relache"|"touche"|"leve"|"bouton"|"axe"|"glisse"|"doigts"|"vue"|"dit"|"fin": …}]
 ##   trajet=fichier.json un joueur qui vise de point en point, à la souris ou à la manette
 ##   sortie=dossier des images
 ## Le rendu ne tourne que pour les images gardées (veut --fixed-fps 60).
@@ -49,12 +49,20 @@ func _evenement(q: Dictionary) -> void:
 	if q.has("leve"): touche(q.leve, false)
 	if q.has("bouton"): bouton(int(q.bouton), q.get("bas", true))
 	if q.has("axe"): axe(int(q.axe), q.val)
+	if q.has("glisse"): # le bouton du milieu, tenu, glisse de tant de pixels
+		var ev := InputEventMouseMotion.new(); ev.relative = get_viewport().get_screen_transform().basis_xform(Vector2(q.glisse[0], q.glisse[1])); ev.button_mask = MOUSE_BUTTON_MASK_MIDDLE; ev.shift_pressed = q.get("maj", false); Input.parse_input_event(ev)
+	if q.has("doigts"): for k in 2: # deux doigts qui bougent ensemble
+		if q.get("pose", false): doigt(k + 3, Vector2(q.doigts[k][0], q.doigts[k][1]), true)
+		else: var ev := InputEventScreenDrag.new(); ev.index = k + 3; ev.position = get_viewport().get_screen_transform() * Vector2(q.doigts[k][0], q.doigts[k][1]); Input.parse_input_event(ev)
 	if q.has("dit"): dis("")
 	if q.has("ordre"): jeu._ordre(q.ordre, null)
 	if q.has("ecran"): jeu.demo.call(q.ecran, jeu.e) # les écrans de fin, sans jouer la salle
 	if q.has("vue"): photo(str(q.vue))
 	if q.has("fin"): get_tree().quit()
-func dis(m: String) -> void: var e: Dictionary = jeu.e; print("dessinées %d, %.1f s %s image %d écran=%s t=%.2f (%.0f, %.0f) v=(%.0f,%.0f) %.2f/%.2f L %s geste=%s dashs=%d fin=%s physique %.2f ms" % [Engine.get_frames_drawn(), Time.get_ticks_msec() * 0.001, m, n, jeu.ui.nom, e.temps, e.x, e.y, e.vx, e.vy, e.litres, e.base, e.etat, e.gesteNom, e.dashs, jeu.fin, jeu.ms])
+func dis(m: String) -> void:
+	var e: Dictionary = jeu.e
+	if jeu.demo.en: m += "leçon %d.%d " % [jeu.demo.rang + 1, jeu.demo.i + 1]
+	print("dessinées %d, %.1f s %s image %d écran=%s t=%.2f (%.0f, %.0f) v=(%.0f,%.0f) %.2f/%.2f L %s geste=%s dashs=%d fin=%s physique %.2f ms, %s lacet %.0f penché %.0f champ %.0f" % [Engine.get_frames_drawn(), Time.get_ticks_msec() * 0.001, m, n, jeu.ui.nom, e.temps, e.x, e.y, e.vx, e.vy, e.litres, e.base, e.etat, e.gesteNom, e.dashs, jeu.fin, jeu.ms, jeu.regard.nom(), rad_to_deg(jeu.regard.lacet), rad_to_deg(jeu.regard.penche), jeu.regard.champ])
 func photo(f: String) -> void: await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/%s.png" % [jeu.essai.get("sortie", "/tmp"), f])
 
 ## Un joueur ordinaire : il pousse à l'opposé de son erreur de vitesse, relâche, regarde.

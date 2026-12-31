@@ -8,6 +8,7 @@ struct Partie;
 struct MainSecond;
 struct MainEtats;
 struct FluidSim;
+struct Volume;
 struct SpatialGrid;
 struct Sponge;
 struct Gestes;
@@ -67,6 +68,7 @@ struct O_conduits;
 struct O_PlayerStats;
 struct O_SpongeDef;
 struct O_FormeContact;
+struct O_boule;
 struct O_pts;
 struct O_pts2;
 struct O_rass;
@@ -75,6 +77,7 @@ struct O_front;
 struct O_touchesMires;
 struct O_Accel;
 struct O_prises;
+struct O_pris;
 struct O_Courant;
 struct O_bras;
 struct O_part;
@@ -886,6 +889,11 @@ struct O_SimParams : Rc {
   double ejectBille = nul;
   double tensionForce = nul;
   double tensionPortee = nul;
+  double relief = nul;
+  double grains = nul;
+  double rayonBoule = nul;
+  double ejectDuree = nul;
+  double recoilRayon = nul;
   double reabsorbCooldown = nul;
   double regroupAccel = nul;
   double regroupDamp = nul;
@@ -974,7 +982,7 @@ struct O_SimParams : Rc {
   double particleRenderRadius = nul;
   double speedColorScale = nul;
   double renderDownsample = nul;
-  template <class V> void visite(V &v) { v.champ("dt", dt); v.champ("solverIterations", solverIterations); v.champ("kernelRadius", kernelRadius); v.champ("particleSpacing", particleSpacing); v.champ("epsilonLambda", epsilonLambda); v.champ("sCorrK", sCorrK); v.champ("sCorrN", sCorrN); v.champ("sCorrDq", sCorrDq); v.champ("xsphC", xsphC); v.champ("maxDeltaPFactor", maxDeltaPFactor); v.champ("maxSpeed", maxSpeed); v.champ("ejectRate", ejectRate); v.champ("ejectSpeed", ejectSpeed); v.champ("ejectEntrain", ejectEntrain); v.champ("recoilLocality", recoilLocality); v.champ("recoilPortee", recoilPortee); v.champ("ejectBille", ejectBille); v.champ("tensionForce", tensionForce); v.champ("tensionPortee", tensionPortee); v.champ("reabsorbCooldown", reabsorbCooldown); v.champ("regroupAccel", regroupAccel); v.champ("regroupDamp", regroupDamp); v.champ("vortexEnabled", vortexEnabled); v.champ("vortexRadius", vortexRadius); v.champ("vortexPull", vortexPull); v.champ("vortexSwirl", vortexSwirl); v.champ("vortexDrag", vortexDrag); v.champ("vortexDuration", vortexDuration); v.champ("vortexWindDown", vortexWindDown); v.champ("coldBand", coldBand); v.champ("freezeTime", freezeTime); v.champ("freezeSelfTime", freezeSelfTime); v.champ("thawTime", thawTime); v.champ("iceRestitution", iceRestitution); v.champ("heatBand", heatBand); v.champ("boilTime", boilTime); v.champ("heatThawTime", heatThawTime); v.champ("heatLossRate", heatLossRate); v.champ("vaporizeTime", vaporizeTime); v.champ("condenseTime", condenseTime); v.champ("gasDashSpeed", gasDashSpeed); v.champ("gasDashRange", gasDashRange); v.champ("gasAimSlow", gasAimSlow); v.champ("gasDashBudget", gasDashBudget); v.champ("gasDashExhaust", gasDashExhaust); v.champ("gasDashExhaustSpeed", gasDashExhaustSpeed); v.champ("vaporTollFrac", vaporTollFrac); v.champ("gasExpand", gasExpand); v.champ("gasTurb", gasTurb); v.champ("gasDrag", gasDrag); v.champ("gasIdleLossRate", gasIdleLossRate); v.champ("grilleGasLoss", grilleGasLoss); v.champ("recondRate", recondRate); v.champ("recondFraction", recondFraction); v.champ("gasLinkFactor", gasLinkFactor); v.champ("condenseRegroup", condenseRegroup); v.champ("gasLinkDecay", gasLinkDecay); v.champ("dispersalGrace", dispersalGrace); v.champ("chillDuration", chillDuration); v.champ("chillColdGrowth", chillColdGrowth); v.champ("chillHeatFade", chillHeatFade); v.champ("frostSluggish", frostSluggish); v.champ("heatAgitation", heatAgitation); v.champ("laserMirrorSmooth", laserMirrorSmooth); v.champ("laserRefractIndex", laserRefractIndex); v.champ("plasmaRailRadius", plasmaRailRadius); v.champ("plasmaConvoy", plasmaConvoy); v.champ("plasmaConfin", plasmaConfin); v.champ("plasmaSortie", plasmaSortie); v.champ("exitRadius", exitRadius); v.champ("exitPull", exitPull); v.champ("exitSwirl", exitSwirl); v.champ("exitIceGrip", exitIceGrip); v.champ("hydroBand", hydroBand); v.champ("hydrophilePull", hydrophilePull); v.champ("hydrophileFriction", hydrophileFriction); v.champ("hydrophobeRepel", hydrophobeRepel); v.champ("hydrophobeRestitution", hydrophobeRestitution); v.champ("hydrophobeIceRestitution", hydrophobeIceRestitution); v.champ("hydrophobeIceKick", hydrophobeIceKick); v.champ("hydrophileIceDrag", hydrophileIceDrag); v.champ("iceSlideDrag", iceSlideDrag); v.champ("glaceTir", glaceTir); v.champ("glaceTirVitesse", glaceTirVitesse); v.champ("hydroGasWeight", hydroGasWeight); v.champ("hydroGasReach", hydroGasReach); v.champ("spongeDrag", spongeDrag); v.champ("spongeAbsorbTime", spongeAbsorbTime); v.champ("wallSplashDamp", wallSplashDamp); v.champ("wallSplashBand", wallSplashBand); v.champ("surfaceBite", surfaceBite); v.champ("litersPerParticle", litersPerParticle); v.champ("criticalVolumeLiters", criticalVolumeLiters); v.champ("lastCallLiters", lastCallLiters); v.champ("iceCollectBonus", iceCollectBonus); v.champ("componentEvery", componentEvery); v.champ("linkRadiusFactor", linkRadiusFactor); v.champ("cameraFraction", cameraFraction); v.champ("cameraSmoothing", cameraSmoothing); v.champ("cameraMinZoom", cameraMinZoom); v.champ("cameraMaxZoom", cameraMaxZoom); v.champ("timeWarp", timeWarp); v.champ("fieldThreshold", fieldThreshold); v.champ("fieldSoftness", fieldSoftness); v.champ("particleRenderRadius", particleRenderRadius); v.champ("speedColorScale", speedColorScale); v.champ("renderDownsample", renderDownsample); }
+  template <class V> void visite(V &v) { v.champ("dt", dt); v.champ("solverIterations", solverIterations); v.champ("kernelRadius", kernelRadius); v.champ("particleSpacing", particleSpacing); v.champ("epsilonLambda", epsilonLambda); v.champ("sCorrK", sCorrK); v.champ("sCorrN", sCorrN); v.champ("sCorrDq", sCorrDq); v.champ("xsphC", xsphC); v.champ("maxDeltaPFactor", maxDeltaPFactor); v.champ("maxSpeed", maxSpeed); v.champ("ejectRate", ejectRate); v.champ("ejectSpeed", ejectSpeed); v.champ("ejectEntrain", ejectEntrain); v.champ("recoilLocality", recoilLocality); v.champ("recoilPortee", recoilPortee); v.champ("ejectBille", ejectBille); v.champ("tensionForce", tensionForce); v.champ("tensionPortee", tensionPortee); v.champ("relief", relief); v.champ("grains", grains); v.champ("rayonBoule", rayonBoule); v.champ("ejectDuree", ejectDuree); v.champ("recoilRayon", recoilRayon); v.champ("reabsorbCooldown", reabsorbCooldown); v.champ("regroupAccel", regroupAccel); v.champ("regroupDamp", regroupDamp); v.champ("vortexEnabled", vortexEnabled); v.champ("vortexRadius", vortexRadius); v.champ("vortexPull", vortexPull); v.champ("vortexSwirl", vortexSwirl); v.champ("vortexDrag", vortexDrag); v.champ("vortexDuration", vortexDuration); v.champ("vortexWindDown", vortexWindDown); v.champ("coldBand", coldBand); v.champ("freezeTime", freezeTime); v.champ("freezeSelfTime", freezeSelfTime); v.champ("thawTime", thawTime); v.champ("iceRestitution", iceRestitution); v.champ("heatBand", heatBand); v.champ("boilTime", boilTime); v.champ("heatThawTime", heatThawTime); v.champ("heatLossRate", heatLossRate); v.champ("vaporizeTime", vaporizeTime); v.champ("condenseTime", condenseTime); v.champ("gasDashSpeed", gasDashSpeed); v.champ("gasDashRange", gasDashRange); v.champ("gasAimSlow", gasAimSlow); v.champ("gasDashBudget", gasDashBudget); v.champ("gasDashExhaust", gasDashExhaust); v.champ("gasDashExhaustSpeed", gasDashExhaustSpeed); v.champ("vaporTollFrac", vaporTollFrac); v.champ("gasExpand", gasExpand); v.champ("gasTurb", gasTurb); v.champ("gasDrag", gasDrag); v.champ("gasIdleLossRate", gasIdleLossRate); v.champ("grilleGasLoss", grilleGasLoss); v.champ("recondRate", recondRate); v.champ("recondFraction", recondFraction); v.champ("gasLinkFactor", gasLinkFactor); v.champ("condenseRegroup", condenseRegroup); v.champ("gasLinkDecay", gasLinkDecay); v.champ("dispersalGrace", dispersalGrace); v.champ("chillDuration", chillDuration); v.champ("chillColdGrowth", chillColdGrowth); v.champ("chillHeatFade", chillHeatFade); v.champ("frostSluggish", frostSluggish); v.champ("heatAgitation", heatAgitation); v.champ("laserMirrorSmooth", laserMirrorSmooth); v.champ("laserRefractIndex", laserRefractIndex); v.champ("plasmaRailRadius", plasmaRailRadius); v.champ("plasmaConvoy", plasmaConvoy); v.champ("plasmaConfin", plasmaConfin); v.champ("plasmaSortie", plasmaSortie); v.champ("exitRadius", exitRadius); v.champ("exitPull", exitPull); v.champ("exitSwirl", exitSwirl); v.champ("exitIceGrip", exitIceGrip); v.champ("hydroBand", hydroBand); v.champ("hydrophilePull", hydrophilePull); v.champ("hydrophileFriction", hydrophileFriction); v.champ("hydrophobeRepel", hydrophobeRepel); v.champ("hydrophobeRestitution", hydrophobeRestitution); v.champ("hydrophobeIceRestitution", hydrophobeIceRestitution); v.champ("hydrophobeIceKick", hydrophobeIceKick); v.champ("hydrophileIceDrag", hydrophileIceDrag); v.champ("iceSlideDrag", iceSlideDrag); v.champ("glaceTir", glaceTir); v.champ("glaceTirVitesse", glaceTirVitesse); v.champ("hydroGasWeight", hydroGasWeight); v.champ("hydroGasReach", hydroGasReach); v.champ("spongeDrag", spongeDrag); v.champ("spongeAbsorbTime", spongeAbsorbTime); v.champ("wallSplashDamp", wallSplashDamp); v.champ("wallSplashBand", wallSplashBand); v.champ("surfaceBite", surfaceBite); v.champ("litersPerParticle", litersPerParticle); v.champ("criticalVolumeLiters", criticalVolumeLiters); v.champ("lastCallLiters", lastCallLiters); v.champ("iceCollectBonus", iceCollectBonus); v.champ("componentEvery", componentEvery); v.champ("linkRadiusFactor", linkRadiusFactor); v.champ("cameraFraction", cameraFraction); v.champ("cameraSmoothing", cameraSmoothing); v.champ("cameraMinZoom", cameraMinZoom); v.champ("cameraMaxZoom", cameraMaxZoom); v.champ("timeWarp", timeWarp); v.champ("fieldThreshold", fieldThreshold); v.champ("fieldSoftness", fieldSoftness); v.champ("particleRenderRadius", particleRenderRadius); v.champ("speedColorScale", speedColorScale); v.champ("renderDownsample", renderDownsample); }
 };
 
 struct O_GesteDef : Rc {
@@ -1148,6 +1156,14 @@ struct O_FormeContact : Rc {
   template <class V> void visite(V &v) { v.champ("dist", dist); v.champ("nx", nx); v.champ("ny", ny); }
 };
 
+struct O_boule : Rc {
+  double x = nul;
+  double y = nul;
+  double z = nul;
+  double d2 = nul;
+  template <class V> void visite(V &v) { v.champ("x", x); v.champ("y", y); v.champ("z", z); v.champ("d2", d2); }
+};
+
 struct O_pts : Rc {
   double x = nul;
   double y = nul;
@@ -1202,6 +1218,12 @@ struct O_prises : Rc {
   double i = nul;
   double d2 = nul;
   template <class V> void visite(V &v) { v.champ("i", i); v.champ("d2", d2); }
+};
+
+struct O_pris : Rc {
+  double i = nul;
+  double d = nul;
+  template <class V> void visite(V &v) { v.champ("i", i); v.champ("d", d); }
 };
 
 struct O_Courant : Rc {
@@ -1918,6 +1940,7 @@ struct MainEtats : Rc {
 };
 
 struct FluidSim : Rc {
+  P<Volume> vol;
   P<O_SimParams> params;
   P<O_Bounds> bounds;
   double capacity = nul;
@@ -2114,7 +2137,7 @@ struct FluidSim : Rc {
   double heatExposureAt(double x, double y);
   double surchauffeurFrole(double x, double y);
   void removeParticle(double i);
-  double addParticle(double x, double y, double kind);
+  double addParticle(double x, double y, double kind, double z = (double)(0LL));
   double poseEgaree(double x, double y, double vx, double vy);
   void spawnDisc(double cx, double cy, double n, double kind);
   double verserAuCorps(double cx, double cy, double n, double kind);
@@ -2144,6 +2167,7 @@ struct FluidSim : Rc {
   void processRecondensation(double dt);
   bool grilleAt(double x, double y);
   void applyCondenseRegroup(double dt);
+  double gueule();
   double captureRadius();
   void applyStrayRecall(double dt);
   void setConduits(const P<Arr<P<O_RailDef>>> &rails, double rayonRaccourci, double rayonRail);
@@ -2169,6 +2193,89 @@ struct FluidSim : Rc {
   double aliveCount();
   double liters();
   FluidSim(const P<O_SimParams> &params, const P<O_Bounds> &bounds, double capacity = (double)(4096LL));
+};
+
+struct Volume : Rc {
+  double capacite;
+  double demi;
+  P<TA<float>> posZ;
+  P<TA<float>> prdZ;
+  P<TA<float>> velZ;
+  P<TA<float>> elan;
+  P<TA<float>> elanX;
+  P<TA<float>> elanY;
+  P<TA<float>> elanZ;
+  P<TA<float>> retard;
+  I gouttes = 0;
+  double jetX = nul;
+  double jetY = nul;
+  double jetZ = nul;
+  P<TA<float>> dpZ;
+  P<TA<float>> gX;
+  P<TA<float>> gY;
+  P<TA<float>> gZ;
+  P<TA<float>> g2;
+  P<TA<int32_t>> nbStart;
+  P<TA<int32_t>> nbList;
+  P<TA<float>> pX;
+  P<TA<float>> pY;
+  P<TA<float>> pZ;
+  P<TA<float>> pW;
+  P<TA<float>> pC;
+  P<TA<int32_t>> casier;
+  P<TA<int32_t>> debut;
+  P<TA<int32_t>> curseur;
+  P<TA<int32_t>> entree;
+  P<TA<float>> tX;
+  P<TA<float>> tY;
+  P<TA<float>> tZ;
+  P<TA<int32_t>> tL;
+  P<TA<int32_t>> rang;
+  P<TA<int32_t>> pas;
+  bool listeBonne = false;
+  double ox = nul;
+  double oy = nul;
+  I nx = 0;
+  I ny = 0;
+  P<TA<float>> nappe;
+  P<TA<float>> nappeB;
+  P<TA<float>> somme;
+  P<TA<float>> sommeV;
+  P<TA<int32_t>> combien;
+  double poly6 = nul;
+  double spiky = nul;
+  double rho0 = nul;
+  double h = nul;
+  double s = nul;
+  I graine = 0;
+  double reserve = nul;
+  I suivante = 0;
+  double dernier = nul;
+  void regle(const P<O_SimParams> &p);
+  double hasard();
+  double cloche();
+  void pose(double i, double z);
+  void copie_(double i, double j);
+  void permute(const P<TA<int32_t>> &perm, double n);
+  void prends(const P<Volume> &v, double n);
+  P<Arr<P<O_boule>>> boule(double n, double s);
+  double rayon(double n, double s);
+  void batit(const P<TA<float>> &x, const P<TA<float>> &y, const P<TA<float>> &z, double n, double minX, double minY, double maxX, double maxY, double cote);
+  void range(const P<FluidSim> &sim, const P<TA<float>> &x, const P<TA<float>> &y, const P<TA<float>> &z, double cote);
+  double autour(double i, double x, double y, double z, double r, const P<TA<int32_t>> &out);
+  double familles(const P<FluidSim> &sim, const P<TA<float>> &x, const P<TA<float>> &y, const P<TA<float>> &z, double r, const P<TA<int32_t>> &labels, bool glace, double horsA, double horsB);
+  void presse(const P<FluidSim> &sim, double dt, bool palet);
+  void vitesses(const P<FluidSim> &sim, double dt);
+  void freine(const P<FluidSim> &sim);
+  void souffle(const P<FluidSim> &sim, double dt, double t);
+  void tientBlocs(const P<FluidSim> &sim, const P<TA<int32_t>> &labels, double amas, double dt);
+  void fin(double n);
+  void tire(const P<FluidSim> &sim, double dt);
+  void etale_(double w, double h, double d, double r);
+  void etaleAxe(const P<TA<float>> &a, const P<TA<float>> &b, double n, double pas, double n1, double p1, double n2, double p2, double r);
+  void ejecte(const P<FluidSim> &sim, double aimX, double aimY, double dt, double pas);
+  void lance(const P<FluidSim> &sim, double dt);
+  Volume(double capacite, double demi);
 };
 
 struct SpatialGrid : Rc {
@@ -2233,6 +2340,8 @@ struct Gestes : Rc {
   bool grappinPris();
   double fissuresRestantes();
   double chargeFrac();
+  double plein();
+  double rayonDe(double n);
   Gen<double> corps();
   bool entier(Str etat, double seuil = 0.6);
   P<O_vers> vers(double aimX, double aimY);
@@ -2301,7 +2410,7 @@ struct FiltreBoites : Rc {
   FiltreBoites(const P<Arr<P<O_ObstacleBox>>> &boxes, const P<Arr<P<O_ObstacleBox>>> &portesFermees);
 };
 
-P<O_SimParams> reglages3D(const P<O_SimParams> &base);
+P<O_SimParams> reglages3D(const P<O_SimParams> &base, double grains = (double)(3LL));
 P<O_EtatVide> nouvelEtatVide();
 P<O_LevelDef> niveauExpanse(const P<O_LevelDef> &level);
 P<Arr<P<O_ObstacleBox>>> boxesDesStructures(const P<Arr<P<O_StructureDef>>> &structures);
@@ -2321,8 +2430,10 @@ P<O_ObstacleBox> coquePack(const P<O_r> &r);
 P<O_ObstacleBox> boiteRaccordee(const P<O_StructureDef> &s, const P<Arr<P<O_StructureDef>>> &autres);
 double epaisseurDessinee(const P<O_StructureDef> &s);
 P<O_coqueUnpack> coqueUnpack(const P<O_ObstacleBox> &b);
+P<O_SimParams> enVolume(const P<O_SimParams> &p);
 P<Arr<Str>> cartesActives(const P<Arr<Str>> &tenues, const P<Arr<Str>> &imposees);
 double partTirEffective(double base, double bonusCartes);
+double densiteRepos(double h, double s, double poly6);
 P<O_Kernels> makeKernels(double h);
 double computeRestDensity(double h, double spacing);
 bool sansPhysique(double material);
@@ -2451,6 +2562,13 @@ static const I MAT_WALL = 0LL;
 static const I FORME_COQUE = 5LL;
 static const double GLACE_TIR_PART_MAX = 0.5;
 static const I NAPPE_MAX = 96LL;
+static const I VOISINS = 26LL;
+static const I CASES = 12289LL;
+static const I NAPPE = 30000LL;
+static const I KIND_PLAYER = 1LL;
+static const I JETS_ESSAIS = 5LL;
+static const I KIND_FREE = 0LL;
+static const I MARQUE_RIEN = 0LL;
 static const I MAX_NEIGHBORS = 48LL;
 static const I MAT_EXIT = 3LL;
 static const I MAT_VIDE = 11LL;
@@ -2460,13 +2578,13 @@ static const I MAT_CHAUD = 6LL;
 static const I MAT_SURCHAUFFEUR = 9LL;
 static const I SENS_HORIZONTAL = 1LL;
 static const I SENS_VERTICAL = 2LL;
-static P<O_CHAUDIERE> CHAUDIERE = []{ auto o402 = neuf<O_CHAUDIERE>(); o402->corps = 0.4061; o402->motif = 2.7432; o402->bout = 1.517; o402->boutDemiH = 0.5; o402->finCorps = 1.45; o402->capot = arr<double>({1.3554, 1.4998, 0.4577}); o402->chanfrein = arr<double>({1.252, 1.3554, 0.36}); o402->boitier = arr<double>({0.7048, 1.252, 0.2769}); o402->cable = arr<double>({0.5631, 0.7048, 0.1007}); o402->plaque = arr<double>({(double)(0LL), 0.5631, 0.2802}); o402->capotCourt = 0.2451; o402->capotCourtImg = 0.1616; o402->capotCourtCapot = arr<double>({0.0835, 0.2279, 0.4577}); o402->capotCourtChanfrein = arr<double>({(double)(0LL), 0.0835, 0.36}); o402->seuilCompacte = 1.6; o402->compacteMin = (double)(80LL); o402->jointDemi = 0.3212; o402->brideJoint = 0.2197; o402->pas = (double)(320LL); return o402; }();
-static P<O_CONDUITE> CONDUITE = []{ auto o403 = neuf<O_CONDUITE>(); o403->tuyau = 0.28; o403->bandeCorps = 0.309; o403->motif = 1.856; o403->bout = 1.366; o403->boutDemiH = 0.5096; o403->finCorps = 1.2; o403->brideDe = (double)(0LL); o403->brideA = 0.979; o403->brideBoutDe = 1.027; o403->brideBoutA = 1.359; o403->brideBoutDemi = 0.34; o403->embout = (double)(0LL); o403->tuyauTraversee = 0.205; o403->seuilVanne = 1.6; o403->vanneImgL = 1.0195; o403->vanneImgH = 0.9942; o403->jointDemi = 0.698; o403->jointHaut = 0.557; o403->jointBas = 0.574; o403->brideJoint = 0.322; o403->pas = (double)(280LL); return o403; }();
+static P<O_CHAUDIERE> CHAUDIERE = []{ auto o428 = neuf<O_CHAUDIERE>(); o428->corps = 0.4061; o428->motif = 2.7432; o428->bout = 1.517; o428->boutDemiH = 0.5; o428->finCorps = 1.45; o428->capot = arr<double>({1.3554, 1.4998, 0.4577}); o428->chanfrein = arr<double>({1.252, 1.3554, 0.36}); o428->boitier = arr<double>({0.7048, 1.252, 0.2769}); o428->cable = arr<double>({0.5631, 0.7048, 0.1007}); o428->plaque = arr<double>({(double)(0LL), 0.5631, 0.2802}); o428->capotCourt = 0.2451; o428->capotCourtImg = 0.1616; o428->capotCourtCapot = arr<double>({0.0835, 0.2279, 0.4577}); o428->capotCourtChanfrein = arr<double>({(double)(0LL), 0.0835, 0.36}); o428->seuilCompacte = 1.6; o428->compacteMin = (double)(80LL); o428->jointDemi = 0.3212; o428->brideJoint = 0.2197; o428->pas = (double)(320LL); return o428; }();
+static P<O_CONDUITE> CONDUITE = []{ auto o429 = neuf<O_CONDUITE>(); o429->tuyau = 0.28; o429->bandeCorps = 0.309; o429->motif = 1.856; o429->bout = 1.366; o429->boutDemiH = 0.5096; o429->finCorps = 1.2; o429->brideDe = (double)(0LL); o429->brideA = 0.979; o429->brideBoutDe = 1.027; o429->brideBoutA = 1.359; o429->brideBoutDemi = 0.34; o429->embout = (double)(0LL); o429->tuyauTraversee = 0.205; o429->seuilVanne = 1.6; o429->vanneImgL = 1.0195; o429->vanneImgH = 0.9942; o429->jointDemi = 0.698; o429->jointHaut = 0.557; o429->jointBas = 0.574; o429->brideJoint = 0.322; o429->pas = (double)(280LL); return o429; }();
 static const I BOUT_MUR_NEG = 1LL;
 static const I BOUT_MUR_POS = 2LL;
 static const I FORME_CHAUDIERE = 7LL;
 static const I FORME_SURCHAUFFEUR = 8LL;
-static P<O_SURCHAUFFEUR> SURCHAUFFEUR = []{ auto o404 = neuf<O_SURCHAUFFEUR>(); o404->corps = 0.4294; o404->motif = 2.6016; o404->verre = 0.2913; o404->bout = 1.1055; o404->finCorps = 1.08; o404->couvercle = arr<double>({(double)(0LL), 0.1397, 0.26}); o404->tambourA = arr<double>({0.1397, 0.63, 0.43}); o404->tambourB = arr<double>({0.63, 0.7786, 0.5}); o404->tambourC = arr<double>({0.7786, 0.8529, 0.43}); o404->bride = arr<double>({0.8529, 1.0609, 0.45}); o404->plaque = arr<double>({(double)(0LL), 0.12, 0.45}); o404->voyantX = 0.7056; o404->voyantY = 0.3848; o404->seuilDome = 1.6; o404->rayonDome = 0.4545; o404->rayonVerre = 0.3394; return o404; }();
+static P<O_SURCHAUFFEUR> SURCHAUFFEUR = []{ auto o430 = neuf<O_SURCHAUFFEUR>(); o430->corps = 0.4294; o430->motif = 2.6016; o430->verre = 0.2913; o430->bout = 1.1055; o430->finCorps = 1.08; o430->couvercle = arr<double>({(double)(0LL), 0.1397, 0.26}); o430->tambourA = arr<double>({0.1397, 0.63, 0.43}); o430->tambourB = arr<double>({0.63, 0.7786, 0.5}); o430->tambourC = arr<double>({0.7786, 0.8529, 0.43}); o430->bride = arr<double>({0.8529, 1.0609, 0.45}); o430->plaque = arr<double>({(double)(0LL), 0.12, 0.45}); o430->voyantX = 0.7056; o430->voyantY = 0.3848; o430->seuilDome = 1.6; o430->rayonDome = 0.4545; o430->rayonVerre = 0.3394; return o430; }();
 static const I FORME_CONDUITE = 6LL;
 static const I FORME_RECT = 0LL;
 static const I FORME_DISQUE = 1LL;
@@ -2480,7 +2598,7 @@ static const I ARC_BOUT_ROND = 0LL;
 static const I ARC_BOUT_DROIT = 1LL;
 static const I ARC_BOUT_POINTE = 2LL;
 static P<WMap<P<O_piecesParBoite>>> piecesParBoite = neuf<WMap<P<O_piecesParBoite>>>();
-static P<O_FormeContact> scratch = []{ auto o405 = neuf<O_FormeContact>(); o405->dist = (double)(0LL); o405->nx = (double)(0LL); o405->ny = (double)(1LL); return o405; }();
+static P<O_FormeContact> scratch = []{ auto o431 = neuf<O_FormeContact>(); o431->dist = (double)(0LL); o431->nx = (double)(0LL); o431->ny = (double)(1LL); return o431; }();
 static const I MAT_GRILLE = 5LL;
 static const I MAT_HYDROPHILE = 1LL;
 static const I MAT_HYDROPHOBE = 2LL;
@@ -2488,9 +2606,6 @@ static const I MILIEU_GLACE = 1LL;
 static const I MILIEU_EAU = 2LL;
 static const I MILIEU_VAPEUR = 4LL;
 static const I LIVRAISON_VITESSE = 150LL;
-static const I KIND_PLAYER = 1LL;
-static const I MARQUE_RIEN = 0LL;
-static const I KIND_FREE = 0LL;
 static const I ECART_MAX = 260LL;
 static const I VIDE_PORTEE = 420LL;
 static const I VIDE_COURANT = 420LL;
@@ -2518,18 +2633,18 @@ static const I COUPELLE_COURANT = 420LL;
 static const double COUPELLE_SEUIL_MIN = 0.01;
 static const double COUPELLE_SEUIL_MAX = 0.9;
 static const I COUPELLE_DEBIT = 90LL;
-static P<O_G> G = []{ auto o406 = neuf<O_G>(); o406->dashPart = 0.15; o406->dashVitesse = (double)(1400LL); o406->dashEventail = 0.35; o406->bouletDuree = 2.5; o406->brasPart = 0.24; o406->brasLong = (double)(420LL); o406->brasVitesse = (double)(650LL); o406->brasRetour = (double)(450LL); o406->grappinPart = 0.03; o406->grappinVitesse = (double)(350LL); o406->partPart = 0.3; o406->rappelVitesse = (double)(420LL); o406->rappelDuree = (double)(6LL); o406->fissurePart = 0.06; o406->fissureVitesse = (double)(2200LL); o406->cramponPrise = (double)(5LL); o406->eclatPart = 0.03; o406->fenetreDash = 2.5; o406->virageMin = (double)(90LL); o406->lacetTaux = (double)(6LL); o406->soufflePart = 0.06; o406->souffleVitesse = (double)(700LL); o406->soufflePousse = (double)(520LL); o406->soufflePortee = (double)(460LL); o406->courantLong = (double)(700LL); o406->courantLarge = (double)(260LL); o406->courantDuree = (double)(4LL); o406->courantAllure = (double)(300LL); o406->aspirePortee = (double)(460LL); o406->aspireVitesse = (double)(380LL); o406->aspirePeage = (double)(5LL); o406->chargeGouttes = (double)(60LL); o406->muePart = 0.2; o406->coqueEpaisseur = (double)(14LL); o406->coqueChoc = (double)(230LL); o406->capsuleGaz = 0.18; o406->capsuleJet = 1.5; o406->precipPortee = (double)(300LL); o406->precipDuree = 0.9; return o406; }();
+static P<O_G> G = []{ auto o432 = neuf<O_G>(); o432->dashPart = 0.15; o432->dashVitesse = (double)(1400LL); o432->dashEventail = 0.35; o432->bouletDuree = 2.5; o432->brasPart = 0.24; o432->brasLong = (double)(420LL); o432->brasVitesse = (double)(650LL); o432->brasRetour = (double)(450LL); o432->grappinPart = 0.03; o432->grappinVitesse = (double)(350LL); o432->partPart = 0.3; o432->rappelVitesse = (double)(420LL); o432->rappelDuree = (double)(6LL); o432->fissurePart = 0.06; o432->fissureVitesse = (double)(2200LL); o432->cramponPrise = (double)(5LL); o432->eclatPart = 0.03; o432->fenetreDash = 2.5; o432->virageMin = (double)(90LL); o432->lacetTaux = (double)(6LL); o432->soufflePart = 0.06; o432->souffleVitesse = (double)(700LL); o432->soufflePousse = (double)(520LL); o432->soufflePortee = (double)(460LL); o432->courantLong = (double)(700LL); o432->courantLarge = (double)(260LL); o432->courantDuree = (double)(4LL); o432->courantAllure = (double)(300LL); o432->aspirePortee = (double)(460LL); o432->aspireVitesse = (double)(380LL); o432->aspirePeage = (double)(5LL); o432->chargeGouttes = (double)(60LL); o432->muePart = 0.2; o432->coqueEpaisseur = (double)(14LL); o432->coqueChoc = (double)(230LL); o432->capsuleGaz = 0.18; o432->capsuleJet = 1.5; o432->precipPortee = (double)(300LL); o432->precipDuree = 0.9; return o432; }();
 static const I MARQUE_BOULET = 3LL;
 static const I MARQUE_ANCRE = 10LL;
 static const I ECART_MIN = 260LL;
 static const I CL_CACHETTE = 12LL;
 static const I CL_CHAMP = 6LL;
-static P<Arr<P<O_InstrumentDef>>> INSTRUMENTS = arr<P<O_InstrumentDef>>({[]{ auto o407 = neuf<O_InstrumentDef>(); o407->id = s_77; o407->nom = s_78; o407->desc = s_79; o407->icone = s_80; o407->effets = arr<P<O_Effet>>({[]{ auto o408 = neuf<O_Effet>(); o408->levier = s_81; o408->valeur = (double)(1LL); return o408; }()}); return o407; }(), []{ auto o409 = neuf<O_InstrumentDef>(); o409->id = s_82; o409->nom = s_83; o409->desc = s_84; o409->icone = s_85; o409->effets = arr<P<O_Effet>>({[]{ auto o410 = neuf<O_Effet>(); o410->levier = s_33; o410->valeur = 1.5; return o410; }()}); return o409; }(), []{ auto o411 = neuf<O_InstrumentDef>(); o411->id = s_86; o411->nom = s_87; o411->desc = s_88; o411->icone = s_89; o411->effets = arr<P<O_Effet>>({[]{ auto o412 = neuf<O_Effet>(); o412->levier = s_17; o412->valeur = (double)(1LL); return o412; }()}); return o411; }(), []{ auto o413 = neuf<O_InstrumentDef>(); o413->id = s_90; o413->nom = s_91; o413->desc = s_92; o413->icone = s_93; o413->effets = arr<P<O_Effet>>({[]{ auto o414 = neuf<O_Effet>(); o414->levier = s_18; o414->valeur = 0.35; return o414; }()}); return o413; }(), []{ auto o415 = neuf<O_InstrumentDef>(); o415->id = s_94; o415->nom = s_95; o415->desc = s_96; o415->icone = s_97; o415->effets = arr<P<O_Effet>>({[]{ auto o416 = neuf<O_Effet>(); o416->levier = s_14; o416->valeur = 1.5; return o416; }()}); return o415; }(), []{ auto o417 = neuf<O_InstrumentDef>(); o417->id = s_98; o417->nom = s_99; o417->desc = s_100; o417->icone = s_101; o417->effets = arr<P<O_Effet>>({[]{ auto o418 = neuf<O_Effet>(); o418->levier = s_20; o418->valeur = 0.5; return o418; }()}); return o417; }(), []{ auto o419 = neuf<O_InstrumentDef>(); o419->id = s_102; o419->nom = s_103; o419->desc = s_104; o419->icone = s_105; o419->effets = arr<P<O_Effet>>({[]{ auto o420 = neuf<O_Effet>(); o420->levier = s_24; o420->valeur = 0.8; return o420; }()}); return o419; }(), []{ auto o421 = neuf<O_InstrumentDef>(); o421->id = s_106; o421->nom = s_107; o421->desc = s_108; o421->icone = s_109; o421->effets = arr<P<O_Effet>>({[]{ auto o422 = neuf<O_Effet>(); o422->levier = s_23; o422->valeur = 0.75; return o422; }()}); return o421; }(), []{ auto o423 = neuf<O_InstrumentDef>(); o423->id = s_110; o423->nom = s_111; o423->desc = s_112; o423->icone = s_113; o423->effets = arr<P<O_Effet>>({[]{ auto o424 = neuf<O_Effet>(); o424->levier = s_30; o424->valeur = 1.2; return o424; }()}); return o423; }(), []{ auto o425 = neuf<O_InstrumentDef>(); o425->id = s_114; o425->nom = s_115; o425->desc = s_116; o425->icone = s_117; o425->effets = arr<P<O_Effet>>({[]{ auto o426 = neuf<O_Effet>(); o426->levier = s_31; o426->valeur = 1.4; return o426; }()}); return o425; }(), []{ auto o427 = neuf<O_InstrumentDef>(); o427->id = s_118; o427->nom = s_119; o427->desc = s_120; o427->icone = s_121; o427->effets = arr<P<O_Effet>>({[]{ auto o428 = neuf<O_Effet>(); o428->levier = s_21; o428->valeur = 0.6; return o428; }()}); return o427; }(), []{ auto o429 = neuf<O_InstrumentDef>(); o429->id = s_122; o429->nom = s_123; o429->desc = s_124; o429->icone = s_125; o429->effets = arr<P<O_Effet>>({[]{ auto o430 = neuf<O_Effet>(); o430->levier = s_22; o430->valeur = 1.35; return o430; }()}); return o429; }(), []{ auto o431 = neuf<O_InstrumentDef>(); o431->id = s_126; o431->nom = s_127; o431->desc = s_128; o431->icone = s_129; o431->effets = arr<P<O_Effet>>({[]{ auto o432 = neuf<O_Effet>(); o432->levier = s_32; o432->valeur = 0.5; return o432; }()}); return o431; }(), []{ auto o433 = neuf<O_InstrumentDef>(); o433->id = s_130; o433->nom = s_131; o433->desc = s_132; o433->icone = s_133; o433->effets = arr<P<O_Effet>>({[]{ auto o434 = neuf<O_Effet>(); o434->levier = s_19; o434->valeur = 1.5; return o434; }()}); return o433; }(), []{ auto o435 = neuf<O_InstrumentDef>(); o435->id = s_134; o435->nom = s_135; o435->desc = s_136; o435->icone = s_137; o435->effets = arr<P<O_Effet>>({[]{ auto o436 = neuf<O_Effet>(); o436->levier = s_138; o436->valeur = 1.25; return o436; }()}); return o435; }(), []{ auto o437 = neuf<O_InstrumentDef>(); o437->id = s_139; o437->nom = s_140; o437->desc = s_141; o437->icone = s_142; o437->effets = arr<P<O_Effet>>({[]{ auto o438 = neuf<O_Effet>(); o438->levier = s_143; o438->valeur = (double)(3LL); return o438; }()}); return o437; }(), []{ auto o439 = neuf<O_InstrumentDef>(); o439->id = s_144; o439->nom = s_145; o439->desc = s_146; o439->icone = s_147; o439->effets = arr<P<O_Effet>>({[]{ auto o440 = neuf<O_Effet>(); o440->levier = s_25; o440->valeur = 0.6; return o440; }()}); return o439; }(), []{ auto o441 = neuf<O_InstrumentDef>(); o441->id = s_148; o441->nom = s_149; o441->desc = s_150; o441->icone = s_151; o441->effets = arr<P<O_Effet>>({[]{ auto o442 = neuf<O_Effet>(); o442->levier = s_26; o442->valeur = 0.55; return o442; }()}); return o441; }(), []{ auto o443 = neuf<O_InstrumentDef>(); o443->id = s_152; o443->nom = s_153; o443->desc = s_154; o443->icone = s_155; o443->effets = arr<P<O_Effet>>({[]{ auto o444 = neuf<O_Effet>(); o444->levier = s_27; o444->valeur = 0.4; return o444; }()}); return o443; }(), []{ auto o445 = neuf<O_InstrumentDef>(); o445->id = s_156; o445->nom = s_157; o445->desc = s_158; o445->icone = s_159; o445->effets = arr<P<O_Effet>>({[]{ auto o446 = neuf<O_Effet>(); o446->levier = s_29; o446->valeur = 0.4; return o446; }()}); return o445; }(), []{ auto o447 = neuf<O_InstrumentDef>(); o447->id = s_160; o447->nom = s_161; o447->desc = s_162; o447->icone = s_163; o447->effets = arr<P<O_Effet>>({[]{ auto o448 = neuf<O_Effet>(); o448->levier = s_15; o448->valeur = 0.1; return o448; }()}); return o447; }(), []{ auto o449 = neuf<O_InstrumentDef>(); o449->id = s_164; o449->nom = s_165; o449->desc = s_166; o449->icone = s_167; o449->effets = arr<P<O_Effet>>({[]{ auto o450 = neuf<O_Effet>(); o450->levier = s_28; o450->valeur = (double)(2LL); return o450; }()}); return o449; }(), []{ auto o451 = neuf<O_InstrumentDef>(); o451->id = s_168; o451->nom = s_169; o451->desc = s_170; o451->icone = s_171; o451->effets = arr<P<O_Effet>>({[]{ auto o452 = neuf<O_Effet>(); o452->levier = s_17; o452->valeur = (double)(2LL); return o452; }(), []{ auto o453 = neuf<O_Effet>(); o453->levier = s_143; o453->valeur = (double)(-2LL); return o453; }()}); return o451; }(), []{ auto o454 = neuf<O_InstrumentDef>(); o454->id = s_172; o454->nom = s_173; o454->desc = s_174; o454->icone = s_175; o454->effets = arr<P<O_Effet>>({[]{ auto o455 = neuf<O_Effet>(); o455->levier = s_81; o455->valeur = (double)(1LL); return o455; }(), []{ auto o456 = neuf<O_Effet>(); o456->levier = s_138; o456->valeur = 0.8; return o456; }()}); return o454; }(), []{ auto o457 = neuf<O_InstrumentDef>(); o457->id = s_176; o457->nom = s_177; o457->desc = s_178; o457->icone = s_179; o457->effets = arr<P<O_Effet>>({[]{ auto o458 = neuf<O_Effet>(); o458->levier = s_32; o458->valeur = 0.5; return o458; }(), []{ auto o459 = neuf<O_Effet>(); o459->levier = s_19; o459->valeur = 0.7; return o459; }()}); return o457; }(), []{ auto o460 = neuf<O_InstrumentDef>(); o460->id = s_180; o460->nom = s_181; o460->desc = s_182; o460->icone = s_183; o460->effets = arr<P<O_Effet>>({[]{ auto o461 = neuf<O_Effet>(); o461->levier = s_184; o461->valeur = (double)(1LL); return o461; }()}); return o460; }()});
-static P<Arr<P<O_LevierDef>>> LEVIERS = arr<P<O_LevierDef>>({[]{ auto o462 = neuf<O_LevierDef>(); o462->id = s_81; o462->nom = s_185; o462->famille = s_186; o462->mode = s_187; o462->min = (double)(1LL); o462->max = (double)(2LL); o462->pas = (double)(1LL); o462->bon = (double)(1LL); o462->etats = arr<Str>({}); o462->phrase = Fn<Str(double)>([](double v) mutable -> Str { return cat({enStr(v), s_188, enStr(((v > 1LL) ? s_189 : s_1)), s_190, enStr(((v > 1LL) ? s_191 : s_192)), s_193}); }); return o462; }(), []{ auto o463 = neuf<O_LevierDef>(); o463->id = s_24; o463->nom = s_194; o463->famille = s_186; o463->mode = s_64; o463->min = 0.6; o463->max = 1.4; o463->pas = 0.05; o463->bon = (double)(-1LL); o463->etats = arr<Str>({}); o463->phrase = Fn<Str(double)>([](double v) mutable -> Str { return ((v <= 1LL) ? cat({s_195, enStr(moins(v)), s_196}) : cat({s_197, enStr(plus(v)), s_196})); }); return o463; }(), []{ auto o464 = neuf<O_LevierDef>(); o464->id = s_20; o464->nom = s_198; o464->famille = s_186; o464->mode = s_64; o464->min = 0.3; o464->max = (double)(2LL); o464->pas = 0.05; o464->bon = (double)(-1LL); o464->etats = arr<Str>({}); o464->phrase = Fn<Str(double)>([](double v) mutable -> Str { return ((v <= 1LL) ? cat({s_199, enStr(((double)(jsRound((double)(((((double)(1LL) / (double)(v))) * 10LL)))) / (double)(10LL))), s_200}) : cat({s_201, enStr(((double)(jsRound((double)((v * 10LL)))) / (double)(10LL))), s_202})); }); return o464; }(), []{ auto o465 = neuf<O_LevierDef>(); o465->id = s_23; o465->nom = s_203; o465->famille = s_186; o465->mode = s_64; o465->min = 0.4; o465->max = 1.8; o465->pas = 0.05; o465->bon = (double)(-1LL); o465->etats = arr<Str>({}); o465->phrase = Fn<Str(double)>([](double v) mutable -> Str { return ((v <= 1LL) ? cat({s_204, enStr(moins(v)), s_205}) : cat({s_206, enStr(plus(v)), s_207})); }); return o465; }(), []{ auto o466 = neuf<O_LevierDef>(); o466->id = s_30; o466->nom = s_208; o466->famille = s_186; o466->mode = s_64; o466->min = 0.7; o466->max = 1.4; o466->pas = 0.05; o466->bon = (double)(1LL); o466->etats = arr<Str>({}); o466->phrase = Fn<Str(double)>([](double v) mutable -> Str { return ((v >= 1LL) ? cat({s_209, enStr(plus(v)), s_210}) : cat({s_209, enStr(moins(v)), s_211})); }); return o466; }(), []{ auto o467 = neuf<O_LevierDef>(); o467->id = s_31; o467->nom = s_212; o467->famille = s_186; o467->mode = s_64; o467->min = 0.6; o467->max = 1.6; o467->pas = 0.05; o467->bon = (double)(1LL); o467->etats = arr<Str>({}); o467->phrase = Fn<Str(double)>([](double v) mutable -> Str { return ((v >= 1LL) ? cat({s_213, enStr(plus(v)), s_214}) : cat({s_213, enStr(moins(v)), s_215})); }); return o467; }(), []{ auto o468 = neuf<O_LevierDef>(); o468->id = s_17; o468->nom = s_216; o468->famille = s_217; o468->mode = s_187; o468->min = (double)(-2LL); o468->max = (double)(3LL); o468->pas = (double)(1LL); o468->bon = (double)(1LL); o468->etats = arr<Str>({s_3}); o468->phrase = Fn<Str(double)>([](double v) mutable -> Str { return ((v > 0LL) ? cat({enStr(v), s_218, enStr(((v > 1LL) ? s_189 : s_1)), s_219}) : cat({enStr(-v), s_218, enStr(((v < -1LL) ? s_189 : s_1)), s_220})); }); return o468; }(), []{ auto o469 = neuf<O_LevierDef>(); o469->id = s_21; o469->nom = s_221; o469->famille = s_217; o469->mode = s_64; o469->min = 0.3; o469->max = 1.8; o469->pas = 0.05; o469->bon = (double)(-1LL); o469->etats = arr<Str>({s_3}); o469->phrase = Fn<Str(double)>([](double v) mutable -> Str { return ((v <= 1LL) ? cat({s_222, enStr(moins(v)), s_223}) : cat({s_222, enStr(plus(v)), s_224})); }); return o469; }(), []{ auto o470 = neuf<O_LevierDef>(); o470->id = s_25; o470->nom = s_225; o470->famille = s_217; o470->mode = s_64; o470->min = 0.4; o470->max = 1.8; o470->pas = 0.05; o470->bon = (double)(-1LL); o470->etats = arr<Str>({s_2, s_3}); o470->phrase = Fn<Str(double)>([](double v) mutable -> Str { return ((v <= 1LL) ? cat({s_226, enStr(moins(v)), s_227}) : cat({s_226, enStr(plus(v)), s_228})); }); return o470; }(), []{ auto o471 = neuf<O_LevierDef>(); o471->id = s_26; o471->nom = s_229; o471->famille = s_217; o471->mode = s_64; o471->min = 0.3; o471->max = (double)(2LL); o471->pas = 0.05; o471->bon = (double)(-1LL); o471->etats = arr<Str>({s_3}); o471->phrase = Fn<Str(double)>([](double v) mutable -> Str { return ((v <= 1LL) ? cat({s_230, enStr(moins(v)), s_231}) : cat({s_230, enStr(plus(v)), s_232})); }); return o471; }(), []{ auto o472 = neuf<O_LevierDef>(); o472->id = s_27; o472->nom = s_233; o472->famille = s_217; o472->mode = s_64; o472->min = 0.2; o472->max = (double)(2LL); o472->pas = 0.05; o472->bon = (double)(-1LL); o472->etats = arr<Str>({s_3}); o472->phrase = Fn<Str(double)>([](double v) mutable -> Str { return ((v <= 1LL) ? cat({s_234, enStr(moins(v)), s_235}) : cat({s_234, enStr(plus(v)), s_236})); }); return o472; }(), []{ auto o473 = neuf<O_LevierDef>(); o473->id = s_22; o473->nom = s_237; o473->famille = s_217; o473->mode = s_64; o473->min = 0.6; o473->max = 1.6; o473->pas = 0.05; o473->bon = (double)(1LL); o473->etats = arr<Str>({s_2}); o473->phrase = Fn<Str(double)>([](double v) mutable -> Str { return ((v >= 1LL) ? cat({s_238, enStr(plus(v)), s_239}) : cat({s_238, enStr(moins(v)), s_240})); }); return o473; }(), []{ auto o474 = neuf<O_LevierDef>(); o474->id = s_29; o474->nom = s_241; o474->famille = s_217; o474->mode = s_64; o474->min = 0.2; o474->max = (double)(2LL); o474->pas = 0.05; o474->bon = (double)(-1LL); o474->etats = arr<Str>({s_2}); o474->phrase = Fn<Str(double)>([](double v) mutable -> Str { return ((v <= 1LL) ? cat({s_242, enStr(moins(v)), s_243}) : cat({s_242, enStr(plus(v)), s_244})); }); return o474; }(), []{ auto o475 = neuf<O_LevierDef>(); o475->id = s_32; o475->nom = s_245; o475->famille = s_217; o475->mode = s_64; o475->min = 0.3; o475->max = 1.6; o475->pas = 0.05; o475->bon = (double)(-1LL); o475->etats = arr<Str>({s_3}); o475->phrase = Fn<Str(double)>([](double v) mutable -> Str { return ((v <= 1LL) ? cat({s_246, enStr(((double)(jsRound((double)(((((double)(1LL) / (double)(v))) * 10LL)))) / (double)(10LL))), s_247}) : cat({s_248, enStr(plus(v)), s_249})); }); return o475; }(), []{ auto o476 = neuf<O_LevierDef>(); o476->id = s_33; o476->nom = s_250; o476->famille = s_217; o476->mode = s_64; o476->min = 0.6; o476->max = (double)(2LL); o476->pas = 0.05; o476->bon = (double)(1LL); o476->etats = arr<Str>({}); o476->phrase = Fn<Str(double)>([](double v) mutable -> Str { return ((v >= 1LL) ? cat({s_251, enStr(moins(((double)(1LL) / (double)(v)))), s_205}) : cat({s_251, enStr(plus(((double)(1LL) / (double)(v)))), s_207})); }); return o476; }(), []{ auto o477 = neuf<O_LevierDef>(); o477->id = s_18; o477->nom = s_252; o477->famille = s_217; o477->mode = s_187; o477->min = 0.1; o477->max = 0.6; o477->pas = 0.05; o477->bon = (double)(1LL); o477->etats = arr<Str>({s_3}); o477->phrase = Fn<Str(double)>([](double v) mutable -> Str { return cat({s_253, enStr(jsRound((double)((v * 100LL)))), s_254}); }); return o477; }(), []{ auto o478 = neuf<O_LevierDef>(); o478->id = s_15; o478->nom = s_255; o478->famille = s_217; o478->mode = s_187; o478->min = 0.05; o478->max = 0.3; o478->pas = 0.05; o478->bon = (double)(1LL); o478->etats = arr<Str>({s_2}); o478->phrase = Fn<Str(double)>([](double v) mutable -> Str { return cat({s_256, enStr(jsRound((double)((v * 100LL)))), s_257}); }); return o478; }(), []{ auto o479 = neuf<O_LevierDef>(); o479->id = s_16; o479->nom = s_258; o479->famille = s_217; o479->mode = s_64; o479->min = 0.5; o479->max = (double)(2LL); o479->pas = 0.05; o479->bon = (double)(1LL); o479->etats = arr<Str>({s_2}); o479->phrase = Fn<Str(double)>([](double v) mutable -> Str { return ((v >= 1LL) ? cat({s_259, enStr(plus(v)), s_207}) : cat({s_259, enStr(moins(v)), s_205})); }); return o479; }(), []{ auto o480 = neuf<O_LevierDef>(); o480->id = s_19; o480->nom = s_260; o480->famille = s_261; o480->mode = s_64; o480->min = 0.5; o480->max = 2.5; o480->pas = 0.1; o480->bon = (double)(1LL); o480->etats = arr<Str>({}); o480->phrase = Fn<Str(double)>([](double v) mutable -> Str { return ((v >= 1LL) ? cat({s_262, enStr(plus(v)), s_263}) : cat({s_262, enStr(moins(v)), s_264})); }); return o480; }(), []{ auto o481 = neuf<O_LevierDef>(); o481->id = s_28; o481->nom = s_265; o481->famille = s_261; o481->mode = s_64; o481->min = 0.4; o481->max = (double)(3LL); o481->pas = 0.1; o481->bon = (double)(1LL); o481->etats = arr<Str>({s_2}); o481->phrase = Fn<Str(double)>([](double v) mutable -> Str { return ((v >= 1LL) ? cat({s_266, enStr(plus(v)), s_267}) : cat({s_268, enStr(moins(v)), s_269})); }); return o481; }(), []{ auto o482 = neuf<O_LevierDef>(); o482->id = s_14; o482->nom = s_270; o482->famille = s_261; o482->mode = s_64; o482->min = 0.4; o482->max = (double)(3LL); o482->pas = 0.1; o482->bon = (double)(1LL); o482->etats = arr<Str>({s_2}); o482->phrase = Fn<Str(double)>([](double v) mutable -> Str { return ((v >= 1LL) ? cat({s_271, enStr(plus(v)), s_272}) : cat({s_271, enStr(moins(v)), s_273})); }); return o482; }(), []{ auto o483 = neuf<O_LevierDef>(); o483->id = s_138; o483->nom = s_274; o483->famille = s_261; o483->mode = s_64; o483->min = 0.6; o483->max = (double)(2LL); o483->pas = 0.05; o483->bon = (double)(1LL); o483->etats = arr<Str>({}); o483->phrase = Fn<Str(double)>([](double v) mutable -> Str { return ((v >= 1LL) ? cat({enStr(plus(v)), s_275}) : cat({enStr(moins(v)), s_276})); }); return o483; }(), []{ auto o484 = neuf<O_LevierDef>(); o484->id = s_143; o484->nom = s_277; o484->famille = s_261; o484->mode = s_187; o484->min = (double)(-3LL); o484->max = (double)(6LL); o484->pas = (double)(1LL); o484->bon = (double)(1LL); o484->etats = arr<Str>({}); o484->phrase = Fn<Str(double)>([](double v) mutable -> Str { return ((v > 0LL) ? cat({s_278, enStr(v), s_279, enStr(((v > 1LL) ? s_189 : s_1)), s_280}) : cat({s_278, enStr(-v), s_279, enStr(((v < -1LL) ? s_189 : s_1)), s_281})); }); return o484; }(), []{ auto o485 = neuf<O_LevierDef>(); o485->id = s_184; o485->nom = s_282; o485->famille = s_283; o485->mode = s_187; o485->min = (double)(1LL); o485->max = (double)(2LL); o485->pas = (double)(1LL); o485->bon = (double)(1LL); o485->etats = arr<Str>({}); o485->phrase = Fn<Str(double)>([](double v) mutable -> Str { return cat({enStr(v), s_284, enStr(((v > 1LL) ? s_189 : s_1)), s_285}); }); return o485; }()});
-static P<Arr<P<O_InstrumentDef>>> CONTREPARTIES = arr<P<O_InstrumentDef>>({[]{ auto o486 = neuf<O_InstrumentDef>(); o486->id = s_286; o486->nom = s_287; o486->desc = s_288; o486->icone = s_137; o486->effets = arr<P<O_Effet>>({[]{ auto o487 = neuf<O_Effet>(); o487->levier = s_24; o487->valeur = 1.2; return o487; }()}); o486->contrepartie = true; return o486; }(), []{ auto o488 = neuf<O_InstrumentDef>(); o488->id = s_289; o488->nom = s_290; o488->desc = s_291; o488->icone = s_101; o488->effets = arr<P<O_Effet>>({[]{ auto o489 = neuf<O_Effet>(); o489->levier = s_23; o489->valeur = 1.5; return o489; }()}); o488->contrepartie = true; return o488; }(), []{ auto o490 = neuf<O_InstrumentDef>(); o490->id = s_292; o490->nom = s_293; o490->desc = s_294; o490->icone = s_295; o490->effets = arr<P<O_Effet>>({[]{ auto o491 = neuf<O_Effet>(); o491->levier = s_33; o491->valeur = 0.7; return o491; }()}); o490->contrepartie = true; return o490; }(), []{ auto o492 = neuf<O_InstrumentDef>(); o492->id = s_296; o492->nom = s_297; o492->desc = s_298; o492->icone = s_299; o492->effets = arr<P<O_Effet>>({[]{ auto o493 = neuf<O_Effet>(); o493->levier = s_17; o493->valeur = (double)(-1LL); return o493; }()}); o492->contrepartie = true; return o492; }(), []{ auto o494 = neuf<O_InstrumentDef>(); o494->id = s_300; o494->nom = s_301; o494->desc = s_302; o494->icone = s_303; o494->effets = arr<P<O_Effet>>({[]{ auto o495 = neuf<O_Effet>(); o495->levier = s_143; o495->valeur = (double)(-2LL); return o495; }()}); o494->contrepartie = true; return o494; }(), []{ auto o496 = neuf<O_InstrumentDef>(); o496->id = s_304; o496->nom = s_305; o496->desc = s_306; o496->icone = s_307; o496->effets = arr<P<O_Effet>>({[]{ auto o497 = neuf<O_Effet>(); o497->levier = s_32; o497->valeur = 1.4; return o497; }()}); o496->contrepartie = true; return o496; }(), []{ auto o498 = neuf<O_InstrumentDef>(); o498->id = s_308; o498->nom = s_309; o498->desc = s_310; o498->icone = s_89; o498->effets = arr<P<O_Effet>>({[]{ auto o499 = neuf<O_Effet>(); o499->levier = s_26; o499->valeur = 1.5; return o499; }()}); o498->contrepartie = true; return o498; }()});
-static P<Arr<P<O_InstrumentDef>>> CATALOGUE = []{ auto a500 = arr<P<O_InstrumentDef>>({}); etale(a500, INSTRUMENTS); etale(a500, CONTREPARTIES); return a500; }();
+static P<Arr<P<O_InstrumentDef>>> INSTRUMENTS = arr<P<O_InstrumentDef>>({[]{ auto o433 = neuf<O_InstrumentDef>(); o433->id = s_77; o433->nom = s_78; o433->desc = s_79; o433->icone = s_80; o433->effets = arr<P<O_Effet>>({[]{ auto o434 = neuf<O_Effet>(); o434->levier = s_81; o434->valeur = (double)(1LL); return o434; }()}); return o433; }(), []{ auto o435 = neuf<O_InstrumentDef>(); o435->id = s_82; o435->nom = s_83; o435->desc = s_84; o435->icone = s_85; o435->effets = arr<P<O_Effet>>({[]{ auto o436 = neuf<O_Effet>(); o436->levier = s_33; o436->valeur = 1.5; return o436; }()}); return o435; }(), []{ auto o437 = neuf<O_InstrumentDef>(); o437->id = s_86; o437->nom = s_87; o437->desc = s_88; o437->icone = s_89; o437->effets = arr<P<O_Effet>>({[]{ auto o438 = neuf<O_Effet>(); o438->levier = s_17; o438->valeur = (double)(1LL); return o438; }()}); return o437; }(), []{ auto o439 = neuf<O_InstrumentDef>(); o439->id = s_90; o439->nom = s_91; o439->desc = s_92; o439->icone = s_93; o439->effets = arr<P<O_Effet>>({[]{ auto o440 = neuf<O_Effet>(); o440->levier = s_18; o440->valeur = 0.35; return o440; }()}); return o439; }(), []{ auto o441 = neuf<O_InstrumentDef>(); o441->id = s_94; o441->nom = s_95; o441->desc = s_96; o441->icone = s_97; o441->effets = arr<P<O_Effet>>({[]{ auto o442 = neuf<O_Effet>(); o442->levier = s_14; o442->valeur = 1.5; return o442; }()}); return o441; }(), []{ auto o443 = neuf<O_InstrumentDef>(); o443->id = s_98; o443->nom = s_99; o443->desc = s_100; o443->icone = s_101; o443->effets = arr<P<O_Effet>>({[]{ auto o444 = neuf<O_Effet>(); o444->levier = s_20; o444->valeur = 0.5; return o444; }()}); return o443; }(), []{ auto o445 = neuf<O_InstrumentDef>(); o445->id = s_102; o445->nom = s_103; o445->desc = s_104; o445->icone = s_105; o445->effets = arr<P<O_Effet>>({[]{ auto o446 = neuf<O_Effet>(); o446->levier = s_24; o446->valeur = 0.8; return o446; }()}); return o445; }(), []{ auto o447 = neuf<O_InstrumentDef>(); o447->id = s_106; o447->nom = s_107; o447->desc = s_108; o447->icone = s_109; o447->effets = arr<P<O_Effet>>({[]{ auto o448 = neuf<O_Effet>(); o448->levier = s_23; o448->valeur = 0.75; return o448; }()}); return o447; }(), []{ auto o449 = neuf<O_InstrumentDef>(); o449->id = s_110; o449->nom = s_111; o449->desc = s_112; o449->icone = s_113; o449->effets = arr<P<O_Effet>>({[]{ auto o450 = neuf<O_Effet>(); o450->levier = s_30; o450->valeur = 1.2; return o450; }()}); return o449; }(), []{ auto o451 = neuf<O_InstrumentDef>(); o451->id = s_114; o451->nom = s_115; o451->desc = s_116; o451->icone = s_117; o451->effets = arr<P<O_Effet>>({[]{ auto o452 = neuf<O_Effet>(); o452->levier = s_31; o452->valeur = 1.4; return o452; }()}); return o451; }(), []{ auto o453 = neuf<O_InstrumentDef>(); o453->id = s_118; o453->nom = s_119; o453->desc = s_120; o453->icone = s_121; o453->effets = arr<P<O_Effet>>({[]{ auto o454 = neuf<O_Effet>(); o454->levier = s_21; o454->valeur = 0.6; return o454; }()}); return o453; }(), []{ auto o455 = neuf<O_InstrumentDef>(); o455->id = s_122; o455->nom = s_123; o455->desc = s_124; o455->icone = s_125; o455->effets = arr<P<O_Effet>>({[]{ auto o456 = neuf<O_Effet>(); o456->levier = s_22; o456->valeur = 1.35; return o456; }()}); return o455; }(), []{ auto o457 = neuf<O_InstrumentDef>(); o457->id = s_126; o457->nom = s_127; o457->desc = s_128; o457->icone = s_129; o457->effets = arr<P<O_Effet>>({[]{ auto o458 = neuf<O_Effet>(); o458->levier = s_32; o458->valeur = 0.5; return o458; }()}); return o457; }(), []{ auto o459 = neuf<O_InstrumentDef>(); o459->id = s_130; o459->nom = s_131; o459->desc = s_132; o459->icone = s_133; o459->effets = arr<P<O_Effet>>({[]{ auto o460 = neuf<O_Effet>(); o460->levier = s_19; o460->valeur = 1.5; return o460; }()}); return o459; }(), []{ auto o461 = neuf<O_InstrumentDef>(); o461->id = s_134; o461->nom = s_135; o461->desc = s_136; o461->icone = s_137; o461->effets = arr<P<O_Effet>>({[]{ auto o462 = neuf<O_Effet>(); o462->levier = s_138; o462->valeur = 1.25; return o462; }()}); return o461; }(), []{ auto o463 = neuf<O_InstrumentDef>(); o463->id = s_139; o463->nom = s_140; o463->desc = s_141; o463->icone = s_142; o463->effets = arr<P<O_Effet>>({[]{ auto o464 = neuf<O_Effet>(); o464->levier = s_143; o464->valeur = (double)(3LL); return o464; }()}); return o463; }(), []{ auto o465 = neuf<O_InstrumentDef>(); o465->id = s_144; o465->nom = s_145; o465->desc = s_146; o465->icone = s_147; o465->effets = arr<P<O_Effet>>({[]{ auto o466 = neuf<O_Effet>(); o466->levier = s_25; o466->valeur = 0.6; return o466; }()}); return o465; }(), []{ auto o467 = neuf<O_InstrumentDef>(); o467->id = s_148; o467->nom = s_149; o467->desc = s_150; o467->icone = s_151; o467->effets = arr<P<O_Effet>>({[]{ auto o468 = neuf<O_Effet>(); o468->levier = s_26; o468->valeur = 0.55; return o468; }()}); return o467; }(), []{ auto o469 = neuf<O_InstrumentDef>(); o469->id = s_152; o469->nom = s_153; o469->desc = s_154; o469->icone = s_155; o469->effets = arr<P<O_Effet>>({[]{ auto o470 = neuf<O_Effet>(); o470->levier = s_27; o470->valeur = 0.4; return o470; }()}); return o469; }(), []{ auto o471 = neuf<O_InstrumentDef>(); o471->id = s_156; o471->nom = s_157; o471->desc = s_158; o471->icone = s_159; o471->effets = arr<P<O_Effet>>({[]{ auto o472 = neuf<O_Effet>(); o472->levier = s_29; o472->valeur = 0.4; return o472; }()}); return o471; }(), []{ auto o473 = neuf<O_InstrumentDef>(); o473->id = s_160; o473->nom = s_161; o473->desc = s_162; o473->icone = s_163; o473->effets = arr<P<O_Effet>>({[]{ auto o474 = neuf<O_Effet>(); o474->levier = s_15; o474->valeur = 0.1; return o474; }()}); return o473; }(), []{ auto o475 = neuf<O_InstrumentDef>(); o475->id = s_164; o475->nom = s_165; o475->desc = s_166; o475->icone = s_167; o475->effets = arr<P<O_Effet>>({[]{ auto o476 = neuf<O_Effet>(); o476->levier = s_28; o476->valeur = (double)(2LL); return o476; }()}); return o475; }(), []{ auto o477 = neuf<O_InstrumentDef>(); o477->id = s_168; o477->nom = s_169; o477->desc = s_170; o477->icone = s_171; o477->effets = arr<P<O_Effet>>({[]{ auto o478 = neuf<O_Effet>(); o478->levier = s_17; o478->valeur = (double)(2LL); return o478; }(), []{ auto o479 = neuf<O_Effet>(); o479->levier = s_143; o479->valeur = (double)(-2LL); return o479; }()}); return o477; }(), []{ auto o480 = neuf<O_InstrumentDef>(); o480->id = s_172; o480->nom = s_173; o480->desc = s_174; o480->icone = s_175; o480->effets = arr<P<O_Effet>>({[]{ auto o481 = neuf<O_Effet>(); o481->levier = s_81; o481->valeur = (double)(1LL); return o481; }(), []{ auto o482 = neuf<O_Effet>(); o482->levier = s_138; o482->valeur = 0.8; return o482; }()}); return o480; }(), []{ auto o483 = neuf<O_InstrumentDef>(); o483->id = s_176; o483->nom = s_177; o483->desc = s_178; o483->icone = s_179; o483->effets = arr<P<O_Effet>>({[]{ auto o484 = neuf<O_Effet>(); o484->levier = s_32; o484->valeur = 0.5; return o484; }(), []{ auto o485 = neuf<O_Effet>(); o485->levier = s_19; o485->valeur = 0.7; return o485; }()}); return o483; }(), []{ auto o486 = neuf<O_InstrumentDef>(); o486->id = s_180; o486->nom = s_181; o486->desc = s_182; o486->icone = s_183; o486->effets = arr<P<O_Effet>>({[]{ auto o487 = neuf<O_Effet>(); o487->levier = s_184; o487->valeur = (double)(1LL); return o487; }()}); return o486; }()});
+static P<Arr<P<O_LevierDef>>> LEVIERS = arr<P<O_LevierDef>>({[]{ auto o488 = neuf<O_LevierDef>(); o488->id = s_81; o488->nom = s_185; o488->famille = s_186; o488->mode = s_187; o488->min = (double)(1LL); o488->max = (double)(2LL); o488->pas = (double)(1LL); o488->bon = (double)(1LL); o488->etats = arr<Str>({}); o488->phrase = Fn<Str(double)>([](double v) mutable -> Str { return cat({enStr(v), s_188, enStr(((v > 1LL) ? s_189 : s_1)), s_190, enStr(((v > 1LL) ? s_191 : s_192)), s_193}); }); return o488; }(), []{ auto o489 = neuf<O_LevierDef>(); o489->id = s_24; o489->nom = s_194; o489->famille = s_186; o489->mode = s_64; o489->min = 0.6; o489->max = 1.4; o489->pas = 0.05; o489->bon = (double)(-1LL); o489->etats = arr<Str>({}); o489->phrase = Fn<Str(double)>([](double v) mutable -> Str { return ((v <= 1LL) ? cat({s_195, enStr(moins(v)), s_196}) : cat({s_197, enStr(plus(v)), s_196})); }); return o489; }(), []{ auto o490 = neuf<O_LevierDef>(); o490->id = s_20; o490->nom = s_198; o490->famille = s_186; o490->mode = s_64; o490->min = 0.3; o490->max = (double)(2LL); o490->pas = 0.05; o490->bon = (double)(-1LL); o490->etats = arr<Str>({}); o490->phrase = Fn<Str(double)>([](double v) mutable -> Str { return ((v <= 1LL) ? cat({s_199, enStr(((double)(jsRound((double)(((((double)(1LL) / (double)(v))) * 10LL)))) / (double)(10LL))), s_200}) : cat({s_201, enStr(((double)(jsRound((double)((v * 10LL)))) / (double)(10LL))), s_202})); }); return o490; }(), []{ auto o491 = neuf<O_LevierDef>(); o491->id = s_23; o491->nom = s_203; o491->famille = s_186; o491->mode = s_64; o491->min = 0.4; o491->max = 1.8; o491->pas = 0.05; o491->bon = (double)(-1LL); o491->etats = arr<Str>({}); o491->phrase = Fn<Str(double)>([](double v) mutable -> Str { return ((v <= 1LL) ? cat({s_204, enStr(moins(v)), s_205}) : cat({s_206, enStr(plus(v)), s_207})); }); return o491; }(), []{ auto o492 = neuf<O_LevierDef>(); o492->id = s_30; o492->nom = s_208; o492->famille = s_186; o492->mode = s_64; o492->min = 0.7; o492->max = 1.4; o492->pas = 0.05; o492->bon = (double)(1LL); o492->etats = arr<Str>({}); o492->phrase = Fn<Str(double)>([](double v) mutable -> Str { return ((v >= 1LL) ? cat({s_209, enStr(plus(v)), s_210}) : cat({s_209, enStr(moins(v)), s_211})); }); return o492; }(), []{ auto o493 = neuf<O_LevierDef>(); o493->id = s_31; o493->nom = s_212; o493->famille = s_186; o493->mode = s_64; o493->min = 0.6; o493->max = 1.6; o493->pas = 0.05; o493->bon = (double)(1LL); o493->etats = arr<Str>({}); o493->phrase = Fn<Str(double)>([](double v) mutable -> Str { return ((v >= 1LL) ? cat({s_213, enStr(plus(v)), s_214}) : cat({s_213, enStr(moins(v)), s_215})); }); return o493; }(), []{ auto o494 = neuf<O_LevierDef>(); o494->id = s_17; o494->nom = s_216; o494->famille = s_217; o494->mode = s_187; o494->min = (double)(-2LL); o494->max = (double)(3LL); o494->pas = (double)(1LL); o494->bon = (double)(1LL); o494->etats = arr<Str>({s_3}); o494->phrase = Fn<Str(double)>([](double v) mutable -> Str { return ((v > 0LL) ? cat({enStr(v), s_218, enStr(((v > 1LL) ? s_189 : s_1)), s_219}) : cat({enStr(-v), s_218, enStr(((v < -1LL) ? s_189 : s_1)), s_220})); }); return o494; }(), []{ auto o495 = neuf<O_LevierDef>(); o495->id = s_21; o495->nom = s_221; o495->famille = s_217; o495->mode = s_64; o495->min = 0.3; o495->max = 1.8; o495->pas = 0.05; o495->bon = (double)(-1LL); o495->etats = arr<Str>({s_3}); o495->phrase = Fn<Str(double)>([](double v) mutable -> Str { return ((v <= 1LL) ? cat({s_222, enStr(moins(v)), s_223}) : cat({s_222, enStr(plus(v)), s_224})); }); return o495; }(), []{ auto o496 = neuf<O_LevierDef>(); o496->id = s_25; o496->nom = s_225; o496->famille = s_217; o496->mode = s_64; o496->min = 0.4; o496->max = 1.8; o496->pas = 0.05; o496->bon = (double)(-1LL); o496->etats = arr<Str>({s_2, s_3}); o496->phrase = Fn<Str(double)>([](double v) mutable -> Str { return ((v <= 1LL) ? cat({s_226, enStr(moins(v)), s_227}) : cat({s_226, enStr(plus(v)), s_228})); }); return o496; }(), []{ auto o497 = neuf<O_LevierDef>(); o497->id = s_26; o497->nom = s_229; o497->famille = s_217; o497->mode = s_64; o497->min = 0.3; o497->max = (double)(2LL); o497->pas = 0.05; o497->bon = (double)(-1LL); o497->etats = arr<Str>({s_3}); o497->phrase = Fn<Str(double)>([](double v) mutable -> Str { return ((v <= 1LL) ? cat({s_230, enStr(moins(v)), s_231}) : cat({s_230, enStr(plus(v)), s_232})); }); return o497; }(), []{ auto o498 = neuf<O_LevierDef>(); o498->id = s_27; o498->nom = s_233; o498->famille = s_217; o498->mode = s_64; o498->min = 0.2; o498->max = (double)(2LL); o498->pas = 0.05; o498->bon = (double)(-1LL); o498->etats = arr<Str>({s_3}); o498->phrase = Fn<Str(double)>([](double v) mutable -> Str { return ((v <= 1LL) ? cat({s_234, enStr(moins(v)), s_235}) : cat({s_234, enStr(plus(v)), s_236})); }); return o498; }(), []{ auto o499 = neuf<O_LevierDef>(); o499->id = s_22; o499->nom = s_237; o499->famille = s_217; o499->mode = s_64; o499->min = 0.6; o499->max = 1.6; o499->pas = 0.05; o499->bon = (double)(1LL); o499->etats = arr<Str>({s_2}); o499->phrase = Fn<Str(double)>([](double v) mutable -> Str { return ((v >= 1LL) ? cat({s_238, enStr(plus(v)), s_239}) : cat({s_238, enStr(moins(v)), s_240})); }); return o499; }(), []{ auto o500 = neuf<O_LevierDef>(); o500->id = s_29; o500->nom = s_241; o500->famille = s_217; o500->mode = s_64; o500->min = 0.2; o500->max = (double)(2LL); o500->pas = 0.05; o500->bon = (double)(-1LL); o500->etats = arr<Str>({s_2}); o500->phrase = Fn<Str(double)>([](double v) mutable -> Str { return ((v <= 1LL) ? cat({s_242, enStr(moins(v)), s_243}) : cat({s_242, enStr(plus(v)), s_244})); }); return o500; }(), []{ auto o501 = neuf<O_LevierDef>(); o501->id = s_32; o501->nom = s_245; o501->famille = s_217; o501->mode = s_64; o501->min = 0.3; o501->max = 1.6; o501->pas = 0.05; o501->bon = (double)(-1LL); o501->etats = arr<Str>({s_3}); o501->phrase = Fn<Str(double)>([](double v) mutable -> Str { return ((v <= 1LL) ? cat({s_246, enStr(((double)(jsRound((double)(((((double)(1LL) / (double)(v))) * 10LL)))) / (double)(10LL))), s_247}) : cat({s_248, enStr(plus(v)), s_249})); }); return o501; }(), []{ auto o502 = neuf<O_LevierDef>(); o502->id = s_33; o502->nom = s_250; o502->famille = s_217; o502->mode = s_64; o502->min = 0.6; o502->max = (double)(2LL); o502->pas = 0.05; o502->bon = (double)(1LL); o502->etats = arr<Str>({}); o502->phrase = Fn<Str(double)>([](double v) mutable -> Str { return ((v >= 1LL) ? cat({s_251, enStr(moins(((double)(1LL) / (double)(v)))), s_205}) : cat({s_251, enStr(plus(((double)(1LL) / (double)(v)))), s_207})); }); return o502; }(), []{ auto o503 = neuf<O_LevierDef>(); o503->id = s_18; o503->nom = s_252; o503->famille = s_217; o503->mode = s_187; o503->min = 0.1; o503->max = 0.6; o503->pas = 0.05; o503->bon = (double)(1LL); o503->etats = arr<Str>({s_3}); o503->phrase = Fn<Str(double)>([](double v) mutable -> Str { return cat({s_253, enStr(jsRound((double)((v * 100LL)))), s_254}); }); return o503; }(), []{ auto o504 = neuf<O_LevierDef>(); o504->id = s_15; o504->nom = s_255; o504->famille = s_217; o504->mode = s_187; o504->min = 0.05; o504->max = 0.3; o504->pas = 0.05; o504->bon = (double)(1LL); o504->etats = arr<Str>({s_2}); o504->phrase = Fn<Str(double)>([](double v) mutable -> Str { return cat({s_256, enStr(jsRound((double)((v * 100LL)))), s_257}); }); return o504; }(), []{ auto o505 = neuf<O_LevierDef>(); o505->id = s_16; o505->nom = s_258; o505->famille = s_217; o505->mode = s_64; o505->min = 0.5; o505->max = (double)(2LL); o505->pas = 0.05; o505->bon = (double)(1LL); o505->etats = arr<Str>({s_2}); o505->phrase = Fn<Str(double)>([](double v) mutable -> Str { return ((v >= 1LL) ? cat({s_259, enStr(plus(v)), s_207}) : cat({s_259, enStr(moins(v)), s_205})); }); return o505; }(), []{ auto o506 = neuf<O_LevierDef>(); o506->id = s_19; o506->nom = s_260; o506->famille = s_261; o506->mode = s_64; o506->min = 0.5; o506->max = 2.5; o506->pas = 0.1; o506->bon = (double)(1LL); o506->etats = arr<Str>({}); o506->phrase = Fn<Str(double)>([](double v) mutable -> Str { return ((v >= 1LL) ? cat({s_262, enStr(plus(v)), s_263}) : cat({s_262, enStr(moins(v)), s_264})); }); return o506; }(), []{ auto o507 = neuf<O_LevierDef>(); o507->id = s_28; o507->nom = s_265; o507->famille = s_261; o507->mode = s_64; o507->min = 0.4; o507->max = (double)(3LL); o507->pas = 0.1; o507->bon = (double)(1LL); o507->etats = arr<Str>({s_2}); o507->phrase = Fn<Str(double)>([](double v) mutable -> Str { return ((v >= 1LL) ? cat({s_266, enStr(plus(v)), s_267}) : cat({s_268, enStr(moins(v)), s_269})); }); return o507; }(), []{ auto o508 = neuf<O_LevierDef>(); o508->id = s_14; o508->nom = s_270; o508->famille = s_261; o508->mode = s_64; o508->min = 0.4; o508->max = (double)(3LL); o508->pas = 0.1; o508->bon = (double)(1LL); o508->etats = arr<Str>({s_2}); o508->phrase = Fn<Str(double)>([](double v) mutable -> Str { return ((v >= 1LL) ? cat({s_271, enStr(plus(v)), s_272}) : cat({s_271, enStr(moins(v)), s_273})); }); return o508; }(), []{ auto o509 = neuf<O_LevierDef>(); o509->id = s_138; o509->nom = s_274; o509->famille = s_261; o509->mode = s_64; o509->min = 0.6; o509->max = (double)(2LL); o509->pas = 0.05; o509->bon = (double)(1LL); o509->etats = arr<Str>({}); o509->phrase = Fn<Str(double)>([](double v) mutable -> Str { return ((v >= 1LL) ? cat({enStr(plus(v)), s_275}) : cat({enStr(moins(v)), s_276})); }); return o509; }(), []{ auto o510 = neuf<O_LevierDef>(); o510->id = s_143; o510->nom = s_277; o510->famille = s_261; o510->mode = s_187; o510->min = (double)(-3LL); o510->max = (double)(6LL); o510->pas = (double)(1LL); o510->bon = (double)(1LL); o510->etats = arr<Str>({}); o510->phrase = Fn<Str(double)>([](double v) mutable -> Str { return ((v > 0LL) ? cat({s_278, enStr(v), s_279, enStr(((v > 1LL) ? s_189 : s_1)), s_280}) : cat({s_278, enStr(-v), s_279, enStr(((v < -1LL) ? s_189 : s_1)), s_281})); }); return o510; }(), []{ auto o511 = neuf<O_LevierDef>(); o511->id = s_184; o511->nom = s_282; o511->famille = s_283; o511->mode = s_187; o511->min = (double)(1LL); o511->max = (double)(2LL); o511->pas = (double)(1LL); o511->bon = (double)(1LL); o511->etats = arr<Str>({}); o511->phrase = Fn<Str(double)>([](double v) mutable -> Str { return cat({enStr(v), s_284, enStr(((v > 1LL) ? s_189 : s_1)), s_285}); }); return o511; }()});
+static P<Arr<P<O_InstrumentDef>>> CONTREPARTIES = arr<P<O_InstrumentDef>>({[]{ auto o512 = neuf<O_InstrumentDef>(); o512->id = s_286; o512->nom = s_287; o512->desc = s_288; o512->icone = s_137; o512->effets = arr<P<O_Effet>>({[]{ auto o513 = neuf<O_Effet>(); o513->levier = s_24; o513->valeur = 1.2; return o513; }()}); o512->contrepartie = true; return o512; }(), []{ auto o514 = neuf<O_InstrumentDef>(); o514->id = s_289; o514->nom = s_290; o514->desc = s_291; o514->icone = s_101; o514->effets = arr<P<O_Effet>>({[]{ auto o515 = neuf<O_Effet>(); o515->levier = s_23; o515->valeur = 1.5; return o515; }()}); o514->contrepartie = true; return o514; }(), []{ auto o516 = neuf<O_InstrumentDef>(); o516->id = s_292; o516->nom = s_293; o516->desc = s_294; o516->icone = s_295; o516->effets = arr<P<O_Effet>>({[]{ auto o517 = neuf<O_Effet>(); o517->levier = s_33; o517->valeur = 0.7; return o517; }()}); o516->contrepartie = true; return o516; }(), []{ auto o518 = neuf<O_InstrumentDef>(); o518->id = s_296; o518->nom = s_297; o518->desc = s_298; o518->icone = s_299; o518->effets = arr<P<O_Effet>>({[]{ auto o519 = neuf<O_Effet>(); o519->levier = s_17; o519->valeur = (double)(-1LL); return o519; }()}); o518->contrepartie = true; return o518; }(), []{ auto o520 = neuf<O_InstrumentDef>(); o520->id = s_300; o520->nom = s_301; o520->desc = s_302; o520->icone = s_303; o520->effets = arr<P<O_Effet>>({[]{ auto o521 = neuf<O_Effet>(); o521->levier = s_143; o521->valeur = (double)(-2LL); return o521; }()}); o520->contrepartie = true; return o520; }(), []{ auto o522 = neuf<O_InstrumentDef>(); o522->id = s_304; o522->nom = s_305; o522->desc = s_306; o522->icone = s_307; o522->effets = arr<P<O_Effet>>({[]{ auto o523 = neuf<O_Effet>(); o523->levier = s_32; o523->valeur = 1.4; return o523; }()}); o522->contrepartie = true; return o522; }(), []{ auto o524 = neuf<O_InstrumentDef>(); o524->id = s_308; o524->nom = s_309; o524->desc = s_310; o524->icone = s_89; o524->effets = arr<P<O_Effet>>({[]{ auto o525 = neuf<O_Effet>(); o525->levier = s_26; o525->valeur = 1.5; return o525; }()}); o524->contrepartie = true; return o524; }()});
+static P<Arr<P<O_InstrumentDef>>> CATALOGUE = []{ auto a526 = arr<P<O_InstrumentDef>>({}); etale(a526, INSTRUMENTS); etale(a526, CONTREPARTIES); return a526; }();
 static P<Arr<Str>> AJOUTS = arr<Str>({s_50, s_48, s_49, s_9, s_38, s_52, s_51, s_45, s_53, s_39, s_5, s_55, s_54, s_6});
-static P<Arr<P<O_GesteDef>>> GESTES = arr<P<O_GesteDef>>({[]{ auto o501 = neuf<O_GesteDef>(); o501->id = s_40; o501->nom = s_311; o501->etat = s_4; o501->tenu = false; o501->stick = s_312; return o501; }(), []{ auto o502 = neuf<O_GesteDef>(); o502->id = s_46; o502->nom = s_313; o502->etat = s_4; o502->tenu = true; o502->stick = s_314; return o502; }(), []{ auto o503 = neuf<O_GesteDef>(); o503->id = s_35; o503->nom = s_315; o503->etat = s_4; o503->tenu = false; o503->stick = s_314; return o503; }(), []{ auto o504 = neuf<O_GesteDef>(); o504->id = s_37; o504->nom = s_316; o504->etat = s_4; o504->tenu = true; o504->stick = s_314; return o504; }(), []{ auto o505 = neuf<O_GesteDef>(); o505->id = s_41; o505->nom = s_317; o505->etat = s_2; o505->tenu = false; o505->stick = s_314; return o505; }(), []{ auto o506 = neuf<O_GesteDef>(); o506->id = s_47; o506->nom = s_318; o506->etat = s_2; o506->tenu = true; o506->stick = s_314; return o506; }(), []{ auto o507 = neuf<O_GesteDef>(); o507->id = s_42; o507->nom = s_319; o507->etat = s_2; o507->tenu = false; o507->stick = s_314; return o507; }(), []{ auto o508 = neuf<O_GesteDef>(); o508->id = s_44; o508->nom = s_320; o508->etat = s_3; o508->tenu = false; o508->stick = s_314; return o508; }(), []{ auto o509 = neuf<O_GesteDef>(); o509->id = s_43; o509->nom = s_321; o509->etat = s_3; o509->tenu = false; o509->stick = s_314; return o509; }(), []{ auto o510 = neuf<O_GesteDef>(); o510->id = s_56; o510->nom = s_322; o510->etat = s_3; o510->tenu = true; o510->stick = s_314; return o510; }()});
+static P<Arr<P<O_GesteDef>>> GESTES = arr<P<O_GesteDef>>({[]{ auto o527 = neuf<O_GesteDef>(); o527->id = s_40; o527->nom = s_311; o527->etat = s_4; o527->tenu = false; o527->stick = s_312; return o527; }(), []{ auto o528 = neuf<O_GesteDef>(); o528->id = s_46; o528->nom = s_313; o528->etat = s_4; o528->tenu = true; o528->stick = s_314; return o528; }(), []{ auto o529 = neuf<O_GesteDef>(); o529->id = s_35; o529->nom = s_315; o529->etat = s_4; o529->tenu = false; o529->stick = s_314; return o529; }(), []{ auto o530 = neuf<O_GesteDef>(); o530->id = s_37; o530->nom = s_316; o530->etat = s_4; o530->tenu = true; o530->stick = s_314; return o530; }(), []{ auto o531 = neuf<O_GesteDef>(); o531->id = s_41; o531->nom = s_317; o531->etat = s_2; o531->tenu = false; o531->stick = s_314; return o531; }(), []{ auto o532 = neuf<O_GesteDef>(); o532->id = s_47; o532->nom = s_318; o532->etat = s_2; o532->tenu = true; o532->stick = s_314; return o532; }(), []{ auto o533 = neuf<O_GesteDef>(); o533->id = s_42; o533->nom = s_319; o533->etat = s_2; o533->tenu = false; o533->stick = s_314; return o533; }(), []{ auto o534 = neuf<O_GesteDef>(); o534->id = s_44; o534->nom = s_320; o534->etat = s_3; o534->tenu = false; o534->stick = s_314; return o534; }(), []{ auto o535 = neuf<O_GesteDef>(); o535->id = s_43; o535->nom = s_321; o535->etat = s_3; o535->tenu = false; o535->stick = s_314; return o535; }(), []{ auto o536 = neuf<O_GesteDef>(); o536->id = s_56; o536->nom = s_322; o536->etat = s_3; o536->tenu = true; o536->stick = s_314; return o536; }()});
 static const double CIBLE_PERSISTANCE = 0.12;
 static const double RAD_porte = ((double)(M_PI) / (double)(180LL));
 static const I PORTE_SENS_DEFAUT = -90LL;
@@ -2545,7 +2660,7 @@ static const I LASER_STEP = 5LL;
 static const double GONFLE_ENVELOPPE = (LASER_STEP * 1.5);
 static const I MAT_MIROIR = 10LL;
 static const I CONTACT_RIEN = -1LL;
-static P<O_statsTrace> statsTrace = []{ auto o511 = neuf<O_statsTrace>(); o511->pas = (double)(0LL); o511->testsBoites = (double)(0LL); return o511; }();
+static P<O_statsTrace> statsTrace = []{ auto o537 = neuf<O_statsTrace>(); o537->pas = (double)(0LL); o537->testsBoites = (double)(0LL); return o537; }();
 static const I CONTACT_OPAQUE = -2LL;
 static P<WMap<P<O_formesParSalle>>> formesParSalle = neuf<WMap<P<O_formesParSalle>>>();
 static const I LASER_MAX_LENGTH = 9000LL;
@@ -2555,7 +2670,7 @@ static const I LASER_MAX_RAILS = 6LL;
 static const I PAS_MAX_PAR_IMAGE = 8LL;
 static const I RAYON_PASTILLE = 26LL;
 static const I KIND_JOUEUR = 1LL;
-static P<O_SimParams> DEFAULT_PARAMS = []{ auto o512 = neuf<O_SimParams>(); o512->dt = ((double)(1LL) / (double)(120LL)); o512->solverIterations = (double)(3LL); o512->kernelRadius = (double)(12LL); o512->particleSpacing = 6.6; o512->epsilonLambda = 0.0001; o512->sCorrK = 0.05; o512->sCorrN = (double)(4LL); o512->sCorrDq = 0.25; o512->xsphC = 0.25; o512->maxDeltaPFactor = 0.1; o512->maxSpeed = (double)(3000LL); o512->ejectRate = (double)(32LL); o512->ejectSpeed = (double)(1400LL); o512->ejectEntrain = 0.16; o512->recoilLocality = 0.6; o512->recoilPortee = (double)(3LL); o512->ejectBille = (double)(1LL); o512->tensionForce = (double)(0LL); o512->tensionPortee = (double)(48LL); o512->reabsorbCooldown = 1.2; o512->regroupAccel = (double)(700LL); o512->regroupDamp = (double)(6LL); o512->vortexEnabled = (double)(0LL); o512->vortexRadius = (double)(260LL); o512->vortexPull = (double)(420LL); o512->vortexSwirl = 1.4; o512->vortexDrag = (double)(5LL); o512->vortexDuration = 1.6; o512->vortexWindDown = 0.35; o512->coldBand = (double)(85LL); o512->freezeTime = 1.2; o512->freezeSelfTime = 0.45; o512->thawTime = 2.5; o512->iceRestitution = 0.45; o512->heatBand = (double)(130LL); o512->boilTime = 1.2; o512->heatThawTime = 0.35; o512->heatLossRate = (double)(8LL); o512->vaporizeTime = 0.5; o512->condenseTime = 0.9; o512->gasDashSpeed = (double)(820LL); o512->gasDashRange = (double)(380LL); o512->gasDashExhaust = 0.16; o512->gasDashExhaustSpeed = 0.85; o512->gasAimSlow = 0.06; o512->gasDashBudget = (double)(3LL); o512->vaporTollFrac = 0.2; o512->gasExpand = (double)(260LL); o512->gasTurb = (double)(120LL); o512->gasDrag = 1.3; o512->gasIdleLossRate = (double)(2LL); o512->grilleGasLoss = 0.35; o512->recondRate = (double)(4LL); o512->recondFraction = 0.5; o512->gasLinkFactor = (double)(3LL); o512->condenseRegroup = (double)(160LL); o512->gasLinkDecay = 2.5; o512->dispersalGrace = (double)(2LL); o512->chillDuration = (double)(600LL); o512->chillColdGrowth = 0.5; o512->chillHeatFade = 0.6; o512->frostSluggish = (double)(3LL); o512->heatAgitation = (double)(240LL); o512->laserMirrorSmooth = (double)(30LL); o512->laserRefractIndex = 1.33; o512->plasmaRailRadius = (double)(30LL); o512->plasmaConvoy = (double)(950LL); o512->plasmaConfin = (double)(8LL); o512->plasmaSortie = (double)(180LL); o512->exitRadius = (double)(240LL); o512->exitPull = (double)(300LL); o512->exitSwirl = 1.1; o512->exitIceGrip = 0.5; o512->hydroBand = (double)(80LL); o512->hydrophilePull = (double)(900LL); o512->hydrophileFriction = (double)(5LL); o512->hydrophobeRepel = (double)(1400LL); o512->hydrophobeRestitution = 0.55; o512->hydrophobeIceRestitution = 1.15; o512->hydrophobeIceKick = (double)(260LL); o512->hydrophileIceDrag = 1.8; o512->iceSlideDrag = (double)(0LL); o512->glaceTir = (double)(0LL); o512->glaceTirVitesse = (double)(900LL); o512->hydroGasWeight = 0.35; o512->hydroGasReach = 2.5; o512->spongeDrag = (double)(7LL); o512->spongeAbsorbTime = 0.3; o512->wallSplashDamp = 0.65; o512->wallSplashBand = (double)(14LL); o512->surfaceBite = 1.35; o512->litersPerParticle = 0.005; o512->criticalVolumeLiters = 0.3; o512->lastCallLiters = 0.6; o512->iceCollectBonus = 0.25; o512->componentEvery = (double)(5LL); o512->linkRadiusFactor = 1.1; o512->cameraFraction = 0.12; o512->cameraSmoothing = 2.5; o512->cameraMinZoom = 0.12; o512->cameraMaxZoom = (double)(3LL); o512->timeWarp = (double)(1LL); o512->fieldThreshold = 0.8; o512->fieldSoftness = 0.3; o512->particleRenderRadius = (double)(13LL); o512->speedColorScale = (double)(220LL); o512->renderDownsample = (double)(2LL); return o512; }();
+static P<O_SimParams> DEFAULT_PARAMS = []{ auto o538 = neuf<O_SimParams>(); o538->dt = ((double)(1LL) / (double)(120LL)); o538->solverIterations = (double)(3LL); o538->kernelRadius = (double)(12LL); o538->particleSpacing = 6.6; o538->epsilonLambda = 0.0001; o538->sCorrK = 0.05; o538->sCorrN = (double)(4LL); o538->sCorrDq = 0.25; o538->xsphC = 0.25; o538->maxDeltaPFactor = 0.1; o538->maxSpeed = (double)(3000LL); o538->ejectRate = (double)(32LL); o538->ejectSpeed = (double)(1400LL); o538->ejectEntrain = 0.16; o538->recoilLocality = 0.6; o538->recoilPortee = (double)(3LL); o538->ejectBille = (double)(1LL); o538->tensionForce = (double)(0LL); o538->tensionPortee = (double)(48LL); o538->relief = (double)(0LL); o538->grains = (double)(1LL); o538->rayonBoule = (double)(100LL); o538->ejectDuree = 0.07; o538->recoilRayon = (double)(60LL); o538->reabsorbCooldown = 1.2; o538->regroupAccel = (double)(700LL); o538->regroupDamp = (double)(6LL); o538->vortexEnabled = (double)(0LL); o538->vortexRadius = (double)(260LL); o538->vortexPull = (double)(420LL); o538->vortexSwirl = 1.4; o538->vortexDrag = (double)(5LL); o538->vortexDuration = 1.6; o538->vortexWindDown = 0.35; o538->coldBand = (double)(85LL); o538->freezeTime = 1.2; o538->freezeSelfTime = 0.45; o538->thawTime = 2.5; o538->iceRestitution = 0.45; o538->heatBand = (double)(130LL); o538->boilTime = 1.2; o538->heatThawTime = 0.35; o538->heatLossRate = (double)(8LL); o538->vaporizeTime = 0.5; o538->condenseTime = 0.9; o538->gasDashSpeed = (double)(820LL); o538->gasDashRange = (double)(380LL); o538->gasDashExhaust = 0.16; o538->gasDashExhaustSpeed = 0.85; o538->gasAimSlow = 0.06; o538->gasDashBudget = (double)(3LL); o538->vaporTollFrac = 0.2; o538->gasExpand = (double)(260LL); o538->gasTurb = (double)(120LL); o538->gasDrag = 1.3; o538->gasIdleLossRate = (double)(2LL); o538->grilleGasLoss = 0.35; o538->recondRate = (double)(4LL); o538->recondFraction = 0.5; o538->gasLinkFactor = (double)(3LL); o538->condenseRegroup = (double)(160LL); o538->gasLinkDecay = 2.5; o538->dispersalGrace = (double)(2LL); o538->chillDuration = (double)(600LL); o538->chillColdGrowth = 0.5; o538->chillHeatFade = 0.6; o538->frostSluggish = (double)(3LL); o538->heatAgitation = (double)(240LL); o538->laserMirrorSmooth = (double)(30LL); o538->laserRefractIndex = 1.33; o538->plasmaRailRadius = (double)(30LL); o538->plasmaConvoy = (double)(950LL); o538->plasmaConfin = (double)(8LL); o538->plasmaSortie = (double)(180LL); o538->exitRadius = (double)(240LL); o538->exitPull = (double)(300LL); o538->exitSwirl = 1.1; o538->exitIceGrip = 0.5; o538->hydroBand = (double)(80LL); o538->hydrophilePull = (double)(900LL); o538->hydrophileFriction = (double)(5LL); o538->hydrophobeRepel = (double)(1400LL); o538->hydrophobeRestitution = 0.55; o538->hydrophobeIceRestitution = 1.15; o538->hydrophobeIceKick = (double)(260LL); o538->hydrophileIceDrag = 1.8; o538->iceSlideDrag = (double)(0LL); o538->glaceTir = (double)(0LL); o538->glaceTirVitesse = (double)(900LL); o538->hydroGasWeight = 0.35; o538->hydroGasReach = 2.5; o538->spongeDrag = (double)(7LL); o538->spongeAbsorbTime = 0.3; o538->wallSplashDamp = 0.65; o538->wallSplashBand = (double)(14LL); o538->surfaceBite = 1.35; o538->litersPerParticle = 0.005; o538->criticalVolumeLiters = 0.3; o538->lastCallLiters = 0.6; o538->iceCollectBonus = 0.25; o538->componentEvery = (double)(5LL); o538->linkRadiusFactor = 1.1; o538->cameraFraction = 0.12; o538->cameraSmoothing = 2.5; o538->cameraMinZoom = 0.12; o538->cameraMaxZoom = (double)(3LL); o538->timeWarp = (double)(1LL); o538->fieldThreshold = 0.8; o538->fieldSoftness = 0.3; o538->particleRenderRadius = (double)(13LL); o538->speedColorScale = (double)(220LL); o538->renderDownsample = (double)(2LL); return o538; }();
 static const I STRUCT_CHAMBRE = 0LL;
 static const double CHANFREIN_MAX = 0.5;
 double Partie::lev(Str id) { 
@@ -2605,7 +2720,7 @@ return true;
 
 bool Partie::corpsSous(double x, double y) { 
 P<FluidSim> sim = this->sim;
-double r = (this->params->kernelRadius * 1.6);
+double r = ((this->params->relief > 0LL) ? (double)(19LL) : (this->params->kernelRadius * 1.6));
 double r2 = (r * r);
 { I i = 0LL; for (; (i < sim->count); i++) { 
 if ((((I)sim->kind->d[i] != KIND_PLAYER) || ((I)sim->gaseous->d[i] == 1LL))) { continue; }
@@ -2926,7 +3041,7 @@ if (((!this->spent && !enCollecte) && !this->vide->prise)) {
 this->lastCall = (sim->liters() <= params->criticalVolumeLiters);
 bool vise = (c->appuie && !rassembler);
 if (((this->lastCall && this->wasAiming) && !vise)) { this->spent = true; }
-if ((sim->playerCount <= 8LL)) { this->spent = true; }
+if ((sim->playerCount <= (8LL * (((params->relief > 0LL) ? params->grains : (double)(1LL)))))) { this->spent = true; }
 this->wasAiming = vise;
 }
 if (this->spent) { 
@@ -3003,12 +3118,15 @@ this->froid = (double)(1LL);
 this->sasPortee = (double)(1LL);
 this->level = level = niveauExpanse(level);
 params = ({ auto o38 = neuf<O_SimParams>(); copie(*o38, *params); fusionne(*o38, *({ P<O_SimParams> t39 = level->reglages; estNul(t39) ? P<O_SimParams>(({ auto o40 = neuf<O_SimParams>();  o40; })) : t39; })); o38; });
+bool volume = (params->relief > 0LL);
+double grains = (volume ? jsMax((double)(1LL), (double)(params->grains)) : (double)(1LL));
+if (volume) { params = enVolume(params); }
 this->params = params;
 this->cartes = cartesActives(instruments, level->cartes);
 double bonusTir = this->lev(s_15);
 if ((bonusTir > 0LL)) { params->glaceTir = partTirEffective(params->glaceTir, bonusTir); }
 params->glaceTirVitesse = (params->glaceTirVitesse * this->lev(s_16));
-P<FluidSim> sim = neuf<FluidSim>(params, level->bounds, (double)(CAPACITE));
+P<FluidSim> sim = neuf<FluidSim>(params, level->bounds, (volume ? (double)(jsCeil((double)(jsMax((double)(CAPACITE), (double)((((level->spawn->n * grains) * 1.35) + 600LL)))))) : (double)(CAPACITE)));
 this->sim = sim;
 sim->dashBudgetMax = ({ double t41 = level->dashBudget; estNul(t41) ? double(params->gasDashBudget) : t41; });
 sim->dashBudgetMax = jsMax((double)(1LL), (double)((sim->dashBudgetMax + this->lev(s_17))));
@@ -3030,9 +3148,9 @@ sim->jetDebitFactor = this->lev(s_31);
 this->visee = this->lev(s_32);
 this->froid = jsMax((double)(0.2), (double)(this->lev(s_33)));
 sim->dashBudget = sim->dashBudgetMax;
-sim->setLevel(level->boxes, level->sponges);
-sim->setConduits(({ P<Arr<P<O_RailDef>>> t42 = level->rails; estNul(t42) ? P<Arr<P<O_RailDef>>>(arr<P<O_RailDef>>({})) : t42; }), (params->plasmaRailRadius * 2.5), params->plasmaRailRadius);
-I n = jsMax(1LL, jsRound((double)((level->spawn->n * essence))));
+sim->setLevel(level->boxes, (volume ? level->sponges->map<P<O_SpongeDef>>([&](const P<O_SpongeDef> &e) -> P<O_SpongeDef> { return ({ auto o42 = neuf<O_SpongeDef>(); copie(*o42, *e); o42->capacityPerCell = (e->capacityPerCell * grains); o42; }); }) : level->sponges));
+sim->setConduits(({ P<Arr<P<O_RailDef>>> t43 = level->rails; estNul(t43) ? P<Arr<P<O_RailDef>>>(arr<P<O_RailDef>>({})) : t43; }), (params->plasmaRailRadius * 2.5), params->plasmaRailRadius);
+I n = jsMax(1LL, jsRound((double)(((level->spawn->n * grains) * essence))));
 sim->spawnDisc(level->spawn->x, level->spawn->y, (double)(n), (double)(KIND_PLAYER));
 this->impulsionEnAttente = !estNul(level->spawn->impulsion);
 bool naitVapeur = (zoneForceAt(level, level->spawn->x, level->spawn->y) == s_3);
@@ -3040,22 +3158,22 @@ if (naitVapeur) { sim->naitEnVapeur(); }
 this->departEnVapeur = naitVapeur;
 sim->relabel();
 double reference = sim->aliveCount();
-sim->setCoupelles((({ P<Arr<P<O_CoupelleDef>>> t44 = level->coupelles; estNul(t44) ? P<Arr<P<O_CoupelleDef>>>(arr<P<O_CoupelleDef>>({})) : t44; }))->map<P<O_defs>>([&](const P<O_CoupelleDef> &c) -> P<O_defs> { 
+sim->setCoupelles((({ P<Arr<P<O_CoupelleDef>>> t45 = level->coupelles; estNul(t45) ? P<Arr<P<O_CoupelleDef>>>(arr<P<O_CoupelleDef>>({})) : t45; }))->map<P<O_defs>>([&](const P<O_CoupelleDef> &c) -> P<O_defs> { 
 P<O_champCoupelle> champ = champCoupelle(c->r, c->aspiration);
-return ({ auto o43 = neuf<O_defs>(); o43->x = c->x; o43->y = c->y; o43->r = c->r; o43->capacite = capaciteCoupelle(c->seuil, reference); o43->portee = champ->portee; o43->courant = champ->courant; o43->debit = (double)(COUPELLE_DEBIT); o43; });
+return ({ auto o44 = neuf<O_defs>(); o44->x = c->x; o44->y = c->y; o44->r = c->r; o44->capacite = capaciteCoupelle(c->seuil, reference); o44->portee = champ->portee; o44->courant = champ->courant; o44->debit = (COUPELLE_DEBIT * grains); o44; });
 }));
 this->gestes = neuf<Gestes>(sim);
 this->exitX = (((level->exit->minX + level->exit->maxX)) * 0.5);
 this->exitY = (((level->exit->minY + level->exit->maxY)) * 0.5);
 this->videBlocs = blocsVide(level->boxes);
-this->chassesActives = (({ P<Arr<P<O_ChasseDef>>> t45 = level->chasses; estNul(t45) ? P<Arr<P<O_ChasseDef>>>(arr<P<O_ChasseDef>>({})) : t45; }))->map<bool>([&]() -> bool { return false; });
-this->chasseBouffee = (({ P<Arr<P<O_ChasseDef>>> t46 = level->chasses; estNul(t46) ? P<Arr<P<O_ChasseDef>>>(arr<P<O_ChasseDef>>({})) : t46; }))->map<double>([&]() -> double { return (double)(0LL); });
-this->recepteurs = creerEtatRecepteurs((double)((({ P<Arr<P<O_CibleDef>>> t47 = level->cibles; estNul(t47) ? P<Arr<P<O_CibleDef>>>(arr<P<O_CibleDef>>({})) : t47; }))->length()));
-this->portesOuvertes = (({ P<Arr<P<O_PorteDef>>> t48 = level->portes; estNul(t48) ? P<Arr<P<O_PorteDef>>>(arr<P<O_PorteDef>>({})) : t48; }))->map<bool>([&]() -> bool { return false; });
-this->portesAvance = (({ P<Arr<P<O_PorteDef>>> t49 = level->portes; estNul(t49) ? P<Arr<P<O_PorteDef>>>(arr<P<O_PorteDef>>({})) : t49; }))->map<double>([&]() -> double { return (double)(1LL); });
+this->chassesActives = (({ P<Arr<P<O_ChasseDef>>> t46 = level->chasses; estNul(t46) ? P<Arr<P<O_ChasseDef>>>(arr<P<O_ChasseDef>>({})) : t46; }))->map<bool>([&]() -> bool { return false; });
+this->chasseBouffee = (({ P<Arr<P<O_ChasseDef>>> t47 = level->chasses; estNul(t47) ? P<Arr<P<O_ChasseDef>>>(arr<P<O_ChasseDef>>({})) : t47; }))->map<double>([&]() -> double { return (double)(0LL); });
+this->recepteurs = creerEtatRecepteurs((double)((({ P<Arr<P<O_CibleDef>>> t48 = level->cibles; estNul(t48) ? P<Arr<P<O_CibleDef>>>(arr<P<O_CibleDef>>({})) : t48; }))->length()));
+this->portesOuvertes = (({ P<Arr<P<O_PorteDef>>> t49 = level->portes; estNul(t49) ? P<Arr<P<O_PorteDef>>>(arr<P<O_PorteDef>>({})) : t49; }))->map<bool>([&]() -> bool { return false; });
+this->portesAvance = (({ P<Arr<P<O_PorteDef>>> t50 = level->portes; estNul(t50) ? P<Arr<P<O_PorteDef>>>(arr<P<O_PorteDef>>({})) : t50; }))->map<double>([&]() -> double { return (double)(1LL); });
 this->pastilles = semePastilles(level);
 this->pastillesPrises = this->pastilles->map<bool>([&]() -> bool { return false; });
-this->eclatsPris = (({ P<Arr<P<O_EclatPose>>> t50 = level->eclats; estNul(t50) ? P<Arr<P<O_EclatPose>>>(arr<P<O_EclatPose>>({})) : t50; }))->map<bool>([&]() -> bool { return false; }); }
+this->eclatsPris = (({ P<Arr<P<O_EclatPose>>> t51 = level->eclats; estNul(t51) ? P<Arr<P<O_EclatPose>>>(arr<P<O_EclatPose>>({})) : t51; }))->map<bool>([&]() -> bool { return false; }); }
 
 P<Arr<Str>> MainSecond::avance(const P<O_o> &o) { 
 P<Arr<Str>> out = arr<Str>({});
@@ -3179,7 +3297,7 @@ this->generation++;
 }
 
 bool FluidSim::surchauffeurVide(const P<O_b> &b) { 
-{ auto f55 = this->surchauffesVides; for (I i_f55 = 0; i_f55 < f55->taille(); i_f55++) { double bi = f55->elem(i_f55); { 
+{ auto f56 = this->surchauffesVides; for (I i_f56 = 0; i_f56 < f56->taille(); i_f56++) { double bi = f56->elem(i_f56); { 
 P<O_ObstacleBox> o = this->baseBoxes->at((I)(bi));
 if (((((vrai(o) && (o->minX == b->minX)) && (o->minY == b->minY)) && (o->maxX == b->maxX)) && (o->maxY == b->maxY))) { return true; }
 } } }
@@ -3203,7 +3321,7 @@ this->surchFrole = arr<P<O_ObstacleBox>>({});
 P<O_ObstacleBox> b = boxes->at(bi);
 if ((b->material != MAT_SURCHAUFFEUR)) { continue; }
 this->surchIdx->push((double)(bi));
-this->surchFrole->push((memeU((b)->forme, FORME_SURCHAUFFEUR) ? ({ auto o56 = neuf<O_ObstacleBox>(); o56->minX = b->minX; o56->minY = b->minY; o56->maxX = b->maxX; o56->maxY = b->maxY; o56->material = b->material; if (vrai(b->angle)) { o56->angle = b->angle; } else {  } o56; }) : b));
+this->surchFrole->push((memeU((b)->forme, FORME_SURCHAUFFEUR) ? ({ auto o57 = neuf<O_ObstacleBox>(); o57->minX = b->minX; o57->minY = b->minY; o57->maxX = b->maxX; o57->maxY = b->maxY; o57->material = b->material; if (vrai(b->angle)) { o57->angle = b->angle; } else {  } o57; }) : b));
 } }
 }
 
@@ -3213,9 +3331,9 @@ this->boxes = this->baseBoxes;
 this->chemBoxes = this->baseChemBoxes;
 return;
 }
-P<Arr<P<O_ObstacleBox>>> murs = portes->map<P<O_ObstacleBox>>([&](const P<O_ObstacleBox> &p) -> P<O_ObstacleBox> { return ({ auto o57 = neuf<O_ObstacleBox>(); copie(*o57, *p); o57->material = (double)(MAT_WALL); o57; }); });
-this->boxes = ({ auto a58 = arr<P<O_ObstacleBox>>({}); etale(a58, this->baseBoxes); etale(a58, murs); a58; });
-this->chemBoxes = ({ auto a59 = arr<P<O_ObstacleBox>>({}); etale(a59, this->baseChemBoxes); etale(a59, murs); a59; });
+P<Arr<P<O_ObstacleBox>>> murs = portes->map<P<O_ObstacleBox>>([&](const P<O_ObstacleBox> &p) -> P<O_ObstacleBox> { return ({ auto o58 = neuf<O_ObstacleBox>(); copie(*o58, *p); o58->material = (double)(MAT_WALL); o58; }); });
+this->boxes = ({ auto a59 = arr<P<O_ObstacleBox>>({}); etale(a59, this->baseBoxes); etale(a59, murs); a59; });
+this->chemBoxes = ({ auto a60 = arr<P<O_ObstacleBox>>({}); etale(a60, this->baseChemBoxes); etale(a60, murs); a60; });
 }
 
 P<O_iceNormal> FluidSim::iceNormalAt(double x, double y, double rHit, double rSmooth) { 
@@ -3244,8 +3362,8 @@ sx += (dx * w);
 sy += (dy * w);
 });
 double l = jsHypot((double)(sx), (double)(sy));
-if ((l < 0.000001)) { return ({ auto o60 = neuf<O_iceNormal>(); o60->nx = (double)(0LL); o60->ny = (double)(1LL); o60; }); }
-return ({ auto o61 = neuf<O_iceNormal>(); o61->nx = ((double)(sx) / (double)(l)); o61->ny = ((double)(sy) / (double)(l)); o61; });
+if ((l < 0.000001)) { return ({ auto o61 = neuf<O_iceNormal>(); o61->nx = (double)(0LL); o61->ny = (double)(1LL); o61; }); }
+return ({ auto o62 = neuf<O_iceNormal>(); o62->nx = ((double)(sx) / (double)(l)); o62->ny = ((double)(sy) / (double)(l)); o62; });
 }
 
 bool FluidSim::liquidAt(double x, double y, double r) { 
@@ -3452,8 +3570,8 @@ sx += (dx * w);
 sy += (dy * w);
 });
 double l = jsHypot((double)(sx), (double)(sy));
-if ((l < 0.000001)) { return ({ auto o62 = neuf<O_normale>(); o62->nx = (double)(0LL); o62->ny = (double)(1LL); o62; }); }
-return ({ auto o63 = neuf<O_normale>(); o63->nx = ((double)(sx) / (double)(l)); o63->ny = ((double)(sy) / (double)(l)); o63; });
+if ((l < 0.000001)) { return ({ auto o63 = neuf<O_normale>(); o63->nx = (double)(0LL); o63->ny = (double)(1LL); o63; }); }
+return ({ auto o64 = neuf<O_normale>(); o64->nx = ((double)(sx) / (double)(l)); o64->ny = ((double)(sy) / (double)(l)); o64; });
 }
 
 double FluidSim::heatExposureAt(double x, double y) { 
@@ -3463,8 +3581,8 @@ if ((band <= 1LL)) { return (double)(0LL); }
 double rp = (this->params->particleSpacing * 0.5);
 P<O_FormeContact> cp = this->scratchCP;
 double heat = (double)(0LL);
-{ auto f64 = this->heatBoxes; for (I i_f64 = 0; i_f64 < f64->taille(); i_f64++) { P<O_ObstacleBox> b = f64->elem(i_f64); { 
-double bandB = (band * (({ double t65 = b->aura; estNul(t65) ? double((double)(1LL)) : t65; })));
+{ auto f65 = this->heatBoxes; for (I i_f65 = 0; i_f65 < f65->taille(); i_f65++) { P<O_ObstacleBox> b = f65->elem(i_f65); { 
+double bandB = (band * (({ double t66 = b->aura; estNul(t66) ? double((double)(1LL)) : t66; })));
 if ((bandB <= 1LL)) { continue; }
 if (horsBoite(b, x, y, (bandB + rp))) { continue; }
 boxContact(x, y, b, cp);
@@ -3513,10 +3631,11 @@ this->duCorps->d[(I)(i)] = (I)this->duCorps->d[last];
 this->marque->d[(I)(i)] = (I)this->marque->d[last];
 this->place->d[(I)(i)] = (double)this->place->d[last];
 }
+if (vrai(this->vol)) { this->vol->copie_(i, (double)(last)); }
 this->count = last;
 }
 
-double FluidSim::addParticle(double x, double y, double kind) { 
+double FluidSim::addParticle(double x, double y, double kind, double z) { 
 if ((this->count >= this->capacity)) { return (double)(-1LL); }
 I i = this->count++;
 this->posX->d[i] = x;
@@ -3537,6 +3656,7 @@ this->souffle->d[i] = 0LL;
 this->duCorps->d[i] = 0LL;
 this->marque->d[i] = MARQUE_RIEN;
 this->place->d[i] = 0LL;
+if (vrai(this->vol)) { this->vol->pose((double)(i), z); }
 if ((kind == KIND_PLAYER)) { this->playerCount++; }
 return (double)(i);
 }
@@ -3553,6 +3673,13 @@ return i;
 
 void FluidSim::spawnDisc(double cx, double cy, double n, double kind) { 
 double s = this->params->particleSpacing;
+if (vrai(this->vol)) { 
+P<Arr<P<O_boule>>> places = this->vol->boule(n, s);
+{ I i = 0LL; for (; ((i < n) && (i < places->length())); i++) { this->addParticle((cx + places->at(i)->x), (cy + places->at(i)->y), kind, places->at(i)->z); } }
+if ((kind == KIND_PLAYER)) { this->baseVolume += n; }
+this->updatePlayerStats();
+return;
+}
 double rowH = ((s * std::sqrt((double)(3LL))) * 0.5);
 I extent = (jsCeil((double)(std::sqrt((double)(n)))) + 2LL);
 P<Arr<P<O_pts>>> pts = arr<P<O_pts>>({});
@@ -3561,7 +3688,7 @@ double y = (row * rowH);
 double xOffset = (((((I)(int32_t)(I)(row) & (I)(int32_t)(I)(1LL))) != 0LL) ? (s * 0.5) : (double)(0LL));
 { I col = -extent; for (; (col <= extent); col++) { 
 double x = ((col * s) + xOffset);
-pts->push(({ auto o66 = neuf<O_pts>(); o66->x = x; o66->y = y; o66->d2 = ((x * x) + (y * y)); o66; }));
+pts->push(({ auto o67 = neuf<O_pts>(); o67->x = x; o67->y = y; o67->d2 = ((x * x) + (y * y)); o67; }));
 } }
 } }
 pts->sort([&](const P<O_pts> &a, const P<O_pts> &b) -> double { return (a->d2 - b->d2); });
@@ -3589,7 +3716,7 @@ P<Arr<double>> c = casier->get(k);
 if (vrai(c)) { c->push(i); } else { casier->set(k, arr<double>({i})); }
 };
 { I i = 0LL; for (; (i < this->count); i++) { range((double)(i)); } }
-auto libre = [&](double px, double py) -> bool { 
+auto libre = [&](double px, double py, double pz) -> bool { 
 if (((((px < (this->bounds->minX + rp)) || (px > (this->bounds->maxX - rp))) || (py < (this->bounds->minY + rp))) || (py > (this->bounds->maxY - rp)))) { 
 return false;
 }
@@ -3599,19 +3726,20 @@ I gy = jsFloor((double)(((double)(py) / (double)(s))));
 { I ox = -1LL; for (; (ox <= 1LL); ox++) { 
 P<Arr<double>> c = casier->get(cle((double)((gx + ox)), (double)((gy + oy))));
 if (!vrai(c)) { continue; }
-{ auto f67 = c; for (I i_f67 = 0; i_f67 < f67->taille(); i_f67++) { double i = f67->elem(i_f67); { 
+{ auto f68 = c; for (I i_f68 = 0; i_f68 < f68->taille(); i_f68++) { double i = f68->elem(i_f68); { 
 double dx = ((double)this->posX->d[(I)(i)] - px);
 double dy = ((double)this->posY->d[(I)(i)] - py);
-if ((((dx * dx) + (dy * dy)) < seuil2)) { return false; }
+double dz = (vrai(this->vol) ? ((double)this->vol->posZ->d[(I)(i)] - pz) : (double)(0LL));
+if (((((dx * dx) + (dy * dy)) + (dz * dz)) < seuil2)) { return false; }
 } } }
 } }
 } }
-{ auto f68 = this->boxes; for (I i_f68 = 0; i_f68 < f68->taille(); i_f68++) { P<O_ObstacleBox> b = f68->elem(i_f68); { 
+{ auto f69 = this->boxes; for (I i_f69 = 0; i_f69 < f69->taille(); i_f69++) { P<O_ObstacleBox> b = f69->elem(i_f69); { 
 if (horsForme(b, px, py, rp)) { continue; }
 boxContact(px, py, b, cp);
 if ((cp->dist < rp)) { return false; }
 } } }
-{ auto f69 = this->sponges; for (I i_f69 = 0; i_f69 < f69->taille(); i_f69++) { P<Sponge> sp = f69->elem(i_f69); { 
+{ auto f70 = this->sponges; for (I i_f70 = 0; i_f70 < f70->taille(); i_f70++) { P<Sponge> sp = f70->elem(i_f70); { 
 if (!sp->contains(px, py)) { continue; }
 double cell = sp->cellIndexAt(px, py);
 if (((cell >= 0LL) && sp->isSolid(cell))) { return false; }
@@ -3620,6 +3748,20 @@ return true;
 };
 I poses = 0LL;
 I extent = (jsCeil((double)(std::sqrt((double)(n)))) + 2LL);
+if (vrai(this->vol)) { 
+{ auto f71 = this->vol->boule((((this->count + n)) * 6LL), s); for (I i_f71 = 0; i_f71 < f71->taille(); i_f71++) { P<O_boule> pt = f71->elem(i_f71); { 
+if ((poses >= n)) { break; }
+if (!libre((cx + pt->x), (cy + pt->y), pt->z)) { continue; }
+double idx = this->addParticle((cx + pt->x), (cy + pt->y), kind, pt->z);
+if ((idx < 0LL)) { break; }
+range(idx);
+this->velX->d[(I)(idx)] = mvx;
+this->velY->d[(I)(idx)] = mvy;
+poses++;
+} } }
+this->updatePlayerStats();
+return (double)(poses);
+}
 { I essai = 0LL; for (; ((essai < 6LL) && (poses < n)); essai++) { 
 P<Arr<P<O_pts2>>> pts = arr<P<O_pts2>>({});
 { I row = -extent; for (; (row <= extent); row++) { 
@@ -3627,15 +3769,15 @@ double y = (row * rowH);
 double xOffset = (((((I)(int32_t)(I)(row) & (I)(int32_t)(I)(1LL))) != 0LL) ? (s * 0.5) : (double)(0LL));
 { I col = -extent; for (; (col <= extent); col++) { 
 double x = ((col * s) + xOffset);
-pts->push(({ auto o70 = neuf<O_pts2>(); o70->x = x; o70->y = y; o70->d2 = ((x * x) + (y * y)); o70; }));
+pts->push(({ auto o72 = neuf<O_pts2>(); o72->x = x; o72->y = y; o72->d2 = ((x * x) + (y * y)); o72; }));
 } }
 } }
 pts->sort([&](const P<O_pts2> &a, const P<O_pts2> &b) -> double { return (a->d2 - b->d2); });
-{ auto f71 = pts; for (I i_f71 = 0; i_f71 < f71->taille(); i_f71++) { P<O_pts2> pt = f71->elem(i_f71); { 
+{ auto f73 = pts; for (I i_f73 = 0; i_f73 < f73->taille(); i_f73++) { P<O_pts2> pt = f73->elem(i_f73); { 
 if ((poses >= n)) { break; }
 double px = (cx + pt->x);
 double py = (cy + pt->y);
-if (!libre(px, py)) { continue; }
+if (!libre(px, py, (double)(0LL))) { continue; }
 double idx = this->addParticle(px, py, kind);
 if ((idx < 0LL)) { break; }
 range(idx);
@@ -3662,6 +3804,10 @@ this->ecartY *= ((double)(ECART_MAX) / (double)(e));
 
 void FluidSim::eject(double aimX, double aimY, double dt) { 
 if (this->dispersed) { return; }
+if (vrai(this->vol)) { 
+this->vol->ejecte(this, aimX, aimY, dt, (double)(this->stepIndex));
+return;
+}
 P<O_SimParams> p = this->params;
 this->ejectCarry += ((p->ejectRate * this->jetDebitFactor) * dt);
 double vJet = (p->ejectSpeed * this->jetVitesseFactor);
@@ -3878,12 +4024,13 @@ if (((y - r) >= 0LL)) { s -= (double)b->d[(I)(((((y - r)) * w) + x))]; }
 
 double FluidSim::rayonCompact() { 
 double s = this->params->particleSpacing;
+if (vrai(this->vol)) { return this->vol->rayon(this->stats->count, s); }
 return std::sqrt((double)(((double)((((((this->stats->count * s) * s) * std::sqrt((double)(3LL))) * 0.5))) / (double)(M_PI))));
 }
 
 P<O_pointDeRassemblement> FluidSim::pointDeRassemblement() { 
 if (!this->rass->actif) { return P<O_pointDeRassemblement>(nul); }
-return ({ auto o72 = neuf<O_pointDeRassemblement>(); o72->x = (this->stats->centroidX + this->rass->resteX); o72->y = (this->stats->centroidY + this->rass->resteY); o72; });
+return ({ auto o74 = neuf<O_pointDeRassemblement>(); o74->x = (this->stats->centroidX + this->rass->resteX); o74->y = (this->stats->centroidY + this->rass->resteY); o74; });
 }
 
 void FluidSim::finRassemble() { 
@@ -3967,19 +4114,23 @@ this->dvX->d[i] = 1LL;
 n++;
 double dx = (cx - (double)this->posX->d[i]);
 double dy = (cy - (double)this->posY->d[i]);
-double d = jsHypot((double)(dx), (double)(dy));
+double dz = (vrai(this->vol) ? -(double)this->vol->posZ->d[i] : (double)(0LL));
+double d = (vrai(this->vol) ? jsHypot((double)(dx), (double)(dy), (double)(dz)) : jsHypot((double)(dx), (double)(dy)));
 if ((d < 0.000001)) { continue; }
 double ux = ((double)(dx) / (double)(d));
 double uy = ((double)(dy) / (double)(d));
+double uz = ((double)(dz) / (double)(d));
 double g = jsMin((double)(1LL), (double)(((double)(d) / (double)(((p->kernelRadius * 3LL))))));
 double ivx = ((ux * rappel_) * g);
 double ivy = ((uy * rappel_) * g);
-double vr = (((double)this->velX->d[i] * ux) + ((double)this->velY->d[i] * uy));
+double vr = ((((double)this->velX->d[i] * ux) + ((double)this->velY->d[i] * uy)) + ((vrai(this->vol) ? ((double)this->vol->velZ->d[i] * uz) : (double)(0LL))));
+double cut = (double)(0LL);
 if ((vr < 0LL)) { 
-double cut = (-vr * ((1LL - keep)));
+cut = (-vr * ((1LL - keep)));
 ivx += (ux * cut);
 ivy += (uy * cut);
 }
+if (vrai(this->vol)) { this->vol->velZ->d[i] += (uz * (((rappel_ * g) + cut))); }
 this->velX->d[i] += ivx;
 this->velY->d[i] += ivy;
 sumX += ivx;
@@ -4041,7 +4192,9 @@ vus++;
 if (((vus % stride) != 0LL)) { continue; }
 double ux = ((double)this->posX->d[i] - cx);
 double uy = ((double)this->posY->d[i] - cy);
-double d = jsHypot((double)(ux), (double)(uy));
+double uz = (vrai(this->vol) ? (double)this->vol->posZ->d[i] : (double)(0LL));
+double d = (vrai(this->vol) ? jsHypot((double)(ux), (double)(uy), (double)(uz)) : jsHypot((double)(ux), (double)(uy)));
+if ((vrai(this->vol) && (d > 0.000001))) { this->vol->velZ->d[i] += ((((double)(uz) / (double)(d))) * v); }
 if ((d < 0.000001)) { 
 double a = std::fmod(((i * 2.399963)), ((M_PI * 2LL)));
 ux = mCos((double)(a));
@@ -4112,7 +4265,7 @@ P<Arr<P<O_queue>>> queue = arr<P<O_queue>>({});
 if ((((I)this->kind->d[i] != KIND_PLAYER) || ((I)this->gaseous->d[i] != 1LL))) { continue; }
 double rx = ((double)this->posX->d[i] - this->stats->centroidX);
 double ry = ((double)this->posY->d[i] - this->stats->centroidY);
-queue->push(({ auto o73 = neuf<O_queue>(); o73->i = i; o73->d = -(((rx * dx) + (ry * dy))); o73; }));
+queue->push(({ auto o75 = neuf<O_queue>(); o75->i = i; o75->d = -(((rx * dx) + (ry * dy))); o75; }));
 } }
 queue->sort([&](const P<O_queue> &a, const P<O_queue> &b) -> double { return (b->d - a->d); });
 double vSouffle = ((p->gasDashSpeed * power) * jsMax((double)(0LL), (double)(p->gasDashExhaustSpeed)));
@@ -4208,8 +4361,9 @@ double tx = ((((ux * vIn) - ((uy * vTan) * tanScale))) * rim);
 double ty = ((((uy * vIn) + ((ux * vTan) * tanScale))) * rim);
 this->velX->d[i] += (((tx - (double)this->velX->d[i])) * blend);
 this->velY->d[i] += (((ty - (double)this->velY->d[i])) * blend);
+if (vrai(this->vol)) { this->vol->velZ->d[i] += (((((-(double)this->vol->posZ->d[i] * 3LL) * rim) - (double)this->vol->velZ->d[i])) * blend); }
 } }
-double swallowR = (p->kernelRadius * 2.8);
+double swallowR = this->gueule();
 double swallowR2 = (swallowR * swallowR);
 I i = 0LL;
 while ((i < this->count)) { 
@@ -4250,7 +4404,7 @@ double grip = (((I)this->frozen->d[i] == 1LL) ? 0.7 : (double)(1LL));
 this->velX->d[i] += ((((tx - (double)this->velX->d[i])) * blend) * grip);
 this->velY->d[i] += ((((ty - (double)this->velY->d[i])) * blend) * grip);
 } }
-double swallowR = (this->params->kernelRadius * 2.8);
+double swallowR = this->gueule();
 double swallowR2 = (swallowR * swallowR);
 this->videCarry = jsMin((double)(this->count), (double)((this->videCarry + ((debit * force) * dt))));
 I i = 0LL;
@@ -4270,7 +4424,7 @@ if ((this->playerCount < 2LL)) { this->dispersed = true; }
 
 void FluidSim::applyChasse(const P<O_ChasseDef> &c, double dt) { 
 double rad = ((double)(((c->angle * M_PI))) / (double)(180LL));
-double allure = ({ double t74 = c->allure; estNul(t74) ? double((double)(CHASSE_ALLURE_DEFAUT)) : t74; });
+double allure = ({ double t76 = c->allure; estNul(t76) ? double((double)(CHASSE_ALLURE_DEFAUT)) : t76; });
 double tx = (mCos((double)(rad)) * allure);
 double ty = (mSin((double)(rad)) * allure);
 double blend = (1LL - mExp((double)((-6LL * dt))));
@@ -4333,7 +4487,7 @@ P<Arr<P<O_front>>> front = arr<P<O_front>>({});
 if (((I)this->kind->d[i] != KIND_PLAYER)) { continue; }
 double rx = ((double)this->posX->d[i] - this->stats->centroidX);
 double ry = ((double)this->posY->d[i] - this->stats->centroidY);
-front->push(({ auto o75 = neuf<O_front>(); o75->i = i; o75->s = ((rx * dx) + (ry * dy)); o75; }));
+front->push(({ auto o77 = neuf<O_front>(); o77->i = i; o77->s = ((rx * dx) + (ry * dy)); o77; }));
 } }
 front->sort([&](const P<O_front> &a, const P<O_front> &b) -> double { return (b->s - a->s); });
 double recul = ((p->linkRadiusFactor * p->kernelRadius) * 2.2);
@@ -4397,7 +4551,7 @@ sy->d[c] += (double)this->posY->d[i];
 } }
 { I c = 0LL; for (; (c < blocs); c++) { 
 if (((((I)touche->d[c] < 0LL) || ((I)duCorps->d[c] == 1LL)) || ((I)taille->d[c] == 0LL))) { continue; }
-out->push(({ auto o76 = neuf<O_touchesMires>(); o76->mire = (double)((I)touche->d[c]); o76->taille = (double)((I)taille->d[c]); o76->x = ((double)((double)sx->d[c]) / (double)((I)taille->d[c])); o76->y = ((double)((double)sy->d[c]) / (double)((I)taille->d[c])); o76; }));
+out->push(({ auto o78 = neuf<O_touchesMires>(); o78->mire = (double)((I)touche->d[c]); o78->taille = (double)((I)taille->d[c]); o78->x = ((double)((double)sx->d[c]) / (double)((I)taille->d[c])); o78->y = ((double)((double)sy->d[c]) / (double)((I)taille->d[c])); o78; }));
 } }
 if ((out->length() == 0LL)) { return out; }
 { I i = (n - 1LL); for (; (i >= 0LL); i--) { 
@@ -4413,12 +4567,12 @@ void FluidSim::applyPuits(const P<Arr<P<O_PuitsDef>>> &puits, double dt) {
 if ((puits->length() == 0LL)) { return; }
 P<O_Accel> acc = this->accPuits;
 I n = this->count;
-auto d77 = this; P<TA<uint8_t>> frozen = d77->frozen; P<TA<float>> velX = d77->velX; P<TA<float>> velY = d77->velY; P<TA<float>> posX = d77->posX; P<TA<float>> posY = d77->posY; 
+auto d79 = this; P<TA<uint8_t>> frozen = d79->frozen; auto *frozen_d = frozen->d.data(); P<TA<float>> velX = d79->velX; auto *velX_d = velX->d.data(); P<TA<float>> velY = d79->velY; auto *velY_d = velY->d.data(); P<TA<float>> posX = d79->posX; auto *posX_d = posX->d.data(); P<TA<float>> posY = d79->posY; auto *posY_d = posY->d.data(); 
 double blocs = this->iceComps;
 bool glace = false;
 if ((!this->iceDirty && (blocs > 0LL))) { 
 { I i = 0LL; for (; (i < n); i++) { 
-if (((I)frozen->d[i] == 1LL)) { 
+if (((I)frozen_d[i] == 1LL)) { 
 glace = true;
 break;
 }
@@ -4435,8 +4589,8 @@ P<TA<int32_t>> labels = this->iceLabels;
 { I i = 0LL; for (; (i < n); i++) { 
 acc->ax = (double)(0LL);
 acc->ay = (double)(0LL);
-bool agit = accelerationPuits(puits, (double)posX->d[i], (double)posY->d[i], acc);
-if (((I)frozen->d[i] == 1LL)) { 
+bool agit = accelerationPuits(puits, (double)posX_d[i], (double)posY_d[i], acc);
+if (((I)frozen_d[i] == 1LL)) { 
 I c = (I)labels->d[i];
 if (((c >= 0LL) && (c < blocs))) { 
 ax->d[c] += acc->ax;
@@ -4446,24 +4600,24 @@ continue;
 }
 }
 if (!agit) { continue; }
-velX->d[i] += (acc->ax * dt);
-velY->d[i] += (acc->ay * dt);
+velX_d[i] += (acc->ax * dt);
+velY_d[i] += (acc->ay * dt);
 } }
 { I i = 0LL; for (; (i < n); i++) { 
-if (((I)frozen->d[i] != 1LL)) { continue; }
+if (((I)frozen_d[i] != 1LL)) { continue; }
 I c = (I)labels->d[i];
 if ((((c < 0LL) || (c >= blocs)) || ((I)cnt->d[c] == 0LL))) { continue; }
-velX->d[i] += ((((double)((double)ax->d[c]) / (double)((I)cnt->d[c]))) * dt);
-velY->d[i] += ((((double)((double)ay->d[c]) / (double)((I)cnt->d[c]))) * dt);
+velX_d[i] += ((((double)((double)ax->d[c]) / (double)((I)cnt->d[c]))) * dt);
+velY_d[i] += ((((double)((double)ay->d[c]) / (double)((I)cnt->d[c]))) * dt);
 } }
 return;
 }
 { I i = 0LL; for (; (i < n); i++) { 
 acc->ax = (double)(0LL);
 acc->ay = (double)(0LL);
-if (!accelerationPuits(puits, (double)posX->d[i], (double)posY->d[i], acc)) { continue; }
-velX->d[i] += (acc->ax * dt);
-velY->d[i] += (acc->ay * dt);
+if (!accelerationPuits(puits, (double)posX_d[i], (double)posY_d[i], acc)) { continue; }
+velX_d[i] += (acc->ax * dt);
+velY_d[i] += (acc->ay * dt);
 } }
 }
 
@@ -4473,7 +4627,7 @@ P<FluidSim> FluidSim::copiePourPrevision() {
   c->coupelles = coupelles->template map<P<O_CoupelleSim>>([](const P<O_CoupelleSim> &k) { auto o = neuf<O_CoupelleSim>(); copie(*o, *k); return o; });
   if (boxes != baseBoxes) c->setDoors(boxes->slice(baseBoxes->length()));
   for (I k = 0; k < sponges->length() && k < c->sponges->length(); k++) c->sponges->at(k)->saturation->d = sponges->at(k)->saturation->d;
-  c->count = count;
+  c->count = count; if (c->vol && vol) c->vol->prends(vol, (double)count);
   #define C_(x) c->x->d = x->d;
   C_(posX) C_(posY) C_(prdX) C_(prdY) C_(velX) C_(velY) C_(cooldown) C_(frost) C_(vapor) C_(ionise) C_(gasLink) C_(contactTime)
   C_(contactNX) C_(contactNY) C_(contactVn) C_(souffle) C_(place) C_(kind) C_(frozen) C_(gaseous) C_(welded) C_(duCorps) C_(labels) C_(iceLabels) C_(contactMat) C_(marque)
@@ -4525,6 +4679,7 @@ permuteF(this->souffle);
 permuteI(this->duCorps);
 permuteI(this->marque);
 permuteF(this->place);
+if (vrai(this->vol)) { this->vol->permute(perm, (double)(n)); }
 permuteI(this->labels);
 permuteI(this->iceLabels);
 permuteI(this->contactMat);
@@ -4545,9 +4700,13 @@ I n = this->count;
 if ((n == 0LL)) { return; }
 if ((this->rass->actif && !this->rass->vu)) { this->finRassemble(); }
 this->rass->vu = false;
-this->tireLaSurface(dt);
+P<Volume> vol = this->vol;
+if (vrai(vol)) { 
+vol->lance(this, dt);
+vol->tire(this, dt);
+} else { this->tireLaSurface(dt); }
 if (((n >= 128LL) && ((this->stepIndex % 30LL) == 0LL))) { this->reorderByCell(); }
-auto d78 = this; P<TA<float>> posX = d78->posX; P<TA<float>> posY = d78->posY; P<TA<float>> prdX = d78->prdX; P<TA<float>> prdY = d78->prdY; P<TA<float>> velX = d78->velX; P<TA<float>> velY = d78->velY; P<TA<float>> lambda = d78->lambda; P<TA<float>> dpX = d78->dpX; P<TA<float>> dpY = d78->dpY; P<TA<float>> dvX = d78->dvX; P<TA<float>> dvY = d78->dvY; P<TA<float>> density = d78->density; 
+auto d80 = this; P<TA<float>> posX = d80->posX; auto *posX_d = posX->d.data(); P<TA<float>> posY = d80->posY; auto *posY_d = posY->d.data(); P<TA<float>> prdX = d80->prdX; auto *prdX_d = prdX->d.data(); P<TA<float>> prdY = d80->prdY; auto *prdY_d = prdY->d.data(); P<TA<float>> velX = d80->velX; auto *velX_d = velX->d.data(); P<TA<float>> velY = d80->velY; auto *velY_d = velY->d.data(); P<TA<float>> lambda = d80->lambda; auto *lambda_d = lambda->d.data(); P<TA<float>> dpX = d80->dpX; auto *dpX_d = dpX->d.data(); P<TA<float>> dpY = d80->dpY; auto *dpY_d = dpY->d.data(); P<TA<float>> dvX = d80->dvX; auto *dvX_d = dvX->d.data(); P<TA<float>> dvY = d80->dvY; auto *dvY_d = dvY->d.data(); P<TA<float>> density = d80->density; auto *density_d = density->d.data(); 
 P<O_Kernels> k = this->kernels;
 double h = k->h;
 double h2 = k->h2;
@@ -4556,8 +4715,8 @@ double invRho0 = ((double)(1LL) / (double)(rho0));
 P<SpatialGrid> grid = this->grid;
 P<TA<uint8_t>> frozen = this->frozen;
 { I i = 0LL; for (; (i < n); i++) { 
-prdX->d[i] = ((double)posX->d[i] + ((double)velX->d[i] * dt));
-prdY->d[i] = ((double)posY->d[i] + ((double)velY->d[i] * dt));
+prdX_d[i] = ((double)posX_d[i] + ((double)velX_d[i] * dt));
+prdY_d[i] = ((double)posY_d[i] + ((double)velY_d[i] * dt));
 } }
 I liquides = 0LL;
 I gazeux = 0LL;
@@ -4577,12 +4736,13 @@ P<TA<float>> pairW = this->pairW;
 P<TA<float>> pairC = this->pairC;
 bool besoinVoisins = (!phasePalet || (gazeux > 0LL));
 double reach = (h * 1.15);
-P<Exclu> wasm = ((this->moteurWasm && besoinVoisins) ? this->noyauxWasm : P<Exclu>(nul));
-if (besoinVoisins) { 
+P<Exclu> wasm = (((this->moteurWasm && besoinVoisins) && !vrai(vol)) ? this->noyauxWasm : P<Exclu>(nul));
+if (vrai(vol)) { vol->presse(this, dt, phasePalet); }
+if ((besoinVoisins && !vrai(vol))) { 
 double cursor = (double)(0LL);
 { I i = 0LL; for (; (i < n); i++) { 
 nbStart->d[i] = cursor;
-cursor = grid->collect(prdX, prdY, (double)prdX->d[i], (double)prdY->d[i], reach, (double)(i), nbList, cursor, (double)(MAX_NEIGHBORS));
+cursor = grid->collect(prdX, prdY, (double)prdX_d[i], (double)prdY_d[i], reach, (double)(i), nbList, cursor, (double)(MAX_NEIGHBORS));
 } }
 nbStart->d[n] = cursor;
 }
@@ -4590,15 +4750,15 @@ double selfRho = (((k->poly6Coeff * h2) * h2) * h2);
 I sCorrNInt = ((jsAbs((double)((p->sCorrN - jsRound((double)(p->sCorrN))))) < 1e-9) ? jsRound((double)(p->sCorrN)) : 0LL);
 P<TA<uint8_t>> gaseous = this->gaseous;
 ;
-{ I iter = 0LL; for (; (iter < (((phasePalet || vrai(wasm)) ? (double)(0LL) : p->solverIterations))); iter++) { 
+{ I iter = 0LL; for (; (iter < ((((phasePalet || vrai(wasm)) || vrai(vol)) ? (double)(0LL) : p->solverIterations))); iter++) { 
 { I i = 0LL; for (; (i < n); i++) { 
 if (((I)gaseous->d[i] == 1LL)) { 
-density->d[i] = selfRho;
-lambda->d[i] = 0LL;
+density_d[i] = selfRho;
+lambda_d[i] = 0LL;
 continue;
 }
-double xi = (double)prdX->d[i];
-double yi = (double)prdY->d[i];
+double xi = (double)prdX_d[i];
+double yi = (double)prdY_d[i];
 double rho = selfRho;
 double sumGradX = (double)(0LL);
 double sumGradY = (double)(0LL);
@@ -4611,8 +4771,8 @@ pairW->d[e] = 0LL;
 pairC->d[e] = 0LL;
 continue;
 }
-double dx = (xi - (double)prdX->d[j]);
-double dy = (yi - (double)prdY->d[j]);
+double dx = (xi - (double)prdX_d[j]);
+double dy = (yi - (double)prdY_d[j]);
 double r2 = ((dx * dx) + (dy * dy));
 if ((r2 >= h2)) { 
 pairW->d[e] = 0LL;
@@ -4640,20 +4800,20 @@ sumGradX += gx;
 sumGradY += gy;
 sumGrad2 += ((gx * gx) + (gy * gy));
 } }
-density->d[i] = rho;
+density_d[i] = rho;
 double C = ((rho * invRho0) - 1LL);
 double denom = (((sumGrad2 + (sumGradX * sumGradX)) + (sumGradY * sumGradY)) + p->epsilonLambda);
-lambda->d[i] = ((double)(-C) / (double)(denom));
+lambda_d[i] = ((double)(-C) / (double)(denom));
 } }
 double maxPairDp = (p->maxDeltaPFactor * h);
 double maxPairDp2 = (maxPairDp * maxPairDp);
 { I i = 0LL; for (; (i < n); i++) { 
 if (((I)gaseous->d[i] == 1LL)) { 
-dpX->d[i] = 0LL;
-dpY->d[i] = 0LL;
+dpX_d[i] = 0LL;
+dpY_d[i] = 0LL;
 continue;
 }
-double li = (double)lambda->d[i];
+double li = (double)lambda_d[i];
 double dx0 = (double)(0LL);
 double dy0 = (double)(0LL);
 I end = (I)nbStart->d[(i + 1LL)];
@@ -4669,7 +4829,7 @@ powed = ratio;
 powed = mPow((double)(ratio), (double)(p->sCorrN));
 }
 double sCorr = (-p->sCorrK * powed);
-double scale = ((((li + (double)lambda->d[(I)nbList->d[e]]) + sCorr)) * invRho0);
+double scale = ((((li + (double)lambda_d[(I)nbList->d[e]]) + sCorr)) * invRho0);
 double px = ((scale * c) * (double)pairDx->d[e]);
 double py = ((scale * c) * (double)pairDy->d[e]);
 double m2 = ((px * px) + (py * py));
@@ -4681,13 +4841,13 @@ py *= s;
 dx0 += px;
 dy0 += py;
 } }
-dpX->d[i] = dx0;
-dpY->d[i] = dy0;
+dpX_d[i] = dx0;
+dpY_d[i] = dy0;
 } }
 { I i = 0LL; for (; (i < n); i++) { 
 if (((I)frozen->d[i] == 1LL)) { continue; }
-prdX->d[i] += (double)dpX->d[i];
-prdY->d[i] += (double)dpY->d[i];
+prdX_d[i] += (double)dpX_d[i];
+prdY_d[i] += (double)dpY_d[i];
 } }
 } }
 this->resolveObstacles(dt);
@@ -4697,18 +4857,18 @@ double inset = (p->particleSpacing * 0.5);
 { I i = 0LL; for (; (i < n); i++) { 
 I nx = 0LL;
 I ny = 0LL;
-if (((double)prdX->d[i] < (b->minX + inset))) { 
-prdX->d[i] = (b->minX + inset);
+if (((double)prdX_d[i] < (b->minX + inset))) { 
+prdX_d[i] = (b->minX + inset);
 nx = 1LL;
-} else { if (((double)prdX->d[i] > (b->maxX - inset))) { 
-prdX->d[i] = (b->maxX - inset);
+} else { if (((double)prdX_d[i] > (b->maxX - inset))) { 
+prdX_d[i] = (b->maxX - inset);
 nx = -1LL;
 } }
-if (((double)prdY->d[i] < (b->minY + inset))) { 
-prdY->d[i] = (b->minY + inset);
+if (((double)prdY_d[i] < (b->minY + inset))) { 
+prdY_d[i] = (b->minY + inset);
 ny = 1LL;
-} else { if (((double)prdY->d[i] > (b->maxY - inset))) { 
-prdY->d[i] = (b->maxY - inset);
+} else { if (((double)prdY_d[i] > (b->maxY - inset))) { 
+prdY_d[i] = (b->maxY - inset);
 ny = -1LL;
 } }
 if ((((nx != 0LL) || (ny != 0LL)) && ((I)frozen->d[i] == 1LL))) { 
@@ -4723,58 +4883,62 @@ double maxV = p->maxSpeed;
 double maxV2 = (maxV * maxV);
 { I i = 0LL; for (; (i < n); i++) { 
 if (((I)frozen->d[i] == 1LL)) { continue; }
-double vx = ((((double)prdX->d[i] - (double)posX->d[i])) * invDt);
-double vy = ((((double)prdY->d[i] - (double)posY->d[i])) * invDt);
+double vx = ((((double)prdX_d[i] - (double)posX_d[i])) * invDt);
+double vy = ((((double)prdY_d[i] - (double)posY_d[i])) * invDt);
 double v2 = ((vx * vx) + (vy * vy));
 if ((v2 > maxV2)) { 
 double s = ((double)(maxV) / (double)(std::sqrt((double)(v2))));
 vx *= s;
 vy *= s;
 }
-velX->d[i] = vx;
-velY->d[i] = vy;
+velX_d[i] = vx;
+velY_d[i] = vy;
 } }
+if (vrai(vol)) { vol->vitesses(this, dt); }
 this->applyMaterialVelocities(dt);
-if (((p->xsphC > 0LL) && !phasePalet)) { 
+if (vrai(vol)) { 
+if (!phasePalet) { vol->freine(this); }
+} else { if (((p->xsphC > 0LL) && !phasePalet)) { 
 { I i = 0LL; for (; (i < n); i++) { 
 if ((((I)frozen->d[i] == 1LL) || ((I)gaseous->d[i] == 1LL))) { 
-dvX->d[i] = 0LL;
-dvY->d[i] = 0LL;
+dvX_d[i] = 0LL;
+dvY_d[i] = 0LL;
 continue;
 }
-double xi = (double)prdX->d[i];
-double yi = (double)prdY->d[i];
-double vxi = (double)velX->d[i];
-double vyi = (double)velY->d[i];
+double xi = (double)prdX_d[i];
+double yi = (double)prdY_d[i];
+double vxi = (double)velX_d[i];
+double vyi = (double)velY_d[i];
 double ax = (double)(0LL);
 double ay = (double)(0LL);
 I end = (I)nbStart->d[(i + 1LL)];
 { I e = (I)nbStart->d[i]; for (; (e < end); e++) { 
 I j = (I)nbList->d[e];
 if (((I)gaseous->d[j] == 1LL)) { continue; }
-double dx = (xi - (double)prdX->d[j]);
-double dy = (yi - (double)prdY->d[j]);
+double dx = (xi - (double)prdX_d[j]);
+double dy = (yi - (double)prdY_d[j]);
 double r2 = ((dx * dx) + (dy * dy));
 if ((r2 >= h2)) { continue; }
 double t = (h2 - r2);
 double w = (((k->poly6Coeff * t) * t) * t);
-ax += ((((double)velX->d[j] - vxi)) * w);
-ay += ((((double)velY->d[j] - vyi)) * w);
+ax += ((((double)velX_d[j] - vxi)) * w);
+ay += ((((double)velY_d[j] - vyi)) * w);
 } }
-dvX->d[i] = ((ax * p->xsphC) * invRho0);
-dvY->d[i] = ((ay * p->xsphC) * invRho0);
+dvX_d[i] = ((ax * p->xsphC) * invRho0);
+dvY_d[i] = ((ay * p->xsphC) * invRho0);
 } }
 { I i = 0LL; for (; (i < n); i++) { 
-velX->d[i] += (double)dvX->d[i];
-velY->d[i] += (double)dvY->d[i];
+velX_d[i] += (double)dvX_d[i];
+velY_d[i] += (double)dvY_d[i];
 } }
-}
+} }
 this->icePass(dt);
-this->applyGasDynamics(dt);
+if (vrai(vol)) { vol->souffle(this, dt, (this->stepIndex * dt)); } else { this->applyGasDynamics(dt); }
 this->fadeIonise(dt);
+if (vrai(vol)) { vol->fin((double)(n)); }
 { I i = 0LL; for (; (i < n); i++) { 
-posX->d[i] = (double)prdX->d[i];
-posY->d[i] = (double)prdY->d[i];
+posX_d[i] = (double)prdX_d[i];
+posY_d[i] = (double)prdY_d[i];
 if (((double)this->cooldown->d[i] > 0LL)) { this->cooldown->d[i] -= dt; }
 } }
 this->processCold(dt);
@@ -4893,7 +5057,7 @@ this->roseePerlee++;
 }
 
 bool FluidSim::grilleAt(double x, double y) { 
-{ auto f79 = this->grilleBoxes; for (I i_f79 = 0; i_f79 < f79->taille(); i_f79++) { P<O_ObstacleBox> b = f79->elem(i_f79); { 
+{ auto f81 = this->grilleBoxes; for (I i_f81 = 0; i_f81 < f81->taille(); i_f81++) { P<O_ObstacleBox> b = f81->elem(i_f81); { 
 if (dansBoite(b, x, y)) { return true; }
 } } }
 return false;
@@ -4922,6 +5086,10 @@ double k = jsMin((double)(1LL), (double)(((6LL * v) * dt)));
 this->velX->d[i] += ((((vTarget - vRadial)) * ux) * k);
 this->velY->d[i] += ((((vTarget - vRadial)) * uy) * k);
 } }
+}
+
+double FluidSim::gueule() { 
+return (vrai(this->vol) ? (double)(40LL) : (this->params->kernelRadius * 2.8));
 }
 
 double FluidSim::captureRadius() { 
@@ -4982,12 +5150,12 @@ this->conduits = arr<P<O_conduits>>({});
 P<O_RailDef> r = rails->at(i);
 if ((r->points->length() < 2LL)) { continue; }
 bool raccourci = (r->conduit == true);
-this->conduits->push(({ auto o80 = neuf<O_conduits>(); o80->pts = r->points; o80->rayon = (raccourci ? rayonRaccourci : rayonRail); o80->raccourci = raccourci; o80->rail = (double)(i); o80->actif = false; o80; }));
+this->conduits->push(({ auto o82 = neuf<O_conduits>(); o82->pts = r->points; o82->rayon = (raccourci ? rayonRaccourci : rayonRail); o82->raccourci = raccourci; o82->rail = (double)(i); o82->actif = false; o82; }));
 } }
 }
 
 void FluidSim::setConduitsActifs(const P<JSet<double>> &engages) { 
-{ auto f81 = this->conduits; for (I i_f81 = 0; i_f81 < f81->taille(); i_f81++) { P<O_conduits> tube = f81->elem(i_f81); { tube->actif = engages->has(tube->rail); } } }
+{ auto f83 = this->conduits; for (I i_f83 = 0; i_f83 < f83->taille(); i_f83++) { P<O_conduits> tube = f83->elem(i_f83); { tube->actif = engages->has(tube->rail); } } }
 }
 
 void FluidSim::majConduits() { 
@@ -5009,7 +5177,7 @@ I barc = 0LL;
 I bRang = -1LL;
 double bqx = (double)(0LL);
 double bqy = (double)(0LL);
-{ auto f82 = this->conduits; for (I i_f82 = 0; i_f82 < f82->taille(); i_f82++) { P<O_conduits> tube = f82->elem(i_f82); { 
+{ auto f84 = this->conduits; for (I i_f84 = 0; i_f84 < f84->taille(); i_f84++) { P<O_conduits> tube = f84->elem(i_f84); { 
 P<Arr<P<O_points2>>> pts = tube->pts;
 I arc = (tube->actif ? 1LL : 0LL);
 I ouvert = ((tube->actif && tube->raccourci) ? 1LL : 0LL);
@@ -5144,7 +5312,7 @@ this->contactVn->d[i] = vn;
 }
 } }
 bool etatLiquide = (((I)this->frozen->d[i] != 1LL) && ((I)this->gaseous->d[i] != 1LL));
-{ auto f83 = this->sponges; for (I i_f83 = 0; i_f83 < f83->taille(); i_f83++) { P<Sponge> sp = f83->elem(i_f83); { 
+{ auto f85 = this->sponges; for (I i_f85 = 0; i_f85 < f85->taille(); i_f85++) { P<Sponge> sp = f85->elem(i_f85); { 
 P<O_SpongeDef> d = sp->def;
 if (((((x < (d->minX - rp)) || (x >= (sp->maxX + rp))) || (y < (d->minY - rp))) || (y >= (sp->maxY + rp)))) { continue; }
 I cx0 = jsMax(0LL, jsFloor((double)(((double)((((x - rp) - d->minX))) / (double)(d->cellSize)))));
@@ -5178,30 +5346,30 @@ void FluidSim::butteAuxFiges(double dt) {
 P<O_SimParams> p = this->params;
 I n = this->count;
 double R = (p->particleSpacing * 1.15);
-auto d84 = this; P<TA<uint8_t>> marque = d84->marque; P<TA<float>> posX = d84->posX; P<TA<float>> posY = d84->posY; P<TA<float>> prdX = d84->prdX; P<TA<float>> prdY = d84->prdY; P<O_FormeContact> scratchCP = d84->scratchCP; 
+auto d86 = this; P<TA<uint8_t>> marque = d86->marque; auto *marque_d = marque->d.data(); P<TA<float>> posX = d86->posX; auto *posX_d = posX->d.data(); P<TA<float>> posY = d86->posY; auto *posY_d = posY->d.data(); P<TA<float>> prdX = d86->prdX; auto *prdX_d = prdX->d.data(); P<TA<float>> prdY = d86->prdY; auto *prdY_d = prdY->d.data(); P<O_FormeContact> scratchCP = d86->scratchCP; 
 P<TA<int32_t>> buf = this->relabelScratch;
 double invDt = ((double)(1LL) / (double)(dt));
 { I i = 0LL; for (; (i < n); i++) { 
-if (((I)marque->d[i] == MARQUE_FIGE)) { 
-prdX->d[i] = (double)posX->d[i];
-prdY->d[i] = (double)posY->d[i];
+if (((I)marque_d[i] == MARQUE_FIGE)) { 
+prdX_d[i] = (double)posX_d[i];
+prdY_d[i] = (double)posY_d[i];
 continue;
 }
 bool corps = ((I)this->kind->d[i] == KIND_PLAYER);
-double fin = this->grid->collect(prdX, prdY, (double)prdX->d[i], (double)prdY->d[i], (R + 2LL), (double)(i), buf, (double)(0LL), (double)(buf->length()));
+double fin = this->grid->collect(prdX, prdY, (double)prdX_d[i], (double)prdY_d[i], (R + 2LL), (double)(i), buf, (double)(0LL), (double)(buf->length()));
 { I e = 0LL; for (; (e < fin); e++) { 
 I j = (I)buf->d[e];
-if (((I)marque->d[j] != MARQUE_FIGE)) { continue; }
+if (((I)marque_d[j] != MARQUE_FIGE)) { continue; }
 if ((corps && ((double)this->place->d[j] == this->corpsDansFige))) { continue; }
-double dx = ((double)prdX->d[i] - (double)posX->d[j]);
-double dy = ((double)prdY->d[i] - (double)posY->d[j]);
+double dx = ((double)prdX_d[i] - (double)posX_d[j]);
+double dy = ((double)prdY_d[i] - (double)posY_d[j]);
 double d = jsHypot((double)(dx), (double)(dy));
 if (((d >= R) || (d < 0.000001))) { continue; }
 scratchCP->nx = ((double)(dx) / (double)(d));
 scratchCP->ny = ((double)(dy) / (double)(d));
-this->contactVn->d[i] = (((((((double)prdX->d[i] - (double)posX->d[i])) * scratchCP->nx) + ((((double)prdY->d[i] - (double)posY->d[i])) * scratchCP->ny))) * invDt);
-prdX->d[i] = ((double)posX->d[j] + (scratchCP->nx * R));
-prdY->d[i] = ((double)posY->d[j] + (scratchCP->ny * R));
+this->contactVn->d[i] = (((((((double)prdX_d[i] - (double)posX_d[i])) * scratchCP->nx) + ((((double)prdY_d[i] - (double)posY_d[i])) * scratchCP->ny))) * invDt);
+prdX_d[i] = ((double)posX_d[j] + (scratchCP->nx * R));
+prdY_d[i] = ((double)posY_d[j] + (scratchCP->ny * R));
 this->contactMat->d[i] = MAT_WALL;
 this->contactNX->d[i] = scratchCP->nx;
 this->contactNY->d[i] = scratchCP->ny;
@@ -5319,7 +5487,7 @@ bool touching = false;
 bool removed = false;
 double x = (double)this->posX->d[i];
 double y = (double)this->posY->d[i];
-{ auto f85 = this->sponges; for (I i_f85 = 0; i_f85 < f85->taille(); i_f85++) { P<Sponge> sp = f85->elem(i_f85); { 
+{ auto f87 = this->sponges; for (I i_f87 = 0; i_f87 < f87->taille(); i_f87++) { P<Sponge> sp = f87->elem(i_f87); { 
 if (!sp->contains(x, y)) { continue; }
 double cell = sp->cellIndexAt(x, y);
 if (((cell < 0LL) || sp->isSolid(cell))) { continue; }
@@ -5342,11 +5510,11 @@ i++;
 }
 
 void FluidSim::setCoupelles(const P<Arr<P<O_defs>>> &defs) { 
-this->coupelles = defs->map<P<O_CoupelleSim>>([&](const P<O_defs> &d) -> P<O_CoupelleSim> { return ({ auto o86 = neuf<O_CoupelleSim>(); o86->x = d->x; o86->y = d->y; o86->r = d->r; o86->capacite = (double)(jsMax(1LL, jsRound((double)(d->capacite)))); o86->portee = jsMax((double)(d->r), (double)(d->portee)); o86->courant = jsMax((double)(0LL), (double)(d->courant)); o86->debit = jsMax((double)(1LL), (double)(d->debit)); o86->bu = (double)(0LL); o86->pleine = false; o86->reserve = (double)(0LL); o86; }); });
+this->coupelles = defs->map<P<O_CoupelleSim>>([&](const P<O_defs> &d) -> P<O_CoupelleSim> { return ({ auto o88 = neuf<O_CoupelleSim>(); o88->x = d->x; o88->y = d->y; o88->r = d->r; o88->capacite = (double)(jsMax(1LL, jsRound((double)(d->capacite)))); o88->portee = jsMax((double)(d->r), (double)(d->portee)); o88->courant = jsMax((double)(0LL), (double)(d->courant)); o88->debit = jsMax((double)(1LL), (double)(d->debit)); o88->bu = (double)(0LL); o88->pleine = false; o88->reserve = (double)(0LL); o88; }); });
 }
 
 void FluidSim::processCoupelles(double dt) { 
-{ auto f87 = this->coupelles; for (I i_f87 = 0; i_f87 < f87->taille(); i_f87++) { P<O_CoupelleSim> k = f87->elem(i_f87); { 
+{ auto f89 = this->coupelles; for (I i_f89 = 0; i_f89 < f89->taille(); i_f89++) { P<O_CoupelleSim> k = f89->elem(i_f89); { 
 if (k->pleine) { continue; }
 this->aspireCoupelle(k, dt);
 this->boitCoupelle(k, dt);
@@ -5386,13 +5554,13 @@ if ((((I)this->frozen->d[i] == 1LL) || ((I)this->gaseous->d[i] == 1LL))) { conti
 double dx = ((double)this->posX->d[i] - k->x);
 double dy = ((double)this->posY->d[i] - k->y);
 double d2 = ((dx * dx) + (dy * dy));
-if ((d2 <= r2)) { prises->push(({ auto o88 = neuf<O_prises>(); o88->i = i; o88->d2 = d2; o88; })); }
+if ((d2 <= r2)) { prises->push(({ auto o90 = neuf<O_prises>(); o90->i = i; o90->d2 = d2; o90; })); }
 } }
 if ((prises->length() == 0LL)) { return; }
 prises->sort([&](const P<O_prises> &a, const P<O_prises> &b) -> double { return (a->d2 - b->d2); });
 P<Arr<double>> bues = prises->slice(0LL, n)->map<double>([&](const P<O_prises> &q) -> double { return q->i; });
 bues->sort([&](double a, double b) -> double { return (b - a); });
-{ auto f89 = bues; for (I i_f89 = 0; i_f89 < f89->taille(); i_f89++) { double i = f89->elem(i_f89); { this->removeParticle(i); } } }
+{ auto f91 = bues; for (I i_f91 = 0; i_f91 < f91->taille(); i_f91++) { double i = f91->elem(i_f91); { this->removeParticle(i); } } }
 k->bu += bues->length();
 k->reserve -= bues->length();
 this->coupelleBues += bues->length();
@@ -5424,7 +5592,7 @@ P<O_Kernels> k = this->kernels;
 double h = k->h;
 double h2 = k->h2;
 double drag = mExp((double)((-p->gasDrag * dt)));
-auto d90 = this; P<TA<float>> prdX = d90->prdX; P<TA<float>> prdY = d90->prdY; P<TA<float>> velX = d90->velX; P<TA<float>> velY = d90->velY; 
+auto d92 = this; P<TA<float>> prdX = d92->prdX; auto *prdX_d = prdX->d.data(); P<TA<float>> prdY = d92->prdY; auto *prdY_d = prdY->d.data(); P<TA<float>> velX = d92->velX; auto *velX_d = velX->d.data(); P<TA<float>> velY = d92->velY; auto *velY_d = velY->d.data(); 
 P<TA<int32_t>> nbStart = this->nbStart;
 P<TA<int32_t>> nbList = this->nbList;
 double time = (this->stepIndex * dt);
@@ -5433,17 +5601,17 @@ double k2 = 0.023;
 double turb = (p->gasTurb * dt);
 { I i = 0LL; for (; (i < n); i++) { 
 if (((I)gaseous->d[i] != 1LL)) { continue; }
-velX->d[i] *= drag;
-velY->d[i] *= drag;
-double xi = (double)prdX->d[i];
-double yi = (double)prdY->d[i];
+velX_d[i] *= drag;
+velY_d[i] *= drag;
+double xi = (double)prdX_d[i];
+double yi = (double)prdY_d[i];
 if ((turb > 0LL)) { 
 double c1x = (-mSin((double)(((xi * k1) + (time * 0.8)))) * mSin((double)(((yi * k1) - (time * 0.6)))));
 double c1y = (-mCos((double)(((xi * k1) + (time * 0.8)))) * mCos((double)(((yi * k1) - (time * 0.6)))));
 double c2x = (-mSin((double)(((xi * k2) - (time * 1.3)))) * mSin((double)(((yi * k2) + (time * 1.1)))));
 double c2y = (-mCos((double)(((xi * k2) - (time * 1.3)))) * mCos((double)(((yi * k2) + (time * 1.1)))));
-velX->d[i] += ((((c1x * 0.65) + (c2x * 0.35))) * turb);
-velY->d[i] += ((((c1y * 0.65) + (c2y * 0.35))) * turb);
+velX_d[i] += ((((c1x * 0.65) + (c2x * 0.35))) * turb);
+velY_d[i] += ((((c1y * 0.65) + (c2y * 0.35))) * turb);
 }
 double ax = (double)(0LL);
 double ay = (double)(0LL);
@@ -5451,8 +5619,8 @@ I end = (I)nbStart->d[(i + 1LL)];
 { I e = (I)nbStart->d[i]; for (; (e < end); e++) { 
 I j = (I)nbList->d[e];
 if (((I)gaseous->d[j] != 1LL)) { continue; }
-double dx = (xi - (double)prdX->d[j]);
-double dy = (yi - (double)prdY->d[j]);
+double dx = (xi - (double)prdX_d[j]);
+double dy = (yi - (double)prdY_d[j]);
 double r2 = ((dx * dx) + (dy * dy));
 if (((r2 >= h2) || (r2 < 0.000001))) { continue; }
 double r = std::sqrt((double)(r2));
@@ -5460,8 +5628,8 @@ double a = ((double)(((p->gasExpand * ((1LL - ((double)(r) / (double)(h))))))) /
 ax += (dx * a);
 ay += (dy * a);
 } }
-velX->d[i] += (ax * dt);
-velY->d[i] += (ay * dt);
+velX_d[i] += (ax * dt);
+velY_d[i] += (ay * dt);
 } }
 }
 
@@ -5489,7 +5657,7 @@ double y = (double)this->posY->d[i];
 double exposure = (double)(0LL);
 double minSep = INFINI;
 if (this->hasCold) { 
-{ auto f91 = this->coldBoxes; for (I i_f91 = 0; i_f91 < f91->taille(); i_f91++) { P<O_ObstacleBox> b = f91->elem(i_f91); { 
+{ auto f93 = this->coldBoxes; for (I i_f93 = 0; i_f93 < f93->taille(); i_f93++) { P<O_ObstacleBox> b = f93->elem(i_f93); { 
 if (horsBoite(b, x, y, (band + rp))) { continue; }
 boxContact(x, y, b, cp);
 double sep = (cp->dist - rp);
@@ -5618,26 +5786,36 @@ return;
 P<O_SimParams> p = this->params;
 double linkR = (p->linkRadiusFactor * p->kernelRadius);
 double linkR2 = (linkR * linkR);
-auto d92 = this; P<TA<float>> prdX = d92->prdX; P<TA<float>> prdY = d92->prdY; P<TA<float>> velX = d92->velX; P<TA<float>> velY = d92->velY; 
+auto d94 = this; P<TA<float>> prdX = d94->prdX; auto *prdX_d = prdX->d.data(); P<TA<float>> prdY = d94->prdY; auto *prdY_d = prdY->d.data(); P<TA<float>> velX = d94->velX; auto *velX_d = velX->d.data(); P<TA<float>> velY = d94->velY; auto *velY_d = velY->d.data(); 
 P<TA<int32_t>> labels = this->iceLabels;
 P<SpatialGrid> grid = this->grid;
 P<TA<int32_t>> scratch = this->relabelScratch;
 double comps = nul;
+P<Volume> vol = this->vol;
 if ((this->iceDirty || (--this->iceLabelTtl <= 0LL))) { 
 auto forEachIce = [&](double i, const Fn<void(double)> &cb) -> void { 
 if ((((I)frozen->d[(I)(i)] == 0LL) || ((I)this->marque->d[(I)(i)] == MARQUE_FIGE))) { return; }
-double xi = (double)prdX->d[(I)(i)];
-double yi = (double)prdY->d[(I)(i)];
+double xi = (double)prdX_d[(I)(i)];
+double yi = (double)prdY_d[(I)(i)];
+if (vrai(vol)) { 
+double fin = vol->autour(i, xi, yi, (double)vol->prdZ->d[(I)(i)], linkR, scratch);
+{ I e = 0LL; for (; (e < fin); e++) { if ((((I)frozen->d[(I)scratch->d[e]] == 1LL) && ((I)this->marque->d[(I)scratch->d[e]] != MARQUE_FIGE))) { cb((double)((I)scratch->d[e])); } } }
+return;
+}
 double end = grid->collect(prdX, prdY, xi, yi, linkR, i, scratch, (double)(0LL), (double)(scratch->length()));
 { I e = 0LL; for (; (e < end); e++) { 
 I j = (I)scratch->d[e];
 if ((((I)frozen->d[j] == 0LL) || ((I)this->marque->d[j] == MARQUE_FIGE))) { continue; }
-double dx = (xi - (double)prdX->d[j]);
-double dy = (yi - (double)prdY->d[j]);
+double dx = (xi - (double)prdX_d[j]);
+double dy = (yi - (double)prdY_d[j]);
 if ((((dx * dx) + (dy * dy)) <= linkR2)) { cb((double)(j)); }
 } }
 };
+comps = (vrai(vol) ? vol->familles(this, prdX, prdY, vol->prdZ, linkR, labels, true, (double)(MARQUE_FIGE), (double)(MARQUE_FIGE)) : (double)(-1LL));
+if ((comps < 0LL)) { 
+if (vrai(vol)) { vol->range(this, prdX, prdY, vol->prdZ, linkR); }
 comps = labelComponents((double)(n), labels, forEachIce, this->stack);
+}
 this->iceComps = comps;
 this->iceDirty = false;
 this->iceLabelTtl = 6LL;
@@ -5664,17 +5842,17 @@ this->icePushSumY->fill(0LL, 0LL, comps);
 this->icePushX->fill(0LL, 0LL, comps);
 this->icePushY->fill(0LL, 0LL, comps);
 this->icePushMax->fill(0LL, 0LL, comps);
-auto d93 = this; P<TA<float>> posX = d93->posX; P<TA<float>> posY = d93->posY; 
+auto d95 = this; P<TA<float>> posX = d95->posX; auto *posX_d = posX->d.data(); P<TA<float>> posY = d95->posY; auto *posY_d = posY->d.data(); 
 { I i = 0LL; for (; (i < n); i++) { 
 if (((I)frozen->d[i] == 0LL)) { continue; }
 I c = (I)labels->d[i];
-this->iceVxSum->d[c] += (double)velX->d[i];
-this->iceVySum->d[c] += (double)velY->d[i];
-this->iceCxSum->d[c] += (double)prdX->d[i];
-this->iceCySum->d[c] += (double)prdY->d[i];
+this->iceVxSum->d[c] += (double)velX_d[i];
+this->iceVySum->d[c] += (double)velY_d[i];
+this->iceCxSum->d[c] += (double)prdX_d[i];
+this->iceCySum->d[c] += (double)prdY_d[i];
 this->iceCnt->d[c]++;
-double pushX = (((double)prdX->d[i] - (double)posX->d[i]) - ((double)velX->d[i] * dt));
-double pushY = (((double)prdY->d[i] - (double)posY->d[i]) - ((double)velY->d[i] * dt));
+double pushX = (((double)prdX_d[i] - (double)posX_d[i]) - ((double)velX_d[i] * dt));
+double pushY = (((double)prdY_d[i] - (double)posY_d[i]) - ((double)velY_d[i] * dt));
 double push2 = ((pushX * pushX) + (pushY * pushY));
 this->icePushSumX->d[c] += pushX;
 this->icePushSumY->d[c] += pushY;
@@ -5688,8 +5866,8 @@ this->codexContacts->d[(((I)this->contactMat->d[i] * 3LL) + 1LL)] = 1LL;
 if (((I)this->contactMat->d[i] == MAT_HYDROPHOBE)) { this->icePhobe->d[c]++; } else { if (((I)this->contactMat->d[i] == MAT_HYDROPHILE)) { this->icePhile->d[c]++; } }
 this->iceNxSum->d[c] += (double)this->contactNX->d[i];
 this->iceNySum->d[c] += (double)this->contactNY->d[i];
-this->icePxSum->d[c] += (double)prdX->d[i];
-this->icePySum->d[c] += (double)prdY->d[i];
+this->icePxSum->d[c] += (double)prdX_d[i];
+this->icePySum->d[c] += (double)prdY_d[i];
 this->icePCnt->d[c]++;
 }
 if (((I)this->welded->d[i] == 1LL)) { this->iceWeld->d[c] = 1LL; }
@@ -5699,10 +5877,10 @@ if (((I)frozen->d[i] == 0LL)) { continue; }
 I c = (I)labels->d[i];
 I cnt = (I)this->iceCnt->d[c];
 if ((cnt == 0LL)) { continue; }
-double rx = ((double)prdX->d[i] - ((double)((double)this->iceCxSum->d[c]) / (double)(cnt)));
-double ry = ((double)prdY->d[i] - ((double)((double)this->iceCySum->d[c]) / (double)(cnt)));
-double dvx = ((double)velX->d[i] - ((double)((double)this->iceVxSum->d[c]) / (double)(cnt)));
-double dvy = ((double)velY->d[i] - ((double)((double)this->iceVySum->d[c]) / (double)(cnt)));
+double rx = ((double)prdX_d[i] - ((double)((double)this->iceCxSum->d[c]) / (double)(cnt)));
+double ry = ((double)prdY_d[i] - ((double)((double)this->iceCySum->d[c]) / (double)(cnt)));
+double dvx = ((double)velX_d[i] - ((double)((double)this->iceVxSum->d[c]) / (double)(cnt)));
+double dvy = ((double)velY_d[i] - ((double)((double)this->iceVySum->d[c]) / (double)(cnt)));
 this->iceOmega->d[c] += ((rx * dvy) - (ry * dvx));
 this->iceInertia->d[c] += ((rx * rx) + (ry * ry));
 } }
@@ -5783,17 +5961,18 @@ this->icePushSumY->d[c] = ((double)(mSin((double)(th))) / (double)(dt));
 { I i = 0LL; for (; (i < n); i++) { 
 if (((I)frozen->d[i] == 0LL)) { continue; }
 I c = (I)labels->d[i];
-double px = (((double)posX->d[i] + ((double)velX->d[i] * dt)) + (double)this->icePushX->d[c]);
-double py = (((double)posY->d[i] + ((double)velY->d[i] * dt)) + (double)this->icePushY->d[c]);
-prdX->d[i] = px;
-prdY->d[i] = py;
+double px = (((double)posX_d[i] + ((double)velX_d[i] * dt)) + (double)this->icePushX->d[c]);
+double py = (((double)posY_d[i] + ((double)velY_d[i] * dt)) + (double)this->icePushY->d[c]);
+prdX_d[i] = px;
+prdY_d[i] = py;
 double rx = (px - (double)this->iceCxSum->d[c]);
 double ry = (py - (double)this->iceCySum->d[c]);
 double cm1 = (double)this->icePushSumX->d[c];
 double sn = (double)this->icePushSumY->d[c];
-velX->d[i] = (((double)this->iceVxSum->d[c] + (cm1 * rx)) - (sn * ry));
-velY->d[i] = (((double)this->iceVySum->d[c] + (sn * rx)) + (cm1 * ry));
+velX_d[i] = (((double)this->iceVxSum->d[c] + (cm1 * rx)) - (sn * ry));
+velY_d[i] = (((double)this->iceVySum->d[c] + (sn * rx)) + (cm1 * ry));
 } }
+if (vrai(vol)) { vol->tientBlocs(this, labels, comps, dt); }
 }
 
 void FluidSim::relabel() { 
@@ -5803,42 +5982,61 @@ P<O_SimParams> p = this->params;
 double linkR = (p->linkRadiusFactor * p->kernelRadius);
 double linkR2 = (linkR * linkR);
 double gasSpan = (jsMax((double)(1LL), (double)(p->gasLinkFactor)) - 1LL);
-auto d94 = this; P<TA<float>> posX = d94->posX; P<TA<float>> posY = d94->posY; P<TA<int32_t>> labels = d94->labels; P<TA<float>> gasLink = d94->gasLink; 
+auto d96 = this; P<TA<float>> posX = d96->posX; auto *posX_d = posX->d.data(); P<TA<float>> posY = d96->posY; auto *posY_d = posY->d.data(); P<TA<int32_t>> labels = d96->labels; auto *labels_d = labels->d.data(); P<TA<float>> gasLink = d96->gasLink; auto *gasLink_d = gasLink->d.data(); 
 double gmax = (double)(0LL);
-{ I i = 0LL; for (; (i < n); i++) { if (((double)gasLink->d[i] > gmax)) { gmax = (double)gasLink->d[i]; } } }
+{ I i = 0LL; for (; (i < n); i++) { if (((double)gasLink_d[i] > gmax)) { gmax = (double)gasLink_d[i]; } } }
 double gasLinkR = (linkR * ((1LL + (gasSpan * gmax))));
 P<SpatialGrid> grid = this->grid;
 grid->build(posX, posY, (double)(n));
 P<TA<int32_t>> scratch = this->relabelScratch;
+P<Volume> vol = this->vol;
 P<TA<uint8_t>> marque = this->marque;
 auto aPart = [&](double i) -> bool { return (((I)marque->d[(I)(i)] == MARQUE_PART) || ((I)marque->d[(I)(i)] == MARQUE_FIGE)); };
 auto forEachNeighbor = [&](double i, const Fn<void(double)> &cb) -> void { 
 if (aPart(i)) { return; }
-double xi = (double)posX->d[(I)(i)];
-double yi = (double)posY->d[(I)(i)];
-double gi = (double)gasLink->d[(I)(i)];
+double xi = (double)posX_d[(I)(i)];
+double yi = (double)posY_d[(I)(i)];
+double gi = (double)gasLink_d[(I)(i)];
+if (vrai(vol)) { 
+auto d97 = vol; P<TA<float>> posZ = d97->posZ; auto *posZ_d = posZ->d.data(); 
+double fin = vol->autour(i, xi, yi, (double)posZ_d[(I)(i)], gasLinkR, scratch);
+{ I e = 0LL; for (; (e < fin); e++) { 
+I j = (I)scratch->d[e];
+if (aPart((double)(j))) { continue; }
+double dx = (xi - (double)posX_d[j]);
+double dy = (yi - (double)posY_d[j]);
+double dz = ((double)posZ_d[(I)(i)] - (double)posZ_d[j]);
+double lr = (linkR * ((1LL + (gasSpan * jsMax((double)(gi), (double)((double)gasLink_d[j]))))));
+if (((((dx * dx) + (dy * dy)) + (dz * dz)) <= (lr * lr))) { cb((double)(j)); }
+} }
+return;
+}
 double end = grid->collect(posX, posY, xi, yi, gasLinkR, i, scratch, (double)(0LL), (double)(scratch->length()));
 { I e = 0LL; for (; (e < end); e++) { 
 I j = (I)scratch->d[e];
 if (aPart((double)(j))) { continue; }
-double v = ((gi > (double)gasLink->d[j]) ? gi : (double)gasLink->d[j]);
+double v = ((gi > (double)gasLink_d[j]) ? gi : (double)gasLink_d[j]);
 if ((v > 0LL)) { 
-double dx = (xi - (double)posX->d[j]);
-double dy = (yi - (double)posY->d[j]);
+double dx = (xi - (double)posX_d[j]);
+double dy = (yi - (double)posY_d[j]);
 double lr = (linkR * ((1LL + (gasSpan * v))));
 if ((((dx * dx) + (dy * dy)) <= (lr * lr))) { cb((double)(j)); }
 } else { 
-double dx = (xi - (double)posX->d[j]);
-double dy = (yi - (double)posY->d[j]);
+double dx = (xi - (double)posX_d[j]);
+double dy = (yi - (double)posY_d[j]);
 if ((((dx * dx) + (dy * dy)) <= linkR2)) { cb((double)(j)); }
 }
 } }
 };
-double componentCount = labelComponents((double)(n), labels, forEachNeighbor, this->stack);
+double componentCount = (vrai(vol) ? vol->familles(this, posX, posY, vol->posZ, gasLinkR, labels, false, (double)(MARQUE_PART), (double)(MARQUE_FIGE)) : (double)(-1LL));
+if ((componentCount < 0LL)) { 
+if (vrai(vol)) { vol->range(this, posX, posY, vol->posZ, gasLinkR); }
+componentCount = labelComponents((double)(n), labels, forEachNeighbor, this->stack);
+}
 P<TA<int32_t>> playerPerLabel = this->compScratch;
 playerPerLabel->fill(0LL, 0LL, componentCount);
 { I i = 0LL; for (; (i < n); i++) { 
-if (((I)this->kind->d[i] == KIND_PLAYER)) { playerPerLabel->d[(I)labels->d[i]]++; }
+if (((I)this->kind->d[i] == KIND_PLAYER)) { playerPerLabel->d[(I)labels_d[i]]++; }
 } }
 double playerLabel = (double)(-1LL);
 I bestCount = 0LL;
@@ -5860,7 +6058,7 @@ return;
 I count = 0LL;
 { I i = 0LL; for (; (i < n); i++) { 
 bool bras = ((((I)marque->d[i] == MARQUE_BRAS) || ((I)marque->d[i] == MARQUE_COLLE)) && ((I)this->kind->d[i] == KIND_PLAYER));
-if ((bras || (((I)labels->d[i] == playerLabel) && ((double)this->cooldown->d[i] <= 0LL)))) { 
+if ((bras || (((I)labels_d[i] == playerLabel) && ((double)this->cooldown->d[i] <= 0LL)))) { 
 if ((((I)marque->d[i] == MARQUE_RAPPEL) || ((I)marque->d[i] == MARQUE_BUE))) { 
 this->velX->d[i] = this->stats->velX;
 this->velY->d[i] = this->stats->velY;
@@ -5894,8 +6092,8 @@ if ((((I)this->frozen->d[i] == 1LL) || ((I)this->gaseous->d[i] == 1LL))) {
 this->duCorps->d[i] = 1LL;
 continue;
 }
-double dx = ((double)posX->d[i] - cx2);
-double dy = ((double)posY->d[i] - cy2);
+double dx = ((double)posX_d[i] - cx2);
+double dy = ((double)posY_d[i] - cy2);
 double d2 = ((dx * dx) + (dy * dy));
 bool dedans = (haloActif && (((I)this->duCorps->d[i] == 2LL) ? (d2 <= cOut2) : (d2 <= cIn2)));
 this->duCorps->d[i] = (dedans ? 2LL : 1LL);
@@ -5971,7 +6169,7 @@ double py = (double)(0LL);
 px += (double)this->velX->d[i];
 py += (double)this->velY->d[i];
 } }
-return ({ auto o95 = neuf<O_totalMomentum>(); o95->px = px; o95->py = py; o95; });
+return ({ auto o98 = neuf<O_totalMomentum>(); o98->px = px; o98->py = py; o98; });
 }
 
 double FluidSim::aliveCount() { 
@@ -6037,7 +6235,7 @@ this->generation = 0LL;
 this->mouthX = (double)(0LL);
 this->mouthY = (double)(0LL);
 this->drainOn = false;
-this->stats = ({ auto o51 = neuf<O_PlayerStats>(); o51->count = (double)(0LL); o51->centroidX = (double)(0LL); o51->centroidY = (double)(0LL); o51->velX = (double)(0LL); o51->velY = (double)(0LL); o51->rmsRadius = (double)(1LL); o51; });
+this->stats = ({ auto o52 = neuf<O_PlayerStats>(); o52->count = (double)(0LL); o52->centroidX = (double)(0LL); o52->centroidY = (double)(0LL); o52->velX = (double)(0LL); o52->velY = (double)(0LL); o52->rmsRadius = (double)(1LL); o52; });
 this->ejectCarry = (double)(0LL);
 this->dernierJet = -1000LL;
 this->stepIndex = 0LL;
@@ -6073,14 +6271,16 @@ this->belowCritical = false;
 this->dansEmprise = false;
 this->enPretCount = 0LL;
 this->criticalTimer = (double)(0LL);
-this->rass = ({ auto o52 = neuf<O_rass>(); o52->actif = false; o52->vu = false; o52->resteX = (double)(0LL); o52->resteY = (double)(0LL); o52->uX = (double)(0LL); o52->uY = (double)(0LL); o52; });
-this->accPuits = ({ auto o53 = neuf<O_Accel>(); o53->ax = (double)(0LL); o53->ay = (double)(0LL); o53; });
-this->scratchCP = ({ auto o54 = neuf<O_FormeContact>(); o54->dist = (double)(0LL); o54->nx = (double)(0LL); o54->ny = (double)(0LL); o54; });
+this->rass = ({ auto o53 = neuf<O_rass>(); o53->actif = false; o53->vu = false; o53->resteX = (double)(0LL); o53->resteY = (double)(0LL); o53->uX = (double)(0LL); o53->uY = (double)(0LL); o53; });
+this->accPuits = ({ auto o54 = neuf<O_Accel>(); o54->ax = (double)(0LL); o54->ay = (double)(0LL); o54; });
+this->scratchCP = ({ auto o55 = neuf<O_FormeContact>(); o55->dist = (double)(0LL); o55->nx = (double)(0LL); o55->ny = (double)(0LL); o55; });
 this->bornesObstacles = neuf<TA<double>>(64LL);
 this->bornesChimie = neuf<TA<double>>(64LL);
 this->params = params;
 this->bounds = bounds;
 this->capacity = capacity;
+this->vol = ((params->relief > 0LL) ? neuf<Volume>(capacity, params->relief) : P<Volume>(nul));
+if (vrai(this->vol)) { this->vol->regle(params); }
 this->posX = neuf<TA<float>>(capacity);
 this->posY = neuf<TA<float>>(capacity);
 this->prdX = neuf<TA<float>>(capacity);
@@ -6163,6 +6363,927 @@ this->lastSpacing = params->particleSpacing;
 this->kernels = makeKernels(params->kernelRadius);
 this->restDensity = computeRestDensity(params->kernelRadius, params->particleSpacing);
 this->grid = this->makeGrid(); }
+
+void Volume::regle(const P<O_SimParams> &p) { 
+if (((p->kernelRadius == this->h) && (p->particleSpacing == this->s))) { return; }
+double h = p->kernelRadius;
+this->h = h;
+this->s = p->particleSpacing;
+this->poly6 = ((double)(315LL) / (double)((((64LL * M_PI) * mPow((double)(h), (double)(9LL))))));
+this->spiky = ((double)(-45LL) / (double)(((M_PI * mPow((double)(h), (double)(6LL))))));
+this->rho0 = densiteRepos(h, p->particleSpacing, this->poly6);
+}
+
+double Volume::hasard() { 
+this->graine = (((this->graine * 48271LL)) % 2147483647LL);
+return ((double)(this->graine) / (double)(2147483647LL));
+}
+
+double Volume::cloche() { 
+return (((((this->hasard() + this->hasard()) + this->hasard())) * 2LL) - 3LL);
+}
+
+void Volume::pose(double i, double z) { 
+this->listeBonne = false;
+this->posZ->d[(I)(i)] = z;
+this->prdZ->d[(I)(i)] = z;
+this->velZ->d[(I)(i)] = 0LL;
+this->elan->d[(I)(i)] = 0LL;
+this->retard->d[(I)(i)] = 0LL;
+}
+
+void Volume::copie_(double i, double j) { 
+this->listeBonne = false;
+if ((i == j)) { return; }
+this->posZ->d[(I)(i)] = (double)this->posZ->d[(I)(j)];
+this->prdZ->d[(I)(i)] = (double)this->prdZ->d[(I)(j)];
+this->velZ->d[(I)(i)] = (double)this->velZ->d[(I)(j)];
+this->elan->d[(I)(i)] = (double)this->elan->d[(I)(j)];
+this->elanX->d[(I)(i)] = (double)this->elanX->d[(I)(j)];
+this->elanY->d[(I)(i)] = (double)this->elanY->d[(I)(j)];
+this->elanZ->d[(I)(i)] = (double)this->elanZ->d[(I)(j)];
+this->retard->d[(I)(i)] = (double)this->retard->d[(I)(j)];
+}
+
+void Volume::permute(const P<TA<int32_t>> &perm, double n) { 
+this->listeBonne = false;
+P<TA<float>> f = this->somme;
+{ auto f99 = arr<P<TA<float>>>({this->posZ, this->prdZ, this->velZ, this->elan, this->elanX, this->elanY, this->elanZ, this->retard}); for (I i_f99 = 0; i_f99 < f99->taille(); i_f99++) { P<TA<float>> a = f99->elem(i_f99); { 
+{ I i = 0LL; for (; (i < n); i++) { f->d[i] = (double)a->d[(I)perm->d[i]]; } }
+a->set(f->subarray(0LL, n));
+} } }
+}
+
+void Volume::prends(const P<Volume> &v, double n) { 
+this->posZ->set(v->posZ->subarray(0LL, n));
+this->prdZ->set(v->prdZ->subarray(0LL, n));
+this->velZ->set(v->velZ->subarray(0LL, n));
+this->elan->set(v->elan->subarray(0LL, n));
+this->elanX->set(v->elanX->subarray(0LL, n));
+this->elanY->set(v->elanY->subarray(0LL, n));
+this->elanZ->set(v->elanZ->subarray(0LL, n));
+this->retard->set(v->retard->subarray(0LL, n));
+this->graine = v->graine;
+this->reserve = v->reserve;
+this->suivante = v->suivante;
+this->dernier = v->dernier;
+}
+
+P<Arr<P<O_boule>>> Volume::boule(double n, double s) { 
+double a = ((s * M_SQRT2) * 0.5);
+I m = (jsCeil((double)((mCbrt((double)(n)) * 0.9))) + 3LL);
+double zMax = (this->demi - (s * 0.5));
+P<Arr<P<O_boule>>> r = arr<P<O_boule>>({});
+{ I i = -m; for (; (i <= m); i++) { { I j = -m; for (; (j <= m); j++) { { I k = -m; for (; (k <= m); k++) { 
+if (((((I)(int32_t)(I)((((i + j) + k))) & (I)(int32_t)(I)(1LL))) != 0LL)) { continue; }
+double z = (k * a);
+if (((z > zMax) || (z < -zMax))) { continue; }
+double x = (i * a);
+double y = (j * a);
+r->push(({ auto o100 = neuf<O_boule>(); o100->x = x; o100->y = y; o100->z = z; o100->d2 = (((x * x) + (y * y)) + (z * z)); o100; }));
+} } } } } }
+r->sort([&](const P<O_boule> &p, const P<O_boule> &q) -> double { return (p->d2 - q->d2); });
+return r;
+}
+
+double Volume::rayon(double n, double s) { 
+return mCbrt((double)(((double)((((((3LL * n) * s) * s) * s))) / (double)((((M_SQRT2 * 4LL) * M_PI))))));
+}
+
+void Volume::batit(const P<TA<float>> &x, const P<TA<float>> &y, const P<TA<float>> &z, double n, double minX, double minY, double maxX, double maxY, double cote) { 
+auto d101 = this; P<TA<int32_t>> casier = d101->casier; auto *casier_d = casier->d.data(); P<TA<int32_t>> debut = d101->debut; auto *debut_d = debut->d.data(); P<TA<int32_t>> curseur = d101->curseur; auto *curseur_d = curseur->d.data(); P<TA<int32_t>> entree = d101->entree; auto *entree_d = entree->d.data(); P<TA<float>> tX = d101->tX; auto *tX_d = tX->d.data(); P<TA<float>> tY = d101->tY; auto *tY_d = tY->d.data(); P<TA<float>> tZ = d101->tZ; auto *tZ_d = tZ->d.data(); P<TA<int32_t>> tL = d101->tL; auto *tL_d = tL->d.data(); P<TA<int32_t>> rang = d101->rang; auto *rang_d = rang->d.data(); 
+this->ox = (minX - (cote * 2LL));
+this->oy = (minY - (cote * 2LL));
+this->nx = jsMax(1LL, (jsCeil((double)(((double)(((maxX - minX))) / (double)(cote)))) + 5LL));
+this->ny = jsMax(1LL, (jsCeil((double)(((double)(((maxY - minY))) / (double)(cote)))) + 5LL));
+I nx = this->nx;
+I ny = this->ny;
+double oz = (-this->demi - cote);
+double inv = ((double)(1LL) / (double)(cote));
+debut->fill(0LL);
+{ I i = 0LL; for (; (i < n); i++) { 
+I cx = jsMax(1LL, jsMin((nx - 2LL), jsFloor((double)(((((double)x->d[i] - this->ox)) * inv)))));
+I cy = jsMax(1LL, jsMin((ny - 2LL), jsFloor((double)(((((double)y->d[i] - this->oy)) * inv)))));
+I cz = jsMax(0LL, jsFloor((double)(((((double)z->d[i] - oz)) * inv))));
+I l = (((((cz * ny) + cy)) * nx) + cx);
+casier_d[i] = l;
+debut_d[(((l % CASES)) + 1LL)]++;
+} }
+{ I c = 0LL; for (; (c < CASES); c++) { 
+debut_d[(c + 1LL)] += (I)debut_d[c];
+curseur_d[c] = (I)debut_d[c];
+} }
+{ I i = 0LL; for (; (i < n); i++) { 
+I c = ((I)casier_d[i] % CASES);
+I e = (I)curseur_d[c];
+curseur_d[c] = (e + 1LL);
+entree_d[e] = i;
+rang_d[i] = e;
+tX_d[e] = (double)x->d[i];
+tY_d[e] = (double)y->d[i];
+tZ_d[e] = (double)z->d[i];
+tL_d[e] = (I)casier_d[i];
+} }
+}
+
+void Volume::range(const P<FluidSim> &sim, const P<TA<float>> &x, const P<TA<float>> &y, const P<TA<float>> &z, double cote) { 
+P<O_Bounds> b = sim->bounds;
+this->batit(x, y, z, (double)(sim->count), b->minX, b->minY, b->maxX, b->maxY, cote);
+}
+
+double Volume::autour(double i, double x, double y, double z, double r, const P<TA<int32_t>> &out) { 
+auto d102 = this; P<TA<int32_t>> debut = d102->debut; auto *debut_d = debut->d.data(); P<TA<int32_t>> entree = d102->entree; auto *entree_d = entree->d.data(); P<TA<float>> tX = d102->tX; auto *tX_d = tX->d.data(); P<TA<float>> tY = d102->tY; auto *tY_d = tY->d.data(); P<TA<float>> tZ = d102->tZ; auto *tZ_d = tZ->d.data(); P<TA<int32_t>> tL = d102->tL; auto *tL_d = tL->d.data(); 
+I nx = this->nx;
+I ny = this->ny;
+double r2 = (r * r);
+I c0 = (I)this->casier->d[(I)(i)];
+I n = 0LL;
+{ I dz = -1LL; for (; (dz <= 1LL); dz++) { { I dy = -1LL; for (; (dy <= 1LL); dy++) { { I dx = -1LL; for (; (dx <= 1LL); dx++) { 
+I l = ((c0 + ((((dz * ny) + dy)) * nx)) + dx);
+if ((l < 0LL)) { continue; }
+I c = (l % CASES);
+I fin = (I)debut_d[(c + 1LL)];
+{ I e = (I)debut_d[c]; for (; (e < fin); e++) { 
+if (((I)tL_d[e] != l)) { continue; }
+double ex = ((double)tX_d[e] - x);
+double ey = ((double)tY_d[e] - y);
+double ez = ((double)tZ_d[e] - z);
+if (((((ex * ex) + (ey * ey)) + (ez * ez)) > r2)) { continue; }
+I j = (I)entree_d[e];
+if ((j == i)) { continue; }
+out->d[n] = j;
+n++;
+if ((n >= out->length())) { return (double)(n); }
+} }
+} } } } } }
+return (double)(n);
+}
+
+double Volume::familles(const P<FluidSim> &sim, const P<TA<float>> &x, const P<TA<float>> &y, const P<TA<float>> &z, double r, const P<TA<int32_t>> &labels, bool glace, double horsA, double horsB) { 
+if ((!this->listeBonne || (r > (this->h * 1.12)))) { return (double)(-1LL); }
+I n = sim->count;
+auto d103 = sim; P<TA<uint8_t>> frozen = d103->frozen; auto *frozen_d = frozen->d.data(); P<TA<uint8_t>> marque = d103->marque; auto *marque_d = marque->d.data(); 
+auto d104 = this; P<TA<int32_t>> nbStart = d104->nbStart; auto *nbStart_d = nbStart->d.data(); P<TA<int32_t>> nbList = d104->nbList; auto *nbList_d = nbList->d.data(); P<TA<int32_t>> pere = d104->combien; auto *pere_d = pere->d.data(); 
+double r2 = (r * r);
+auto dedans = [&](double i) -> bool { return ((((I)marque_d[(I)(i)] != horsA) && ((I)marque_d[(I)(i)] != horsB)) && (!glace || ((I)frozen_d[(I)(i)] == 1LL))); };
+auto tete = [&](double i) -> double { 
+double k = i;
+while (((I)pere_d[(I)(k)] != k)) { 
+pere_d[(I)(k)] = (I)pere_d[(I)pere_d[(I)(k)]];
+k = (double)((I)pere_d[(I)(k)]);
+}
+return k;
+};
+{ I i = 0LL; for (; (i < n); i++) { pere_d[i] = i; } }
+{ I i = 0LL; for (; (i < n); i++) { 
+if (!dedans((double)(i))) { continue; }
+I fin = (I)nbStart_d[(i + 1LL)];
+double a = tete((double)(i));
+{ I e = (I)nbStart_d[i]; for (; (e < fin); e++) { 
+I j = (I)nbList_d[e];
+if ((((I)pere_d[j] == a) || !dedans((double)(j)))) { continue; }
+double dx = ((double)x->d[i] - (double)x->d[j]);
+double dy = ((double)y->d[i] - (double)y->d[j]);
+double dz = ((double)z->d[i] - (double)z->d[j]);
+if (((((dx * dx) + (dy * dy)) + (dz * dz)) > r2)) { continue; }
+double b = tete((double)(j));
+if ((b < a)) { 
+pere_d[(I)(a)] = b;
+a = b;
+} else { pere_d[(I)(b)] = a; }
+} }
+} }
+I k = 0LL;
+{ I i = 0LL; for (; (i < n); i++) { 
+double a = tete((double)(i));
+if ((a == i)) { labels->d[i] = k++; } else { labels->d[i] = (I)labels->d[(I)(a)]; }
+} }
+return (double)(k);
+}
+
+void Volume::presse(const P<FluidSim> &sim, double dt, bool palet) { 
+P<O_SimParams> p = sim->params;
+this->regle(p);
+I n = sim->count;
+auto d105 = sim; P<TA<float>> prdX = d105->prdX; auto *prdX_d = prdX->d.data(); P<TA<float>> prdY = d105->prdY; auto *prdY_d = prdY->d.data(); P<TA<uint8_t>> gaseous = d105->gaseous; auto *gaseous_d = gaseous->d.data(); P<TA<uint8_t>> frozen = d105->frozen; auto *frozen_d = frozen->d.data(); P<TA<float>> lambda = d105->lambda; auto *lambda_d = lambda->d.data(); P<TA<float>> dpX = d105->dpX; auto *dpX_d = dpX->d.data(); P<TA<float>> dpY = d105->dpY; auto *dpY_d = dpY->d.data(); P<TA<float>> density = d105->density; auto *density_d = density->d.data(); 
+auto d106 = this; P<TA<float>> posZ = d106->posZ; auto *posZ_d = posZ->d.data(); P<TA<float>> prdZ = d106->prdZ; auto *prdZ_d = prdZ->d.data(); P<TA<float>> velZ = d106->velZ; auto *velZ_d = velZ->d.data(); P<TA<float>> dpZ = d106->dpZ; auto *dpZ_d = dpZ->d.data(); P<TA<float>> gX = d106->gX; auto *gX_d = gX->d.data(); P<TA<float>> gY = d106->gY; auto *gY_d = gY->d.data(); P<TA<float>> gZ = d106->gZ; auto *gZ_d = gZ->d.data(); P<TA<float>> g2 = d106->g2; auto *g2_d = g2->d.data(); P<TA<int32_t>> nbStart = d106->nbStart; auto *nbStart_d = nbStart->d.data(); P<TA<int32_t>> nbList = d106->nbList; auto *nbList_d = nbList->d.data(); P<TA<float>> pX = d106->pX; auto *pX_d = pX->d.data(); P<TA<float>> pY = d106->pY; auto *pY_d = pY->d.data(); P<TA<float>> pZ = d106->pZ; auto *pZ_d = pZ->d.data(); P<TA<float>> pW = d106->pW; auto *pW_d = pW->d.data(); P<TA<float>> pC = d106->pC; auto *pC_d = pC->d.data(); P<TA<int32_t>> casier = d106->casier; auto *casier_d = casier->d.data(); P<TA<int32_t>> debut = d106->debut; auto *debut_d = debut->d.data(); P<TA<int32_t>> entree = d106->entree; auto *entree_d = entree->d.data(); P<TA<float>> tX = d106->tX; auto *tX_d = tX->d.data(); P<TA<float>> tY = d106->tY; auto *tY_d = tY->d.data(); P<TA<float>> tZ = d106->tZ; auto *tZ_d = tZ->d.data(); P<TA<int32_t>> tL = d106->tL; auto *tL_d = tL->d.data(); 
+{ I i = 0LL; for (; (i < n); i++) { prdZ_d[i] = ((double)posZ_d[i] + ((double)velZ_d[i] * dt)); } }
+double h = this->h;
+double h2 = (h * h);
+double portee = (h * 1.12);
+P<O_Bounds> b = sim->bounds;
+this->batit(prdX, prdY, prdZ, (double)(n), b->minX, b->minY, b->maxX, b->maxY, portee);
+I nx = this->nx;
+I ny = this->ny;
+auto d107 = this; P<TA<int32_t>> pas = d107->pas; auto *pas_d = pas->d.data(); 
+pas_d[0LL] = 0LL;
+pas_d[1LL] = 1LL;
+{ I q = 2LL; for (; (q < 5LL); q++) { pas_d[q] = ((nx + q) - 3LL); } }
+{ I q = 5LL; for (; (q < 14LL); q++) { pas_d[q] = ((((((ny + jsFloor((double)(((double)(((q - 5LL))) / (double)(3LL))))) - 1LL)) * nx) + ((((q - 5LL)) % 3LL))) - 1LL); } }
+double r2max = (portee * portee);
+auto d108 = this; P<TA<int32_t>> rang = d108->rang; auto *rang_d = rang->d.data(); 
+I cur = 0LL;
+bool gaz = false;
+{ I i = 0LL; for (; ((i < n) && !gaz); i++) { gaz = ((I)gaseous_d[i] == 1LL); } }
+{ I i = 0LL; for (; (i < n); i++) { 
+nbStart_d[i] = cur;
+I fini = (cur + VOISINS);
+double xi = (double)prdX_d[i];
+double yi = (double)prdY_d[i];
+double zi = (double)prdZ_d[i];
+I c0 = (I)casier_d[i];
+{ I q = 0LL; for (; (q < 14LL); q++) { 
+I l = (c0 + (I)pas_d[q]);
+I c = (l % CASES);
+I fin = (I)debut_d[(c + 1LL)];
+I e = (I)debut_d[c];
+if ((q == 0LL)) { e = ((I)rang_d[i] + 1LL); }
+{  for (; ((e < fin) && (cur < fini)); e++) { 
+double ex = (xi - (double)tX_d[e]);
+double ey = (yi - (double)tY_d[e]);
+double ez = (zi - (double)tZ_d[e]);
+nbList_d[cur] = (I)entree_d[e];
+if ((((I)tL_d[e] == l) && ((((ex * ex) + (ey * ey)) + (ez * ez)) < r2max))) { cur++; }
+} }
+} }
+if (gaz) { 
+I k = (I)nbStart_d[i];
+{ I e = k; for (; (e < cur); e++) { 
+I j = (I)nbList_d[e];
+nbList_d[k] = j;
+if (((I)gaseous_d[j] == (I)gaseous_d[i])) { k++; }
+} }
+cur = k;
+}
+} }
+nbStart_d[n] = cur;
+this->listeBonne = true;
+if (palet) { return; }
+double poly6 = this->poly6;
+double spiky = this->spiky;
+double inv0 = ((double)(1LL) / (double)(this->rho0));
+double soi = (((poly6 * h2) * h2) * h2);
+double dq = (p->sCorrDq * h);
+double tq = (h2 - (dq * dq));
+double invWq = ((double)(1LL) / (double)(((((poly6 * tq) * tq) * tq))));
+double pasMax = (p->maxDeltaPFactor * h);
+double pasMax2 = (pasMax * pasMax);
+{ I iter = 0LL; for (; (iter < p->solverIterations); iter++) { 
+{ I i = 0LL; for (; (i < n); i++) { 
+density_d[i] = soi;
+gX_d[i] = 0LL;
+gY_d[i] = 0LL;
+gZ_d[i] = 0LL;
+g2_d[i] = 0LL;
+dpX_d[i] = 0LL;
+dpY_d[i] = 0LL;
+dpZ_d[i] = 0LL;
+} }
+{ I i = 0LL; for (; (i < n); i++) { 
+if (((I)gaseous_d[i] == 1LL)) { continue; }
+double xi = (double)prdX_d[i];
+double yi = (double)prdY_d[i];
+double zi = (double)prdZ_d[i];
+double rho = (double)(0LL);
+double sx = (double)(0LL);
+double sy = (double)(0LL);
+double sz = (double)(0LL);
+double s2 = (double)(0LL);
+I fin = (I)nbStart_d[(i + 1LL)];
+{ I e = (I)nbStart_d[i]; for (; (e < fin); e++) { 
+I j = (I)nbList_d[e];
+double dx = (xi - (double)prdX_d[j]);
+double dy = (yi - (double)prdY_d[j]);
+double dz = (zi - (double)prdZ_d[j]);
+double r2 = (((dx * dx) + (dy * dy)) + (dz * dz));
+if (((r2 >= h2) || (r2 < 1e-9))) { 
+pC_d[e] = 0LL;
+continue;
+}
+double t = (h2 - r2);
+double w = (((poly6 * t) * t) * t);
+double r = std::sqrt((double)(r2));
+double tg = (h - r);
+double c = ((((double)((((spiky * tg) * tg))) / (double)(r))) * inv0);
+pX_d[e] = dx;
+pY_d[e] = dy;
+pZ_d[e] = dz;
+pW_d[e] = w;
+pC_d[e] = c;
+double vx = (c * dx);
+double vy = (c * dy);
+double vz = (c * dz);
+double v2 = (((vx * vx) + (vy * vy)) + (vz * vz));
+rho += w;
+sx += vx;
+sy += vy;
+sz += vz;
+s2 += v2;
+density_d[j] += w;
+gX_d[j] -= vx;
+gY_d[j] -= vy;
+gZ_d[j] -= vz;
+g2_d[j] += v2;
+} }
+density_d[i] += rho;
+gX_d[i] += sx;
+gY_d[i] += sy;
+gZ_d[i] += sz;
+g2_d[i] += s2;
+} }
+{ I i = 0LL; for (; (i < n); i++) { 
+if (((I)gaseous_d[i] == 1LL)) { 
+lambda_d[i] = 0LL;
+continue;
+}
+double C = (((double)density_d[i] * inv0) - 1LL);
+lambda_d[i] = ((double)(-C) / (double)(((((((double)g2_d[i] + ((double)gX_d[i] * (double)gX_d[i])) + ((double)gY_d[i] * (double)gY_d[i])) + ((double)gZ_d[i] * (double)gZ_d[i])) + p->epsilonLambda))));
+} }
+{ I i = 0LL; for (; (i < n); i++) { 
+if (((I)gaseous_d[i] == 1LL)) { continue; }
+double li = (double)lambda_d[i];
+double sx = (double)(0LL);
+double sy = (double)(0LL);
+double sz = (double)(0LL);
+I fin = (I)nbStart_d[(i + 1LL)];
+{ I e = (I)nbStart_d[i]; for (; (e < fin); e++) { 
+double c = (double)pC_d[e];
+if ((c == 0LL)) { continue; }
+I j = (I)nbList_d[e];
+double q = ((double)pW_d[e] * invWq);
+double k = ((((li + (double)lambda_d[j]) - ((((p->sCorrK * q) * q) * q) * q))) * c);
+double vx = (k * (double)pX_d[e]);
+double vy = (k * (double)pY_d[e]);
+double vz = (k * (double)pZ_d[e]);
+double m2 = (((vx * vx) + (vy * vy)) + (vz * vz));
+if ((m2 > pasMax2)) { 
+double s = ((double)(pasMax) / (double)(std::sqrt((double)(m2))));
+vx *= s;
+vy *= s;
+vz *= s;
+}
+sx += vx;
+sy += vy;
+sz += vz;
+dpX_d[j] -= vx;
+dpY_d[j] -= vy;
+dpZ_d[j] -= vz;
+} }
+dpX_d[i] += sx;
+dpY_d[i] += sy;
+dpZ_d[i] += sz;
+} }
+double z1 = (this->demi - (this->s * 0.5));
+{ I i = 0LL; for (; (i < n); i++) { 
+if (((I)frozen_d[i] == 1LL)) { continue; }
+prdX_d[i] += (double)dpX_d[i];
+prdY_d[i] += (double)dpY_d[i];
+double z = ((double)prdZ_d[i] + (double)dpZ_d[i]);
+prdZ_d[i] = ((z > z1) ? z1 : ((z < -z1) ? -z1 : z));
+} }
+} }
+}
+
+void Volume::vitesses(const P<FluidSim> &sim, double dt) { 
+I n = sim->count;
+double inv = ((double)(1LL) / (double)(dt));
+double m = sim->params->maxSpeed;
+{ I i = 0LL; for (; (i < n); i++) { 
+if (((I)sim->frozen->d[i] == 1LL)) { continue; }
+double v = ((((double)this->prdZ->d[i] - (double)this->posZ->d[i])) * inv);
+this->velZ->d[i] = ((v > m) ? m : ((v < -m) ? -m : v));
+} }
+}
+
+void Volume::freine(const P<FluidSim> &sim) { 
+P<O_SimParams> p = sim->params;
+if ((p->xsphC <= 0LL)) { return; }
+I n = sim->count;
+auto d109 = sim; P<TA<float>> prdX = d109->prdX; auto *prdX_d = prdX->d.data(); P<TA<float>> prdY = d109->prdY; auto *prdY_d = prdY->d.data(); P<TA<float>> velX = d109->velX; auto *velX_d = velX->d.data(); P<TA<float>> velY = d109->velY; auto *velY_d = velY->d.data(); P<TA<uint8_t>> gaseous = d109->gaseous; auto *gaseous_d = gaseous->d.data(); P<TA<uint8_t>> frozen = d109->frozen; auto *frozen_d = frozen->d.data(); P<TA<float>> dvX = d109->dvX; auto *dvX_d = dvX->d.data(); P<TA<float>> dvY = d109->dvY; auto *dvY_d = dvY->d.data(); 
+auto d110 = this; P<TA<float>> prdZ = d110->prdZ; auto *prdZ_d = prdZ->d.data(); P<TA<float>> velZ = d110->velZ; auto *velZ_d = velZ->d.data(); P<TA<float>> dpZ = d110->dpZ; auto *dpZ_d = dpZ->d.data(); P<TA<int32_t>> nbStart = d110->nbStart; auto *nbStart_d = nbStart->d.data(); P<TA<int32_t>> nbList = d110->nbList; auto *nbList_d = nbList->d.data(); 
+double h2 = (this->h * this->h);
+double k = ((double)(((p->xsphC * this->poly6))) / (double)(this->rho0));
+{ I i = 0LL; for (; (i < n); i++) { 
+dvX_d[i] = 0LL;
+dvY_d[i] = 0LL;
+dpZ_d[i] = 0LL;
+} }
+{ I i = 0LL; for (; (i < n); i++) { 
+if (((I)gaseous_d[i] == 1LL)) { continue; }
+double xi = (double)prdX_d[i];
+double yi = (double)prdY_d[i];
+double zi = (double)prdZ_d[i];
+double ui = (double)velX_d[i];
+double vi = (double)velY_d[i];
+double wi = (double)velZ_d[i];
+double ax = (double)(0LL);
+double ay = (double)(0LL);
+double az = (double)(0LL);
+I fin = (I)nbStart_d[(i + 1LL)];
+{ I e = (I)nbStart_d[i]; for (; (e < fin); e++) { 
+I j = (I)nbList_d[e];
+double dx = (xi - (double)prdX_d[j]);
+double dy = (yi - (double)prdY_d[j]);
+double dz = (zi - (double)prdZ_d[j]);
+double r2 = (((dx * dx) + (dy * dy)) + (dz * dz));
+if ((r2 >= h2)) { continue; }
+double t = (h2 - r2);
+double w = (((k * t) * t) * t);
+double u = ((((double)velX_d[j] - ui)) * w);
+double v = ((((double)velY_d[j] - vi)) * w);
+double q = ((((double)velZ_d[j] - wi)) * w);
+ax += u;
+ay += v;
+az += q;
+dvX_d[j] -= u;
+dvY_d[j] -= v;
+dpZ_d[j] -= q;
+} }
+dvX_d[i] += ax;
+dvY_d[i] += ay;
+dpZ_d[i] += az;
+} }
+{ I i = 0LL; for (; (i < n); i++) { 
+if ((((I)frozen_d[i] == 1LL) || ((I)gaseous_d[i] == 1LL))) { continue; }
+velX_d[i] += (double)dvX_d[i];
+velY_d[i] += (double)dvY_d[i];
+velZ_d[i] += (double)dpZ_d[i];
+} }
+}
+
+void Volume::souffle(const P<FluidSim> &sim, double dt, double t) { 
+P<O_SimParams> p = sim->params;
+I n = sim->count;
+auto d111 = sim; P<TA<float>> prdX = d111->prdX; auto *prdX_d = prdX->d.data(); P<TA<float>> prdY = d111->prdY; auto *prdY_d = prdY->d.data(); P<TA<float>> velX = d111->velX; auto *velX_d = velX->d.data(); P<TA<float>> velY = d111->velY; auto *velY_d = velY->d.data(); P<TA<uint8_t>> gaseous = d111->gaseous; auto *gaseous_d = gaseous->d.data(); 
+auto d112 = this; P<TA<float>> prdZ = d112->prdZ; auto *prdZ_d = prdZ->d.data(); P<TA<float>> velZ = d112->velZ; auto *velZ_d = velZ->d.data(); P<TA<int32_t>> nbStart = d112->nbStart; auto *nbStart_d = nbStart->d.data(); P<TA<int32_t>> nbList = d112->nbList; auto *nbList_d = nbList->d.data(); 
+double h = this->h;
+double h2 = (h * h);
+double frein = mExp((double)((-p->gasDrag * dt)));
+double turb = (p->gasTurb * dt);
+double k1 = 0.011;
+double k2 = 0.023;
+{ I i = 0LL; for (; (i < n); i++) { 
+if (((I)gaseous_d[i] != 1LL)) { continue; }
+double x = (double)prdX_d[i];
+double y = (double)prdY_d[i];
+double z = (double)prdZ_d[i];
+velX_d[i] = (((double)velX_d[i] * frein) + (((((mSin((double)(((y * k1) - (t * 0.6)))) * mCos((double)(((z * k2) + (t * 0.8))))) * 0.65) + ((mSin((double)(((z * k2) - (t * 1.3)))) * mCos((double)(((y * k2) + t)))) * 0.35))) * turb));
+velY_d[i] = (((double)velY_d[i] * frein) + (((((mSin((double)(((z * k1) + (t * 0.7)))) * mCos((double)(((x * k1) - (t * 0.6))))) * 0.65) + ((mSin((double)(((x * k2) + (t * 1.1)))) * mCos((double)(((z * k2) - t)))) * 0.35))) * turb));
+velZ_d[i] = (((double)velZ_d[i] * frein) + (((((mSin((double)(((x * k1) + (t * 0.8)))) * mCos((double)(((y * k1) + (t * 0.5))))) * 0.65) + ((mSin((double)(((y * k2) - (t * 1.2)))) * mCos((double)(((x * k2) + (t * 1.1))))) * 0.35))) * turb));
+double ax = (double)(0LL);
+double ay = (double)(0LL);
+double az = (double)(0LL);
+I fin = (I)nbStart_d[(i + 1LL)];
+{ I e = (I)nbStart_d[i]; for (; (e < fin); e++) { 
+I j = (I)nbList_d[e];
+double dx = (x - (double)prdX_d[j]);
+double dy = (y - (double)prdY_d[j]);
+double dz = (z - (double)prdZ_d[j]);
+double r2 = (((dx * dx) + (dy * dy)) + (dz * dz));
+if (((r2 >= h2) || (r2 < 0.000001))) { continue; }
+double r = std::sqrt((double)(r2));
+double a = ((((double)(((p->gasExpand * ((1LL - ((double)(r) / (double)(h))))))) / (double)(r))) * dt);
+ax += (dx * a);
+ay += (dy * a);
+az += (dz * a);
+velX_d[j] -= (dx * a);
+velY_d[j] -= (dy * a);
+velZ_d[j] -= (dz * a);
+} }
+velX_d[i] += ax;
+velY_d[i] += ay;
+velZ_d[i] += az;
+} }
+}
+
+void Volume::tientBlocs(const P<FluidSim> &sim, const P<TA<int32_t>> &labels, double amas, double dt) { 
+I n = sim->count;
+auto d113 = this; P<TA<float>> posZ = d113->posZ; auto *posZ_d = posZ->d.data(); P<TA<float>> prdZ = d113->prdZ; auto *prdZ_d = prdZ->d.data(); P<TA<float>> velZ = d113->velZ; auto *velZ_d = velZ->d.data(); P<TA<float>> somme = d113->somme; auto *somme_d = somme->d.data(); P<TA<float>> sommeV = d113->sommeV; auto *sommeV_d = sommeV->d.data(); P<TA<int32_t>> combien = d113->combien; auto *combien_d = combien->d.data(); 
+somme->fill(0LL, 0LL, amas);
+sommeV->fill(0LL, 0LL, amas);
+combien->fill(0LL, 0LL, amas);
+{ I i = 0LL; for (; (i < n); i++) { 
+if (((I)sim->frozen->d[i] == 0LL)) { continue; }
+I c = (I)labels->d[i];
+somme_d[c] += (double)posZ_d[i];
+sommeV_d[c] += (double)velZ_d[i];
+combien_d[c]++;
+} }
+{ I i = 0LL; for (; (i < n); i++) { 
+if (((I)sim->frozen->d[i] == 0LL)) { continue; }
+I c = (I)labels->d[i];
+I m = (I)combien_d[c];
+velZ_d[i] = (((double)((double)sommeV_d[c]) / (double)(m)) - (((((((double)((double)somme_d[c]) / (double)(m))) * 9LL) + ((((double)((double)sommeV_d[c]) / (double)(m))) * 3LL))) * dt));
+prdZ_d[i] = ((double)posZ_d[i] + ((double)velZ_d[i] * dt));
+} }
+}
+
+void Volume::fin(double n) { 
+this->posZ->set(this->prdZ->subarray(0LL, n));
+}
+
+void Volume::tire(const P<FluidSim> &sim, double dt) { 
+P<O_SimParams> p = sim->params;
+I n = sim->count;
+auto d114 = sim; P<TA<float>> posX = d114->posX; auto *posX_d = posX->d.data(); P<TA<float>> posY = d114->posY; auto *posY_d = posY->d.data(); P<TA<float>> velX = d114->velX; auto *velX_d = velX->d.data(); P<TA<float>> velY = d114->velY; auto *velY_d = velY->d.data(); P<TA<uint8_t>> kind = d114->kind; auto *kind_d = kind->d.data(); P<TA<uint8_t>> frozen = d114->frozen; auto *frozen_d = frozen->d.data(); P<TA<uint8_t>> gaseous = d114->gaseous; auto *gaseous_d = gaseous->d.data(); P<TA<float>> dvX = d114->dvX; auto *dvX_d = dvX->d.data(); P<TA<float>> dvY = d114->dvY; auto *dvY_d = dvY->d.data(); 
+auto d115 = this; P<TA<float>> posZ = d115->posZ; auto *posZ_d = posZ->d.data(); P<TA<float>> velZ = d115->velZ; auto *velZ_d = velZ->d.data(); P<TA<float>> dpZ = d115->dpZ; auto *dpZ_d = dpZ->d.data(); 
+I m = 0LL;
+double x0 = INFINI;
+double y0_ = INFINI;
+double z0 = INFINI;
+double x1 = -INFINI;
+double y1_ = -INFINI;
+double z1 = -INFINI;
+double mz = (double)(0LL);
+double mvz = (double)(0LL);
+double mzz = (double)(0LL);
+double mzv = (double)(0LL);
+{ I i = 0LL; for (; (i < n); i++) { 
+if ((((I)gaseous_d[i] == 1LL) || ((I)frozen_d[i] == 1LL))) { continue; }
+if (((I)kind_d[i] != KIND_PLAYER)) { 
+velZ_d[i] -= (((((double)posZ_d[i] * 5LL) + ((double)velZ_d[i] * 1.6))) * dt);
+continue;
+}
+m++;
+double x = (double)posX_d[i];
+double y = (double)posY_d[i];
+double z = (double)posZ_d[i];
+mz += z;
+mvz += (double)velZ_d[i];
+mzz += (z * z);
+mzv += (z * (double)velZ_d[i]);
+if ((x < x0)) { x0 = x; }
+if ((x > x1)) { x1 = x; }
+if ((y < y0_)) { y0_ = y; }
+if ((y > y1_)) { y1_ = y; }
+if ((z < z0)) { z0 = z; }
+if ((z > z1)) { z1 = z; }
+} }
+if ((m < 2LL)) { return; }
+double rappel_ = (((((((double)(mz) / (double)(m))) * 14LL) + ((((double)(mvz) / (double)(m))) * 3LL))) * dt);
+double zc = ((double)(mz) / (double)(m));
+double vc = ((double)(mvz) / (double)(m));
+double zz = jsMax((double)(1LL), (double)((((double)(mzz) / (double)(m)) - (zc * zc))));
+double bon = ((double)(std::pow(((this->rayon((double)(m), this->s) * 0.97)), 2LL)) / (double)(5LL));
+double serre = ((zz > bon) ? (jsMin((double)(0.6), (double)((((double)(zz) / (double)(bon)) - 1LL))) * dt) : (double)(0LL));
+double presse = ((serre > 0LL) ? ((serre * 45LL) + (((((double)(((((double)(mzv) / (double)(m)) - (zc * vc)))) / (double)(zz))) * 2LL) * dt)) : (double)(0LL));
+double L = p->tensionPortee;
+double cell = (this->s * 1.7);
+double marge = (((L * 0.5) * 2LL) + (cell * 3LL));
+x0 -= marge;
+y0_ -= marge;
+z0 -= marge;
+x1 += marge;
+y1_ += marge;
+z1 += marge;
+I w = 0LL;
+I h = 0LL;
+I d = 0LL;
+{  for (; ; ) { 
+w = (jsCeil((double)(((double)(((x1 - x0))) / (double)(cell)))) + 2LL);
+h = (jsCeil((double)(((double)(((y1_ - y0_))) / (double)(cell)))) + 2LL);
+d = (jsCeil((double)(((double)(((z1 - z0))) / (double)(cell)))) + 2LL);
+if ((((w * h) * d) <= NAPPE)) { break; }
+cell *= 1.15;
+} }
+P<TA<float>> a = this->nappe;
+I wh = (w * h);
+a->fill(0LL, 0LL, (wh * d));
+double inv = ((double)(1LL) / (double)(cell));
+double poids = ((double)((((this->s * this->s) * this->s))) / (double)(((((M_SQRT2 * cell) * cell) * cell))));
+{ I i = 0LL; for (; (i < n); i++) { 
+if ((((I)gaseous_d[i] == 1LL) || ((I)frozen_d[i] == 1LL))) { continue; }
+double fx = ((((double)posX_d[i] - x0)) * inv);
+double fy = ((((double)posY_d[i] - y0_)) * inv);
+double fz = ((((double)posZ_d[i] - z0)) * inv);
+if (((((((fx < 0LL) || (fy < 0LL)) || (fz < 0LL)) || (fx >= (w - 1LL))) || (fy >= (h - 1LL))) || (fz >= (d - 1LL)))) { continue; }
+I ix = jsFloor((double)(fx));
+I iy = jsFloor((double)(fy));
+I iz = jsFloor((double)(fz));
+double u = (fx - ix);
+double v = (fy - iy);
+double q = (((fz - iz)) * poids);
+double o = (poids - q);
+I k = (((iz * wh) + (iy * w)) + ix);
+double c00 = (((1LL - u)) * ((1LL - v)));
+double c10 = (u * ((1LL - v)));
+double c01 = (((1LL - u)) * v);
+double c11 = (u * v);
+a->d[k] += (c00 * o);
+a->d[(k + 1LL)] += (c10 * o);
+a->d[(k + w)] += (c01 * o);
+a->d[((k + w) + 1LL)] += (c11 * o);
+a->d[(k + wh)] += (c00 * q);
+a->d[((k + wh) + 1LL)] += (c10 * q);
+a->d[((k + wh) + w)] += (c01 * q);
+a->d[(((k + wh) + w) + 1LL)] += (c11 * q);
+} }
+I r = jsMax(1LL, jsRound((double)(((double)(((L * 0.5))) / (double)(cell)))));
+{ I t = 0LL; for (; (t < 2LL); t++) { this->etale_((double)(w), (double)(h), (double)(d), (double)(r)); } }
+double g = (((p->tensionForce * L) * dt) * inv);
+double sx = (double)(0LL);
+double sy = (double)(0LL);
+double sz = (double)(0LL);
+{ I i = 0LL; for (; (i < n); i++) { 
+if (((((I)kind_d[i] != KIND_PLAYER) || ((I)frozen_d[i] == 1LL)) || ((I)gaseous_d[i] == 1LL))) { continue; }
+double fx = ((((double)posX_d[i] - x0)) * inv);
+double fy = ((((double)posY_d[i] - y0_)) * inv);
+double fz = ((((double)posZ_d[i] - z0)) * inv);
+I ix = jsFloor((double)(fx));
+I iy = jsFloor((double)(fy));
+I iz = jsFloor((double)(fz));
+double u = (fx - ix);
+double v = (fy - iy);
+double q = (fz - iz);
+I k = (((iz * wh) + (iy * w)) + ix);
+double a0 = (double)a->d[k];
+double a1 = (double)a->d[(k + 1LL)];
+double a2 = (double)a->d[(k + w)];
+double a3 = (double)a->d[((k + w) + 1LL)];
+double b0 = (double)a->d[(k + wh)];
+double b1 = (double)a->d[((k + wh) + 1LL)];
+double b2 = (double)a->d[((k + wh) + w)];
+double b3 = (double)a->d[(((k + wh) + w) + 1LL)];
+double gx = (((((((((a1 - a0)) * ((1LL - v))) + (((a3 - a2)) * v))) * ((1LL - q))) + ((((((b1 - b0)) * ((1LL - v))) + (((b3 - b2)) * v))) * q))) * g);
+double gy = (((((((((a2 - a0)) * ((1LL - u))) + (((a3 - a1)) * u))) * ((1LL - q))) + ((((((b2 - b0)) * ((1LL - u))) + (((b3 - b1)) * u))) * q))) * g);
+double gz = (((((((((b0 - a0)) * ((1LL - u))) + (((b1 - a1)) * u))) * ((1LL - v))) + ((((((b2 - a2)) * ((1LL - u))) + (((b3 - a3)) * u))) * v))) * g);
+dvX_d[i] = gx;
+dvY_d[i] = gy;
+dpZ_d[i] = gz;
+sx += gx;
+sy += gy;
+sz += gz;
+} }
+sx /= (double)(m);
+sy /= (double)(m);
+sz = (((double)(sz) / (double)(m)) + rappel_);
+{ I i = 0LL; for (; (i < n); i++) { 
+if (((((I)kind_d[i] != KIND_PLAYER) || ((I)frozen_d[i] == 1LL)) || ((I)gaseous_d[i] == 1LL))) { continue; }
+velX_d[i] += ((double)dvX_d[i] - sx);
+velY_d[i] += ((double)dvY_d[i] - sy);
+velZ_d[i] += (((double)dpZ_d[i] - sz) - ((((double)posZ_d[i] - zc)) * presse));
+} }
+}
+
+void Volume::etale_(double w, double h, double d, double r) { 
+P<TA<float>> a = this->nappe;
+P<TA<float>> b = this->nappeB;
+double wh = (w * h);
+this->etaleAxe(a, b, w, (double)(1LL), h, w, d, wh, r);
+this->etaleAxe(b, a, h, w, w, (double)(1LL), d, wh, r);
+this->etaleAxe(a, b, d, wh, w, (double)(1LL), h, w, r);
+a->set(b->subarray(0LL, (wh * d)));
+}
+
+void Volume::etaleAxe(const P<TA<float>> &a, const P<TA<float>> &b, double n, double pas, double n1, double p1, double n2, double p2, double r) { 
+double k = ((double)(1LL) / (double)((((2LL * r) + 1LL))));
+{ I i2 = 0LL; for (; (i2 < n2); i2++) { { I i1 = 0LL; for (; (i1 < n1); i1++) { 
+double o = ((i2 * p2) + (i1 * p1));
+double s = (double)(0LL);
+{ I i = 0LL; for (; ((i <= r) && (i < n)); i++) { s += (double)a->d[(I)((o + (i * pas)))]; } }
+{ I i = 0LL; for (; (i < n); i++) { 
+b->d[(I)((o + (i * pas)))] = (s * k);
+if ((((i + r) + 1LL) < n)) { s += (double)a->d[(I)((o + ((((i + r) + 1LL)) * pas)))]; }
+if (((i - r) >= 0LL)) { s -= (double)a->d[(I)((o + (((i - r)) * pas)))]; }
+} }
+} } } }
+}
+
+void Volume::ejecte(const P<FluidSim> &sim, double aimX, double aimY, double dt, double pas) { 
+P<O_SimParams> p = sim->params;
+double debit = (p->ejectRate * sim->jetDebitFactor);
+this->reserve += (debit * dt);
+double repos = ((((pas - this->dernier) - 1LL)) * dt);
+if ((repos > 0LL)) { this->reserve = jsMin((double)(this->suivante), (double)((this->reserve + (repos * debit)))); }
+this->dernier = pas;
+if ((this->reserve < this->suivante)) { return; }
+auto d116 = sim; P<TA<float>> posX = d116->posX; auto *posX_d = posX->d.data(); P<TA<float>> posY = d116->posY; auto *posY_d = posY->d.data(); P<TA<uint8_t>> kind = d116->kind; auto *kind_d = kind->d.data(); P<TA<uint8_t>> frozen = d116->frozen; auto *frozen_d = frozen->d.data(); P<TA<uint8_t>> gaseous = d116->gaseous; auto *gaseous_d = gaseous->d.data(); 
+auto d117 = this; P<TA<float>> posZ = d117->posZ; auto *posZ_d = posZ->d.data(); 
+I n = sim->count;
+double cx = sim->stats->centroidX;
+double cy = sim->stats->centroidY;
+double ax = (aimX - cx);
+double ay = (aimY - cy);
+double la = jsHypot((double)(ax), (double)(ay));
+if ((la < 0.000001)) { 
+ax = (double)(1LL);
+ay = (double)(0LL);
+} else { 
+ax /= (double)(la);
+ay /= (double)(la);
+}
+I site = -1LL;
+double mieux = -INFINI;
+{ I e = 0LL; for (; (e < JETS_ESSAIS); e++) { 
+double lacet = (this->cloche() * 0.34);
+double site3 = (this->cloche() * 0.36);
+double c = mCos((double)(site3));
+double ux = ((((ax * mCos((double)(lacet))) - (ay * mSin((double)(lacet))))) * c);
+double uy = ((((ax * mSin((double)(lacet))) + (ay * mCos((double)(lacet))))) * c);
+double uz = mSin((double)(site3));
+I bout = -1LL;
+double bd = -INFINI;
+{ I i = 0LL; for (; (i < n); i++) { 
+if (((((I)kind_d[i] != KIND_PLAYER) || ((I)frozen_d[i] == 1LL)) || ((I)gaseous_d[i] == 1LL))) { continue; }
+double dx = ((double)posX_d[i] - cx);
+double dy = ((double)posY_d[i] - cy);
+double dz = (double)posZ_d[i];
+double l = (((dx * ux) + (dy * uy)) + (dz * uz));
+if (((l * 1.7) < bd)) { continue; }
+double q = std::sqrt((double)(jsMax((double)(0LL), (double)(((((dx * dx) + (dy * dy)) + (dz * dz)) - (l * l))))));
+double v = (l - (q * 0.7));
+if ((v > bd)) { 
+bd = v;
+bout = i;
+}
+} }
+if ((bout < 0LL)) { return; }
+if ((bd > mieux)) { 
+mieux = bd;
+site = bout;
+}
+} }
+I m = jsMin(this->suivante, (sim->playerCount - 1LL));
+if ((m < 1LL)) { 
+sim->dispersed = true;
+return;
+}
+this->reserve -= m;
+double taille = this->hasard();
+this->suivante = jsMax(1LL, jsRound((double)((p->ejectBille * (((0.35 + (((1.5 * taille) * taille) * taille)) + (0.6 * this->hasard())))))));
+double sx = (double)posX_d[site];
+double sy = (double)posY_d[site];
+double sz = (double)posZ_d[site];
+this->jetX = sx;
+this->jetY = sy;
+this->jetZ = sz;
+P<Arr<P<O_pris>>> pris = arr<P<O_pris>>({});
+double r2 = mPow((double)((this->s * ((1.2 + (mCbrt((double)(m)) * 1.1))))), (double)(2LL));
+{ I i = 0LL; for (; (i < n); i++) { 
+if (((((I)kind_d[i] != KIND_PLAYER) || ((I)frozen_d[i] == 1LL)) || ((I)gaseous_d[i] == 1LL))) { continue; }
+double d2 = ((((((double)posX_d[i] - sx)) * (((double)posX_d[i] - sx))) + ((((double)posY_d[i] - sy)) * (((double)posY_d[i] - sy)))) + ((((double)posZ_d[i] - sz)) * (((double)posZ_d[i] - sz))));
+if ((d2 < r2)) { pris->push(({ auto o118 = neuf<O_pris>(); o118->i = i; o118->d = d2; o118; })); }
+} }
+pris->sort([&](const P<O_pris> &a, const P<O_pris> &b) -> double { return (a->d - b->d); });
+double dx = (aimX - sx);
+double dy = (aimY - sy);
+double l = jsHypot((double)(dx), (double)(dy));
+if (((l < 0.000001) || (((dx * ax) + (dy * ay)) <= 0LL))) { 
+dx = ax;
+dy = ay;
+l = (double)(1LL);
+}
+double ln = jsMax((double)(1LL), (double)(jsHypot((double)((sx - cx)), (double)((sy - cy)), (double)(sz))));
+dx = (((double)(dx) / (double)(l)) + ((((double)(((sx - cx))) / (double)(ln))) * 0.12));
+dy = (((double)(dy) / (double)(l)) + ((((double)(((sy - cy))) / (double)(ln))) * 0.12));
+double dz = ((((double)(sz) / (double)(ln))) * 0.22);
+l = jsHypot((double)(dx), (double)(dy), (double)(dz));
+double v = ((p->ejectSpeed * sim->jetVitesseFactor) * ((0.86 + (0.28 * this->hasard()))));
+double duree = (p->ejectDuree * ((0.75 + (0.5 * this->hasard()))));
+{ I k = 0LL; for (; ((k < m) && (k < pris->length())); k++) { 
+double i = pris->at(k)->i;
+double avant = ((double)((((((((double)posX_d[(I)(i)] - sx)) * dx) + ((((double)posY_d[(I)(i)] - sy)) * dy)) + ((((double)posZ_d[(I)(i)] - sz)) * dz)))) / (double)(l));
+double q = jsMax((double)(0LL), (double)(jsMin((double)(1LL), (double)(((double)(-avant) / (double)(((this->s * 2.4))))))));
+double part = (1.1 - (0.3 * q));
+this->elan->d[(I)(i)] = duree;
+this->retard->d[(I)(i)] = ((q * duree) * 0.55);
+this->elanX->d[(I)(i)] = ((double)(((((((double)(dx) / (double)(l))) * v) * part))) / (double)(duree));
+this->elanY->d[(I)(i)] = ((double)(((((((double)(dy) / (double)(l))) * v) * part))) / (double)(duree));
+this->elanZ->d[(I)(i)] = ((double)(((((((double)(dz) / (double)(l))) * v) * part))) / (double)(duree));
+kind_d[(I)(i)] = KIND_FREE;
+sim->marque->d[(I)(i)] = MARQUE_RIEN;
+sim->cooldown->d[(I)(i)] = (p->reabsorbCooldown * sim->reabsorbFactor);
+sim->duCorps->d[(I)(i)] = 2LL;
+sim->enPretCount++;
+sim->playerCount--;
+} }
+this->gouttes++;
+}
+
+void Volume::lance(const P<FluidSim> &sim, double dt) { 
+I n = sim->count;
+auto d119 = sim; P<TA<float>> posX = d119->posX; auto *posX_d = posX->d.data(); P<TA<float>> posY = d119->posY; auto *posY_d = posY->d.data(); P<TA<float>> velX = d119->velX; auto *velX_d = velX->d.data(); P<TA<float>> velY = d119->velY; auto *velY_d = velY->d.data(); P<TA<uint8_t>> kind = d119->kind; auto *kind_d = kind->d.data(); P<TA<uint8_t>> frozen = d119->frozen; auto *frozen_d = frozen->d.data(); P<TA<uint8_t>> gaseous = d119->gaseous; auto *gaseous_d = gaseous->d.data(); P<TA<float>> dvX = d119->dvX; auto *dvX_d = dvX->d.data(); 
+auto d120 = this; P<TA<float>> posZ = d120->posZ; auto *posZ_d = posZ->d.data(); P<TA<float>> velZ = d120->velZ; auto *velZ_d = velZ->d.data(); P<TA<float>> elan = d120->elan; auto *elan_d = elan->d.data(); P<TA<float>> retard = d120->retard; auto *retard_d = retard->d.data(); P<TA<float>> elanX = d120->elanX; auto *elanX_d = elanX->d.data(); P<TA<float>> elanY = d120->elanY; auto *elanY_d = elanY->d.data(); P<TA<float>> elanZ = d120->elanZ; auto *elanZ_d = elanZ->d.data(); 
+I m = 0LL;
+double x = (double)(0LL);
+double y = (double)(0LL);
+double z = (double)(0LL);
+double ix = (double)(0LL);
+double iy = (double)(0LL);
+double iz = (double)(0LL);
+{ I i = 0LL; for (; (i < n); i++) { 
+if (((double)elan_d[i] <= 0LL)) { continue; }
+if ((((I)frozen_d[i] == 1LL) || ((I)gaseous_d[i] == 1LL))) { 
+elan_d[i] = 0LL;
+continue;
+}
+m++;
+x += (double)posX_d[i];
+y += (double)posY_d[i];
+z += (double)posZ_d[i];
+if (((double)retard_d[i] > 0LL)) { 
+retard_d[i] -= dt;
+continue;
+}
+double t = jsMin((double)(dt), (double)((double)elan_d[i]));
+elan_d[i] -= dt;
+velX_d[i] += ((double)elanX_d[i] * t);
+velY_d[i] += ((double)elanY_d[i] * t);
+velZ_d[i] += ((double)elanZ_d[i] * t);
+ix += ((double)elanX_d[i] * t);
+iy += ((double)elanY_d[i] * t);
+iz += ((double)elanZ_d[i] * t);
+} }
+if (((m == 0LL) || (sim->playerCount == 0LL))) { return; }
+x /= (double)(m);
+y /= (double)(m);
+z /= (double)(m);
+double R = sim->params->recoilRayon;
+double s = (double)(0LL);
+I corps = 0LL;
+{ I i = 0LL; for (; (i < n); i++) { 
+dvX_d[i] = 0LL;
+if (((((I)kind_d[i] != KIND_PLAYER) || ((I)frozen_d[i] == 1LL)) || ((I)gaseous_d[i] == 1LL))) { continue; }
+corps++;
+double dx = ((double)posX_d[i] - x);
+double dy = ((double)posY_d[i] - y);
+double dz = ((double)posZ_d[i] - z);
+double d2 = (((dx * dx) + (dy * dy)) + (dz * dz));
+if ((d2 >= (R * R))) { continue; }
+double w = (1LL - ((double)(std::sqrt((double)(d2))) / (double)(R)));
+dvX_d[i] = w;
+s += w;
+} }
+if ((corps == 0LL)) { return; }
+if ((s < 3LL)) { 
+s = (double)(corps);
+{ I i = 0LL; for (; (i < n); i++) { if (((((I)kind_d[i] == KIND_PLAYER) && ((I)frozen_d[i] == 0LL)) && ((I)gaseous_d[i] == 0LL))) { dvX_d[i] = 1LL; } } }
+}
+{ I i = 0LL; for (; (i < n); i++) { 
+double w = (double)dvX_d[i];
+if ((w == 0LL)) { continue; }
+velX_d[i] -= ((double)(((ix * w))) / (double)(s));
+velY_d[i] -= ((double)(((iy * w))) / (double)(s));
+velZ_d[i] -= ((double)(((iz * w))) / (double)(s));
+} }
+}
+
+Volume::Volume(double capacite, double demi) { this->capacite = capacite;
+this->demi = demi;
+this->gouttes = 0LL;
+this->jetX = (double)(0LL);
+this->jetY = (double)(0LL);
+this->jetZ = (double)(0LL);
+this->pas = neuf<TA<int32_t>>(14LL);
+this->listeBonne = false;
+this->ox = (double)(0LL);
+this->oy = (double)(0LL);
+this->nx = 1LL;
+this->ny = 1LL;
+this->poly6 = (double)(0LL);
+this->spiky = (double)(0LL);
+this->rho0 = (double)(1LL);
+this->h = (double)(0LL);
+this->s = (double)(0LL);
+this->graine = 7LL;
+this->reserve = (double)(0LL);
+this->suivante = 1LL;
+this->dernier = (double)(-1000LL);
+double c = capacite;
+this->posZ = neuf<TA<float>>(c);
+this->prdZ = neuf<TA<float>>(c);
+this->velZ = neuf<TA<float>>(c);
+this->elan = neuf<TA<float>>(c);
+this->elanX = neuf<TA<float>>(c);
+this->elanY = neuf<TA<float>>(c);
+this->elanZ = neuf<TA<float>>(c);
+this->retard = neuf<TA<float>>(c);
+this->dpZ = neuf<TA<float>>(c);
+this->gX = neuf<TA<float>>(c);
+this->gY = neuf<TA<float>>(c);
+this->gZ = neuf<TA<float>>(c);
+this->g2 = neuf<TA<float>>(c);
+this->nbStart = neuf<TA<int32_t>>((c + 1LL));
+this->nbList = neuf<TA<int32_t>>(((c * VOISINS) + 1LL));
+this->pX = neuf<TA<float>>((c * VOISINS));
+this->pY = neuf<TA<float>>((c * VOISINS));
+this->pZ = neuf<TA<float>>((c * VOISINS));
+this->pW = neuf<TA<float>>((c * VOISINS));
+this->pC = neuf<TA<float>>((c * VOISINS));
+this->casier = neuf<TA<int32_t>>(c);
+this->debut = neuf<TA<int32_t>>((CASES + 1LL));
+this->curseur = neuf<TA<int32_t>>(CASES);
+this->entree = neuf<TA<int32_t>>(c);
+this->tX = neuf<TA<float>>(c);
+this->tY = neuf<TA<float>>(c);
+this->tZ = neuf<TA<float>>(c);
+this->tL = neuf<TA<int32_t>>(c);
+this->rang = neuf<TA<int32_t>>(c);
+this->nappe = neuf<TA<float>>(NAPPE);
+this->nappeB = neuf<TA<float>>(NAPPE);
+this->somme = neuf<TA<float>>(c);
+this->sommeV = neuf<TA<float>>(c);
+this->combien = neuf<TA<int32_t>>(c); }
 
 double SpatialGrid::cellIndex(double x, double y) { 
 double cx = (double)(jsFloor((double)(((double)(((x - this->minX))) / (double)(this->cellSize)))));
@@ -6290,7 +7411,7 @@ I cy = jsFloor((double)(((double)(cell) / (double)(this->def->cols))));
 double s = this->def->cellSize;
 double minX = (this->def->minX + (cx * s));
 double minY = (this->def->minY + (cy * s));
-return ({ auto o96 = neuf<O_ObstacleBox>(); o96->minX = minX; o96->minY = minY; o96->maxX = (minX + s); o96->maxY = (minY + s); o96; });
+return ({ auto o121 = neuf<O_ObstacleBox>(); o121->minX = minX; o121->minY = minY; o121->maxX = (minX + s); o121->maxY = (minY + s); o121; });
 }
 
 Sponge::Sponge(const P<O_SpongeDef> &def) { 
@@ -6306,7 +7427,7 @@ return this->part->posee;
 P<O_partLaissee> Gestes::partLaissee() { 
 P<O_part> p = this->part;
 if (!p->posee) { return P<O_partLaissee>(nul); }
-return ({ auto o104 = neuf<O_partLaissee>(); o104->x = p->x; o104->y = p->y; o104->rayon = (this->sim->params->particleSpacing * std::sqrt((double)(((double)(((p->n * 0.866))) / (double)(M_PI))))); o104->rappel_ = (p->rappel_ > 0LL); o104; });
+return ({ auto o129 = neuf<O_partLaissee>(); o129->x = p->x; o129->y = p->y; o129->rayon = this->rayonDe(p->n); o129->rappel_ = (p->rappel_ > 0LL); o129; });
 }
 
 Str Gestes::abrite() { 
@@ -6322,7 +7443,7 @@ if (((this->tenu != s_37) || !this->entier(s_4, 0.5))) { return P<O_miroir>(nul)
 double dx = (this->viseX - this->sim->stats->centroidX);
 double dy = (this->viseY - this->sim->stats->centroidY);
 double d = jsHypot((double)(dx), (double)(dy));
-return ((d < 1LL) ? P<O_miroir>(nul) : ({ auto o105 = neuf<O_miroir>(); o105->dx = ((double)(dx) / (double)(d)); o105->dy = ((double)(dy) / (double)(d)); o105; }));
+return ((d < 1LL) ? P<O_miroir>(nul) : ({ auto o130 = neuf<O_miroir>(); o130->dx = ((double)(dx) / (double)(d)); o130->dy = ((double)(dy) / (double)(d)); o130; }));
 }
 
 bool Gestes::grappinPris() { 
@@ -6334,7 +7455,17 @@ return (double)(jsMax(0LL, (((this->ajouts->has(s_38) ? 2LL : 1LL)) - this->fiss
 }
 
 double Gestes::chargeFrac() { 
-return (this->ajouts->has(s_39) ? ((double)(this->charge) / (double)(G->chargeGouttes)) : (double)(0LL));
+return (this->ajouts->has(s_39) ? ((double)(this->charge) / (double)(this->plein())) : (double)(0LL));
+}
+
+double Gestes::plein() { 
+return (G->chargeGouttes * this->sim->params->grains);
+}
+
+double Gestes::rayonDe(double n) { 
+P<FluidSim> s = this->sim;
+double e = s->params->particleSpacing;
+return (vrai(s->vol) ? s->vol->rayon(n, e) : (e * std::sqrt((double)(((double)(((n * 0.866))) / (double)(M_PI))))));
 }
 
 Gen<double> Gestes::corps() { 
@@ -6346,7 +7477,7 @@ bool Gestes::entier(Str etat, double seuil) {
 P<FluidSim> s = this->sim;
 if ((s->dispersed || (s->playerCount < 12LL))) { return false; }
 I n = 0LL;
-{ auto f106 = this->corps(); while (f106.suivant()) { double i = f106.valeur(); { 
+{ auto f131 = this->corps(); while (f131.suivant()) { double i = f131.valeur(); { 
 Str e = (((I)s->frozen->d[(I)(i)] == 1LL) ? s_2 : (((I)s->gaseous->d[(I)(i)] == 1LL) ? s_3 : s_4));
 if ((e == etat)) { n++; }
 } } }
@@ -6358,7 +7489,7 @@ this->sim->updatePlayerStats();
 double dx = (aimX - this->sim->stats->centroidX);
 double dy = (aimY - this->sim->stats->centroidY);
 double d = jsHypot((double)(dx), (double)(dy));
-return ((d < 0.001) ? P<O_vers>(nul) : ({ auto o107 = neuf<O_vers>(); o107->dx = ((double)(dx) / (double)(d)); o107->dy = ((double)(dy) / (double)(d)); o107->d = d; o107; }));
+return ((d < 0.001) ? P<O_vers>(nul) : ({ auto o132 = neuf<O_vers>(); o132->dx = ((double)(dx) / (double)(d)); o132->dy = ((double)(dy) / (double)(d)); o132->d = d; o132; }));
 }
 
 double Gestes::libre(double x, double y, double dx, double dy, double max) { 
@@ -6367,14 +7498,14 @@ P<FluidSim> s = this->sim;
 double px = (x + (dx * d));
 double py = (y + (dy * d));
 if (((((px < s->bounds->minX) || (px > s->bounds->maxX)) || (py < s->bounds->minY)) || (py > s->bounds->maxY))) { return (double)((d - 12LL)); }
-{ auto f108 = s->boxes; for (I i_f108 = 0; i_f108 < f108->taille(); i_f108++) { P<O_ObstacleBox> b = f108->elem(i_f108); { if (((b->material != MAT_GRILLE) && dansForme(b, px, py))) { return (double)((d - 12LL)); } } } }
+{ auto f133 = s->boxes; for (I i_f133 = 0; i_f133 < f133->taille(); i_f133++) { P<O_ObstacleBox> b = f133->elem(i_f133); { if (((b->material != MAT_GRILLE) && dansForme(b, px, py))) { return (double)((d - 12LL)); } } } }
 } }
 return max;
 }
 
 void Gestes::pousse(double ax, double ay) { 
 P<FluidSim> s = this->sim;
-{ auto f109 = this->corps(); while (f109.suivant()) { double i = f109.valeur(); { 
+{ auto f134 = this->corps(); while (f134.suivant()) { double i = f134.valeur(); { 
 s->velX->d[(I)(i)] += ax;
 s->velY->d[(I)(i)] += ay;
 } } }
@@ -6387,7 +7518,7 @@ double r = ((s->params->particleSpacing * 0.5) + marge);
 I nx = 0LL;
 I ny = 0LL;
 I k = 0LL;
-{ auto f110 = this->corps(); while (f110.suivant()) { double i = f110.valeur(); { 
+{ auto f135 = this->corps(); while (f135.suivant()) { double i = f135.valeur(); { 
 if ((((I)s->contactMat->d[(I)(i)] >= 0LL) && ((I)s->contactMat->d[(I)(i)] != MAT_HYDROPHOBE))) { k++; }
 if (((double)s->posX->d[(I)(i)] < (b->minX + r))) { 
 nx++;
@@ -6406,14 +7537,14 @@ ny--;
 k++;
 }
 } } }
-return ((k > 0LL) ? ({ auto o111 = neuf<O_paroi>(); o111->nx = nx; o111->ny = ny; o111; }) : P<O_paroi>(nul));
+return ((k > 0LL) ? ({ auto o136 = neuf<O_paroi>(); o136->nx = nx; o136->ny = ny; o136; }) : P<O_paroi>(nul));
 }
 
 bool Gestes::appuie(Str id, double x, double y) { 
 if (vrai(this->abri->sorte)) { return false; }
 this->viseX = x;
 this->viseY = y;
-{ Str w112 = id; switch (w112 == s_40 ? 0 : w112 == s_35 ? 1 : w112 == s_41 ? 2 : w112 == s_42 ? 3 : w112 == s_43 ? 4 : w112 == s_44 ? 5 : -1) { case 0: { return this->dashEau(x, y); }
+{ Str w137 = id; switch (w137 == s_40 ? 0 : w137 == s_35 ? 1 : w137 == s_41 ? 2 : w137 == s_42 ? 3 : w137 == s_43 ? 4 : w137 == s_44 ? 5 : -1) { case 0: { return this->dashEau(x, y); }
 case 1: { return (this->part->posee ? (this->ajouts->has(s_9) ? this->saute() : this->rappelle()) : this->laisse(x, y)); }
 case 2: { return this->fissure(x, y); }
 case 3: { return this->eclat(x, y); }
@@ -6457,13 +7588,13 @@ if (!vrai(v)) { return false; }
 bool boulet = this->ajouts->has(s_48);
 I n = jsRound((double)((s->playerCount * G->dashPart)));
 P<Arr<P<O_rang>>> rang = arr<P<O_rang>>({});
-{ auto f113 = this->corps(); while (f113.suivant()) { double i = f113.valeur(); { 
+{ auto f138 = this->corps(); while (f138.suivant()) { double i = f138.valeur(); { 
 if ((((I)s->frozen->d[(I)(i)] == 1LL) || ((I)s->gaseous->d[(I)(i)] == 1LL))) { continue; }
-rang->push(({ auto o114 = neuf<O_rang>(); o114->i = i; o114->d = (((((double)s->posX->d[(I)(i)] - s->stats->centroidX)) * v->dx) + ((((double)s->posY->d[(I)(i)] - s->stats->centroidY)) * v->dy)); o114; }));
+rang->push(({ auto o139 = neuf<O_rang>(); o139->i = i; o139->d = (((((double)s->posX->d[(I)(i)] - s->stats->centroidX)) * v->dx) + ((((double)s->posY->d[(I)(i)] - s->stats->centroidY)) * v->dy)); o139; }));
 } } }
 if ((rang->length() < (n + 6LL))) { return false; }
 rang->sort([&](const P<O_rang> &a, const P<O_rang> &b) -> double { return (b->d - a->d); });
-auto d115 = s->stats; double velX = d115->velX; double velY = d115->velY; 
+auto d140 = s->stats; double velX = d140->velX; double velY = d140->velY; 
 double px = (double)(0LL);
 double py = (double)(0LL);
 { I k = 0LL; for (; (k < n); k++) { 
@@ -6524,6 +7655,7 @@ continue;
 }
 s->velX->d[i] += ((((vx + (((x - (double)s->posX->d[i])) * 2LL)) - (double)s->velX->d[i])) * k);
 s->velY->d[i] += ((((vy + (((y - (double)s->posY->d[i])) * 2LL)) - (double)s->velY->d[i])) * k);
+if (vrai(s->vol)) { s->vol->velZ->d[i] += ((((-(double)s->vol->posZ->d[i] * 2LL) - (double)s->vol->velZ->d[i])) * k); }
 } }
 }
 
@@ -6535,11 +7667,12 @@ P<O_vers> v = this->vers(x, y);
 if ((!vrai(v) || !this->entier(s_4))) { return false; }
 I n = jsRound((double)((s->playerCount * G->brasPart)));
 P<Arr<P<O_rang2>>> rang = arr<P<O_rang2>>({});
-{ auto f116 = this->corps(); while (f116.suivant()) { double i = f116.valeur(); { 
+{ auto f141 = this->corps(); while (f141.suivant()) { double i = f141.valeur(); { 
 if ((((I)s->frozen->d[(I)(i)] == 1LL) || ((I)s->gaseous->d[(I)(i)] == 1LL))) { continue; }
 double rx = ((double)s->posX->d[(I)(i)] - s->stats->centroidX);
 double ry = ((double)s->posY->d[(I)(i)] - s->stats->centroidY);
-rang->push(({ auto o117 = neuf<O_rang2>(); o117->i = i; o117->d = (((rx * v->dx) + (ry * v->dy)) - (jsAbs((double)(((ry * v->dx) - (rx * v->dy)))) * 0.8)); o117; }));
+double la = ((ry * v->dx) - (rx * v->dy));
+rang->push(({ auto o142 = neuf<O_rang2>(); o142->i = i; o142->d = (((rx * v->dx) + (ry * v->dy)) - (((vrai(s->vol) ? jsHypot((double)(la), (double)((double)s->vol->posZ->d[(I)(i)])) : jsAbs((double)(la)))) * 0.8)); o142; }));
 } } }
 if ((rang->length() < (n * 2LL))) { return false; }
 rang->sort([&](const P<O_rang2> &p, const P<O_rang2> &q) -> double { return (q->d - p->d); });
@@ -6547,7 +7680,7 @@ rang->sort([&](const P<O_rang2> &p, const P<O_rang2> &q) -> double { return (q->
 s->marque->d[(I)(rang->at(k)->i)] = MARQUE_BRAS;
 s->place->d[(I)(rang->at(k)->i)] = k;
 } }
-({ auto a118 = b; a118->actif = true; a118->L = (double)(20LL); a118->dx = v->dx; a118->dy = v->dy; a118->n = n; a118->accroche = false; a118->servi = false; a118; });
+({ auto a143 = b; a143->actif = true; a143->L = (double)(20LL); a143->dx = v->dx; a143->dy = v->dy; a143->n = n; a143->accroche = false; a143->servi = false; a143; });
 return true;
 }
 
@@ -6579,7 +7712,7 @@ double by = (double)(0LL);
 double bvx = (double)(0LL);
 double bvy = (double)(0LL);
 I m = 0LL;
-{ auto f119 = this->corps(); while (f119.suivant()) { double i = f119.valeur(); { 
+{ auto f144 = this->corps(); while (f144.suivant()) { double i = f144.valeur(); { 
 if ((((I)s->marque->d[(I)(i)] == MARQUE_BRAS) || ((I)s->marque->d[(I)(i)] == MARQUE_COLLE))) { continue; }
 bx += (double)s->posX->d[(I)(i)];
 by += (double)s->posY->d[(I)(i)];
@@ -6592,7 +7725,7 @@ bx /= (double)(m);
 by /= (double)(m);
 bvx /= (double)(m);
 bvy /= (double)(m);
-double R = ((s->params->particleSpacing * std::sqrt((double)(((double)(((m * 0.866))) / (double)(M_PI))))) * 0.8);
+double R = (this->rayonDe((double)(m)) * 0.8);
 bool tenu = ((this->tenu == s_46) && !b->servi);
 if (b->accroche) { 
 double dx = (b->ax - bx);
@@ -6604,7 +7737,7 @@ b->dx = ((double)(dx) / (double)(d));
 b->dy = ((double)(dy) / (double)(d));
 double k = (1LL - mExp((double)((-5LL * dt))));
 double v = jsMin((double)(G->grappinVitesse), (double)((((d - arrive)) * 3.5)));
-{ auto f120 = this->corps(); while (f120.suivant()) { double i = f120.valeur(); { 
+{ auto f145 = this->corps(); while (f145.suivant()) { double i = f145.valeur(); { 
 if (((I)s->marque->d[(I)(i)] == MARQUE_COLLE)) { 
 s->velX->d[(I)(i)] = 0LL;
 s->velY->d[(I)(i)] = 0LL;
@@ -6622,7 +7755,7 @@ I touche = 0LL;
 double tx = (double)(0LL);
 double ty = (double)(0LL);
 I q = jsMax(6LL, jsRound((double)((b->n * 0.08))));
-{ auto f121 = this->corps(); while (f121.suivant()) { double i = f121.valeur(); { 
+{ auto f146 = this->corps(); while (f146.suivant()) { double i = f146.valeur(); { 
 if ((((I)s->marque->d[(I)(i)] != MARQUE_BRAS) || ((double)s->place->d[(I)(i)] >= q))) { continue; }
 tipL += (((((double)s->posX->d[(I)(i)] - bx)) * b->dx) + ((((double)s->posY->d[(I)(i)] - by)) * b->dy));
 tipN++;
@@ -6648,7 +7781,7 @@ double a = (a0 + jsMax((double)((-3LL * dt)), (double)(jsMin((double)((3LL * dt)
 b->dx = mCos((double)(a));
 b->dy = mSin((double)(a));
 }
-double but = jsMax((double)(20LL), (double)(jsMin(jsMin((double)((d - R)), (double)(G->brasLong)), (double)((((((double)(b->n) / (double)(3LL))) * s->params->particleSpacing) * 0.9)))));
+double but = jsMax((double)(20LL), (double)(jsMin(jsMin((double)((d - R)), (double)(G->brasLong)), (double)((((((double)(b->n) / (double)(((vrai(s->vol) ? 7LL : 3LL))))) * s->params->particleSpacing) * 0.9)))));
 b->L = jsMin(jsMin((double)(but), (double)((b->L + (G->brasVitesse * dt)))), (double)(jsMax((double)(20LL), (double)((tipL + 60LL)))));
 if ((this->ajouts->has(s_49) && (touche >= 2LL))) { 
 this->accroche(((double)(tx) / (double)(touche)), ((double)(ty) / (double)(touche)));
@@ -6662,9 +7795,11 @@ double e = s->params->particleSpacing;
 double k = (1LL - mExp((double)((-28LL * dt))));
 double ix = (double)(0LL);
 double iy = (double)(0LL);
-{ auto f122 = this->corps(); while (f122.suivant()) { double i = f122.valeur(); { 
+{ auto f147 = this->corps(); while (f147.suivant()) { double i = f147.valeur(); { 
 if (((I)s->marque->d[(I)(i)] != MARQUE_BRAS)) { continue; }
-double le = ((R + b->L) - ((jsFloor((double)(((double)((double)s->place->d[(I)(i)]) / (double)(3LL)))) * e) * 0.9));
+I brins = (vrai(s->vol) ? 7LL : 3LL);
+double brin = std::fmod((double)s->place->d[(I)(i)], brins);
+double le = ((R + b->L) - ((jsFloor((double)(((double)((double)s->place->d[(I)(i)]) / (double)(brins)))) * e) * 0.9));
 if ((le < (R * 0.6))) { 
 if (!tenu) { 
 s->marque->d[(I)(i)] = MARQUE_RIEN;
@@ -6675,7 +7810,9 @@ s->velY->d[(I)(i)] = bvy;
 }
 continue;
 }
-double la = (((((std::fmod((double)s->place->d[(I)(i)], 3LL)) - 1LL)) * e) * 0.9);
+double tourne = ((double)(((brin * M_PI))) / (double)(3LL));
+double la = (vrai(s->vol) ? ((brin == 6LL) ? (double)(0LL) : (mCos((double)(tourne)) * e)) : ((((brin - 1LL)) * e) * 0.9));
+if (vrai(s->vol)) { s->vol->velZ->d[(I)(i)] += (((((((((brin == 6LL) ? (double)(0LL) : (mSin((double)(tourne)) * e))) - (double)s->vol->posZ->d[(I)(i)])) * 14LL) - (double)s->vol->velZ->d[(I)(i)])) * k); }
 double ex = (((bx + (b->dx * le)) - (b->dy * la)) - (double)s->posX->d[(I)(i)]);
 double ey = (((by + (b->dy * le)) + (b->dx * la)) - (double)s->posY->d[(I)(i)]);
 double d = jsHypot((double)(ex), (double)(ey));
@@ -6687,7 +7824,7 @@ s->velY->d[(I)(i)] += gy;
 ix += gx;
 iy += gy;
 } } }
-{ auto f123 = this->corps(); while (f123.suivant()) { double i = f123.valeur(); { 
+{ auto f148 = this->corps(); while (f148.suivant()) { double i = f148.valeur(); { 
 if (((I)s->marque->d[(I)(i)] == MARQUE_BRAS)) { continue; }
 s->velX->d[(I)(i)] -= ((double)(ix) / (double)(m));
 s->velY->d[(I)(i)] -= ((double)(iy) / (double)(m));
@@ -6709,7 +7846,7 @@ void Gestes::accroche(double x, double y) {
 P<FluidSim> s = this->sim;
 P<O_bras> b = this->bras;
 I colle = jsMax(4LL, jsRound((double)((s->playerCount * G->grappinPart))));
-{ auto f124 = this->corps(); while (f124.suivant()) { double i = f124.valeur(); { if ((((I)s->marque->d[(I)(i)] == MARQUE_BRAS) && ((double)s->place->d[(I)(i)] < colle))) { s->marque->d[(I)(i)] = MARQUE_COLLE; } } } }
+{ auto f149 = this->corps(); while (f149.suivant()) { double i = f149.valeur(); { if ((((I)s->marque->d[(I)(i)] == MARQUE_BRAS) && ((double)s->place->d[(I)(i)] < colle))) { s->marque->d[(I)(i)] = MARQUE_COLLE; } } } }
 b->accroche = true;
 b->ax = x;
 b->ay = y;
@@ -6725,10 +7862,10 @@ this->bras->actif = false;
 bool Gestes::laisse(double x, double y) { 
 P<FluidSim> s = this->sim;
 if (!this->entier(s_4)) { return false; }
-P<O_vers> v = ({ P<O_vers> t125 = this->vers(x, y); estNul(t125) ? P<O_vers>(({ auto o126 = neuf<O_vers>(); o126->dx = (double)(1LL); o126->dy = (double)(0LL); o126->d = (double)(1LL); o126; })) : t125; });
+P<O_vers> v = ({ P<O_vers> t150 = this->vers(x, y); estNul(t150) ? P<O_vers>(({ auto o151 = neuf<O_vers>(); o151->dx = (double)(1LL); o151->dy = (double)(0LL); o151->d = (double)(1LL); o151; })) : t150; });
 I n = jsRound((double)((s->playerCount * G->partPart)));
 P<Arr<P<O_rang3>>> rang = arr<P<O_rang3>>({});
-{ auto f127 = this->corps(); while (f127.suivant()) { double i = f127.valeur(); { if ((((I)s->frozen->d[(I)(i)] == 0LL) && ((I)s->gaseous->d[(I)(i)] == 0LL))) { rang->push(({ auto o128 = neuf<O_rang3>(); o128->i = i; o128->d = (((double)s->posX->d[(I)(i)] * v->dx) + ((double)s->posY->d[(I)(i)] * v->dy)); o128; })); } } } }
+{ auto f152 = this->corps(); while (f152.suivant()) { double i = f152.valeur(); { if ((((I)s->frozen->d[(I)(i)] == 0LL) && ((I)s->gaseous->d[(I)(i)] == 0LL))) { rang->push(({ auto o153 = neuf<O_rang3>(); o153->i = i; o153->d = (((double)s->posX->d[(I)(i)] * v->dx) + ((double)s->posY->d[(I)(i)] * v->dy)); o153; })); } } } }
 if ((rang->length() < (n * 2LL))) { return false; }
 rang->sort([&](const P<O_rang3> &a, const P<O_rang3> &b) -> double { return (b->d - a->d); });
 double px = (double)(0LL);
@@ -6739,7 +7876,7 @@ this->devientPart(i);
 px += (double)s->posX->d[(I)(i)];
 py += (double)s->posY->d[(I)(i)];
 } }
-this->part = ({ auto o129 = neuf<O_part>(); o129->posee = true; o129->x = ((double)(px) / (double)(n)); o129->y = ((double)(py) / (double)(n)); o129->n = n; o129->rappel_ = (double)(0LL); o129; });
+this->part = ({ auto o154 = neuf<O_part>(); o154->posee = true; o154->x = ((double)(px) / (double)(n)); o154->y = ((double)(py) / (double)(n)); o154->n = n; o154->rappel_ = (double)(0LL); o154; });
 s->updatePlayerStats();
 return true;
 }
@@ -6760,7 +7897,7 @@ I n = 0LL;
 { I i = 0LL; for (; (i < s->count); i++) { if (((I)s->marque->d[i] == MARQUE_PART)) { n++; } } }
 if ((n < 12LL)) { return false; }
 s->updatePlayerStats();
-auto d130 = s->stats; double centroidX = d130->centroidX; double centroidY = d130->centroidY; 
+auto d155 = s->stats; double centroidX = d155->centroidX; double centroidY = d155->centroidY; 
 this->rangeBras();
 { I i = 0LL; for (; (i < s->count); i++) { 
 if (((I)s->marque->d[i] == MARQUE_PART)) { 
@@ -6782,7 +7919,7 @@ P<FluidSim> s = this->sim;
 P<O_part> p = this->part;
 bool rappel_ = (p->rappel_ > 0LL);
 if (rappel_) { p->rappel_ -= dt; }
-auto d131 = s->stats; double centroidX = d131->centroidX; double centroidY = d131->centroidY; double velX = d131->velX; double velY = d131->velY; 
+auto d156 = s->stats; double centroidX = d156->centroidX; double centroidY = d156->centroidY; double velX = d156->velX; double velY = d156->velY; 
 double rc = s->rayonCompact();
 double k = (1LL - mExp((double)((-8LL * dt))));
 I n = 0LL;
@@ -6798,7 +7935,7 @@ continue;
 }
 double dx = (centroidX - (double)s->posX->d[i]);
 double dy = (centroidY - (double)s->posY->d[i]);
-double d = ({ double t132 = jsHypot((double)(dx), (double)(dy)); vrai(t132) ? t132 : double((double)(1LL)); });
+double d = ({ double t157 = jsHypot((double)(dx), (double)(dy)); vrai(t157) ? t157 : double((double)(1LL)); });
 double v = ((double)(jsMin((double)(G->rappelVitesse), (double)((70LL + (jsMax((double)(0LL), (double)((d - rc))) * 3LL))))) / (double)(d));
 s->velX->d[i] += ((((velX + (dx * v)) - (double)s->velX->d[i])) * k);
 s->velY->d[i] += ((((velY + (dy * v)) - (double)s->velY->d[i])) * k);
@@ -6837,13 +7974,13 @@ if (((!this->ajouts->has(s_50) || (d < (rc * 1.6))) || !this->entier(s_4))) {
 a->refuse = true;
 return false;
 }
-({ auto a133 = a; a133->actif = true; a133->x = x; a133->y = y; a133->vx = s->stats->velX; a133->vy = s->stats->velY; a133; });
-{ auto f134 = this->corps(); while (f134.suivant()) { double i = f134.valeur(); { if ((jsHypot((double)(((double)s->posX->d[(I)(i)] - x)), (double)(((double)s->posY->d[(I)(i)] - y))) < (s->params->kernelRadius * 2.5))) { s->marque->d[(I)(i)] = MARQUE_ANCRE; } } } }
+({ auto a158 = a; a158->actif = true; a158->x = x; a158->y = y; a158->vx = s->stats->velX; a158->vy = s->stats->velY; a158; });
+{ auto f159 = this->corps(); while (f159.suivant()) { double i = f159.valeur(); { if ((jsHypot((double)(((double)s->posX->d[(I)(i)] - x)), (double)(((double)s->posY->d[(I)(i)] - y))) < (s->params->kernelRadius * 2.5))) { s->marque->d[(I)(i)] = MARQUE_ANCRE; } } } }
 }
 a->x += (a->vx * dt);
 a->y += (a->vy * dt);
 double k = (1LL - mExp((double)((-5LL * dt))));
-{ auto f135 = this->corps(); while (f135.suivant()) { double i = f135.valeur(); { 
+{ auto f160 = this->corps(); while (f160.suivant()) { double i = f160.valeur(); { 
 if ((((I)s->frozen->d[(I)(i)] == 1LL) || ((I)s->gaseous->d[(I)(i)] == 1LL))) { continue; }
 if (((I)s->marque->d[(I)(i)] == MARQUE_ANCRE)) { 
 s->velX->d[(I)(i)] = a->vx;
@@ -6852,7 +7989,7 @@ continue;
 }
 double dx = (a->x - (double)s->posX->d[(I)(i)]);
 double dy = (a->y - (double)s->posY->d[(I)(i)]);
-double d = ({ double t136 = jsHypot((double)(dx), (double)(dy)); vrai(t136) ? t136 : double((double)(1LL)); });
+double d = ({ double t161 = jsHypot((double)(dx), (double)(dy)); vrai(t161) ? t161 : double((double)(1LL)); });
 double v = ((double)(jsMin(jsMin((double)(std::sqrt((double)((s->params->regroupAccel * d)))), (double)((s->params->regroupDamp * d))), (double)(420LL))) / (double)(d));
 s->velX->d[(I)(i)] += ((((a->vx + (dx * v)) - (double)s->velX->d[(I)(i)])) * k);
 s->velY->d[(I)(i)] += ((((a->vy + (dy * v)) - (double)s->velY->d[(I)(i)])) * k);
@@ -6879,7 +8016,7 @@ P<O_vers> v = this->vers(x, y);
 if (!vrai(v)) { return false; }
 I n = jsRound((double)((s->playerCount * G->fissurePart)));
 P<Arr<P<O_rang4>>> rang = arr<P<O_rang4>>({});
-{ auto f137 = this->corps(); while (f137.suivant()) { double i = f137.valeur(); { rang->push(({ auto o138 = neuf<O_rang4>(); o138->i = i; o138->d = -((((((double)s->posX->d[(I)(i)] - s->stats->centroidX)) * v->dx) + ((((double)s->posY->d[(I)(i)] - s->stats->centroidY)) * v->dy))); o138; })); } } }
+{ auto f162 = this->corps(); while (f162.suivant()) { double i = f162.valeur(); { rang->push(({ auto o163 = neuf<O_rang4>(); o163->i = i; o163->d = -((((((double)s->posX->d[(I)(i)] - s->stats->centroidX)) * v->dx) + ((((double)s->posY->d[(I)(i)] - s->stats->centroidY)) * v->dy))); o163; })); } } }
 rang->sort([&](const P<O_rang4> &a, const P<O_rang4> &b) -> double { return (b->d - a->d); });
 double px = (double)(0LL);
 double py = (double)(0LL);
@@ -6930,14 +8067,14 @@ if ((bord || ((I)s->contactMat->d[i] >= 0LL))) { touches->add((double)s->place->
 } }
 if ((touches->size() == 0LL)) { return; }
 { I i = 0LL; for (; (i < s->count); i++) { if ((((I)s->marque->d[i] == MARQUE_ECLAT) && touches->has((double)s->place->d[i]))) { s->marque->d[i] = MARQUE_FIGE; } } }
-{ auto f139 = touches; for (I i_f139 = 0; i_f139 < f139->taille(); i_f139++) { double numero = f139->elem(i_f139); { this->blocs->push(({ auto o140 = neuf<O_ObstacleBox>(); o140->numero = numero; o140->sorte = s_51; o140->minX = (double)(0LL); o140->minY = (double)(0LL); o140->maxX = (double)(0LL); o140->maxY = (double)(0LL); o140->n = (double)(0LL); o140; })); } } }
+{ auto f164 = touches; for (I i_f164 = 0; i_f164 < f164->taille(); i_f164++) { double numero = f164->elem(i_f164); { this->blocs->push(({ auto o165 = neuf<O_ObstacleBox>(); o165->numero = numero; o165->sorte = s_51; o165->minX = (double)(0LL); o165->minY = (double)(0LL); o165->maxX = (double)(0LL); o165->maxY = (double)(0LL); o165->n = (double)(0LL); o165; })); } } }
 this->majBlocs();
 }
 
 void Gestes::majBlocs() { 
 P<FluidSim> s = this->sim;
 I figes = 0LL;
-P<JMap<double, P<O_ObstacleBox>>> par = ({ auto m141 = neuf<JMap<double, P<O_ObstacleBox>>>(); auto f141 = this->blocs; for (I i_ = 0; i_ < f141->taille(); i_++) { auto b = f141->elem(i_); m141->set(b->numero, ({ auto a142 = b; a142->minX = INFINI; a142->minY = INFINI; a142->maxX = -INFINI; a142->maxY = -INFINI; a142->n = (double)(0LL); a142; })); } m141; });
+P<JMap<double, P<O_ObstacleBox>>> par = ({ auto m166 = neuf<JMap<double, P<O_ObstacleBox>>>(); auto f166 = this->blocs; for (I i_ = 0; i_ < f166->taille(); i_++) { auto b = f166->elem(i_); m166->set(b->numero, ({ auto a167 = b; a167->minX = INFINI; a167->minY = INFINI; a167->maxX = -INFINI; a167->maxY = -INFINI; a167->n = (double)(0LL); a167; })); } m166; });
 bool dedans = false;
 { I i = 0LL; for (; (i < s->count); i++) { 
 if (((I)s->marque->d[i] != MARQUE_FIGE)) { continue; }
@@ -6960,7 +8097,7 @@ s->figes = figes;
 this->blocs = this->blocs->filter([&](const P<O_ObstacleBox> &b) -> bool { return (b->n > 0LL); });
 P<O_ObstacleBox> mue = par->get((double)(s->corpsDansFige));
 if ((vrai(mue) && (mue->n > 0LL))) { 
-{ auto f143 = this->corps(); while (f143.suivant()) { double i = f143.valeur(); { if ((((((double)s->posX->d[(I)(i)] > mue->minX) && ((double)s->posX->d[(I)(i)] < mue->maxX)) && ((double)s->posY->d[(I)(i)] > mue->minY)) && ((double)s->posY->d[(I)(i)] < mue->maxY))) { 
+{ auto f168 = this->corps(); while (f168.suivant()) { double i = f168.valeur(); { if ((((((double)s->posX->d[(I)(i)] > mue->minX) && ((double)s->posX->d[(I)(i)] < mue->maxX)) && ((double)s->posY->d[(I)(i)] > mue->minY)) && ((double)s->posY->d[(I)(i)] < mue->maxY))) { 
 dedans = true;
 break;
 } } } }
@@ -6977,7 +8114,7 @@ if (!vrai(this->paroi(G->cramponPrise))) { return; }
 c->pris = true;
 c->vitesse = this->vitesseAvant;
 }
-{ auto f144 = this->corps(); while (f144.suivant()) { double i = f144.valeur(); { 
+{ auto f169 = this->corps(); while (f169.suivant()) { double i = f169.valeur(); { 
 s->velX->d[(I)(i)] = 0LL;
 s->velY->d[(I)(i)] = 0LL;
 if (((I)s->frozen->d[(I)(i)] == 1LL)) { s->welded->d[(I)(i)] = 1LL; }
@@ -6991,7 +8128,7 @@ P<O_crampon> c = this->crampon;
 if (!c->pris) { return; }
 c->pris = false;
 c->repos = 0.25;
-{ auto f145 = this->corps(); while (f145.suivant()) { double i = f145.valeur(); { s->welded->d[(I)(i)] = 0LL; } } }
+{ auto f170 = this->corps(); while (f170.suivant()) { double i = f170.valeur(); { s->welded->d[(I)(i)] = 0LL; } } }
 P<O_vers> v = (this->ajouts->has(s_52) ? this->vers(this->viseX, this->viseY) : P<O_vers>(nul));
 if (vrai(v)) { 
 s->lanceCorps((v->dx * c->vitesse), (v->dy * c->vitesse));
@@ -7000,7 +8137,7 @@ s->iceDirty = true;
 }
 
 void Gestes::dashParti() { 
-this->dash = ({ auto o146 = neuf<O_dash>(); o146->t = G->fenetreDash; o146->vire = false; o146; });
+this->dash = ({ auto o171 = neuf<O_dash>(); o171->t = G->fenetreDash; o171->vire = false; o171; });
 }
 
 bool Gestes::vire(double x, double y) { 
@@ -7018,7 +8155,7 @@ void Gestes::tourne(double a) {
 P<FluidSim> s = this->sim;
 double c = mCos((double)(a));
 double n = mSin((double)(a));
-{ auto f147 = this->corps(); while (f147.suivant()) { double i = f147.valeur(); { 
+{ auto f172 = this->corps(); while (f172.suivant()) { double i = f172.valeur(); { 
 double vx = (double)s->velX->d[(I)(i)];
 double vy = (double)s->velY->d[(I)(i)];
 s->velX->d[(I)(i)] = ((vx * c) - (vy * n));
@@ -7042,9 +8179,9 @@ if (((s->dashBudget <= 0LL) || !this->entier(s_3))) { return false; }
 P<O_vers> v = this->vers(x, y);
 if (!vrai(v)) { return false; }
 s->dashBudget--;
-auto d148 = s->stats; double cx = d148->centroidX; double cy = d148->centroidY; 
+auto d173 = s->stats; double cx = d173->centroidX; double cy = d173->centroidY; 
 P<Arr<P<O_rang5>>> rang = arr<P<O_rang5>>({});
-{ auto f149 = this->corps(); while (f149.suivant()) { double i = f149.valeur(); { if (((I)s->gaseous->d[(I)(i)] == 1LL)) { rang->push(({ auto o150 = neuf<O_rang5>(); o150->i = i; o150->d = (((((double)s->posX->d[(I)(i)] - cx)) * v->dx) + ((((double)s->posY->d[(I)(i)] - cy)) * v->dy)); o150; })); } } } }
+{ auto f174 = this->corps(); while (f174.suivant()) { double i = f174.valeur(); { if (((I)s->gaseous->d[(I)(i)] == 1LL)) { rang->push(({ auto o175 = neuf<O_rang5>(); o175->i = i; o175->d = (((((double)s->posX->d[(I)(i)] - cx)) * v->dx) + ((((double)s->posY->d[(I)(i)] - cy)) * v->dy)); o175; })); } } } }
 rang->sort([&](const P<O_rang5> &a, const P<O_rang5> &b) -> double { return (b->d - a->d); });
 I n = jsMin((rang->length() - 12LL), jsRound((double)((rang->length() * G->soufflePart))));
 double px = (double)(0LL);
@@ -7079,7 +8216,7 @@ if (((I)s->marque->d[i] == MARQUE_PART)) { s->marque->d[i] = MARQUE_RIEN; }
 } }
 if (this->ajouts->has(s_53)) { 
 double long_ = this->libre(cx, cy, v->dx, v->dy, G->courantLong);
-if ((long_ > 80LL)) { this->courants->push(({ auto o151 = neuf<O_Courant>(); o151->x = cx; o151->y = cy; o151->dx = v->dx; o151->dy = v->dy; o151->long_ = long_; o151->large = G->courantLarge; o151->reste = G->courantDuree; o151; })); }
+if ((long_ > 80LL)) { this->courants->push(({ auto o176 = neuf<O_Courant>(); o176->x = cx; o176->y = cy; o176->dx = v->dx; o176->dy = v->dy; o176->long_ = long_; o176->large = G->courantLarge; o176->reste = G->courantDuree; o176; })); }
 if ((this->courants->length() > 3LL)) { this->courants->shift(); }
 }
 s->updatePlayerStats();
@@ -7090,7 +8227,7 @@ void Gestes::majCourants(double dt) {
 P<FluidSim> s = this->sim;
 double eau = (1LL - mExp((double)((-6LL * dt))));
 double glace = (1LL - mExp((double)((-2.5 * dt))));
-{ auto f152 = this->courants; for (I i_f152 = 0; i_f152 < f152->taille(); i_f152++) { P<O_Courant> c = f152->elem(i_f152); { 
+{ auto f177 = this->courants; for (I i_f177 = 0; i_f177 < f177->taille(); i_f177++) { P<O_Courant> c = f177->elem(i_f177); { 
 c->reste -= dt;
 double f = jsMin((double)(1LL), (double)(((double)(c->reste) / (double)(0.6))));
 { I i = 0LL; for (; (i < s->count); i++) { 
@@ -7112,7 +8249,7 @@ this->courants = this->courants->filter([&](const P<O_Courant> &c) -> bool { ret
 void Gestes::aspire(double dt) { 
 P<FluidSim> s = this->sim;
 if (!this->entier(s_3)) { return; }
-auto d153 = s->stats; double centroidX = d153->centroidX; double centroidY = d153->centroidY; 
+auto d178 = s->stats; double centroidX = d178->centroidX; double centroidY = d178->centroidY; 
 double k = (1LL - mExp((double)((-6LL * dt))));
 { I i = 0LL; for (; (i < s->count); i++) { 
 if (((((I)s->kind->d[i] != KIND_FREE) || ((I)s->frozen->d[i] == 1LL)) || ((I)s->gaseous->d[i] == 1LL))) { continue; }
@@ -7148,45 +8285,49 @@ this->charge = (double)(0LL);
 return;
 }
 this->charge = jsMax((double)(0LL), (double)((this->charge + n)));
-if (((this->charge >= G->chargeGouttes) && (s->dashBudget < s->dashBudgetMax))) { 
-this->charge -= G->chargeGouttes;
+if (((this->charge >= this->plein()) && (s->dashBudget < s->dashBudgetMax))) { 
+this->charge -= this->plein();
 s->dashBudget++;
 }
-this->charge = jsMin((double)(this->charge), (double)(G->chargeGouttes));
+this->charge = jsMin((double)(this->charge), (double)(this->plein()));
 }
 
 P<Arr<double>> Gestes::surface(double epaisseur, double max) { if (estNul(max)) max = INFINI;
 P<FluidSim> s = this->sim;
-I R = 22LL;
+P<Volume> vol = s->vol;
+double R = (vrai(vol) ? (s->params->particleSpacing * 2.3) : (double)(22LL));
 P<JMap<double, P<Arr<double>>>> cases = neuf<JMap<double, P<Arr<double>>>>();
 auto cle = [&](double x, double y) -> double { return (double)(((jsFloor((double)(((double)(x) / (double)(R)))) * 65536LL) + jsFloor((double)(((double)(y) / (double)(R)))))); };
-P<Arr<double>> tous = ({ auto a154 = arr<double>({}); etale(a154, this->corps()); a154; });
-{ auto f155 = tous; for (I i_f155 = 0; i_f155 < f155->taille(); i_f155++) { double i = f155->elem(i_f155); { 
+P<Arr<double>> tous = ({ auto a179 = arr<double>({}); etale(a179, this->corps()); a179; });
+{ auto f180 = tous; for (I i_f180 = 0; i_f180 < f180->taille(); i_f180++) { double i = f180->elem(i_f180); { 
 double c = cle((double)s->posX->d[(I)(i)], (double)s->posY->d[(I)(i)]);
 P<Arr<double>> l = cases->get(c);
 if (vrai(l)) { l->push(i); } else { cases->set(c, arr<double>({i})); }
 } } }
-auto autour = [&](double i, double r, const Fn<bool(double, double, double)> &f) -> bool { 
-{ I ox = -1LL; for (; (ox <= 1LL); ox++) { { I oy = -1LL; for (; (oy <= 1LL); oy++) { { auto f156 = ({ P<Arr<double>> t157 = cases->get(cle(((double)s->posX->d[(I)(i)] + (ox * R)), ((double)s->posY->d[(I)(i)] + (oy * R)))); estNul(t157) ? P<Arr<double>>(arr<double>({})) : t157; }); for (I i_f156 = 0; i_f156 < f156->taille(); i_f156++) { double j = f156->elem(i_f156); { 
+auto autour = [&](double i, double r, const Fn<bool(double, double, double, double)> &f) -> bool { 
+{ I ox = -1LL; for (; (ox <= 1LL); ox++) { { I oy = -1LL; for (; (oy <= 1LL); oy++) { { auto f181 = ({ P<Arr<double>> t182 = cases->get(cle(((double)s->posX->d[(I)(i)] + (ox * R)), ((double)s->posY->d[(I)(i)] + (oy * R)))); estNul(t182) ? P<Arr<double>>(arr<double>({})) : t182; }); for (I i_f181 = 0; i_f181 < f181->taille(); i_f181++) { double j = f181->elem(i_f181); { 
 double dx = ((double)s->posX->d[(I)(j)] - (double)s->posX->d[(I)(i)]);
 double dy = ((double)s->posY->d[(I)(j)] - (double)s->posY->d[(I)(i)]);
-if ((((j != i) && (((dx * dx) + (dy * dy)) < (r * r))) && f(j, dx, dy))) { return true; }
+double dz = (vrai(vol) ? ((double)vol->posZ->d[(I)(j)] - (double)vol->posZ->d[(I)(i)]) : (double)(0LL));
+if ((((j != i) && ((((dx * dx) + (dy * dy)) + (dz * dz)) < (r * r))) && f(j, dx, dy, dz))) { return true; }
 } } } } } } }
 return false;
 };
 P<TA<uint8_t>> bord = neuf<TA<uint8_t>>(s->count);
 P<Arr<P<O_ecart>>> ecart = arr<P<O_ecart>>({});
-{ auto f158 = tous; for (I i_f158 = 0; i_f158 < f158->taille(); i_f158++) { double i = f158->elem(i_f158); { 
+{ auto f183 = tous; for (I i_f183 = 0; i_f183 < f183->taille(); i_f183++) { double i = f183->elem(i_f183); { 
 I n = 0LL;
 double sx = (double)(0LL);
 double sy = (double)(0LL);
-autour(i, (double)(R), [&](double _j, double dx, double dy) -> void { 
+double sz = (double)(0LL);
+autour(i, R, [&](double _j, double dx, double dy, double dz) -> void { 
 n++;
 sx += dx;
 sy += dy;
+sz += dz;
 });
-double e = ((n == 0LL) ? (double)(99LL) : ((double)(jsHypot((double)(sx), (double)(sy))) / (double)(n)));
-ecart->push(({ auto o159 = neuf<O_ecart>(); o159->i = i; o159->e = e; o159; }));
+double e = ((n == 0LL) ? (double)(99LL) : ((double)(((vrai(vol) ? jsHypot((double)(sx), (double)(sy), (double)(sz)) : jsHypot((double)(sx), (double)(sy))))) / (double)(n)));
+ecart->push(({ auto o184 = neuf<O_ecart>(); o184->i = i; o184->e = e; o184; }));
 if ((e > (R * 0.24))) { bord->d[(I)(i)] = 1LL; }
 } } }
 P<Arr<P<O_ecart>>> out = ecart->filter([&](const P<O_ecart> &_p0) -> bool { double i = _p0->i; return (((I)bord->d[(I)(i)] == 1LL) || autour(i, epaisseur, [&](double j) -> bool { return ((I)bord->d[(I)(j)] == 1LL); })); });
@@ -7201,7 +8342,7 @@ I n = jsRound((double)(((s->playerCount * G->muePart) * s->vaporTollFactor)));
 P<Arr<double>> ids = this->surface(G->coqueEpaisseur, (double)(n));
 if ((ids->length() < 12LL)) { return false; }
 I numero = this->numero++;
-{ auto f160 = ids; for (I i_f160 = 0; i_f160 < f160->taille(); i_f160++) { double i = f160->elem(i_f160); { 
+{ auto f185 = ids; for (I i_f185 = 0; i_f185 < f185->taille(); i_f185++) { double i = f185->elem(i_f185); { 
 s->kind->d[(I)(i)] = KIND_FREE;
 s->duCorps->d[(I)(i)] = 1LL;
 s->marque->d[(I)(i)] = MARQUE_FIGE;
@@ -7210,7 +8351,7 @@ s->playerCount--;
 } } }
 s->iceDirty = true;
 s->corpsDansFige = numero;
-this->blocs->push(({ auto o161 = neuf<O_ObstacleBox>(); o161->numero = numero; o161->sorte = s_54; o161->minX = (double)(0LL); o161->minY = (double)(0LL); o161->maxX = (double)(0LL); o161->maxY = (double)(0LL); o161->n = (double)(0LL); o161; }));
+this->blocs->push(({ auto o186 = neuf<O_ObstacleBox>(); o186->numero = numero; o186->sorte = s_54; o186->minX = (double)(0LL); o186->minY = (double)(0LL); o186->maxX = (double)(0LL); o186->maxY = (double)(0LL); o186->n = (double)(0LL); o186; }));
 s->transfoVapeur(true);
 s->updatePlayerStats();
 this->majBlocs();
@@ -7224,12 +8365,12 @@ if (this->entier(s_3, 0.3)) { return false; }
 this->rangeBras();
 this->finAncrage();
 s->updatePlayerStats();
-{ auto f162 = this->corps(); while (f162.suivant()) { double i = f162.valeur(); { 
+{ auto f187 = this->corps(); while (f187.suivant()) { double i = f187.valeur(); { 
 s->frozen->d[(I)(i)] = 0LL;
 s->frost->d[(I)(i)] = 0LL;
 s->welded->d[(I)(i)] = 0LL;
 } } }
-{ auto f163 = this->surface(G->coqueEpaisseur); for (I i_f163 = 0; i_f163 < f163->taille(); i_f163++) { double i = f163->elem(i_f163); { 
+{ auto f188 = this->surface(G->coqueEpaisseur); for (I i_f188 = 0; i_f188 < f188->taille(); i_f188++) { double i = f188->elem(i_f188); { 
 s->marque->d[(I)(i)] = MARQUE_COQUE;
 s->frost->d[(I)(i)] = 1LL;
 s->frozen->d[(I)(i)] = 1LL;
@@ -7238,13 +8379,13 @@ s->gaseous->d[(I)(i)] = 0LL;
 } } }
 if ((sorte == s_6)) { 
 P<Arr<P<O_c>>> c = arr<P<O_c>>({});
-{ auto f164 = this->corps(); while (f164.suivant()) { double i = f164.valeur(); { if (((I)s->marque->d[(I)(i)] != MARQUE_COQUE)) { c->push(({ auto o165 = neuf<O_c>(); o165->i = i; o165->d = jsHypot((double)(((double)s->posX->d[(I)(i)] - s->stats->centroidX)), (double)(((double)s->posY->d[(I)(i)] - s->stats->centroidY))); o165; })); } } } }
+{ auto f189 = this->corps(); while (f189.suivant()) { double i = f189.valeur(); { if (((I)s->marque->d[(I)(i)] != MARQUE_COQUE)) { c->push(({ auto o190 = neuf<O_c>(); o190->i = i; o190->d = (vrai(s->vol) ? jsHypot((double)(((double)s->posX->d[(I)(i)] - s->stats->centroidX)), (double)(((double)s->posY->d[(I)(i)] - s->stats->centroidY)), (double)((double)s->vol->posZ->d[(I)(i)])) : jsHypot((double)(((double)s->posX->d[(I)(i)] - s->stats->centroidX)), (double)(((double)s->posY->d[(I)(i)] - s->stats->centroidY)))); o190; })); } } } }
 c->sort([&](const P<O_c> &a, const P<O_c> &b) -> double { return (a->d - b->d); });
-{ auto f166 = c->slice(0LL, jsRound((double)((s->playerCount * G->capsuleGaz)))); for (I i_f166 = 0; i_f166 < f166->taille(); i_f166++) { auto e_f166 = f166->elem(i_f166); double i = e_f166->i;  { s->marque->d[(I)(i)] = MARQUE_COEUR; } } }
+{ auto f191 = c->slice(0LL, jsRound((double)((s->playerCount * G->capsuleGaz)))); for (I i_f191 = 0; i_f191 < f191->taille(); i_f191++) { auto e_f191 = f191->elem(i_f191); double i = e_f191->i;  { s->marque->d[(I)(i)] = MARQUE_COEUR; } } }
 }
 s->iceDirty = true;
 s->abrite = true;
-this->abri = ({ auto o167 = neuf<O_abri>(); o167->sorte = sorte; o167->vx = s->stats->velX; o167->vy = s->stats->velY; o167->jet = (double)(0LL); o167->age = (double)(0LL); o167; });
+this->abri = ({ auto o192 = neuf<O_abri>(); o192->sorte = sorte; o192->vx = s->stats->velX; o192->vy = s->stats->velY; o192->jet = (double)(0LL); o192->age = (double)(0LL); o192; });
 return true;
 }
 
@@ -7278,7 +8419,7 @@ if (!vrai(v)) { return true; }
 double best = (double)(-1LL);
 double bd = -INFINI;
 double bordD = (double)(0LL);
-{ auto f168 = this->corps(); while (f168.suivant()) { double i = f168.valeur(); { 
+{ auto f193 = this->corps(); while (f193.suivant()) { double i = f193.valeur(); { 
 double d = (((((double)s->posX->d[(I)(i)] - s->stats->centroidX)) * v->dx) + ((((double)s->posY->d[(I)(i)] - s->stats->centroidY)) * v->dy));
 if ((d > bordD)) { bordD = d; }
 if ((((I)s->frozen->d[(I)(i)] == 1LL) || ((I)s->gaseous->d[(I)(i)] == 1LL))) { continue; }
@@ -7300,6 +8441,7 @@ s->velX->d[(I)(best)] = nx;
 s->velY->d[(I)(best)] = ny;
 s->posX->d[(I)(best)] = (s->stats->centroidX + (v->dx * ((bordD + 16LL))));
 s->posY->d[(I)(best)] = (s->stats->centroidY + (v->dy * ((bordD + 16LL))));
+if (vrai(s->vol)) { s->vol->pose(best, (double)(0LL)); }
 s->kind->d[(I)(best)] = KIND_FREE;
 s->marque->d[(I)(best)] = MARQUE_RIEN;
 s->cooldown->d[(I)(best)] = (p->reabsorbCooldown * s->reabsorbFactor);
@@ -7323,7 +8465,7 @@ I c = 0LL;
 double cx = (double)(0LL);
 double cy = (double)(0LL);
 I n = 0LL;
-{ auto f169 = this->corps(); while (f169.suivant()) { double i = f169.valeur(); { 
+{ auto f194 = this->corps(); while (f194.suivant()) { double i = f194.valeur(); { 
 if (((I)s->marque->d[(I)(i)] == MARQUE_COQUE)) { 
 c++;
 cx += (double)s->velX->d[(I)(i)];
@@ -7337,13 +8479,14 @@ cy /= (double)(c);
 double ix = ((double)((((s->stats->velX * n) - (cx * c)))) / (double)(((n - c))));
 double iy = ((double)((((s->stats->velY * n) - (cy * c)))) / (double)(((n - c))));
 double k = 0.3;
-{ auto f170 = this->corps(); while (f170.suivant()) { double i = f170.valeur(); { 
+{ auto f195 = this->corps(); while (f195.suivant()) { double i = f195.valeur(); { 
 bool coque = ((I)s->marque->d[(I)(i)] == MARQUE_COQUE);
 s->velX->d[(I)(i)] += (((s->stats->velX - ((coque ? cx : ix)))) * k);
 s->velY->d[(I)(i)] += (((s->stats->velY - ((coque ? cy : iy)))) * k);
 if (((I)s->marque->d[(I)(i)] == MARQUE_COEUR)) { 
 s->velX->d[(I)(i)] += ((((s->stats->centroidX - (double)s->posX->d[(I)(i)])) * 6LL) * dt);
 s->velY->d[(I)(i)] += ((((s->stats->centroidY - (double)s->posY->d[(I)(i)])) * 6LL) * dt);
+if (vrai(s->vol)) { s->vol->velZ->d[(I)(i)] -= (((double)s->vol->posZ->d[(I)(i)] * 6LL) * dt); }
 }
 } } }
 a->vx += (((s->stats->velX - a->vx)) * jsMin((double)(1LL), (double)((40LL * dt))));
@@ -7354,9 +8497,9 @@ bool Gestes::precipite(double x, double y) {
 P<FluidSim> s = this->sim;
 if ((!this->ajouts->has(s_55) || !this->entier(s_3))) { return false; }
 P<O_vers> v = this->vers(x, y);
-auto d171 = s->stats; double centroidX = d171->centroidX; double centroidY = d171->centroidY; double velX = d171->velX; double velY = d171->velY; 
+auto d196 = s->stats; double centroidX = d196->centroidX; double centroidY = d196->centroidY; double velX = d196->velX; double velY = d196->velY; 
 double d = (vrai(v) ? this->libre(centroidX, centroidY, v->dx, v->dy, jsMin((double)(v->d), (double)(G->precipPortee))) : (double)(0LL));
-this->precip = ({ auto o172 = neuf<O_precip>(); o172->t = G->precipDuree; o172->x = (centroidX + ((vrai(v) ? (v->dx * d) : (double)(0LL)))); o172->y = (centroidY + ((vrai(v) ? (v->dy * d) : (double)(0LL)))); o172->vx = velX; o172->vy = velY; o172; });
+this->precip = ({ auto o197 = neuf<O_precip>(); o197->t = G->precipDuree; o197->x = (centroidX + ((vrai(v) ? (v->dx * d) : (double)(0LL)))); o197->y = (centroidY + ((vrai(v) ? (v->dy * d) : (double)(0LL)))); o197->vx = velX; o197->vy = velY; o197; });
 return true;
 }
 
@@ -7368,11 +8511,11 @@ p->x += (p->vx * dt);
 p->y += (p->vy * dt);
 double k = (1LL - mExp((double)((-14LL * dt))));
 double rc = (s->rayonCompact() * 0.9);
-{ auto f173 = this->corps(); while (f173.suivant()) { double i = f173.valeur(); { 
+{ auto f198 = this->corps(); while (f198.suivant()) { double i = f198.valeur(); { 
 if (((I)s->frozen->d[(I)(i)] == 1LL)) { continue; }
 double dx = (p->x - (double)s->posX->d[(I)(i)]);
 double dy = (p->y - (double)s->posY->d[(I)(i)]);
-double d = ({ double t174 = jsHypot((double)(dx), (double)(dy)); vrai(t174) ? t174 : double((double)(1LL)); });
+double d = ({ double t199 = jsHypot((double)(dx), (double)(dy)); vrai(t199) ? t199 : double((double)(1LL)); });
 double v = ((d > rc) ? ((double)(jsMin((double)(900LL), (double)((((d - (rc * 0.7))) * 7LL)))) / (double)(d)) : (double)(0LL));
 s->velX->d[(I)(i)] += ((((p->vx + (dx * v)) - (double)s->velX->d[(I)(i)])) * k);
 s->velY->d[(I)(i)] += ((((p->vy + (dy * v)) - (double)s->velY->d[(I)(i)])) * k);
@@ -7416,7 +8559,7 @@ void Gestes::apresPas() {
 P<FluidSim> s = this->sim;
 if ((this->fissures > 0LL)) { 
 bool gele = false;
-{ auto f175 = this->corps(); while (f175.suivant()) { double i = f175.valeur(); { if (((I)s->frozen->d[(I)(i)] == 1LL)) { 
+{ auto f200 = this->corps(); while (f200.suivant()) { double i = f200.valeur(); { if (((I)s->frozen->d[(I)(i)] == 1LL)) { 
 gele = true;
 break;
 } } } }
@@ -7437,18 +8580,18 @@ this->viseX = (double)(0LL);
 this->viseY = (double)(0LL);
 this->numero = 1LL;
 this->boulet = (double)(0LL);
-this->bras = ({ auto o97 = neuf<O_bras>(); o97->actif = false; o97->L = (double)(0LL); o97->dx = (double)(1LL); o97->dy = (double)(0LL); o97->n = (double)(0LL); o97->accroche = false; o97->ax = (double)(0LL); o97->ay = (double)(0LL); o97->servi = false; o97; });
+this->bras = ({ auto o122 = neuf<O_bras>(); o122->actif = false; o122->L = (double)(0LL); o122->dx = (double)(1LL); o122->dy = (double)(0LL); o122->n = (double)(0LL); o122->accroche = false; o122->ax = (double)(0LL); o122->ay = (double)(0LL); o122->servi = false; o122; });
 this->colles = false;
-this->part = ({ auto o98 = neuf<O_part>(); o98->posee = false; o98->x = (double)(0LL); o98->y = (double)(0LL); o98->n = (double)(0LL); o98->rappel_ = (double)(0LL); o98; });
+this->part = ({ auto o123 = neuf<O_part>(); o123->posee = false; o123->x = (double)(0LL); o123->y = (double)(0LL); o123->n = (double)(0LL); o123->rappel_ = (double)(0LL); o123; });
 this->fissures = 0LL;
-this->crampon = ({ auto o99 = neuf<O_crampon>(); o99->pris = false; o99->vitesse = (double)(0LL); o99->repos = (double)(0LL); o99; });
+this->crampon = ({ auto o124 = neuf<O_crampon>(); o124->pris = false; o124->vitesse = (double)(0LL); o124->repos = (double)(0LL); o124; });
 this->vitesseAvant = (double)(0LL);
-this->dash = ({ auto o100 = neuf<O_dash>(); o100->t = (double)(0LL); o100->vire = false; o100; });
+this->dash = ({ auto o125 = neuf<O_dash>(); o125->t = (double)(0LL); o125->vire = false; o125; });
 this->bues = 0LL;
 this->charge = (double)(0LL);
-this->abri = ({ auto o101 = neuf<O_abri>(); o101->sorte = Str(nul); o101->vx = (double)(0LL); o101->vy = (double)(0LL); o101->jet = (double)(0LL); o101->age = (double)(0LL); o101; });
-this->precip = ({ auto o102 = neuf<O_precip>(); o102->t = (double)(0LL); o102->x = (double)(0LL); o102->y = (double)(0LL); o102->vx = (double)(0LL); o102->vy = (double)(0LL); o102; });
-this->ancre = ({ auto o103 = neuf<O_ancre>(); o103->actif = false; o103->vu = false; o103->x = (double)(0LL); o103->y = (double)(0LL); o103->vx = (double)(0LL); o103->vy = (double)(0LL); o103->refuse = false; o103; });
+this->abri = ({ auto o126 = neuf<O_abri>(); o126->sorte = Str(nul); o126->vx = (double)(0LL); o126->vy = (double)(0LL); o126->jet = (double)(0LL); o126->age = (double)(0LL); o126; });
+this->precip = ({ auto o127 = neuf<O_precip>(); o127->t = (double)(0LL); o127->x = (double)(0LL); o127->y = (double)(0LL); o127->vx = (double)(0LL); o127->vy = (double)(0LL); o127; });
+this->ancre = ({ auto o128 = neuf<O_ancre>(); o128->actif = false; o128->vu = false; o128->x = (double)(0LL); o128->y = (double)(0LL); o128->vx = (double)(0LL); o128->vy = (double)(0LL); o128->refuse = false; o128; });
  }
 
 void FiltreBoites::segment(double ox, double oy, double dx, double dy) { 
@@ -7490,55 +8633,55 @@ this->cand = arr<double>({});
 this->tIn = arr<double>({});
 this->tOut = arr<double>({});
 this->n = 0LL;
-this->scratch = ({ auto o176 = neuf<O_out>(); o176->tIn = (double)(0LL); o176->tOut = (double)(0LL); o176; });
-{ auto f177 = boxes; for (I i_f177 = 0; i_f177 < f177->taille(); i_f177++) { P<O_ObstacleBox> b = f177->elem(i_f177); { 
+this->scratch = ({ auto o201 = neuf<O_out>(); o201->tIn = (double)(0LL); o201->tOut = (double)(0LL); o201; });
+{ auto f202 = boxes; for (I i_f202 = 0; i_f202 < f202->taille(); i_f202++) { P<O_ObstacleBox> b = f202->elem(i_f202); { 
 if (!absorbe(b)) { continue; }
 this->boites->push(b);
 this->env->push(enveloppeBoite(b, GONFLE_ENVELOPPE));
 this->miroir->push((b->material == MAT_MIROIR));
 } } }
-{ auto f178 = portesFermees; for (I i_f178 = 0; i_f178 < f178->taille(); i_f178++) { P<O_ObstacleBox> p = f178->elem(i_f178); { 
+{ auto f203 = portesFermees; for (I i_f203 = 0; i_f203 < f203->taille(); i_f203++) { P<O_ObstacleBox> p = f203->elem(i_f203); { 
 this->boites->push(p);
 this->env->push(enveloppeBoite(p, GONFLE_ENVELOPPE));
 this->miroir->push(false);
 } } } }
 
-P<O_SimParams> reglages3D(const P<O_SimParams> &base) { 
-return ({ auto o179 = neuf<O_SimParams>(); copie(*o179, *base); o179->recoilLocality = (double)(1LL); o179->recoilPortee = (double)(4LL); o179->ejectBille = (double)(6LL); o179->tensionForce = (double)(3000LL); o179->tensionPortee = (double)(56LL); o179; });
+P<O_SimParams> reglages3D(const P<O_SimParams> &base, double grains) { 
+return ({ auto o204 = neuf<O_SimParams>(); copie(*o204, *base); o204->relief = (double)(108LL); o204->grains = grains; o204->rayonBoule = (double)(100LL); o204->solverIterations = (double)(2LL); o204->xsphC = 0.07; o204->sCorrK = 0.17; o204->ejectRate = (base->ejectRate * 1.7); o204->epsilonLambda = 0.00003; o204->ejectBille = (3LL * grains); o204->ejectDuree = 0.07; o204->recoilRayon = (double)(60LL); o204->tensionForce = (double)(3000LL); o204->tensionPortee = (double)(56LL); o204->gasLinkFactor = 2.2; o204->hydrophilePull = (base->hydrophilePull * 0.5); o204; });
 }
 
 P<O_EtatVide> nouvelEtatVide() { 
-return ({ auto o180 = neuf<O_EtatVide>(); o180->expo = (double)(0LL); o180->dessus = false; o180->prise = false; o180->depuis_ = (double)(0LL); o180->oeilX = (double)(0LL); o180->oeilY = (double)(0LL); o180; });
+return ({ auto o205 = neuf<O_EtatVide>(); o205->expo = (double)(0LL); o205->dessus = false; o205->prise = false; o205->depuis_ = (double)(0LL); o205->oeilX = (double)(0LL); o205->oeilY = (double)(0LL); o205; });
 }
 
 P<O_LevelDef> niveauExpanse(const P<O_LevelDef> &level) { 
 if ((!vrai(level->structures) || (level->structures->length() == 0LL))) { return level; }
-return ({ auto o181 = neuf<O_LevelDef>(); copie(*o181, *level); o181->boxes = ({ auto a182 = arr<P<O_ObstacleBox>>({}); etale(a182, boxesDesStructures(level->structures)); etale(a182, level->boxes); a182; }); o181; });
+return ({ auto o206 = neuf<O_LevelDef>(); copie(*o206, *level); o206->boxes = ({ auto a207 = arr<P<O_ObstacleBox>>({}); etale(a207, boxesDesStructures(level->structures)); etale(a207, level->boxes); a207; }); o206; });
 }
 
 P<Arr<P<O_ObstacleBox>>> boxesDesStructures(const P<Arr<P<O_StructureDef>>> &structures) { 
 if ((!vrai(structures) || (structures->length() == 0LL))) { return arr<P<O_ObstacleBox>>({}); }
 P<Arr<P<O_ObstacleBox>>> out = arr<P<O_ObstacleBox>>({});
-{ auto f183 = structures; for (I i_f183 = 0; i_f183 < f183->taille(); i_f183++) { P<O_StructureDef> s = f183->elem(i_f183); { etale(out, boxesDeStructure(s, structures)); } } }
+{ auto f208 = structures; for (I i_f208 = 0; i_f208 < f208->taille(); i_f208++) { P<O_StructureDef> s = f208->elem(i_f208); { etale(out, boxesDeStructure(s, structures)); } } }
 return out;
 }
 
 P<Arr<P<O_ObstacleBox>>> boxesDeStructure(const P<O_StructureDef> &s, P<Arr<P<O_StructureDef>>> autres) { if (estNul(autres)) autres = arr<P<O_StructureDef>>({});
 if (!structureViable(s)) { return arr<P<O_ObstacleBox>>({}); }
-auto d184 = cotesOuverts(s, autres); double cotes = d184->cotes; double porte = d184->porte; 
+auto d209 = cotesOuverts(s, autres); double cotes = d209->cotes; double porte = d209->porte; 
 double petit = jsMin((double)(((double)(jsAbs((double)((s->maxX - s->minX)))) / (double)(2LL))), (double)(((double)(jsAbs((double)((s->maxY - s->minY)))) / (double)(2LL))));
-auto d185 = coquePack(({ auto o186 = neuf<O_r>(); o186->cotes = cotes; o186->chanfrein = ((s->type == STRUCT_COULOIR) ? (double)(0LL) : ({ double t187 = s->chanfrein; estNul(t187) ? double(CHANFREIN_DEFAUT) : t187; })); o186->ep = epaisseurDe(s); o186->porte = jsMax((double)(0LL), (double)(jsMin((double)(porte), (double)(((2LL * petit) - (2LL * epaisseurDe(s))))))); o186; })); double p0 = d185->p0; double p1 = d185->p1; 
+auto d210 = coquePack(({ auto o211 = neuf<O_r>(); o211->cotes = cotes; o211->chanfrein = ((s->type == STRUCT_COULOIR) ? (double)(0LL) : ({ double t212 = s->chanfrein; estNul(t212) ? double(CHANFREIN_DEFAUT) : t212; })); o211->ep = epaisseurDe(s); o211->porte = jsMax((double)(0LL), (double)(jsMin((double)(porte), (double)(((2LL * petit) - (2LL * epaisseurDe(s))))))); o211; })); double p0 = d210->p0; double p1 = d210->p1; 
 P<O_ObstacleBox> r = boiteRaccordee(s, autres);
-P<O_ObstacleBox> b = ({ auto o188 = neuf<O_ObstacleBox>(); copie(*o188, *r); o188->material = ({ double t189 = s->material; estNul(t189) ? double((double)(MAT_WALL)) : t189; }); o188->forme = (double)(FORME_COQUE); o188->p0 = p0; o188->p1 = p1; o188; });
+P<O_ObstacleBox> b = ({ auto o213 = neuf<O_ObstacleBox>(); copie(*o213, *r); o213->material = ({ double t214 = s->material; estNul(t214) ? double((double)(MAT_WALL)) : t214; }); o213->forme = (double)(FORME_COQUE); o213->p0 = p0; o213->p1 = p1; o213; });
 if (vrai(s->angle)) { b->angle = jsMax((double)(-180LL), (double)(jsMin((double)(180LL), (double)(s->angle)))); }
 if ((!estNul(s->skin) && (s->skin > 0LL))) { b->skin = s->skin; }
 P<Arr<P<O_ObstacleBox>>> out = arr<P<O_ObstacleBox>>({b});
 if (((s->type == STRUCT_COULOIR) && !estNul(s->bouchon))) { 
-auto d190 = demiInterieur(s); double hx = d190->hx; double hy = d190->hy; 
+auto d215 = demiInterieur(s); double hx = d215->hx; double hy = d215->hy; 
 double e = epaisseurDe(s);
 double axe = axeDe(s);
 P<O_centreDe> c = centreDe(s);
-P<O_ObstacleBox> lame = ((axe == 0LL) ? ({ auto o191 = neuf<O_ObstacleBox>(); o191->minX = (c->x - ((double)(e) / (double)(2LL))); o191->minY = (c->y - hy); o191->maxX = (c->x + ((double)(e) / (double)(2LL))); o191->maxY = (c->y + hy); o191->material = s->bouchon; o191; }) : ({ auto o192 = neuf<O_ObstacleBox>(); o192->minX = (c->x - hx); o192->minY = (c->y - ((double)(e) / (double)(2LL))); o192->maxX = (c->x + hx); o192->maxY = (c->y + ((double)(e) / (double)(2LL))); o192->material = s->bouchon; o192; }));
+P<O_ObstacleBox> lame = ((axe == 0LL) ? ({ auto o216 = neuf<O_ObstacleBox>(); o216->minX = (c->x - ((double)(e) / (double)(2LL))); o216->minY = (c->y - hy); o216->maxX = (c->x + ((double)(e) / (double)(2LL))); o216->maxY = (c->y + hy); o216->material = s->bouchon; o216; }) : ({ auto o217 = neuf<O_ObstacleBox>(); o217->minX = (c->x - hx); o217->minY = (c->y - ((double)(e) / (double)(2LL))); o217->maxX = (c->x + hx); o217->maxY = (c->y + ((double)(e) / (double)(2LL))); o217->material = s->bouchon; o217; }));
 if (vrai(s->angle)) { lame->angle = jsMax((double)(-180LL), (double)(jsMin((double)(180LL), (double)(s->angle)))); }
 out->push(lame);
 }
@@ -7554,14 +8697,14 @@ return ((w >= (4LL * PASSAGE_MIN)) && (h >= (4LL * PASSAGE_MIN)));
 P<O_cotesOuverts> cotesOuverts(const P<O_StructureDef> &s, const P<Arr<P<O_StructureDef>>> &autres) { 
 double hx = ((double)(jsAbs((double)((s->maxX - s->minX)))) / (double)(2LL));
 double hy = ((double)(jsAbs((double)((s->maxY - s->minY)))) / (double)(2LL));
-if (!estNul(s->ouvertures)) { return ({ auto o193 = neuf<O_cotesOuverts>(); o193->cotes = (double)(jsMax(0LL, jsMin(15LL, jsRound((double)(s->ouvertures))))); o193->porte = ({ double t194 = s->porte; estNul(t194) ? double(passageDe(s)) : t194; }); o193; }); }
-if ((s->type == STRUCT_COULOIR)) { return ({ auto o195 = neuf<O_cotesOuverts>(); o195->cotes = ((axeDe(s) == 0LL) ? (double)(((I)(int32_t)(I)(COQUE_EST) | (I)(int32_t)(I)(COQUE_OUEST))) : (double)(((I)(int32_t)(I)(COQUE_NORD) | (I)(int32_t)(I)(COQUE_SUD)))); o195->porte = ({ double t196 = s->porte; estNul(t196) ? double(passageDe(s)) : t196; }); o195; }); }
+if (!estNul(s->ouvertures)) { return ({ auto o218 = neuf<O_cotesOuverts>(); o218->cotes = (double)(jsMax(0LL, jsMin(15LL, jsRound((double)(s->ouvertures))))); o218->porte = ({ double t219 = s->porte; estNul(t219) ? double(passageDe(s)) : t219; }); o218; }); }
+if ((s->type == STRUCT_COULOIR)) { return ({ auto o220 = neuf<O_cotesOuverts>(); o220->cotes = ((axeDe(s) == 0LL) ? (double)(((I)(int32_t)(I)(COQUE_EST) | (I)(int32_t)(I)(COQUE_OUEST))) : (double)(((I)(int32_t)(I)(COQUE_NORD) | (I)(int32_t)(I)(COQUE_SUD)))); o220->porte = ({ double t221 = s->porte; estNul(t221) ? double(passageDe(s)) : t221; }); o220; }); }
 P<Arr<P<Arr<double>>>> faces = arr<P<Arr<double>>>({arr<double>({(double)(COQUE_NORD), (double)(0LL), hy}), arr<double>({(double)(COQUE_EST), hx, (double)(0LL)}), arr<double>({(double)(COQUE_SUD), (double)(0LL), -hy}), arr<double>({(double)(COQUE_OUEST), -hx, (double)(0LL)})});
 I cotes = 0LL;
 double porte = (double)(0LL);
-{ auto f197 = faces; for (I i_f197 = 0; i_f197 < f197->taille(); i_f197++) { auto e_f197 = f197->elem(i_f197); double bit = e_f197->at(0); double px = e_f197->at(1); double py = e_f197->at(2);  { 
+{ auto f222 = faces; for (I i_f222 = 0; i_f222 < f222->taille(); i_f222++) { auto e_f222 = f222->elem(i_f222); double bit = e_f222->at(0); double px = e_f222->at(1); double py = e_f222->at(2);  { 
 P<O_versMonde> m = versMonde(s, px, py);
-{ auto f198 = autres; for (I i_f198 = 0; i_f198 < f198->taille(); i_f198++) { P<O_StructureDef> o = f198->elem(i_f198); { 
+{ auto f223 = autres; for (I i_f223 = 0; i_f223 < f223->taille(); i_f223++) { P<O_StructureDef> o = f223->elem(i_f223); { 
 if (((o == s) || !structureViable(o))) { continue; }
 if (!dansLeVide(o, m->x, m->y)) { continue; }
 cotes = (I)(cotes) | (I)(bit);
@@ -7569,22 +8712,22 @@ porte = jsMax((double)(porte), (double)(passageDe(o)));
 break;
 } } }
 } } }
-return ({ auto o199 = neuf<O_cotesOuverts>(); o199->cotes = cotes; o199->porte = ({ double t200 = s->porte; estNul(t200) ? double(({ double t201 = porte; vrai(t201) ? t201 : double(passageDe(s)); })) : t200; }); o199; });
+return ({ auto o224 = neuf<O_cotesOuverts>(); o224->cotes = cotes; o224->porte = ({ double t225 = s->porte; estNul(t225) ? double(({ double t226 = porte; vrai(t226) ? t226 : double(passageDe(s)); })) : t225; }); o224; });
 }
 
 double passageDe(const P<O_StructureDef> &s) { 
-auto d202 = demiInterieur(s); double hx = d202->hx; double hy = d202->hy; 
+auto d227 = demiInterieur(s); double hx = d227->hx; double hy = d227->hy; 
 if ((s->type == STRUCT_COULOIR)) { return (2LL * jsMax((double)(0LL), (double)(jsMin((double)(hx), (double)(hy))))); }
 return (2LL * jsMax((double)(0LL), (double)(jsMin((double)(hx), (double)(hy)))));
 }
 
 P<O_demiInterieur> demiInterieur(const P<O_StructureDef> &s) { 
 double e = epaisseurDe(s);
-return ({ auto o203 = neuf<O_demiInterieur>(); o203->hx = (((double)(jsAbs((double)((s->maxX - s->minX)))) / (double)(2LL)) - e); o203->hy = (((double)(jsAbs((double)((s->maxY - s->minY)))) / (double)(2LL)) - e); o203; });
+return ({ auto o228 = neuf<O_demiInterieur>(); o228->hx = (((double)(jsAbs((double)((s->maxX - s->minX)))) / (double)(2LL)) - e); o228->hy = (((double)(jsAbs((double)((s->maxY - s->minY)))) / (double)(2LL)) - e); o228; });
 }
 
 double epaisseurDe(const P<O_StructureDef> &s) { 
-return borne((double)(jsRound((double)(({ double t204 = s->ep; estNul(t204) ? double((double)(EP_DEFAUT)) : t204; })))), (double)(EP_MIN), (double)(EP_MAX));
+return borne((double)(jsRound((double)(({ double t229 = s->ep; estNul(t229) ? double((double)(EP_DEFAUT)) : t229; })))), (double)(EP_MIN), (double)(EP_MAX));
 }
 
 double axeDe(const P<O_StructureDef> &s) { 
@@ -7599,15 +8742,15 @@ return versMondeBoite(s, px, py);
 P<O_versMonde> versMondeBoite(const P<O_StructureDef> &b, double ox, double oy) { 
 double cx = ((double)(((b->minX + b->maxX))) / (double)(2LL));
 double cy = ((double)(((b->minY + b->maxY))) / (double)(2LL));
-double rad = ((double)((((({ double t205 = b->angle; estNul(t205) ? double((double)(0LL)) : t205; })) * M_PI))) / (double)(180LL));
+double rad = ((double)((((({ double t230 = b->angle; estNul(t230) ? double((double)(0LL)) : t230; })) * M_PI))) / (double)(180LL));
 double co = mCos((double)(rad));
 double si = mSin((double)(rad));
-return ({ auto o206 = neuf<O_versMonde>(); o206->x = ((cx + (co * ox)) - (si * oy)); o206->y = ((cy + (si * ox)) + (co * oy)); o206; });
+return ({ auto o231 = neuf<O_versMonde>(); o231->x = ((cx + (co * ox)) - (si * oy)); o231->y = ((cy + (si * ox)) + (co * oy)); o231; });
 }
 
 bool dansLeVide(const P<O_StructureDef> &s, double x, double y) { 
 P<O_versLocal> p = versLocal(s, x, y);
-auto d207 = demiInterieur(s); double hx = d207->hx; double hy = d207->hy; 
+auto d232 = demiInterieur(s); double hx = d232->hx; double hy = d232->hy; 
 if (((hx <= 0LL) || (hy <= 0LL))) { return false; }
 double e = epaisseurDe(s);
 double marge = ((s->type == STRUCT_COULOIR) ? (e + 2LL) : (double)(0LL));
@@ -7619,26 +8762,26 @@ return ((jsAbs((double)(p->x)) < dx) && (jsAbs((double)(p->y)) < dy));
 
 P<O_versLocal> versLocal(const P<O_StructureDef> &s, double x, double y) { 
 P<O_centreDe> c = centreDe(s);
-double a = (-(({ double t208 = s->angle; estNul(t208) ? double((double)(0LL)) : t208; })) * RAD);
+double a = (-(({ double t233 = s->angle; estNul(t233) ? double((double)(0LL)) : t233; })) * RAD);
 double co = mCos((double)(a));
 double si = mSin((double)(a));
 double dx = (x - c->x);
 double dy = (y - c->y);
-return ({ auto o209 = neuf<O_versLocal>(); o209->x = ((co * dx) - (si * dy)); o209->y = ((si * dx) + (co * dy)); o209; });
+return ({ auto o234 = neuf<O_versLocal>(); o234->x = ((co * dx) - (si * dy)); o234->y = ((si * dx) + (co * dy)); o234; });
 }
 
 P<O_centreDe> centreDe(const P<O_StructureDef> &s) { 
-return ({ auto o210 = neuf<O_centreDe>(); o210->x = ((double)(((s->minX + s->maxX))) / (double)(2LL)); o210->y = ((double)(((s->minY + s->maxY))) / (double)(2LL)); o210; });
+return ({ auto o235 = neuf<O_centreDe>(); o235->x = ((double)(((s->minX + s->maxX))) / (double)(2LL)); o235->y = ((double)(((s->minY + s->maxY))) / (double)(2LL)); o235; });
 }
 
 P<O_ObstacleBox> coquePack(const P<O_r> &r) { 
 I cotes = jsMax(0LL, jsMin(15LL, jsRound((double)(r->cotes))));
 I ch = jsMax(0LL, jsMin(7LL, jsRound((double)(((((double)(r->chanfrein) / (double)(0.5))) * 7LL)))));
-return ({ auto o211 = neuf<O_ObstacleBox>(); o211->p0 = (double)((cotes + (16LL * ch))); o211->p1 = (bornePas(r->ep, (double)(COQUE_EP_PAS)) + (32LL * bornePas(r->porte, (double)(COQUE_PORTE_PAS)))); o211; });
+return ({ auto o236 = neuf<O_ObstacleBox>(); o236->p0 = (double)((cotes + (16LL * ch))); o236->p1 = (bornePas(r->ep, (double)(COQUE_EP_PAS)) + (32LL * bornePas(r->porte, (double)(COQUE_PORTE_PAS)))); o236; });
 }
 
 P<O_ObstacleBox> boiteRaccordee(const P<O_StructureDef> &s, const P<Arr<P<O_StructureDef>>> &autres) { 
-P<O_ObstacleBox> brut = ({ auto o212 = neuf<O_ObstacleBox>(); o212->minX = jsMin((double)(s->minX), (double)(s->maxX)); o212->minY = jsMin((double)(s->minY), (double)(s->maxY)); o212->maxX = jsMax((double)(s->minX), (double)(s->maxX)); o212->maxY = jsMax((double)(s->minY), (double)(s->maxY)); o212; });
+P<O_ObstacleBox> brut = ({ auto o237 = neuf<O_ObstacleBox>(); o237->minX = jsMin((double)(s->minX), (double)(s->maxX)); o237->minY = jsMin((double)(s->minY), (double)(s->maxY)); o237->maxX = jsMax((double)(s->minX), (double)(s->maxX)); o237->maxY = jsMax((double)(s->minY), (double)(s->maxY)); o237; });
 if ((((s->type != STRUCT_COULOIR) || (s->raccord == false)) || vrai(s->angle))) { return brut; }
 double axe = axeDe(s);
 P<O_centreDe> c = centreDe(s);
@@ -7647,7 +8790,7 @@ double haut = ((axe == 0LL) ? brut->maxX : brut->maxY);
 double travers = ((axe == 0LL) ? c->y : c->x);
 double a = bas;
 double b = haut;
-{ auto f213 = autres; for (I i_f213 = 0; i_f213 < f213->taille(); i_f213++) { P<O_StructureDef> o = f213->elem(i_f213); { 
+{ auto f238 = autres; for (I i_f238 = 0; i_f238 < f238->taille(); i_f238++) { P<O_StructureDef> o = f238->elem(i_f238); { 
 if ((((o == s) || vrai(o->angle)) || !structureViable(o))) { continue; }
 double e = epaisseurDessinee(o);
 double oBas = ((axe == 0LL) ? jsMin((double)(o->minX), (double)(o->maxX)) : jsMin((double)(o->minY), (double)(o->maxY)));
@@ -7660,22 +8803,30 @@ if (((oBas < bas) && (oHaut > bas))) { a = jsMax((double)(a), (double)((oHaut - 
 if (((oHaut > haut) && (oBas < haut))) { b = jsMin((double)(b), (double)((oBas + e))); }
 } } }
 if (((b - a) < (4LL * PASSAGE_MIN))) { return brut; }
-return ((axe == 0LL) ? ({ auto o214 = neuf<O_ObstacleBox>(); copie(*o214, *brut); o214->minX = a; o214->maxX = b; o214; }) : ({ auto o215 = neuf<O_ObstacleBox>(); copie(*o215, *brut); o215->minY = a; o215->maxY = b; o215; }));
+return ((axe == 0LL) ? ({ auto o239 = neuf<O_ObstacleBox>(); copie(*o239, *brut); o239->minX = a; o239->maxX = b; o239; }) : ({ auto o240 = neuf<O_ObstacleBox>(); copie(*o240, *brut); o240->minY = a; o240->maxY = b; o240; }));
 }
 
 double epaisseurDessinee(const P<O_StructureDef> &s) { 
-return coqueUnpack(coquePack(({ auto o216 = neuf<O_r>(); o216->cotes = (double)(0LL); o216->chanfrein = (double)(0LL); o216->ep = epaisseurDe(s); o216->porte = (double)(0LL); o216; })))->ep;
+return coqueUnpack(coquePack(({ auto o241 = neuf<O_r>(); o241->cotes = (double)(0LL); o241->chanfrein = (double)(0LL); o241->ep = epaisseurDe(s); o241->porte = (double)(0LL); o241; })))->ep;
 }
 
 P<O_coqueUnpack> coqueUnpack(const P<O_ObstacleBox> &b) { 
-I p0 = jsMax(0LL, jsRound((double)(({ double t217 = b->p0; estNul(t217) ? double((double)(0LL)) : t217; }))));
-I p1 = jsMax(0LL, jsRound((double)(({ double t218 = b->p1; estNul(t218) ? double((double)(0LL)) : t218; }))));
-return ({ auto o219 = neuf<O_coqueUnpack>(); o219->cotes = (double)((p0 % 16LL)); o219->chanfrein = (((jsFloor((double)(((double)(p0) / (double)(16LL)))) % 8LL)) * (((double)(0.5) / (double)(7LL)))); o219->ep = (double)((((p1 % 32LL)) * COQUE_EP_PAS)); o219->porte = (double)((jsFloor((double)(((double)(p1) / (double)(32LL)))) * COQUE_PORTE_PAS)); o219; });
+I p0 = jsMax(0LL, jsRound((double)(({ double t242 = b->p0; estNul(t242) ? double((double)(0LL)) : t242; }))));
+I p1 = jsMax(0LL, jsRound((double)(({ double t243 = b->p1; estNul(t243) ? double((double)(0LL)) : t243; }))));
+return ({ auto o244 = neuf<O_coqueUnpack>(); o244->cotes = (double)((p0 % 16LL)); o244->chanfrein = (((jsFloor((double)(((double)(p0) / (double)(16LL)))) % 8LL)) * (((double)(0.5) / (double)(7LL)))); o244->ep = (double)((((p1 % 32LL)) * COQUE_EP_PAS)); o244->porte = (double)((jsFloor((double)(((double)(p1) / (double)(32LL)))) * COQUE_PORTE_PAS)); o244; });
+}
+
+P<O_SimParams> enVolume(const P<O_SimParams> &p) { 
+double g = jsMax((double)(1LL), (double)(p->grains));
+double v = ((double)(((((((((double)(4LL) / (double)(3LL))) * M_PI) * p->rayonBoule) * p->rayonBoule) * p->rayonBoule))) / (double)(((900LL * g))));
+double s = mCbrt((double)((v * M_SQRT2)));
+double h = (s * 1.72);
+return ({ auto o245 = neuf<O_SimParams>(); copie(*o245, *p); o245->particleSpacing = s; o245->kernelRadius = h; o245->ejectRate = (p->ejectRate * g); o245->heatLossRate = (p->heatLossRate * g); o245->gasIdleLossRate = (p->gasIdleLossRate * g); o245->recondRate = (p->recondRate * g); o245->litersPerParticle = ((double)(p->litersPerParticle) / (double)(g)); o245; });
 }
 
 P<Arr<Str>> cartesActives(const P<Arr<Str>> &tenues, const P<Arr<Str>> &imposees) { 
 P<Arr<Str>> out = tenues->slice();
-{ auto f220 = ({ P<Arr<Str>> t221 = imposees; estNul(t221) ? P<Arr<Str>>(arr<Str>({})) : t221; }); for (I i_f220 = 0; i_f220 < f220->taille(); i_f220++) { Str id = f220->elem(i_f220); { if (!out->includes(id)) { out->push(id); } } } }
+{ auto f246 = ({ P<Arr<Str>> t247 = imposees; estNul(t247) ? P<Arr<Str>>(arr<Str>({})) : t247; }); for (I i_f246 = 0; i_f246 < f246->taille(); i_f246++) { Str id = f246->elem(i_f246); { if (!out->includes(id)) { out->push(id); } } } }
 return out;
 }
 
@@ -7685,15 +8836,28 @@ double c = (std::isfinite((double)(bonusCartes)) ? jsMax((double)(0LL), (double)
 return jsMin((double)(GLACE_TIR_PART_MAX), (double)((b + c)));
 }
 
+double densiteRepos(double h, double s, double poly6) { 
+double h2 = (h * h);
+double a = (s * M_SQRT2);
+I n = (jsCeil((double)(((double)(h) / (double)(((a * 0.5)))))) + 1LL);
+double d = (double)(0LL);
+{ I i = -n; for (; (i <= n); i++) { { I j = -n; for (; (j <= n); j++) { { I k = -n; for (; (k <= n); k++) { 
+if (((((I)(int32_t)(I)((((i + j) + k))) & (I)(int32_t)(I)(1LL))) != 0LL)) { continue; }
+double r2 = (((((((i * i) + (j * j)) + (k * k))) * a) * a) * 0.25);
+if ((r2 < h2)) { d += (((poly6 * ((h2 - r2))) * ((h2 - r2))) * ((h2 - r2))); }
+} } } } } }
+return d;
+}
+
 P<O_Kernels> makeKernels(double h) { 
 double h2 = (h * h);
 double poly6Coeff = ((double)(4LL) / (double)(((M_PI * mPow((double)(h), (double)(8LL))))));
 double spikyGradCoeff = ((double)(-30LL) / (double)(((M_PI * mPow((double)(h), (double)(5LL))))));
-return ({ auto o222 = neuf<O_Kernels>(); o222->h = h; o222->h2 = h2; o222->poly6Coeff = poly6Coeff; o222->spikyGradCoeff = spikyGradCoeff; o222->w = [=](double r2) mutable -> double { 
+return ({ auto o248 = neuf<O_Kernels>(); o248->h = h; o248->h2 = h2; o248->poly6Coeff = poly6Coeff; o248->spikyGradCoeff = spikyGradCoeff; o248->w = [=](double r2) mutable -> double { 
 if ((r2 >= h2)) { return (double)(0LL); }
 double t = (h2 - r2);
 return (((poly6Coeff * t) * t) * t);
-}; o222; });
+}; o248; });
 }
 
 double computeRestDensity(double h, double spacing) { 
@@ -7725,7 +8889,7 @@ double h = (b->maxY - b->minY);
 bool horiz = conduiteHoriz(w, h, (b)->sens);
 P<O_famille> f = famille(b->material);
 P<Arr<P<Arr<double>>>> pieces = f->pieces((horiz ? w : h), (horiz ? h : w), bouts);
-return ({ auto o223 = neuf<O_ObstacleBox>(); copie(*o223, *b); o223->forme = f->forme; o223->pieces = pieces; if (vrai(bouts)) { o223->bouts = bouts; } else {  } o223; });
+return ({ auto o249 = neuf<O_ObstacleBox>(); copie(*o249, *b); o249->forme = f->forme; o249->pieces = pieces; if (vrai(bouts)) { o249->bouts = bouts; } else {  } o249; });
 }
 
 bool aPieces(const P<O_ObstacleBox> &b) { 
@@ -7745,9 +8909,9 @@ double cy = ((double)(((b->minY + b->maxY))) / (double)(2LL));
 I e = 3LL;
 double flanc = (((((b->material == MAT_CHAUD) ? CHAUDIERE->corps : CONDUITE->tuyau)) * T) * 0.9);
 I bouts = 0LL;
-{ auto f224 = arr<P<Arr<double>>>({arr<double>({(double)(BOUT_MUR_NEG), (double)(-1LL)}), arr<double>({(double)(BOUT_MUR_POS), (double)(1LL)})}); for (I i_f224 = 0; i_f224 < f224->taille(); i_f224++) { auto e_f224 = f224->elem(i_f224); double bit = e_f224->at(0); double signe = e_f224->at(1);  { 
+{ auto f250 = arr<P<Arr<double>>>({arr<double>({(double)(BOUT_MUR_NEG), (double)(-1LL)}), arr<double>({(double)(BOUT_MUR_POS), (double)(1LL)})}); for (I i_f250 = 0; i_f250 < f250->taille(); i_f250++) { auto e_f250 = f250->elem(i_f250); double bit = e_f250->at(0); double signe = e_f250->at(1);  { 
 bool plein = true;
-{ auto f225 = arr<double>({(double)(0LL), -flanc, flanc}); for (I i_f225 = 0; i_f225 < f225->taille(); i_f225++) { double t = f225->elem(i_f225); { 
+{ auto f251 = arr<double>({(double)(0LL), -flanc, flanc}); for (I i_f251 = 0; i_f251 < f251->taille(); i_f251++) { double t = f251->elem(i_f251); { 
 double x = (horiz ? ((signe < 0LL) ? (b->minX - e) : (b->maxX + e)) : (cx + t));
 double y = (horiz ? (cy + t) : ((signe < 0LL) ? (b->minY - e) : (b->maxY + e)));
 if (!dansLeMur(x, y, b, boxes, bornes)) { 
@@ -7773,7 +8937,7 @@ return ((L < (CHAUDIERE->seuilCompacte * T)) ? s_58 : s_59);
 
 bool dansLeMur(double x, double y, const P<O_ObstacleBox> &soi, const P<Arr<P<O_ObstacleBox>>> &boxes, const P<O_Bounds> &bornes) { 
 if ((vrai(bornes) && ((((x < bornes->minX) || (x > bornes->maxX)) || (y < bornes->minY)) || (y > bornes->maxY)))) { return true; }
-{ auto f226 = boxes; for (I i_f226 = 0; i_f226 < f226->taille(); i_f226++) { P<O_ObstacleBox> o = f226->elem(i_f226); { 
+{ auto f252 = boxes; for (I i_f252 = 0; i_f252 < f252->taille(); i_f252++) { P<O_ObstacleBox> o = f252->elem(i_f252); { 
 if (((o == soi) || sansPhysique(o->material))) { continue; }
 P<O_ObstacleBox> f = (aPieces(o) ? tronconSur(o) : o);
 if (dansForme(f, x, y)) { return true; }
@@ -7782,13 +8946,13 @@ return false;
 }
 
 P<O_ObstacleBox> tronconSur(const P<O_ObstacleBox> &o) { 
-return ({ auto o227 = neuf<O_ObstacleBox>(); copie(*o227, *o); o227->forme = famille(o->material)->forme; o227->bouts = (double)(((I)(int32_t)(I)(BOUT_MUR_NEG) | (I)(int32_t)(I)(BOUT_MUR_POS))); o227; });
+return ({ auto o253 = neuf<O_ObstacleBox>(); copie(*o253, *o); o253->forme = famille(o->material)->forme; o253->bouts = (double)(((I)(int32_t)(I)(BOUT_MUR_NEG) | (I)(int32_t)(I)(BOUT_MUR_POS))); o253; });
 }
 
 P<O_famille> famille(double material) { 
-if ((material == MAT_CHAUD)) { return ({ auto o228 = neuf<O_famille>(); o228->forme = (double)(FORME_CHAUDIERE); o228->pieces = Fn<P<Arr<P<Arr<double>>>>(double, double, double)>(piecesChaudiere, (const void *)&piecesChaudiere); o228; }); }
-if ((material == MAT_SURCHAUFFEUR)) { return ({ auto o229 = neuf<O_famille>(); o229->forme = (double)(FORME_SURCHAUFFEUR); o229->pieces = Fn<P<Arr<P<Arr<double>>>>(double, double, double)>(piecesSurchauffeur, (const void *)&piecesSurchauffeur); o229; }); }
-return ({ auto o230 = neuf<O_famille>(); o230->forme = (double)(FORME_CONDUITE); o230->pieces = Fn<P<Arr<P<Arr<double>>>>(double, double, double)>(piecesConduite, (const void *)&piecesConduite); o230; });
+if ((material == MAT_CHAUD)) { return ({ auto o254 = neuf<O_famille>(); o254->forme = (double)(FORME_CHAUDIERE); o254->pieces = Fn<P<Arr<P<Arr<double>>>>(double, double, double)>(piecesChaudiere, (const void *)&piecesChaudiere); o254; }); }
+if ((material == MAT_SURCHAUFFEUR)) { return ({ auto o255 = neuf<O_famille>(); o255->forme = (double)(FORME_SURCHAUFFEUR); o255->pieces = Fn<P<Arr<P<Arr<double>>>>(double, double, double)>(piecesSurchauffeur, (const void *)&piecesSurchauffeur); o255; }); }
+return ({ auto o256 = neuf<O_famille>(); o256->forme = (double)(FORME_CONDUITE); o256->pieces = Fn<P<Arr<P<Arr<double>>>>(double, double, double)>(piecesConduite, (const void *)&piecesConduite); o256; });
 }
 
 P<Arr<P<Arr<double>>>> piecesChaudiere(double L, double T, double bouts) { 
@@ -7804,17 +8968,17 @@ if (neg) { out->push(arr<double>({(((double)(-L) / (double)(2LL)) + (de * T)), (
 };
 if ((mode == s_59)) { 
 P<Arr<P<Arr<double>>>> out = arr<P<Arr<double>>>({arr<double>({(((double)(-L) / (double)(2LL)) + (C->capotCourtCapot->at(0LL) * T)), (((double)(L) / (double)(2LL)) - (C->capotCourtCapot->at(0LL) * T)), (C->corps * T)})});
-{ auto f231 = arr<P<Arr<double>>>({C->capotCourtCapot, C->capotCourtChanfrein}); for (I i_f231 = 0; i_f231 < f231->taille(); i_f231++) { auto e_f231 = f231->elem(i_f231); double de = e_f231->at(0); double a = e_f231->at(1); double e = e_f231->at(2);  { deux(de, a, e, out, true, true); } } }
+{ auto f257 = arr<P<Arr<double>>>({C->capotCourtCapot, C->capotCourtChanfrein}); for (I i_f257 = 0; i_f257 < f257->taille(); i_f257++) { auto e_f257 = f257->elem(i_f257); double de = e_f257->at(0); double a = e_f257->at(1); double e = e_f257->at(2);  { deux(de, a, e, out, true, true); } } }
 return out;
 }
 P<O_finsChaudiere> fin = finsChaudiere(bouts);
 auto retrait = [&](double f) -> double { return ((((f == 0LL) ? (double)(0LL) : ((f == 1LL) ? C->capotCourtCapot->at(0LL) : C->capot->at(0LL)))) * T); };
 P<Arr<P<Arr<double>>>> out = arr<P<Arr<double>>>({arr<double>({(((double)(-L) / (double)(2LL)) + retrait(fin->neg)), (((double)(L) / (double)(2LL)) - retrait(fin->pos)), (C->corps * T)})});
-{ auto f232 = arr<P<Arr<double>>>({C->capot, C->chanfrein, C->boitier, C->cable, C->plaque}); for (I i_f232 = 0; i_f232 < f232->taille(); i_f232++) { auto e_f232 = f232->elem(i_f232); double de = e_f232->at(0); double a = e_f232->at(1); double e = e_f232->at(2);  { 
+{ auto f258 = arr<P<Arr<double>>>({C->capot, C->chanfrein, C->boitier, C->cable, C->plaque}); for (I i_f258 = 0; i_f258 < f258->taille(); i_f258++) { auto e_f258 = f258->elem(i_f258); double de = e_f258->at(0); double a = e_f258->at(1); double e = e_f258->at(2);  { 
 deux(de, a, e, out, (fin->neg == 2LL), (fin->pos == 2LL));
 } } }
-{ auto f233 = arr<P<Arr<double>>>({C->capotCourtCapot, C->capotCourtChanfrein}); for (I i_f233 = 0; i_f233 < f233->taille(); i_f233++) { auto e_f233 = f233->elem(i_f233); double de = e_f233->at(0); double a = e_f233->at(1); double e = e_f233->at(2);  { deux(de, a, e, out, (fin->neg == 1LL), (fin->pos == 1LL)); } } }
-{ auto f234 = jointsChaudiere(L, T); for (I i_f234 = 0; i_f234 < f234->taille(); i_f234++) { double j = f234->elem(i_f234); { 
+{ auto f259 = arr<P<Arr<double>>>({C->capotCourtCapot, C->capotCourtChanfrein}); for (I i_f259 = 0; i_f259 < f259->taille(); i_f259++) { auto e_f259 = f259->elem(i_f259); double de = e_f259->at(0); double a = e_f259->at(1); double e = e_f259->at(2);  { deux(de, a, e, out, (fin->neg == 1LL), (fin->pos == 1LL)); } } }
+{ auto f260 = jointsChaudiere(L, T); for (I i_f260 = 0; i_f260 < f260->taille(); i_f260++) { double j = f260->elem(i_f260); { 
 out->push(arr<double>({jsMax((double)(((double)(-L) / (double)(2LL))), (double)((j - (C->brideJoint * T)))), jsMin((double)(((double)(L) / (double)(2LL))), (double)((j + (C->brideJoint * T)))), ((double)(T) / (double)(2LL))}));
 } } }
 return out;
@@ -7823,7 +8987,7 @@ return out;
 P<O_finsChaudiere> finsChaudiere(double bouts) { 
 bool murNeg = ((((I)(int32_t)(I)(bouts) & (I)(int32_t)(I)(BOUT_MUR_NEG))) != 0LL);
 bool murPos = ((((I)(int32_t)(I)(bouts) & (I)(int32_t)(I)(BOUT_MUR_POS))) != 0LL);
-return ({ auto o235 = neuf<O_finsChaudiere>(); o235->neg = (murNeg ? (double)(0LL) : (double)(1LL)); o235->pos = (murPos ? (double)(0LL) : (murNeg ? (double)(1LL) : (double)(2LL))); o235; });
+return ({ auto o261 = neuf<O_finsChaudiere>(); o261->neg = (murNeg ? (double)(0LL) : (double)(1LL)); o261->pos = (murPos ? (double)(0LL) : (murNeg ? (double)(1LL) : (double)(2LL))); o261; });
 }
 
 P<Arr<double>> jointsChaudiere(double L, double T) { 
@@ -7847,7 +9011,7 @@ auto pose = [&](double de, double a, double e, bool neg, bool pos) -> void {
 if (pos) { out->push(arr<double>({(((double)(L) / (double)(2LL)) - (a * T)), (((double)(L) / (double)(2LL)) - (de * T)), (e * T)})); }
 if (neg) { out->push(arr<double>({(((double)(-L) / (double)(2LL)) + (de * T)), (((double)(-L) / (double)(2LL)) + (a * T)), (e * T)})); }
 };
-{ auto f236 = arr<P<Arr<double>>>({C->couvercle, C->tambourA, C->tambourB, C->tambourC, C->bride}); for (I i_f236 = 0; i_f236 < f236->taille(); i_f236++) { auto e_f236 = f236->elem(i_f236); double de = e_f236->at(0); double a = e_f236->at(1); double e = e_f236->at(2);  { 
+{ auto f262 = arr<P<Arr<double>>>({C->couvercle, C->tambourA, C->tambourB, C->tambourC, C->bride}); for (I i_f262 = 0; i_f262 < f262->taille(); i_f262++) { auto e_f262 = f262->elem(i_f262); double de = e_f262->at(0); double a = e_f262->at(1); double e = e_f262->at(2);  { 
 pose(de, a, e, (fin->neg == 2LL), (fin->pos == 2LL));
 } } }
 pose(C->plaque->at(0LL), C->plaque->at(1LL), C->plaque->at(2LL), (fin->neg == 1LL), (fin->pos == 1LL));
@@ -7862,8 +9026,8 @@ return ((L < (SURCHAUFFEUR->seuilDome * T)) ? s_60 : s_59);
 P<O_finsSurchauffeur> finsSurchauffeur(double L, double T, double bouts) { 
 bool murNeg = ((((I)(int32_t)(I)(bouts) & (I)(int32_t)(I)(BOUT_MUR_NEG))) != 0LL);
 bool murPos = ((((I)(int32_t)(I)(bouts) & (I)(int32_t)(I)(BOUT_MUR_POS))) != 0LL);
-if ((modeSurchauffeur(L, T) == s_57)) { return ({ auto o237 = neuf<O_finsSurchauffeur>(); o237->neg = (murNeg ? (double)(0LL) : (double)(2LL)); o237->pos = (murPos ? (double)(0LL) : (double)(2LL)); o237; }); }
-return ({ auto o238 = neuf<O_finsSurchauffeur>(); o238->pos = (murPos ? (double)(0LL) : (double)(2LL)); o238->neg = (murNeg ? (double)(0LL) : (murPos ? (double)(2LL) : (double)(1LL))); o238; });
+if ((modeSurchauffeur(L, T) == s_57)) { return ({ auto o263 = neuf<O_finsSurchauffeur>(); o263->neg = (murNeg ? (double)(0LL) : (double)(2LL)); o263->pos = (murPos ? (double)(0LL) : (double)(2LL)); o263; }); }
+return ({ auto o264 = neuf<O_finsSurchauffeur>(); o264->pos = (murPos ? (double)(0LL) : (double)(2LL)); o264->neg = (murNeg ? (double)(0LL) : (murPos ? (double)(2LL) : (double)(1LL))); o264; });
 }
 
 P<Arr<P<Arr<double>>>> piecesConduite(double L, double T, double bouts) { 
@@ -7888,7 +9052,7 @@ if (!murNeg) {
 out->push(arr<double>({(((double)(-L) / (double)(2LL)) + (C->brideDe * T)), (((double)(-L) / (double)(2LL)) + (C->brideA * T)), ((double)(T) / (double)(2LL))}));
 out->push(arr<double>({(((double)(-L) / (double)(2LL)) + (C->brideBoutDe * T)), (((double)(-L) / (double)(2LL)) + (C->brideBoutA * T)), (C->brideBoutDemi * T)}));
 }
-{ auto f239 = jointsConduite(L, T); for (I i_f239 = 0; i_f239 < f239->taille(); i_f239++) { double j = f239->elem(i_f239); { 
+{ auto f265 = jointsConduite(L, T); for (I i_f265 = 0; i_f265 < f265->taille(); i_f265++) { double j = f265->elem(i_f265); { 
 out->push(arr<double>({jsMax((double)(((double)(-L) / (double)(2LL))), (double)((j - (C->brideJoint * T)))), jsMin((double)(((double)(L) / (double)(2LL))), (double)((j + (C->brideJoint * T)))), ((double)(T) / (double)(2LL))}));
 } } }
 return out;
@@ -7917,7 +9081,7 @@ return out;
 }
 
 bool dansForme(const P<O_ObstacleBox> &b, double x, double y) { 
-if ((!vrai(({ double t240 = b->forme; estNul(t240) ? double((double)(FORME_RECT)) : t240; })) && !vrai(b->coupe))) { 
+if ((!vrai(({ double t266 = b->forme; estNul(t266) ? double((double)(FORME_RECT)) : t266; })) && !vrai(b->coupe))) { 
 if (!vrai(b->angle)) { return ((((x > b->minX) && (x < b->maxX)) && (y > b->minY)) && (y < b->maxY)); }
 double cx = ((double)(((b->minX + b->maxX))) / (double)(2LL));
 double cy = ((double)(((b->minY + b->maxY))) / (double)(2LL));
@@ -7963,7 +9127,7 @@ out->ny = c->ny;
 }
 
 void formeContactAxe(double x, double y, const P<O_ObstacleBox> &b, const P<O_FormeContact> &out) { 
-{ double w241 = ({ double t242 = b->forme; estNul(t242) ? double((double)(FORME_RECT)) : t242; }); switch (w241 == FORME_DISQUE ? 0 : w241 == FORME_CAPSULE ? 1 : w241 == FORME_COIN ? 2 : w241 == FORME_ARC ? 3 : w241 == FORME_COQUE ? 4 : w241 == FORME_CONDUITE ? 5 : w241 == FORME_CHAUDIERE ? 6 : w241 == FORME_SURCHAUFFEUR ? 7 : 8) { case 0: { disqueContactAxe(x, y, b, out);
+{ double w267 = ({ double t268 = b->forme; estNul(t268) ? double((double)(FORME_RECT)) : t268; }); switch (w267 == FORME_DISQUE ? 0 : w267 == FORME_CAPSULE ? 1 : w267 == FORME_COIN ? 2 : w267 == FORME_ARC ? 3 : w267 == FORME_COQUE ? 4 : w267 == FORME_CONDUITE ? 5 : w267 == FORME_CHAUDIERE ? 6 : w267 == FORME_SURCHAUFFEUR ? 7 : 8) { case 0: { disqueContactAxe(x, y, b, out);
 return; }
 case 1: { capsuleContactAxe(x, y, b, out);
 return; }
@@ -8035,7 +9199,7 @@ out->ny = (double)(1LL);
 }
 
 void coinContactAxe(double x, double y, const P<O_ObstacleBox> &b, const P<O_FormeContact> &out) { 
-auto d243 = coinSommets(b); double ax = d243->at(0); double ay = d243->at(1); double bx = d243->at(2); double by = d243->at(3); double cx = d243->at(4); double cy = d243->at(5); 
+auto d269 = coinSommets(b); double ax = d269->at(0); double ay = d269->at(1); double bx = d269->at(2); double by = d269->at(3); double cx = d269->at(4); double cy = d269->at(5); 
 bool inside = (((((((bx - ax)) * ((y - ay))) - (((by - ay)) * ((x - ax)))) >= 0LL) && (((((cx - bx)) * ((y - by))) - (((cy - by)) * ((x - bx)))) >= 0LL)) && (((((ax - cx)) * ((y - cy))) - (((ay - cy)) * ((x - cx)))) >= 0LL));
 double best = INFINI;
 double qx = ax;
@@ -8043,7 +9207,7 @@ double qy = ay;
 auto arete = [&](double x0, double y0_, double x1, double y1_) -> void { 
 double ex = (x1 - x0);
 double ey = (y1_ - y0_);
-double t = jsMin((double)(1LL), (double)(jsMax((double)(0LL), (double)(((double)((((((x - x0)) * ex) + (((y - y0_)) * ey)))) / (double)((({ double t244 = ((ex * ex) + (ey * ey)); vrai(t244) ? t244 : double((double)(1LL)); }))))))));
+double t = jsMin((double)(1LL), (double)(jsMax((double)(0LL), (double)(((double)((((((x - x0)) * ex) + (((y - y0_)) * ey)))) / (double)((({ double t270 = ((ex * ex) + (ey * ey)); vrai(t270) ? t270 : double((double)(1LL)); }))))))));
 double px = (x0 + (t * ex));
 double py = (y0_ + (t * ey));
 double d2 = ((((x - px)) * ((x - px))) + (((y - py)) * ((y - py))));
@@ -8069,15 +9233,15 @@ out->ny = (double)(1LL);
 }
 
 P<Arr<double>> coinSommets(const P<O_ObstacleBox> &b) { 
-I o = (((((jsRound((double)(({ double t245 = b->p0; estNul(t245) ? double((double)(0LL)) : t245; }))) % 4LL)) + 4LL)) % 4LL);
-{ double w246 = (double)(o); switch (w246 == 1LL ? 0 : w246 == 2LL ? 1 : w246 == 3LL ? 2 : 3) { case 0: { return arr<double>({b->maxX, b->minY, b->maxX, b->maxY, b->minX, b->minY}); }
+I o = (((((jsRound((double)(({ double t271 = b->p0; estNul(t271) ? double((double)(0LL)) : t271; }))) % 4LL)) + 4LL)) % 4LL);
+{ double w272 = (double)(o); switch (w272 == 1LL ? 0 : w272 == 2LL ? 1 : w272 == 3LL ? 2 : 3) { case 0: { return arr<double>({b->maxX, b->minY, b->maxX, b->maxY, b->minX, b->minY}); }
 case 1: { return arr<double>({b->maxX, b->maxY, b->minX, b->maxY, b->maxX, b->minY}); }
 case 2: { return arr<double>({b->minX, b->maxY, b->minX, b->minY, b->maxX, b->maxY}); }
 case 3: { return arr<double>({b->minX, b->minY, b->maxX, b->minY, b->minX, b->maxY}); } } }
 }
 
 void arcContactAxe(double x, double y, const P<O_ObstacleBox> &b, const P<O_FormeContact> &out) { 
-auto d247 = arcFixe(b); double rm = d247->rm; double ht = d247->ht; double ouverture = d247->ouverture; double bout = d247->bout; double cu = d247->cu; double sx = d247->sx; double sy = d247->sy; double cosO = d247->cosO; double sinO = d247->sinO; double phi = d247->phi; double cosPhi = d247->cosPhi; double sinPhi = d247->sinPhi; 
+auto d273 = arcFixe(b); double rm = d273->rm; double ht = d273->ht; double ouverture = d273->ouverture; double bout = d273->bout; double cu = d273->cu; double sx = d273->sx; double sy = d273->sy; double cosO = d273->cosO; double sinO = d273->sinO; double phi = d273->phi; double cosPhi = d273->cosPhi; double sinPhi = d273->sinPhi; 
 double qx = (((double)(((x - ((double)(((b->minX + b->maxX))) / (double)(2LL))))) / (double)(sx)) + cu);
 double qy = ((double)(((y - ((double)(((b->minY + b->maxY))) / (double)(2LL))))) / (double)(sy));
 double L = jsHypot((double)(qx), (double)(qy));
@@ -8148,7 +9312,7 @@ by = cy2;
 auto seg = [&](double x0, double y0_, double x1, double y1_) -> void { 
 double ex = (x1 - x0);
 double ey = (y1_ - y0_);
-double t = jsMin((double)(1LL), (double)(jsMax((double)(0LL), (double)(((double)((((((ax - x0)) * ex) + (((ay - y0_)) * ey)))) / (double)((({ double t248 = ((ex * ex) + (ey * ey)); vrai(t248) ? t248 : double((double)(1LL)); }))))))));
+double t = jsMin((double)(1LL), (double)(jsMax((double)(0LL), (double)(((double)((((((ax - x0)) * ex) + (((ay - y0_)) * ey)))) / (double)((({ double t274 = ((ex * ex) + (ey * ey)); vrai(t274) ? t274 : double((double)(1LL)); }))))))));
 cand((x0 + (t * ex)), (y0_ + (t * ey)));
 };
 if ((a <= phi)) { 
@@ -8188,7 +9352,7 @@ ny = ((double)(dy) / (double)(d));
 } } }
 double gx = ((double)(nx) / (double)(sx));
 double gy = ((double)(ny) / (double)(sy));
-double gl = ({ double t249 = jsHypot((double)(gx), (double)(gy)); vrai(t249) ? t249 : double(1e-9); });
+double gl = ({ double t275 = jsHypot((double)(gx), (double)(gy)); vrai(t275) ? t275 : double(1e-9); });
 out->dist = ((double)(dU) / (double)(gl));
 out->nx = ((double)(gx) / (double)(gl));
 out->ny = ((double)(gy) / (double)(gl));
@@ -8197,7 +9361,7 @@ out->ny = ((double)(gy) / (double)(gl));
 P<O_ArcFixe> arcFixe(const P<O_ObstacleBox> &b) { 
 P<O_ArcFixe> c = arcParBoite->get(b);
 if ((((((((vrai(c) && (c->minX == b->minX)) && (c->minY == b->minY)) && (c->maxX == b->maxX)) && (c->maxY == b->maxY)) && memeU(c->p0, b->p0)) && memeU(c->p1, b->p1)) && memeU(c->p2, b->p2))) { return c; }
-auto d250 = arcRayons(b); double rm = d250->rm; double ht = d250->ht; double ouverture = d250->ouverture; double taper = d250->taper; double bout = d250->bout; double cu = d250->cu; double sx = d250->sx; double sy = d250->sy; 
+auto d276 = arcRayons(b); double rm = d276->rm; double ht = d276->ht; double ouverture = d276->ouverture; double taper = d276->taper; double bout = d276->bout; double cu = d276->cu; double sx = d276->sx; double sy = d276->sy; 
 double phi = (ouverture - taper);
 double creux = jsMax((double)(0LL), (double)((rm - ht)));
 if ((bout == ARC_BOUT_POINTE)) { 
@@ -8205,18 +9369,18 @@ double ix = (creux * mCos((double)(phi)));
 double iy = (creux * mSin((double)(phi)));
 double ex = ((rm * mCos((double)(ouverture))) - ix);
 double ey = ((rm * mSin((double)(ouverture))) - iy);
-double t = jsMin((double)(1LL), (double)(jsMax((double)(0LL), (double)(((double)(-(((ix * ex) + (iy * ey)))) / (double)((({ double t251 = ((ex * ex) + (ey * ey)); vrai(t251) ? t251 : double((double)(1LL)); }))))))));
+double t = jsMin((double)(1LL), (double)(jsMax((double)(0LL), (double)(((double)(-(((ix * ex) + (iy * ey)))) / (double)((({ double t277 = ((ex * ex) + (ey * ey)); vrai(t277) ? t277 : double((double)(1LL)); }))))))));
 creux = jsMin((double)(creux), (double)(jsHypot((double)((ix + (t * ex))), (double)((iy + (t * ey))))));
 }
-P<O_ArcFixe> neuf_ = ({ auto o252 = neuf<O_ArcFixe>(); o252->minX = b->minX; o252->minY = b->minY; o252->maxX = b->maxX; o252->maxY = b->maxY; o252->p0 = b->p0; o252->p1 = b->p1; o252->p2 = b->p2; o252->rm = rm; o252->ht = ht; o252->ouverture = ouverture; o252->bout = bout; o252->cu = cu; o252->sx = sx; o252->sy = sy; o252->cosO = mCos((double)(ouverture)); o252->sinO = mSin((double)(ouverture)); o252->phi = phi; o252->cosPhi = mCos((double)(phi)); o252->sinPhi = mSin((double)(phi)); o252->creux = creux; o252; });
+P<O_ArcFixe> neuf_ = ({ auto o278 = neuf<O_ArcFixe>(); o278->minX = b->minX; o278->minY = b->minY; o278->maxX = b->maxX; o278->maxY = b->maxY; o278->p0 = b->p0; o278->p1 = b->p1; o278->p2 = b->p2; o278->rm = rm; o278->ht = ht; o278->ouverture = ouverture; o278->bout = bout; o278->cu = cu; o278->sx = sx; o278->sy = sy; o278->cosO = mCos((double)(ouverture)); o278->sinO = mSin((double)(ouverture)); o278->phi = phi; o278->cosPhi = mCos((double)(phi)); o278->sinPhi = mSin((double)(phi)); o278->creux = creux; o278; });
 arcParBoite->set(b, neuf_);
 return neuf_;
 }
 
 P<O_arcRayons> arcRayons(const P<O_ObstacleBox> &b) { 
-double t = jsMin((double)(1LL), (double)(jsMax((double)(0.08), (double)(({ double t253 = b->p0; estNul(t253) ? double(ARC_EPAISSEUR_DEFAUT) : t253; })))));
-double ouverture = ((double)(((jsMin((double)(180LL), (double)(jsMax((double)(15LL), (double)(({ double t254 = b->p1; estNul(t254) ? double((double)(ARC_OUVERTURE_DEFAUT)) : t254; }))))) * M_PI))) / (double)(180LL));
-I bout = jsMin(2LL, jsMax(0LL, jsRound((double)(({ double t255 = b->p2; estNul(t255) ? double((double)(ARC_BOUT_ROND)) : t255; })))));
+double t = jsMin((double)(1LL), (double)(jsMax((double)(0.08), (double)(({ double t279 = b->p0; estNul(t279) ? double(ARC_EPAISSEUR_DEFAUT) : t279; })))));
+double ouverture = ((double)(((jsMin((double)(180LL), (double)(jsMax((double)(15LL), (double)(({ double t280 = b->p1; estNul(t280) ? double((double)(ARC_OUVERTURE_DEFAUT)) : t280; }))))) * M_PI))) / (double)(180LL));
+I bout = jsMin(2LL, jsMax(0LL, jsRound((double)(({ double t281 = b->p2; estNul(t281) ? double((double)(ARC_BOUT_ROND)) : t281; })))));
 double rm = (1LL - ((double)(t) / (double)(2LL)));
 double ht = ((double)(t) / (double)(2LL));
 double ri = jsMax((double)(0LL), (double)((rm - ht)));
@@ -8237,7 +9401,7 @@ ymax = jsMax((double)(((phi >= ((double)(M_PI) / (double)(2LL))) ? (double)(1LL)
 xmin = ((rm * mCos((double)(ouverture))) - ht);
 ymax = ((ouverture < ((double)(M_PI) / (double)(2LL))) ? ((rm * mSin((double)(ouverture))) + ht) : (double)(1LL));
 } }
-return ({ auto o256 = neuf<O_arcRayons>(); o256->rm = rm; o256->ht = ht; o256->ouverture = ouverture; o256->taper = taper; o256->bout = bout; o256->cu = ((double)(((xmin + 1LL))) / (double)(2LL)); o256->sx = jsMax((double)(0.000001), (double)(((double)(((b->maxX - b->minX))) / (double)(((1LL - xmin)))))); o256->sy = jsMax((double)(0.000001), (double)(((double)(((b->maxY - b->minY))) / (double)(((2LL * ymax)))))); o256; });
+return ({ auto o282 = neuf<O_arcRayons>(); o282->rm = rm; o282->ht = ht; o282->ouverture = ouverture; o282->taper = taper; o282->bout = bout; o282->cu = ((double)(((xmin + 1LL))) / (double)(2LL)); o282->sx = jsMax((double)(0.000001), (double)(((double)(((b->maxX - b->minX))) / (double)(((1LL - xmin)))))); o282->sy = jsMax((double)(0.000001), (double)(((double)(((b->maxY - b->minY))) / (double)(((2LL * ymax)))))); o282; });
 }
 
 double arcTaper(double rm, double ht, double ouverture) { 
@@ -8301,9 +9465,9 @@ double t = (horiz ? py : px);
 double best = INFINI;
 double ns = (double)(0LL);
 double nt = (double)(1LL);
-{ auto f257 = ({ P<Arr<P<Arr<double>>>> t264 = b->pieces; estNul(t264) ? P<Arr<P<Arr<double>>>>(piecesDe(b, fab, L, T, ({ double t265 = b->bouts; estNul(t265) ? double((double)(0LL)) : t265; }))) : t264; }); for (I i_f257 = 0; i_f257 < f257->taille(); i_f257++) { P<Arr<double>> pc = f257->elem(i_f257); { 
-auto d258 = pc; double s0 = d258->at(0); double s1 = d258->at(1); double e = d258->at(2); 
-double r = ({ double t259 = pc->at(3LL); estNul(t259) ? double((double)(0LL)) : t259; });
+{ auto f283 = ({ P<Arr<P<Arr<double>>>> t290 = b->pieces; estNul(t290) ? P<Arr<P<Arr<double>>>>(piecesDe(b, fab, L, T, ({ double t291 = b->bouts; estNul(t291) ? double((double)(0LL)) : t291; }))) : t290; }); for (I i_f283 = 0; i_f283 < f283->taille(); i_f283++) { P<Arr<double>> pc = f283->elem(i_f283); { 
+auto d284 = pc; double s0 = d284->at(0); double s1 = d284->at(1); double e = d284->at(2); 
+double r = ({ double t285 = pc->at(3LL); estNul(t285) ? double((double)(0LL)) : t285; });
 double cs = ((double)(((s0 + s1))) / (double)(2LL));
 double hs = (((double)(((s1 - s0))) / (double)(2LL)) - r);
 double qs = (jsAbs((double)((s - cs))) - hs);
@@ -8315,16 +9479,16 @@ if (((qs > 0LL) || (qt > 0LL))) {
 double as = jsMax((double)(qs), (double)(0LL));
 double at = jsMax((double)(qt), (double)(0LL));
 d = jsHypot((double)(as), (double)(at));
-gs = ((d > 1e-9) ? ((((double)(as) / (double)(d))) * jsSign((double)(({ double t260 = (s - cs); vrai(t260) ? t260 : double((double)(1LL)); })))) : (double)(0LL));
-gt = ((d > 1e-9) ? ((((double)(at) / (double)(d))) * jsSign((double)(({ double t261 = t; vrai(t261) ? t261 : double((double)(1LL)); })))) : (double)(1LL));
+gs = ((d > 1e-9) ? ((((double)(as) / (double)(d))) * jsSign((double)(({ double t286 = (s - cs); vrai(t286) ? t286 : double((double)(1LL)); })))) : (double)(0LL));
+gt = ((d > 1e-9) ? ((((double)(at) / (double)(d))) * jsSign((double)(({ double t287 = t; vrai(t287) ? t287 : double((double)(1LL)); })))) : (double)(1LL));
 } else { if ((qs > qt)) { 
 d = qs;
-gs = jsSign((double)(({ double t262 = (s - cs); vrai(t262) ? t262 : double((double)(1LL)); })));
+gs = jsSign((double)(({ double t288 = (s - cs); vrai(t288) ? t288 : double((double)(1LL)); })));
 gt = (double)(0LL);
 } else { 
 d = qt;
 gs = (double)(0LL);
-gt = jsSign((double)(({ double t263 = t; vrai(t263) ? t263 : double((double)(1LL)); })));
+gt = jsSign((double)(({ double t289 = t; vrai(t289) ? t289 : double((double)(1LL)); })));
 } }
 d -= r;
 if ((d < best)) { 
@@ -8342,7 +9506,7 @@ P<Arr<P<Arr<double>>>> piecesDe(const P<Rc> &b, const Fn<P<Arr<P<Arr<double>>>>(
 P<O_piecesParBoite> c = piecesParBoite->get(b);
 if (((((vrai(c) && (c->f == f)) && (c->L == L)) && (c->T == T)) && (c->bouts == bouts))) { return c->pieces; }
 P<Arr<P<Arr<double>>>> pieces = f(L, T, bouts);
-piecesParBoite->set(b, ({ auto o266 = neuf<O_piecesParBoite>(); o266->f = f; o266->L = L; o266->T = T; o266->bouts = bouts; o266->pieces = pieces; o266; }));
+piecesParBoite->set(b, ({ auto o292 = neuf<O_piecesParBoite>(); o292->f = f; o292->L = L; o292->T = T; o292->bouts = bouts; o292->pieces = pieces; o292; }));
 return pieces;
 }
 
@@ -8460,7 +9624,7 @@ return ((l2 > (ro * ro)) || ((ri > 0LL) && (l2 < (ri * ri))));
 
 bool accelerationPuits(const P<Arr<P<O_PuitsDef>>> &puits, double x, double y, const P<O_Accel> &out) { 
 bool agit = false;
-{ auto f267 = puits; for (I i_f267 = 0; i_f267 < f267->taille(); i_f267++) { P<O_PuitsDef> p = f267->elem(i_f267); { 
+{ auto f293 = puits; for (I i_f293 = 0; i_f293 < f293->taille(); i_f293++) { P<O_PuitsDef> p = f293->elem(i_f293); { 
 double dx = (p->x - x);
 double dy = (p->y - y);
 double r = jsHypot((double)(dx), (double)(dy));
@@ -8475,8 +9639,8 @@ return agit;
 }
 
 double intensitePuits(const P<O_PuitsDef> &p, double r) { 
-double F = ({ double t268 = p->force; estNul(t268) ? double((double)(PUITS_FORCE_DEFAUT)) : t268; });
-double R = jsMax((double)(0.001), (double)(({ double t269 = p->rayon; estNul(t269) ? double((double)(PUITS_RAYON_DEFAUT)) : t269; })));
+double F = ({ double t294 = p->force; estNul(t294) ? double((double)(PUITS_FORCE_DEFAUT)) : t294; });
+double R = jsMax((double)(0.001), (double)(({ double t295 = p->rayon; estNul(t295) ? double((double)(PUITS_RAYON_DEFAUT)) : t295; })));
 double a = ((r <= R) ? ((double)(((F * r))) / (double)(R)) : ((double)((((F * R) * R))) / (double)(((r * r)))));
 if (!estNul(p->portee)) { 
 if ((r >= p->portee)) { return (double)(0LL); }
@@ -8538,7 +9702,7 @@ return s_0;
 
 P<O_champCoupelle> champCoupelle(double r, double aspiration) { 
 double a = bornerAspiration(aspiration);
-return ({ auto o270 = neuf<O_champCoupelle>(); o270->portee = (r * ((1LL + (2LL * a)))); o270->courant = (COUPELLE_COURANT * ((0.25 + (0.75 * a)))); o270; });
+return ({ auto o296 = neuf<O_champCoupelle>(); o296->portee = (r * ((1LL + (2LL * a)))); o296->courant = (COUPELLE_COURANT * ((0.25 + (0.75 * a)))); o296; });
 }
 
 double bornerAspiration(double a) { 
@@ -8560,14 +9724,14 @@ return boxes->filter([&](const P<O_ObstacleBox> &b) -> bool { return (b->materia
 }
 
 P<O_EtatRecepteurs> creerEtatRecepteurs(double n) { 
-return ({ auto o271 = neuf<O_EtatRecepteurs>(); o271->vues = depuis<bool>(n, [&]() -> bool { return false; }); o271->dernierPhoton = depuis<double>(n, [&]() -> double { return -INFINI; }); o271->scellees = depuis<bool>(n, [&]() -> bool { return false; }); o271->basculees = depuis<bool>(n, [&]() -> bool { return false; }); o271->memorisees = depuis<bool>(n, [&]() -> bool { return false; }); o271; });
+return ({ auto o297 = neuf<O_EtatRecepteurs>(); o297->vues = depuis<bool>(n, [&]() -> bool { return false; }); o297->dernierPhoton = depuis<double>(n, [&]() -> double { return -INFINI; }); o297->scellees = depuis<bool>(n, [&]() -> bool { return false; }); o297->basculees = depuis<bool>(n, [&]() -> bool { return false; }); o297->memorisees = depuis<bool>(n, [&]() -> bool { return false; }); o297; });
 }
 
 P<Arr<P<O_CondensatPose>>> semePastilles(const P<O_LevelDef> &level) { 
-if ((vrai(level->condensats) && (level->condensats->length() > 0LL))) { return level->condensats->map<P<O_CondensatPose>>([&](const P<O_CondensatPose> &p) -> P<O_CondensatPose> { return ({ auto o272 = neuf<O_CondensatPose>(); copie(*o272, *p); o272; }); }); }
+if ((vrai(level->condensats) && (level->condensats->length() > 0LL))) { return level->condensats->map<P<O_CondensatPose>>([&](const P<O_CondensatPose> &p) -> P<O_CondensatPose> { return ({ auto o298 = neuf<O_CondensatPose>(); copie(*o298, *p); o298; }); }); }
 Fn<double()> rng = melange(hacheCode(cat({enStr(level->code), s_63, enStr(level->name)})));
 P<Arr<P<O_CondensatPose>>> out = arr<P<O_CondensatPose>>({});
-{ auto f273 = ({ P<Arr<P<O_ObstacleBox>>> t275 = level->caches; estNul(t275) ? P<Arr<P<O_ObstacleBox>>>(arr<P<O_ObstacleBox>>({})) : t275; }); for (I i_f273 = 0; i_f273 < f273->taille(); i_f273++) { P<O_ObstacleBox> c = f273->elem(i_f273); { 
+{ auto f299 = ({ P<Arr<P<O_ObstacleBox>>> t301 = level->caches; estNul(t301) ? P<Arr<P<O_ObstacleBox>>>(arr<P<O_ObstacleBox>>({})) : t301; }); for (I i_f299 = 0; i_f299 < f299->taille(); i_f299++) { P<O_ObstacleBox> c = f299->elem(i_f299); { 
 I n = (((((c->maxX - c->minX)) * ((c->maxY - c->minY))) > 500000LL) ? 2LL : 1LL);
 { I k = 0LL; for (; (k < n); k++) { 
 { I essai = 0LL; for (; (essai < 12LL); essai++) { 
@@ -8576,7 +9740,7 @@ double y = ((c->minY + 50LL) + (rng() * jsMax((double)(1LL), (double)(((c->maxY 
 if (!dansForme(c, x, y)) { continue; }
 if (!pointFranc(x, y, level)) { continue; }
 if (!loinDesAutres(out, x, y)) { continue; }
-out->push(({ auto o274 = neuf<O_CondensatPose>(); o274->x = (double)(jsRound((double)(x))); o274->y = (double)(jsRound((double)(y))); o274->cl = (double)(CL_CACHETTE); o274; }));
+out->push(({ auto o300 = neuf<O_CondensatPose>(); o300->x = (double)(jsRound((double)(x))); o300->y = (double)(jsRound((double)(y))); o300->cl = (double)(CL_CACHETTE); o300; }));
 break;
 } }
 } }
@@ -8592,10 +9756,10 @@ double x = ((b->minX + 120LL) + (rng() * jsMax((double)(1LL), (double)(((b->maxX
 double y = ((b->minY + 120LL) + (rng() * jsMax((double)(1LL), (double)(((b->maxY - b->minY) - 240LL)))));
 if ((jsHypot((double)((x - level->spawn->x)), (double)((y - level->spawn->y))) < 500LL)) { continue; }
 if ((jsHypot((double)((x - ex)), (double)((y - ey))) < 320LL)) { continue; }
-if ((({ P<Arr<P<O_ObstacleBox>>> t276 = level->caches; estNul(t276) ? P<Arr<P<O_ObstacleBox>>>(arr<P<O_ObstacleBox>>({})) : t276; }))->some([&](const P<O_ObstacleBox> &c) -> bool { return ((((x > c->minX) && (x < c->maxX)) && (y > c->minY)) && (y < c->maxY)); })) { continue; }
+if ((({ P<Arr<P<O_ObstacleBox>>> t302 = level->caches; estNul(t302) ? P<Arr<P<O_ObstacleBox>>>(arr<P<O_ObstacleBox>>({})) : t302; }))->some([&](const P<O_ObstacleBox> &c) -> bool { return ((((x > c->minX) && (x < c->maxX)) && (y > c->minY)) && (y < c->maxY)); })) { continue; }
 if (!pointFranc(x, y, level)) { continue; }
 if (!loinDesAutres(out, x, y)) { continue; }
-out->push(({ auto o277 = neuf<O_CondensatPose>(); o277->x = (double)(jsRound((double)(x))); o277->y = (double)(jsRound((double)(y))); o277->cl = (double)(CL_CHAMP); o277; }));
+out->push(({ auto o303 = neuf<O_CondensatPose>(); o303->x = (double)(jsRound((double)(x))); o303->y = (double)(jsRound((double)(y))); o303->cl = (double)(CL_CHAMP); o303; }));
 poses++;
 } }
 return out;
@@ -8621,9 +9785,9 @@ return ((I)((uint32_t)(I)(h) >> (I)(0LL)));
 }
 
 bool pointFranc(double x, double y, const P<O_LevelDef> &level) { 
-{ auto f278 = level->boxes; for (I i_f278 = 0; i_f278 < f278->taille(); i_f278++) { P<O_ObstacleBox> b = f278->elem(i_f278); { 
+{ auto f304 = level->boxes; for (I i_f304 = 0; i_f304 < f304->taille(); i_f304++) { P<O_ObstacleBox> b = f304->elem(i_f304); { 
 P<O_ObstacleBox> fb = b;
-{ auto f279 = arr<P<Arr<double>>>({arr<double>({(double)(0LL), (double)(0LL)}), arr<double>({(double)(34LL), (double)(0LL)}), arr<double>({(double)(-34LL), (double)(0LL)}), arr<double>({(double)(0LL), (double)(34LL)}), arr<double>({(double)(0LL), (double)(-34LL)})}); for (I i_f279 = 0; i_f279 < f279->taille(); i_f279++) { auto e_f279 = f279->elem(i_f279); double dx = e_f279->at(0); double dy = e_f279->at(1);  { 
+{ auto f305 = arr<P<Arr<double>>>({arr<double>({(double)(0LL), (double)(0LL)}), arr<double>({(double)(34LL), (double)(0LL)}), arr<double>({(double)(-34LL), (double)(0LL)}), arr<double>({(double)(0LL), (double)(34LL)}), arr<double>({(double)(0LL), (double)(-34LL)})}); for (I i_f305 = 0; i_f305 < f305->taille(); i_f305++) { auto e_f305 = f305->elem(i_f305); double dx = e_f305->at(0); double dy = e_f305->at(1);  { 
 if (dansForme(fb, (x + dx), (y + dy))) { return false; }
 } } }
 } } }
@@ -8642,7 +9806,7 @@ double valeurLevier(const P<Arr<P<O_Effet>>> &effets, Str id) {
 P<O_LevierDef> def = levierDef(id);
 if (!vrai(def)) { return (double)(0LL); }
 double v = neutre(def);
-{ auto f280 = effets; for (I i_f280 = 0; i_f280 < f280->taille(); i_f280++) { P<O_Effet> e = f280->elem(i_f280); { 
+{ auto f306 = effets; for (I i_f306 = 0; i_f306 < f306->taille(); i_f306++) { P<O_Effet> e = f306->elem(i_f306); { 
 if ((e->levier != id)) { continue; }
 if ((def->mode == s_64)) { v *= e->valeur; } else { v += e->valeur; }
 } } }
@@ -8650,7 +9814,7 @@ return v;
 }
 
 P<O_LevierDef> levierDef(Str id) { 
-return ({ P<O_LevierDef> t281 = LEVIERS->find([&](const P<O_LevierDef> &l) -> bool { return (l->id == id); }); estNul(t281) ? P<O_LevierDef>(P<O_LevierDef>(nul)) : t281; });
+return ({ P<O_LevierDef> t307 = LEVIERS->find([&](const P<O_LevierDef> &l) -> bool { return (l->id == id); }); estNul(t307) ? P<O_LevierDef>(P<O_LevierDef>(nul)) : t307; });
 }
 
 double neutre(const P<O_LevierDef> &l) { 
@@ -8659,7 +9823,7 @@ return ((l->mode == s_64) ? (double)(1LL) : (double)(0LL));
 
 P<Arr<P<O_Effet>>> effetsTenus(const P<Arr<Str>> &tenus, P<Arr<P<O_InstrumentDef>>> catalogue) { if (estNul(catalogue)) catalogue = INSTRUMENTS;
 P<Arr<P<O_Effet>>> out = arr<P<O_Effet>>({});
-{ auto f282 = tenus; for (I i_f282 = 0; i_f282 < f282->taille(); i_f282++) { Str id = f282->elem(i_f282); { 
+{ auto f308 = tenus; for (I i_f308 = 0; i_f308 < f308->taille(); i_f308++) { Str id = f308->elem(i_f308); { 
 P<O_InstrumentDef> d = instrumentDef(id, catalogue);
 if (vrai(d)) { etale(out, d->effets); }
 } } }
@@ -8667,15 +9831,15 @@ return out;
 }
 
 P<O_InstrumentDef> instrumentDef(Str id, P<Arr<P<O_InstrumentDef>>> catalogue) { if (estNul(catalogue)) catalogue = INSTRUMENTS;
-return ({ P<O_InstrumentDef> t283 = catalogue->find([&](const P<O_InstrumentDef> &t) -> bool { return (t->id == id); }); estNul(t283) ? P<O_InstrumentDef>(P<O_InstrumentDef>(nul)) : t283; });
+return ({ P<O_InstrumentDef> t309 = catalogue->find([&](const P<O_InstrumentDef> &t) -> bool { return (t->id == id); }); estNul(t309) ? P<O_InstrumentDef>(P<O_InstrumentDef>(nul)) : t309; });
 }
 
 P<O_GesteDef> geste(Str id) { 
-return ({ P<O_GesteDef> t284 = GESTES->find([&](const P<O_GesteDef> &g) -> bool { return (g->id == id); }); estNul(t284) ? P<O_GesteDef>(P<O_GesteDef>(nul)) : t284; });
+return ({ P<O_GesteDef> t310 = GESTES->find([&](const P<O_GesteDef> &g) -> bool { return (g->id == id); }); estNul(t310) ? P<O_GesteDef>(P<O_GesteDef>(nul)) : t310; });
 }
 
 P<Arr<P<O_SourceCanal>>> sourcesCoupelles(const P<Arr<P<O_CoupelleDef>>> &coupelles, const P<Arr<bool>> &pleines) { 
-return coupelles->map<P<O_SourceCanal>>([&](const P<O_CoupelleDef> &c, double i) -> P<O_SourceCanal> { return ({ auto o285 = neuf<O_SourceCanal>(); o285->canal = c->canal; o285->active = (pleines->at((I)(i)) == true); o285; }); });
+return coupelles->map<P<O_SourceCanal>>([&](const P<O_CoupelleDef> &c, double i) -> P<O_SourceCanal> { return ({ auto o311 = neuf<O_SourceCanal>(); o311->canal = c->canal; o311->active = (pleines->at((I)(i)) == true); o311; }); });
 }
 
 bool etatPorte(const P<O_PorteDef> &porte, bool alimentee) { 
@@ -8691,7 +9855,7 @@ if (((canalDeCible(cibles, (double)(c)) != canal) || (cibles->at(c)->mode == s_6
 sources++;
 if (cibleActive(cibles->at(c), etat, (double)(c), now)) { actives++; }
 } }
-{ auto f286 = autres; for (I i_f286 = 0; i_f286 < f286->taille(); i_f286++) { P<O_SourceCanal> s = f286->elem(i_f286); { 
+{ auto f312 = autres; for (I i_f312 = 0; i_f312 < f312->taille(); i_f312++) { P<O_SourceCanal> s = f312->elem(i_f312); { 
 if ((s->canal != canal)) { continue; }
 sources++;
 if (s->active) { actives++; }
@@ -8702,11 +9866,11 @@ return (actives > 0LL);
 }
 
 double canalDeCible(const P<Arr<P<O_CibleDef>>> &cibles, double c) { 
-return ({ double t287 = ({ auto t288 = cibles->at((I)(c)); t288 ? double(t288->canal) : double(nul); }); estNul(t287) ? double((c + 1LL)) : t287; });
+return ({ double t313 = ({ auto t314 = cibles->at((I)(c)); t314 ? double(t314->canal) : double(nul); }); estNul(t313) ? double((c + 1LL)) : t313; });
 }
 
 bool cibleActive(const P<O_CibleDef> &cible, const P<O_EtatRecepteurs> &etat, double c, double now) { 
-{ Str w289 = ({ Str t290 = cible->mode; estNul(t290) ? Str(s_72) : t290; }); switch (w289 == s_69 ? 0 : w289 == s_70 ? 1 : w289 == s_25 ? 2 : w289 == s_71 ? 3 : w289 == s_66 ? 4 : 5) { case 0: { return (sousFaisceau(etat, c, now) && !etat->scellees->at((I)(c))); }
+{ Str w315 = ({ Str t316 = cible->mode; estNul(t316) ? Str(s_72) : t316; }); switch (w315 == s_69 ? 0 : w315 == s_70 ? 1 : w315 == s_25 ? 2 : w315 == s_71 ? 3 : w315 == s_66 ? 4 : 5) { case 0: { return (sousFaisceau(etat, c, now) && !etat->scellees->at((I)(c))); }
 case 1: { return sousFaisceau(etat, c, now); }
 case 2: { return (etat->basculees->at((I)(c)) == true); }
 case 3: { return (etat->memorisees->at((I)(c)) == true); }
@@ -8739,15 +9903,15 @@ double porteCourse(const P<O_PorteDef> &p) {
 if ((p->materialisation == s_73)) { 
 P<O_porteCharniere> ch = porteCharniere(p, p->pivot);
 double rMax = (double)(0LL);
-{ auto f291 = coins(p); for (I i_f291 = 0; i_f291 < f291->taille(); i_f291++) { P<O_Point> c = f291->elem(i_f291); { rMax = jsMax((double)(rMax), (double)(jsHypot((double)((c->x - ch->x)), (double)((c->y - ch->y))))); } } }
+{ auto f317 = coins(p); for (I i_f317 = 0; i_f317 < f317->taille(); i_f317++) { P<O_Point> c = f317->elem(i_f317); { rMax = jsMax((double)(rMax), (double)(jsHypot((double)((c->x - ch->x)), (double)((c->y - ch->y))))); } } }
 return (((ch->a1 - ch->a0)) * rMax);
 }
-double a = ((({ double t292 = p->sens; estNul(t292) ? double((double)(PORTE_SENS_DEFAUT)) : t292; })) * RAD_porte);
+double a = ((({ double t318 = p->sens; estNul(t318) ? double((double)(PORTE_SENS_DEFAUT)) : t318; })) * RAD_porte);
 double ux = mCos((double)(a));
 double uy = mSin((double)(a));
 double tMin = INFINI;
 double tMax = -INFINI;
-{ auto f293 = coins(p); for (I i_f293 = 0; i_f293 < f293->taille(); i_f293++) { P<O_Point> c = f293->elem(i_f293); { 
+{ auto f319 = coins(p); for (I i_f319 = 0; i_f319 < f319->taille(); i_f319++) { P<O_Point> c = f319->elem(i_f319); { 
 double t = ((c->x * ux) + (c->y * uy));
 tMin = jsMin((double)(tMin), (double)(t));
 tMax = jsMax((double)(tMax), (double)(t));
@@ -8756,21 +9920,21 @@ return (tMax - tMin);
 }
 
 P<O_porteCharniere> porteCharniere(const P<O_PorteDef> &p, double pivot) { 
-I k = (((((jsRound((double)(({ double t294 = pivot; estNul(t294) ? double((double)(0LL)) : t294; }))) % 8LL)) + 8LL)) % 8LL);
+I k = (((((jsRound((double)(({ double t320 = pivot; estNul(t320) ? double((double)(0LL)) : t320; }))) % 8LL)) + 8LL)) % 8LL);
 double cx = ((double)(((p->minX + p->maxX))) / (double)(2LL));
 double cy = ((double)(((p->minY + p->maxY))) / (double)(2LL));
-{ double w295 = (double)(k); switch (w295 == 0LL ? 0 : w295 == 1LL ? 1 : w295 == 2LL ? 2 : w295 == 3LL ? 3 : w295 == 4LL ? 4 : w295 == 5LL ? 5 : w295 == 6LL ? 6 : 7) { case 0: { return ({ auto o296 = neuf<O_porteCharniere>(); o296->x = p->minX; o296->y = p->minY; o296->a0 = (double)(0LL); o296->a1 = (90LL * RAD_porte); o296; }); }
-case 1: { return ({ auto o297 = neuf<O_porteCharniere>(); o297->x = cx; o297->y = p->minY; o297->a0 = (double)(0LL); o297->a1 = (180LL * RAD_porte); o297; }); }
-case 2: { return ({ auto o298 = neuf<O_porteCharniere>(); o298->x = p->maxX; o298->y = p->minY; o298->a0 = (90LL * RAD_porte); o298->a1 = (180LL * RAD_porte); o298; }); }
-case 3: { return ({ auto o299 = neuf<O_porteCharniere>(); o299->x = p->maxX; o299->y = cy; o299->a0 = (90LL * RAD_porte); o299->a1 = (270LL * RAD_porte); o299; }); }
-case 4: { return ({ auto o300 = neuf<O_porteCharniere>(); o300->x = p->maxX; o300->y = p->maxY; o300->a0 = (180LL * RAD_porte); o300->a1 = (270LL * RAD_porte); o300; }); }
-case 5: { return ({ auto o301 = neuf<O_porteCharniere>(); o301->x = cx; o301->y = p->maxY; o301->a0 = (180LL * RAD_porte); o301->a1 = (360LL * RAD_porte); o301; }); }
-case 6: { return ({ auto o302 = neuf<O_porteCharniere>(); o302->x = p->minX; o302->y = p->maxY; o302->a0 = (270LL * RAD_porte); o302->a1 = (360LL * RAD_porte); o302; }); }
-case 7: { return ({ auto o303 = neuf<O_porteCharniere>(); o303->x = p->minX; o303->y = cy; o303->a0 = (270LL * RAD_porte); o303->a1 = (450LL * RAD_porte); o303; }); } } }
+{ double w321 = (double)(k); switch (w321 == 0LL ? 0 : w321 == 1LL ? 1 : w321 == 2LL ? 2 : w321 == 3LL ? 3 : w321 == 4LL ? 4 : w321 == 5LL ? 5 : w321 == 6LL ? 6 : 7) { case 0: { return ({ auto o322 = neuf<O_porteCharniere>(); o322->x = p->minX; o322->y = p->minY; o322->a0 = (double)(0LL); o322->a1 = (90LL * RAD_porte); o322; }); }
+case 1: { return ({ auto o323 = neuf<O_porteCharniere>(); o323->x = cx; o323->y = p->minY; o323->a0 = (double)(0LL); o323->a1 = (180LL * RAD_porte); o323; }); }
+case 2: { return ({ auto o324 = neuf<O_porteCharniere>(); o324->x = p->maxX; o324->y = p->minY; o324->a0 = (90LL * RAD_porte); o324->a1 = (180LL * RAD_porte); o324; }); }
+case 3: { return ({ auto o325 = neuf<O_porteCharniere>(); o325->x = p->maxX; o325->y = cy; o325->a0 = (90LL * RAD_porte); o325->a1 = (270LL * RAD_porte); o325; }); }
+case 4: { return ({ auto o326 = neuf<O_porteCharniere>(); o326->x = p->maxX; o326->y = p->maxY; o326->a0 = (180LL * RAD_porte); o326->a1 = (270LL * RAD_porte); o326; }); }
+case 5: { return ({ auto o327 = neuf<O_porteCharniere>(); o327->x = cx; o327->y = p->maxY; o327->a0 = (180LL * RAD_porte); o327->a1 = (360LL * RAD_porte); o327; }); }
+case 6: { return ({ auto o328 = neuf<O_porteCharniere>(); o328->x = p->minX; o328->y = p->maxY; o328->a0 = (270LL * RAD_porte); o328->a1 = (360LL * RAD_porte); o328; }); }
+case 7: { return ({ auto o329 = neuf<O_porteCharniere>(); o329->x = p->minX; o329->y = cy; o329->a0 = (270LL * RAD_porte); o329->a1 = (450LL * RAD_porte); o329; }); } } }
 }
 
 P<Arr<P<O_Point>>> coins(const P<O_PorteDef> &p) { 
-return arr<P<O_Point>>({({ auto o304 = neuf<O_Point>(); o304->x = p->minX; o304->y = p->minY; o304; }), ({ auto o305 = neuf<O_Point>(); o305->x = p->maxX; o305->y = p->minY; o305; }), ({ auto o306 = neuf<O_Point>(); o306->x = p->maxX; o306->y = p->maxY; o306; }), ({ auto o307 = neuf<O_Point>(); o307->x = p->minX; o307->y = p->maxY; o307; })});
+return arr<P<O_Point>>({({ auto o330 = neuf<O_Point>(); o330->x = p->minX; o330->y = p->minY; o330; }), ({ auto o331 = neuf<O_Point>(); o331->x = p->maxX; o331->y = p->minY; o331; }), ({ auto o332 = neuf<O_Point>(); o332->x = p->maxX; o332->y = p->maxY; o332; }), ({ auto o333 = neuf<O_Point>(); o333->x = p->minX; o333->y = p->maxY; o333; })});
 }
 
 double allureDe(const P<O_PorteDef> &p) { 
@@ -8783,9 +9947,9 @@ return (!estNul(b) && blocs->some([&](const P<O_ObstacleBox> &c) -> bool { retur
 
 P<O_ObstacleBox> porteBoite(const P<O_PorteDef> &p, double s) { 
 if (!(s > 0LL)) { return P<O_ObstacleBox>(nul); }
-P<O_ObstacleBox> rect = ({ auto o308 = neuf<O_ObstacleBox>(); o308->minX = p->minX; o308->minY = p->minY; o308->maxX = p->maxX; o308->maxY = p->maxY; o308; });
+P<O_ObstacleBox> rect = ({ auto o334 = neuf<O_ObstacleBox>(); o334->minX = p->minX; o334->minY = p->minY; o334->maxX = p->maxX; o334->maxY = p->maxY; o334; });
 if (((s >= 1LL) || !vrai(p->materialisation))) { return rect; }
-return ({ auto o309 = neuf<O_ObstacleBox>(); copie(*o309, *rect); o309->coupe = porteCoupe(p, s); o309; });
+return ({ auto o335 = neuf<O_ObstacleBox>(); copie(*o335, *rect); o335->coupe = porteCoupe(p, s); o335; });
 }
 
 P<O_Coupe> porteCoupe(const P<O_PorteDef> &p, double s) { 
@@ -8794,14 +9958,14 @@ P<O_porteCharniere> ch = porteCharniere(p, p->pivot);
 double phi = (p->horaire ? (ch->a1 - (s * ((ch->a1 - ch->a0)))) : (ch->a0 + (s * ((ch->a1 - ch->a0)))));
 double fx = mCos((double)(phi));
 double fy = mSin((double)(phi));
-return (p->horaire ? ({ auto o310 = neuf<O_Coupe>(); o310->x = ch->x; o310->y = ch->y; o310->nx = fy; o310->ny = -fx; o310; }) : ({ auto o311 = neuf<O_Coupe>(); o311->x = ch->x; o311->y = ch->y; o311->nx = -fy; o311->ny = fx; o311; }));
+return (p->horaire ? ({ auto o336 = neuf<O_Coupe>(); o336->x = ch->x; o336->y = ch->y; o336->nx = fy; o336->ny = -fx; o336; }) : ({ auto o337 = neuf<O_Coupe>(); o337->x = ch->x; o337->y = ch->y; o337->nx = -fy; o337->ny = fx; o337; }));
 }
-double a = ((({ double t312 = p->sens; estNul(t312) ? double((double)(PORTE_SENS_DEFAUT)) : t312; })) * RAD_porte);
+double a = ((({ double t338 = p->sens; estNul(t338) ? double((double)(PORTE_SENS_DEFAUT)) : t338; })) * RAD_porte);
 double ux = mCos((double)(a));
 double uy = mSin((double)(a));
 double tMin = INFINI;
 double tMax = -INFINI;
-{ auto f313 = coins(p); for (I i_f313 = 0; i_f313 < f313->taille(); i_f313++) { P<O_Point> c = f313->elem(i_f313); { 
+{ auto f339 = coins(p); for (I i_f339 = 0; i_f339 < f339->taille(); i_f339++) { P<O_Point> c = f339->elem(i_f339); { 
 double t = ((c->x * ux) + (c->y * uy));
 tMin = jsMin((double)(tMin), (double)(t));
 tMax = jsMax((double)(tMax), (double)(t));
@@ -8810,7 +9974,7 @@ double t = (tMin + (s * ((tMax - tMin))));
 double cx = ((double)(((p->minX + p->maxX))) / (double)(2LL));
 double cy = ((double)(((p->minY + p->maxY))) / (double)(2LL));
 double tc = ((cx * ux) + (cy * uy));
-return ({ auto o314 = neuf<O_Coupe>(); o314->x = (cx + (ux * ((t - tc)))); o314->y = (cy + (uy * ((t - tc)))); o314->nx = ux; o314->ny = uy; o314; });
+return ({ auto o340 = neuf<O_Coupe>(); o340->x = (cx + (ux * ((t - tc)))); o340->y = (cy + (uy * ((t - tc)))); o340->nx = ux; o340->ny = uy; o340; });
 }
 
 bool majVide(const P<O_EtatVide> &e, bool dessus, double x, double y, double dt) { 
@@ -8834,7 +9998,7 @@ return true;
 }
 
 bool audessusDuVide(const P<Arr<P<O_ObstacleBox>>> &vides, double x, double y) { 
-{ auto f315 = vides; for (I i_f315 = 0; i_f315 < f315->taille(); i_f315++) { P<O_ObstacleBox> b = f315->elem(i_f315); { if (dansForme(b, x, y)) { return true; } } } }
+{ auto f341 = vides; for (I i_f341 = 0; i_f341 < f341->taille(); i_f341++) { P<O_ObstacleBox> b = f341->elem(i_f341); { if (dansForme(b, x, y)) { return true; } } } }
 return false;
 }
 
@@ -8844,10 +10008,10 @@ return jsMin((double)(1LL), (double)(((double)(e->depuis_) / (double)(VIDE_MONTE
 }
 
 P<O_TraceResultat> traceLaser(const P<O_LaserDef> &em, const P<O_TraceMonde> &monde) { 
-double indice = ({ double t316 = monde->indice; estNul(t316) ? double(LASER_INDICE_EAU) : t316; });
+double indice = ({ double t342 = monde->indice; estNul(t342) ? double(LASER_INDICE_EAU) : t342; });
 bool refracte = (!estNul(monde->eau) && (indice > 1.001));
 bool dansEau = (refracte && monde->eau->dedans(em->x, em->y));
-P<Arr<P<O_points>>> points = arr<P<O_points>>({({ auto o317 = neuf<O_points>(); o317->x = em->x; o317->y = em->y; o317->eau = dansEau; o317; })});
+P<Arr<P<O_points>>> points = arr<P<O_points>>({({ auto o343 = neuf<O_points>(); o343->x = em->x; o343->y = em->y; o343->eau = dansEau; o343; })});
 P<Arr<double>> touchees = arr<double>({});
 P<Arr<double>> railsSuivis = arr<double>({});
 double a = ((double)(((em->angle * M_PI))) / (double)(180LL));
@@ -8858,7 +10022,7 @@ double y = em->y;
 I bounces = 0LL;
 I dioptres = 0LL;
 double course = (double)(0LL);
-double rr = ({ double t318 = monde->railRadius; estNul(t318) ? double((double)(LASER_RAIL_RADIUS)) : t318; });
+double rr = ({ double t344 = monde->railRadius; estNul(t344) ? double((double)(LASER_RAIL_RADIUS)) : t344; });
 bool dansVapeur = (!estNul(monde->vapeur) && monde->vapeur(em->x, em->y));
 if (dansVapeur) { points->at(0LL)->plasma = true; }
 I railsPris = 0LL;
@@ -8871,7 +10035,7 @@ I sSeg = 0LL;
 statsTrace->pas = (double)(0LL);
 statsTrace->testsBoites = (double)(0LL);
 auto suivreRail = [&](const P<Arr<P<O_points2>>> &ordre) -> bool { 
-{ auto f319 = ordre; for (I i_f319 = 0; i_f319 < f319->taille(); i_f319++) { P<O_points2> noeud = f319->elem(i_f319); { 
+{ auto f345 = ordre; for (I i_f345 = 0; i_f345 < f345->taille(); i_f345++) { P<O_points2> noeud = f345->elem(i_f345); { 
 double restant = jsHypot((double)((noeud->x - x)), (double)((noeud->y - y)));
 if ((restant < 0.000001)) { continue; }
 double ux = ((double)(((noeud->x - x))) / (double)(restant));
@@ -8882,7 +10046,7 @@ filtre->segment(x, y, ux, uy);
 double sRail = (double)(0LL);
 while ((restant > 0LL)) { 
 if ((course >= LASER_MAX_LENGTH)) { 
-points->push(({ auto o320 = neuf<O_points>(); o320->x = x; o320->y = y; o320->plasma = true; o320; }));
+points->push(({ auto o346 = neuf<O_points>(); o346->x = x; o346->y = y; o346->plasma = true; o346; }));
 return true;
 }
 double pas = jsMin((double)(LASER_STEP), (double)(restant));
@@ -8897,17 +10061,17 @@ P<O_CibleDef> t = monde->cibles->at(c);
 double ddx = (x - t->x);
 double ddy = (y - t->y);
 if ((((ddx * ddx) + (ddy * ddy)) <= (t->r * t->r))) { 
-points->push(({ auto o321 = neuf<O_points>(); o321->x = t->x; o321->y = t->y; o321; }));
+points->push(({ auto o347 = neuf<O_points>(); o347->x = t->x; o347->y = t->y; o347; }));
 touchees->push((double)(c));
 return true;
 }
 } }
 if ((filtre->contact(sRail, x, y) != CONTACT_RIEN)) { 
-points->push(({ auto o322 = neuf<O_points>(); o322->x = x; o322->y = y; o322; }));
+points->push(({ auto o348 = neuf<O_points>(); o348->x = x; o348->y = y; o348; }));
 return true;
 }
 }
-points->push(({ auto o323 = neuf<O_points>(); o323->x = noeud->x; o323->y = noeud->y; o323->plasma = true; o323; }));
+points->push(({ auto o349 = neuf<O_points>(); o349->x = noeud->x; o349->y = noeud->y; o349->plasma = true; o349; }));
 } } }
 return false;
 };
@@ -8920,28 +10084,28 @@ course += LASER_STEP;
 sSeg += LASER_STEP;
 statsTrace->pas++;
 if (((((x < monde->bounds->minX) || (x > monde->bounds->maxX)) || (y < monde->bounds->minY)) || (y > monde->bounds->maxY))) { 
-points->push(({ auto o324 = neuf<O_points>(); o324->x = x; o324->y = y; o324; }));
-return ({ auto o325 = neuf<O_TraceResultat>(); o325->points = points; o325->touchees = touchees; o325->railsSuivis = railsSuivis; o325->rebondsGlace = (double)(bounces); o325; });
+points->push(({ auto o350 = neuf<O_points>(); o350->x = x; o350->y = y; o350; }));
+return ({ auto o351 = neuf<O_TraceResultat>(); o351->points = points; o351->touchees = touchees; o351->railsSuivis = railsSuivis; o351->rebondsGlace = (double)(bounces); o351; });
 }
 { I c = 0LL; for (; (c < monde->cibles->length()); c++) { 
 P<O_CibleDef> t = monde->cibles->at(c);
 double ddx = (x - t->x);
 double ddy = (y - t->y);
 if ((((ddx * ddx) + (ddy * ddy)) <= (t->r * t->r))) { 
-points->push(({ auto o326 = neuf<O_points>(); o326->x = t->x; o326->y = t->y; o326; }));
+points->push(({ auto o352 = neuf<O_points>(); o352->x = t->x; o352->y = t->y; o352; }));
 touchees->push((double)(c));
-return ({ auto o327 = neuf<O_TraceResultat>(); o327->points = points; o327->touchees = touchees; o327->railsSuivis = railsSuivis; o327->rebondsGlace = (double)(bounces); o327; });
+return ({ auto o353 = neuf<O_TraceResultat>(); o353->points = points; o353->touchees = touchees; o353->railsSuivis = railsSuivis; o353->rebondsGlace = (double)(bounces); o353; });
 }
 } }
 double contact = filtre->contact((double)(sSeg), x, y);
 P<O_ObstacleBox> miroirTouche = ((contact >= 0LL) ? filtre->boite(contact) : P<O_ObstacleBox>(nul));
 if (vrai(miroirTouche)) { 
 if ((bounces >= LASER_MAX_BOUNCES)) { 
-points->push(({ auto o328 = neuf<O_points>(); o328->x = x; o328->y = y; o328; }));
-return ({ auto o329 = neuf<O_TraceResultat>(); o329->points = points; o329->touchees = touchees; o329->railsSuivis = railsSuivis; o329->rebondsGlace = (double)(bounces); o329; });
+points->push(({ auto o354 = neuf<O_points>(); o354->x = x; o354->y = y; o354; }));
+return ({ auto o355 = neuf<O_TraceResultat>(); o355->points = points; o355->touchees = touchees; o355->railsSuivis = railsSuivis; o355->rebondsGlace = (double)(bounces); o355; });
 }
 bounces++;
-points->push(({ auto o330 = neuf<O_points>(); o330->x = x; o330->y = y; o330; }));
+points->push(({ auto o356 = neuf<O_points>(); o356->x = x; o356->y = y; o356; }));
 P<O_normaleMiroir> n = normaleMiroir(miroirTouche, x, y);
 double dsc = ((dx * n->nx) + (dy * n->ny));
 dx -= ((2LL * dsc) * n->nx);
@@ -8964,18 +10128,18 @@ points->at((points->length() - 1LL))->plasma = dansVapeur;
 continue;
 }
 if ((contact == CONTACT_OPAQUE)) { 
-points->push(({ auto o331 = neuf<O_points>(); o331->x = x; o331->y = y; o331; }));
-return ({ auto o332 = neuf<O_TraceResultat>(); o332->points = points; o332->touchees = touchees; o332->railsSuivis = railsSuivis; o332->rebondsGlace = (double)(bounces); o332; });
+points->push(({ auto o357 = neuf<O_points>(); o357->x = x; o357->y = y; o357; }));
+return ({ auto o358 = neuf<O_TraceResultat>(); o358->points = points; o358->touchees = touchees; o358->railsSuivis = railsSuivis; o358->rebondsGlace = (double)(bounces); o358; });
 }
 double milieu = (vrai(monde->milieu) ? monde->milieu(x, y) : (double)(-1LL));
 P<O_iceNormal> n = ((vrai(monde->iceNormal) && ((milieu < 0LL) || ((((I)(int32_t)(I)(milieu) & (I)(int32_t)(I)(MILIEU_GLACE))) != 0LL))) ? monde->iceNormal(x, y) : P<O_iceNormal>(nul));
 if (vrai(n)) { 
 if ((bounces >= LASER_MAX_BOUNCES)) { 
-points->push(({ auto o333 = neuf<O_points>(); o333->x = x; o333->y = y; o333; }));
-return ({ auto o334 = neuf<O_TraceResultat>(); o334->points = points; o334->touchees = touchees; o334->railsSuivis = railsSuivis; o334->rebondsGlace = (double)(bounces); o334; });
+points->push(({ auto o359 = neuf<O_points>(); o359->x = x; o359->y = y; o359; }));
+return ({ auto o360 = neuf<O_TraceResultat>(); o360->points = points; o360->touchees = touchees; o360->railsSuivis = railsSuivis; o360->rebondsGlace = (double)(bounces); o360; });
 }
 bounces++;
-points->push(({ auto o335 = neuf<O_points>(); o335->x = x; o335->y = y; o335; }));
+points->push(({ auto o361 = neuf<O_points>(); o361->x = x; o361->y = y; o361; }));
 double d = ((dx * n->nx) + (dy * n->ny));
 dx -= ((2LL * d) * n->nx);
 dy -= ((2LL * d) * n->ny);
@@ -9002,7 +10166,7 @@ if ((((la && !dansEau) && vrai(monde->miroir)) && !miroirServi)) {
 miroirServi = true;
 dansMiroir = true;
 dansEau = true;
-points->push(({ auto o336 = neuf<O_points>(); o336->x = x; o336->y = y; o336->eau = true; o336; }));
+points->push(({ auto o362 = neuf<O_points>(); o362->x = x; o362->y = y; o362->eau = true; o362; }));
 dx = monde->miroir->dx;
 dy = monde->miroir->dy;
 filtre->segment(x, y, dx, dy);
@@ -9011,12 +10175,12 @@ sSeg = 0LL;
 if (!la) { 
 dansMiroir = false;
 dansEau = false;
-points->push(({ auto o337 = neuf<O_points>(); o337->x = x; o337->y = y; o337->eau = false; o337; }));
+points->push(({ auto o363 = neuf<O_points>(); o363->x = x; o363->y = y; o363->eau = false; o363; }));
 }
 } else { if ((la != dansEau)) { 
 if ((dioptres >= LASER_MAX_REFRACT)) { 
-points->push(({ auto o338 = neuf<O_points>(); o338->x = x; o338->y = y; o338; }));
-return ({ auto o339 = neuf<O_TraceResultat>(); o339->points = points; o339->touchees = touchees; o339->railsSuivis = railsSuivis; o339->rebondsGlace = (double)(bounces); o339; });
+points->push(({ auto o364 = neuf<O_points>(); o364->x = x; o364->y = y; o364; }));
+return ({ auto o365 = neuf<O_TraceResultat>(); o365->points = points; o365->touchees = touchees; o365->railsSuivis = railsSuivis; o365->rebondsGlace = (double)(bounces); o365; });
 }
 dioptres++;
 P<O_normale> n = monde->eau->normale(x, y);
@@ -9031,14 +10195,14 @@ cosi = -cosi;
 double eta = (dansEau ? indice : ((double)(1LL) / (double)(indice)));
 double k = (1LL - ((eta * eta) * ((1LL - (cosi * cosi)))));
 if ((k < 0LL)) { 
-points->push(({ auto o340 = neuf<O_points>(); o340->x = px; o340->y = py; o340->eau = dansEau; o340; }));
+points->push(({ auto o366 = neuf<O_points>(); o366->x = px; o366->y = py; o366->eau = dansEau; o366; }));
 double d = ((dx * nx) + (dy * ny));
 dx -= ((2LL * d) * nx);
 dy -= ((2LL * d) * ny);
 x = px;
 y = py;
 } else { 
-points->push(({ auto o341 = neuf<O_points>(); o341->x = x; o341->y = y; o341->eau = la; o341; }));
+points->push(({ auto o367 = neuf<O_points>(); o367->x = x; o367->y = y; o367->eau = la; o367; }));
 double t = ((eta * cosi) - std::sqrt((double)(k)));
 dx = ((eta * dx) + (t * nx));
 dy = ((eta * dy) + (t * ny));
@@ -9056,7 +10220,7 @@ if (vrai(monde->vapeur)) {
 bool ion = ((milieu < 0LL) ? monde->vapeur(x, y) : ((((I)(int32_t)(I)(milieu) & (I)(int32_t)(I)(MILIEU_VAPEUR))) != 0LL));
 if ((ion != dansVapeur)) { 
 dansVapeur = ion;
-points->push(({ auto o342 = neuf<O_points>(); o342->x = x; o342->y = y; o342->eau = dansEau; o342->plasma = dansVapeur; o342; }));
+points->push(({ auto o368 = neuf<O_points>(); o368->x = x; o368->y = y; o368->eau = dansEau; o368->plasma = dansVapeur; o368; }));
 }
 if (((dansVapeur && (capSursis <= 0LL)) && (railsPris < LASER_MAX_RAILS))) { 
 { I ri = 0LL; for (; (ri < monde->rails->length()); ri++) { 
@@ -9086,9 +10250,9 @@ bseg = s;
 if ((best > rr)) { continue; }
 railsPris++;
 if (!railsSuivis->includes((double)(ri))) { railsSuivis->push((double)(ri)); }
-points->push(({ auto o343 = neuf<O_points>(); o343->x = x; o343->y = y; o343->plasma = true; o343; }));
-P<Arr<P<O_points2>>> ordre = ({ auto a344 = arr<P<O_points2>>({}); a344->push(({ auto o345 = neuf<O_points2>(); o345->x = bx; o345->y = by; o345; })); etale(a344, pts->slice((bseg + 1LL))); a344; });
-if (suivreRail(ordre)) { return ({ auto o346 = neuf<O_TraceResultat>(); o346->points = points; o346->touchees = touchees; o346->railsSuivis = railsSuivis; o346->rebondsGlace = (double)(bounces); o346; }); }
+points->push(({ auto o369 = neuf<O_points>(); o369->x = x; o369->y = y; o369->plasma = true; o369; }));
+P<Arr<P<O_points2>>> ordre = ({ auto a370 = arr<P<O_points2>>({}); a370->push(({ auto o371 = neuf<O_points2>(); o371->x = bx; o371->y = by; o371; })); etale(a370, pts->slice((bseg + 1LL))); a370; });
+if (suivreRail(ordre)) { return ({ auto o372 = neuf<O_TraceResultat>(); o372->points = points; o372->touchees = touchees; o372->railsSuivis = railsSuivis; o372->rebondsGlace = (double)(bounces); o372; }); }
 capSursis = (rr + (LASER_STEP * 2LL));
 filtre->segment(x, y, dx, dy);
 sSeg = 0LL;
@@ -9102,8 +10266,8 @@ break;
 }
 }
 }
-points->push(({ auto o347 = neuf<O_points>(); o347->x = x; o347->y = y; o347; }));
-return ({ auto o348 = neuf<O_TraceResultat>(); o348->points = points; o348->touchees = touchees; o348->railsSuivis = railsSuivis; o348->rebondsGlace = (double)(bounces); o348; });
+points->push(({ auto o373 = neuf<O_points>(); o373->x = x; o373->y = y; o373; }));
+return ({ auto o374 = neuf<O_TraceResultat>(); o374->points = points; o374->touchees = touchees; o374->railsSuivis = railsSuivis; o374->rebondsGlace = (double)(bounces); o374; });
 }
 
 bool absorbe(const P<O_ObstacleBox> &b) { 
@@ -9121,9 +10285,9 @@ double ca = jsAbs((double)(mCos((double)(rad))));
 double sa = jsAbs((double)(mSin((double)(rad))));
 double ex = ((hw * ca) + (hh * sa));
 double ey = ((hw * sa) + (hh * ca));
-return ({ auto o349 = neuf<O_Enveloppe>(); o349->minX = ((cx - ex) - marge); o349->minY = ((cy - ey) - marge); o349->maxX = ((cx + ex) + marge); o349->maxY = ((cy + ey) + marge); o349; });
+return ({ auto o375 = neuf<O_Enveloppe>(); o375->minX = ((cx - ex) - marge); o375->minY = ((cy - ey) - marge); o375->maxX = ((cx + ex) + marge); o375->maxY = ((cy + ey) + marge); o375; });
 }
-return ({ auto o350 = neuf<O_Enveloppe>(); o350->minX = (b->minX - marge); o350->minY = (b->minY - marge); o350->maxX = (b->maxX + marge); o350->maxY = (b->maxY + marge); o350; });
+return ({ auto o376 = neuf<O_Enveloppe>(); o376->minX = (b->minX - marge); o376->minY = (b->minY - marge); o376->maxX = (b->maxX + marge); o376->maxY = (b->maxY + marge); o376; });
 }
 
 bool intervalleRayon(double ox, double oy, double dx, double dy, const P<O_Enveloppe> &e, const P<O_out> &out) { 
@@ -9188,20 +10352,20 @@ Str cle = signatureBoites(boxes, bornes);
 P<O_formesParSalle> c = formesParSalle->get(boxes);
 if ((vrai(c) && (c->cle == cle))) { return c->formes; }
 P<Arr<P<O_ObstacleBox>>> formes = boxes->map<P<O_ObstacleBox>>([&](const P<O_ObstacleBox> &b) -> P<O_ObstacleBox> { return formePhysique(b, boxes, bornes); });
-formesParSalle->set(boxes, ({ auto o351 = neuf<O_formesParSalle>(); o351->cle = cle; o351->formes = formes; o351; }));
+formesParSalle->set(boxes, ({ auto o377 = neuf<O_formesParSalle>(); o377->cle = cle; o377->formes = formes; o377; }));
 return formes;
 }
 
 Str signatureBoites(const P<Arr<P<O_ObstacleBox>>> &boxes, const P<O_Bounds> &bornes) { 
 Str k = (vrai(bornes) ? cat({enStr(bornes->minX), s_74, enStr(bornes->minY), s_74, enStr(bornes->maxX), s_74, enStr(bornes->maxY)}) : s_75);
-{ auto f352 = boxes; for (I i_f352 = 0; i_f352 < f352->taille(); i_f352++) { P<O_ObstacleBox> b = f352->elem(i_f352); { k += cleBoite(b); } } }
+{ auto f378 = boxes; for (I i_f378 = 0; i_f378 < f378->taille(); i_f378++) { P<O_ObstacleBox> b = f378->elem(i_f378); { k += cleBoite(b); } } }
 return k;
 }
 
 Str cleBoite(const P<O_ObstacleBox> &b) { 
 P<O_ObstacleBox> f = b;
 Str c = (vrai(f->coupe) ? cat({enStr(f->coupe->x), s_76, enStr(f->coupe->y), s_76, enStr(f->coupe->nx), s_76, enStr(f->coupe->ny)}) : s_1);
-return cat({s_13, enStr(b->minX), s_74, enStr(b->minY), s_74, enStr(b->maxX), s_74, enStr(b->maxY), s_74, enStr(({ double t353 = f->angle; estNul(t353) ? double((double)(0LL)) : t353; })), s_74, enStr(b->material), s_74, enStr(({ double t354 = b->forme; estNul(t354) ? double((double)(0LL)) : t354; })), s_74, enStr(({ double t355 = f->p0; estNul(t355) ? double((double)(0LL)) : t355; })), s_74, enStr(({ double t356 = f->p1; estNul(t356) ? double((double)(0LL)) : t356; })), s_74, enStr(({ double t357 = f->p2; estNul(t357) ? double((double)(0LL)) : t357; })), s_74, enStr(({ double t358 = f->sens; estNul(t358) ? double((double)(0LL)) : t358; })), s_74, enStr(c)});
+return cat({s_13, enStr(b->minX), s_74, enStr(b->minY), s_74, enStr(b->maxX), s_74, enStr(b->maxY), s_74, enStr(({ double t379 = f->angle; estNul(t379) ? double((double)(0LL)) : t379; })), s_74, enStr(b->material), s_74, enStr(({ double t380 = b->forme; estNul(t380) ? double((double)(0LL)) : t380; })), s_74, enStr(({ double t381 = f->p0; estNul(t381) ? double((double)(0LL)) : t381; })), s_74, enStr(({ double t382 = f->p1; estNul(t382) ? double((double)(0LL)) : t382; })), s_74, enStr(({ double t383 = f->p2; estNul(t383) ? double((double)(0LL)) : t383; })), s_74, enStr(({ double t384 = f->sens; estNul(t384) ? double((double)(0LL)) : t384; })), s_74, enStr(c)});
 }
 
 P<O_normaleMiroir> normaleMiroir(const P<O_ObstacleBox> &b, double x, double y) { 
@@ -9210,7 +10374,7 @@ double cy = ((double)(((b->minY + b->maxY))) / (double)(2LL));
 if (!vrai(b->forme)) { 
 double lx = x;
 double ly = y;
-double rad = ((double)((((({ double t359 = b->angle; estNul(t359) ? double((double)(0LL)) : t359; })) * M_PI))) / (double)(180LL));
+double rad = ((double)((((({ double t385 = b->angle; estNul(t385) ? double((double)(0LL)) : t385; })) * M_PI))) / (double)(180LL));
 if (vrai(b->angle)) { 
 double ca = mCos((double)(rad));
 double sa = mSin((double)(rad));
@@ -9227,20 +10391,20 @@ double m = jsMin(jsMin(jsMin((double)(pg), (double)(pd)), (double)(pb)), (double
 I nx = 0LL;
 I ny = 0LL;
 if ((m == pg)) { nx = -1LL; } else { if ((m == pd)) { nx = 1LL; } else { if ((m == pb)) { ny = -1LL; } else { ny = 1LL; } } }
-if (!vrai(b->angle)) { return ({ auto o360 = neuf<O_normaleMiroir>(); o360->nx = nx; o360->ny = ny; o360; }); }
+if (!vrai(b->angle)) { return ({ auto o386 = neuf<O_normaleMiroir>(); o386->nx = nx; o386->ny = ny; o386; }); }
 double ca = mCos((double)(rad));
 double sa = mSin((double)(rad));
-return ({ auto o361 = neuf<O_normaleMiroir>(); o361->nx = ((nx * ca) - (ny * sa)); o361->ny = ((nx * sa) + (ny * ca)); o361; });
+return ({ auto o387 = neuf<O_normaleMiroir>(); o387->nx = ((nx * ca) - (ny * sa)); o387->ny = ((nx * sa) + (ny * ca)); o387; });
 }
 if (memeU(b->forme, 1LL)) { 
 double ax = jsMax((double)(0.001), (double)(((double)(((b->maxX - b->minX))) / (double)(2LL))));
 double ay = jsMax((double)(0.001), (double)(((double)(((b->maxY - b->minY))) / (double)(2LL))));
 double nx = ((double)(((x - cx))) / (double)(((ax * ax))));
 double ny = ((double)(((y - cy))) / (double)(((ay * ay))));
-double n = ({ double t362 = jsHypot((double)(nx), (double)(ny)); vrai(t362) ? t362 : double((double)(1LL)); });
+double n = ({ double t388 = jsHypot((double)(nx), (double)(ny)); vrai(t388) ? t388 : double((double)(1LL)); });
 nx /= (double)(n);
 ny /= (double)(n);
-return ({ auto o363 = neuf<O_normaleMiroir>(); o363->nx = nx; o363->ny = ny; o363; });
+return ({ auto o389 = neuf<O_normaleMiroir>(); o389->nx = nx; o389->ny = ny; o389; });
 }
 double sx = (double)(0LL);
 double sy = (double)(0LL);
@@ -9254,12 +10418,12 @@ sy += oy;
 }
 } }
 double n = jsHypot((double)(sx), (double)(sy));
-if ((n < 0.000001)) { return ({ auto o364 = neuf<O_normaleMiroir>(); o364->nx = (double)(0LL); o364->ny = (double)(1LL); o364; }); }
-return ({ auto o365 = neuf<O_normaleMiroir>(); o365->nx = ((double)(sx) / (double)(n)); o365->ny = ((double)(sy) / (double)(n)); o365; });
+if ((n < 0.000001)) { return ({ auto o390 = neuf<O_normaleMiroir>(); o390->nx = (double)(0LL); o390->ny = (double)(1LL); o390; }); }
+return ({ auto o391 = neuf<O_normaleMiroir>(); o391->nx = ((double)(sx) / (double)(n)); o391->ny = ((double)(sy) / (double)(n)); o391; });
 }
 
 void avancerRecepteurs(const P<Arr<P<O_CibleDef>>> &cibles, const P<Arr<double>> &touchees, const P<O_EtatRecepteurs> &etat, double now) { 
-{ auto f366 = touchees; for (I i_f366 = 0; i_f366 < f366->taille(); i_f366++) { double c = f366->elem(i_f366); { 
+{ auto f392 = touchees; for (I i_f392 = 0; i_f392 < f392->taille(); i_f392++) { double c = f392->elem(i_f392); { 
 if (((c < 0LL) || (c >= cibles->length()))) { continue; }
 if (((cibles->at((I)(c))->mode == s_25) && !sousFaisceau(etat, c, now))) { etat->basculees->ref((I)(c)) = !etat->basculees->at((I)(c)); }
 if ((cibles->at((I)(c))->mode == s_71)) { etat->memorisees->ref((I)(c)) = true; }
@@ -9274,7 +10438,7 @@ if (((cibles->at(c)->mode == s_71) && (canalDeCible(cibles, (double)(c)) == cana
 } }
 } }
 { I c = 0LL; for (; (c < cibles->length()); c++) { 
-if (((({ Str t367 = cibles->at(c)->mode; estNul(t367) ? Str(s_72) : t367; })) != s_69)) { continue; }
+if (((({ Str t393 = cibles->at(c)->mode; estNul(t393) ? Str(s_72) : t393; })) != s_69)) { continue; }
 if (((etat->vues->at(c) && !etat->scellees->at(c)) && ((now - etat->dernierPhoton->at(c)) > CIBLE_PERSISTANCE))) { 
 etat->scellees->ref(c) = true;
 }
@@ -9311,13 +10475,13 @@ P<Arr<P<O_formeOutline>>> formeOutline(const P<O_ObstacleBox> &b, double steps) 
 double cx = ((double)(((b->minX + b->maxX))) / (double)(2LL));
 double cy = ((double)(((b->minY + b->maxY))) / (double)(2LL));
 P<Arr<P<O_formeOutline>>> pts = arr<P<O_formeOutline>>({});
-double f = ({ double t368 = b->forme; estNul(t368) ? double((double)(FORME_RECT)) : t368; });
+double f = ({ double t394 = b->forme; estNul(t394) ? double((double)(FORME_RECT)) : t394; });
 if ((f == FORME_DISQUE)) { 
 double rx = ((double)(((b->maxX - b->minX))) / (double)(2LL));
 double ry = ((double)(((b->maxY - b->minY))) / (double)(2LL));
 { I i = 0LL; for (; (i < steps); i++) { 
 double t = (((((double)(i) / (double)(steps))) * M_PI) * 2LL);
-pts->push(({ auto o369 = neuf<O_formeOutline>(); o369->x = (cx + (rx * mCos((double)(t)))); o369->y = (cy + (ry * mSin((double)(t)))); o369; }));
+pts->push(({ auto o395 = neuf<O_formeOutline>(); o395->x = (cx + (rx * mCos((double)(t)))); o395->y = (cy + (ry * mSin((double)(t)))); o395; }));
 } }
 } else { if ((f == FORME_CAPSULE)) { 
 double hx = ((double)(((b->maxX - b->minX))) / (double)(2LL));
@@ -9330,30 +10494,30 @@ I n = jsMax(6LL, jsFloor((double)(((double)(steps) / (double)(2LL)))));
 double t = (((double)(-M_PI) / (double)(2LL)) + ((((double)(i) / (double)(n))) * M_PI));
 double px = (a + (r * mCos((double)(t))));
 double py = (r * mSin((double)(t)));
-pts->push((horiz ? ({ auto o370 = neuf<O_formeOutline>(); o370->x = (cx + px); o370->y = (cy + py); o370; }) : ({ auto o371 = neuf<O_formeOutline>(); o371->x = (cx - py); o371->y = (cy + px); o371; })));
+pts->push((horiz ? ({ auto o396 = neuf<O_formeOutline>(); o396->x = (cx + px); o396->y = (cy + py); o396; }) : ({ auto o397 = neuf<O_formeOutline>(); o397->x = (cx - py); o397->y = (cy + px); o397; })));
 } }
 { I i = 0LL; for (; (i <= n); i++) { 
 double t = (((double)(M_PI) / (double)(2LL)) + ((((double)(i) / (double)(n))) * M_PI));
 double px = (-a + (r * mCos((double)(t))));
 double py = (r * mSin((double)(t)));
-pts->push((horiz ? ({ auto o372 = neuf<O_formeOutline>(); o372->x = (cx + px); o372->y = (cy + py); o372; }) : ({ auto o373 = neuf<O_formeOutline>(); o373->x = (cx - py); o373->y = (cy + px); o373; })));
+pts->push((horiz ? ({ auto o398 = neuf<O_formeOutline>(); o398->x = (cx + px); o398->y = (cy + py); o398; }) : ({ auto o399 = neuf<O_formeOutline>(); o399->x = (cx - py); o399->y = (cy + px); o399; })));
 } }
 } else { if ((f == FORME_COIN)) { 
-auto d374 = coinSommets(b); double ax = d374->at(0); double ay = d374->at(1); double bx = d374->at(2); double by = d374->at(3); double cx2 = d374->at(4); double cy2 = d374->at(5); 
-pts->push(({ auto o375 = neuf<O_formeOutline>(); o375->x = ax; o375->y = ay; o375; })), pts->push(({ auto o376 = neuf<O_formeOutline>(); o376->x = bx; o376->y = by; o376; })), pts->push(({ auto o377 = neuf<O_formeOutline>(); o377->x = cx2; o377->y = cy2; o377; }));
+auto d400 = coinSommets(b); double ax = d400->at(0); double ay = d400->at(1); double bx = d400->at(2); double by = d400->at(3); double cx2 = d400->at(4); double cy2 = d400->at(5); 
+pts->push(({ auto o401 = neuf<O_formeOutline>(); o401->x = ax; o401->y = ay; o401; })), pts->push(({ auto o402 = neuf<O_formeOutline>(); o402->x = bx; o402->y = by; o402; })), pts->push(({ auto o403 = neuf<O_formeOutline>(); o403->x = cx2; o403->y = cy2; o403; }));
 } else { if ((f == FORME_COQUE)) { 
 double hx = ((double)(((b->maxX - b->minX))) / (double)(2LL));
 double hy = ((double)(((b->maxY - b->minY))) / (double)(2LL));
-auto d378 = coqueUnpack(b); double chanfrein = d378->chanfrein; 
+auto d404 = coqueUnpack(b); double chanfrein = d404->chanfrein; 
 double c = jsMax((double)(0LL), (double)(jsMin((double)((jsMin((double)(hx), (double)(hy)) * 0.9)), (double)((chanfrein * jsMin((double)(hx), (double)(hy)))))));
-{ auto f379 = arr<P<Arr<double>>>({arr<double>({(double)(1LL), (double)(1LL)}), arr<double>({(double)(-1LL), (double)(1LL)}), arr<double>({(double)(-1LL), (double)(-1LL)}), arr<double>({(double)(1LL), (double)(-1LL)})}); for (I i_f379 = 0; i_f379 < f379->taille(); i_f379++) { auto e_f379 = f379->elem(i_f379); double sx = e_f379->at(0); double sy = e_f379->at(1);  { 
-pts->push(({ auto o380 = neuf<O_formeOutline>(); o380->x = (cx + (sx * ((hx - c)))); o380->y = (cy + (sy * hy)); o380; }));
-pts->push(({ auto o381 = neuf<O_formeOutline>(); o381->x = (cx + (sx * hx)); o381->y = (cy + (sy * ((hy - c)))); o381; }));
+{ auto f405 = arr<P<Arr<double>>>({arr<double>({(double)(1LL), (double)(1LL)}), arr<double>({(double)(-1LL), (double)(1LL)}), arr<double>({(double)(-1LL), (double)(-1LL)}), arr<double>({(double)(1LL), (double)(-1LL)})}); for (I i_f405 = 0; i_f405 < f405->taille(); i_f405++) { auto e_f405 = f405->elem(i_f405); double sx = e_f405->at(0); double sy = e_f405->at(1);  { 
+pts->push(({ auto o406 = neuf<O_formeOutline>(); o406->x = (cx + (sx * ((hx - c)))); o406->y = (cy + (sy * hy)); o406; }));
+pts->push(({ auto o407 = neuf<O_formeOutline>(); o407->x = (cx + (sx * hx)); o407->y = (cy + (sy * ((hy - c)))); o407; }));
 } } }
-pts->splice(0LL, pts->length(), ({ auto o382 = neuf<O_formeOutline>(); o382->x = ((cx + hx) - c); o382->y = (cy + hy); o382; }), ({ auto o383 = neuf<O_formeOutline>(); o383->x = (cx - ((hx - c))); o383->y = (cy + hy); o383; }), ({ auto o384 = neuf<O_formeOutline>(); o384->x = (cx - hx); o384->y = ((cy + hy) - c); o384; }), ({ auto o385 = neuf<O_formeOutline>(); o385->x = (cx - hx); o385->y = (cy - ((hy - c))); o385; }), ({ auto o386 = neuf<O_formeOutline>(); o386->x = (cx - ((hx - c))); o386->y = (cy - hy); o386; }), ({ auto o387 = neuf<O_formeOutline>(); o387->x = ((cx + hx) - c); o387->y = (cy - hy); o387; }), ({ auto o388 = neuf<O_formeOutline>(); o388->x = (cx + hx); o388->y = (cy - ((hy - c))); o388; }), ({ auto o389 = neuf<O_formeOutline>(); o389->x = (cx + hx); o389->y = ((cy + hy) - c); o389; }));
+pts->splice(0LL, pts->length(), ({ auto o408 = neuf<O_formeOutline>(); o408->x = ((cx + hx) - c); o408->y = (cy + hy); o408; }), ({ auto o409 = neuf<O_formeOutline>(); o409->x = (cx - ((hx - c))); o409->y = (cy + hy); o409; }), ({ auto o410 = neuf<O_formeOutline>(); o410->x = (cx - hx); o410->y = ((cy + hy) - c); o410; }), ({ auto o411 = neuf<O_formeOutline>(); o411->x = (cx - hx); o411->y = (cy - ((hy - c))); o411; }), ({ auto o412 = neuf<O_formeOutline>(); o412->x = (cx - ((hx - c))); o412->y = (cy - hy); o412; }), ({ auto o413 = neuf<O_formeOutline>(); o413->x = ((cx + hx) - c); o413->y = (cy - hy); o413; }), ({ auto o414 = neuf<O_formeOutline>(); o414->x = (cx + hx); o414->y = (cy - ((hy - c))); o414; }), ({ auto o415 = neuf<O_formeOutline>(); o415->x = (cx + hx); o415->y = ((cy + hy) - c); o415; }));
 } else { if ((f == FORME_ARC)) { 
-auto d390 = arcRayons(b); double rm = d390->rm; double ht = d390->ht; double ouverture = d390->ouverture; double taper = d390->taper; double bout = d390->bout; double cu = d390->cu; double sx = d390->sx; double sy = d390->sy; 
-auto monde = [&](double ux, double uy) -> P<O_formeOutline> { return ({ auto o391 = neuf<O_formeOutline>(); o391->x = (cx + (((ux - cu)) * sx)); o391->y = (cy + (uy * sy)); o391; }); };
+auto d416 = arcRayons(b); double rm = d416->rm; double ht = d416->ht; double ouverture = d416->ouverture; double taper = d416->taper; double bout = d416->bout; double cu = d416->cu; double sx = d416->sx; double sy = d416->sy; 
+auto monde = [&](double ux, double uy) -> P<O_formeOutline> { return ({ auto o417 = neuf<O_formeOutline>(); o417->x = (cx + (((ux - cu)) * sx)); o417->y = (cy + (uy * sy)); o417; }); };
 I n = jsMax(8LL, jsFloor((double)(((double)(steps) / (double)(2LL)))));
 double ro = (rm + ht);
 double ri = jsMax((double)(0LL), (double)((rm - ht)));
@@ -9378,13 +10542,13 @@ pts->push(monde((ri * mCos((double)(t))), (ri * mSin((double)(t)))));
 } }
 if ((bout == ARC_BOUT_ROND)) { cap(-ouverture, (-ouverture + M_PI)); } else { if ((bout == ARC_BOUT_POINTE)) { pts->push(monde((rm * mCos((double)(-ouverture))), (rm * mSin((double)(-ouverture))))); } }
 } else { 
-pts->push(({ auto o392 = neuf<O_formeOutline>(); o392->x = b->minX; o392->y = b->minY; o392; })), pts->push(({ auto o393 = neuf<O_formeOutline>(); o393->x = b->maxX; o393->y = b->minY; o393; })), pts->push(({ auto o394 = neuf<O_formeOutline>(); o394->x = b->maxX; o394->y = b->maxY; o394; })), pts->push(({ auto o395 = neuf<O_formeOutline>(); o395->x = b->minX; o395->y = b->maxY; o395; }));
+pts->push(({ auto o418 = neuf<O_formeOutline>(); o418->x = b->minX; o418->y = b->minY; o418; })), pts->push(({ auto o419 = neuf<O_formeOutline>(); o419->x = b->maxX; o419->y = b->minY; o419; })), pts->push(({ auto o420 = neuf<O_formeOutline>(); o420->x = b->maxX; o420->y = b->maxY; o420; })), pts->push(({ auto o421 = neuf<O_formeOutline>(); o421->x = b->minX; o421->y = b->maxY; o421; }));
 } } } } }
 if (vrai(b->angle)) { 
 double rad = ((double)(((b->angle * M_PI))) / (double)(180LL));
 double ca = mCos((double)(rad));
 double sa = mSin((double)(rad));
-{ auto f396 = pts; for (I i_f396 = 0; i_f396 < f396->taille(); i_f396++) { P<O_formeOutline> p = f396->elem(i_f396); { 
+{ auto f422 = pts; for (I i_f422 = 0; i_f422 < f422->taille(); i_f422++) { P<O_formeOutline> p = f422->elem(i_f422); { 
 double rx = (p->x - cx);
 double ry = (p->y - cy);
 p->x = ((cx + (rx * ca)) - (ry * sa));
@@ -9402,7 +10566,7 @@ return (e->dessus ? ((double)(e->expo) / (double)(VIDE_DELAI)) : (double)(0LL));
 double portePart(const P<O_PorteDef> &p, double s) { 
 double total = (((p->maxX - p->minX)) * ((p->maxY - p->minY)));
 if (!(total > 0LL)) { return (double)(0LL); }
-auto d397 = portePolygone(p, s); P<Arr<P<O_Point>>> contour = d397->contour; 
+auto d423 = portePolygone(p, s); P<Arr<P<O_Point>>> contour = d423->contour; 
 if ((contour->length() < 3LL)) { return (double)(0LL); }
 double aire = (double)(0LL);
 { I i = 0LL; for (; (i < contour->length()); i++) { 
@@ -9415,8 +10579,8 @@ return jsMin((double)(1LL), (double)(((double)(((double)(jsAbs((double)(aire))) 
 
 P<O_portePolygone> portePolygone(const P<O_PorteDef> &p, double s) { 
 P<Arr<P<O_Point>>> c = coins(p);
-if (!(s > 0LL)) { return ({ auto o398 = neuf<O_portePolygone>(); o398->contour = arr<P<O_Point>>({}); o398->front = arr<P<O_Point>>({}); o398; }); }
-if (((s >= 1LL) || !vrai(p->materialisation))) { return ({ auto o399 = neuf<O_portePolygone>(); o399->contour = c; o399->front = arr<P<O_Point>>({}); o399; }); }
+if (!(s > 0LL)) { return ({ auto o424 = neuf<O_portePolygone>(); o424->contour = arr<P<O_Point>>({}); o424->front = arr<P<O_Point>>({}); o424; }); }
+if (((s >= 1LL) || !vrai(p->materialisation))) { return ({ auto o425 = neuf<O_portePolygone>(); o425->contour = c; o425->front = arr<P<O_Point>>({}); o425; }); }
 P<O_Coupe> k = porteCoupe(p, s);
 P<Arr<double>> d = c->map<double>([&](const P<O_Point> &q) -> double { return ((((q->x - k->x)) * k->nx) + (((q->y - k->y)) * k->ny)); });
 P<Arr<P<O_Point>>> contour = arr<P<O_Point>>({});
@@ -9426,12 +10590,12 @@ I j = (((i + 1LL)) % 4LL);
 if ((d->at(i) <= 0LL)) { contour->push(c->at(i)); }
 if ((((d->at(i) <= 0LL)) != ((d->at(j) <= 0LL)))) { 
 double t = ((double)(d->at(i)) / (double)(((d->at(i) - d->at(j)))));
-P<O_Point> q = ({ auto o400 = neuf<O_Point>(); o400->x = (c->at(i)->x + (((c->at(j)->x - c->at(i)->x)) * t)); o400->y = (c->at(i)->y + (((c->at(j)->y - c->at(i)->y)) * t)); o400; });
+P<O_Point> q = ({ auto o426 = neuf<O_Point>(); o426->x = (c->at(i)->x + (((c->at(j)->x - c->at(i)->x)) * t)); o426->y = (c->at(i)->y + (((c->at(j)->y - c->at(i)->y)) * t)); o426; });
 contour->push(q);
 front->push(q);
 }
 } }
-return ({ auto o401 = neuf<O_portePolygone>(); o401->contour = contour; o401->front = front; o401; });
+return ({ auto o427 = neuf<O_portePolygone>(); o427->contour = contour; o427->front = front; o427; });
 }
 
 double borne(double v, double lo, double hi) { return jsMax((double)(lo), (double)(jsMin((double)(hi), (double)(v)))); }

@@ -5,7 +5,7 @@
 # multiplications et des additions, et la partie ne rejoue plus celle du web.
 set -e
 cd "$(dirname "$0")"; C=${GODOT_CPP:-$HOME/godot-cpp}; O=${OBJ:-/tmp/obj-$1}; mkdir -p $O ../jeu/natif
-F="-std=c++20 -O3 -march=x86-64-v2 -ffp-contract=off -w -fvisibility=hidden -Itiers -I$C/gdextension -I$C/include -I$C/gen/include"
+F="-std=c++20 -O2 -fno-math-errno -fno-trapping-math -march=x86-64-v2 -ffp-contract=off -w -fvisibility=hidden -Itiers -I$C/gdextension -I$C/include -I$C/gen/include"
 # android : NDK attendu à $NDK (r28), godot-cpp construit avec platform=android arch=arm64
 A=x86_64
 if [ "$1" = android ]; then

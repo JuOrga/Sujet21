@@ -13,6 +13,7 @@ uniform float force = 0.0;
 varying vec3 wp; varying vec3 wn;
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = normalize(mat3(MODEL_MATRIX) * NORMAL); }
 void fragment() {
+	if (percee(wp, FRAGCOORD.xy)) discard;
 	vec3 a = abs(wn); vec2 uv = a.y > max(a.x, a.z) ? wp.xz : a.x > a.z ? wp.zy : wp.xy;
 	float b = texture(bruits, uv * 0.35).r, f = texture(bruits, uv * 1.7).g; float u = smoothstep(0.52, 0.72, b * 0.55 + f * 0.45) * usure;
 	vec3 c = mix(teinte * (0.7 + 0.6 * b), vec3(0.55, 0.58, 0.60), u * 0.55); float r = clamp(rugueux + (f - 0.5) * 0.3, 0.08, 1.0);
