@@ -1,0 +1,16 @@
+SUJET 21 EN 3D, installer sur le Steam Deck
+
+1. Bouton Steam, Marche/arrêt, « Passer au bureau ».
+2. Clic droit (gâchette L2) sur le zip, « Extraire », « Extraire l'archive ici ».
+3. Ouvrir le dossier extrait, double-clic sur « Installer Sujet 21 ».
+   À la question du Bureau, répondre « Exécuter » (ou « Continuer »).
+4. À la fin, le jeu est sur le Bureau et dans la bibliothèque Steam,
+   rubrique « Hors Steam ». Revenir au mode Jeu et le lancer.
+
+Le zip et le dossier extrait peuvent ensuite être jetés.
+Mettre à jour : refaire la même chose avec le nouveau zip, vos niveaux restent.
+Désinstaller : clic droit sur l'icône du Bureau, « Désinstaller ».
+Le jeu est rangé dans Games/Sujet21-3D ; ses niveaux dans le sous-dossier « niveaux ».
+
+Manette sans effet en mode Jeu : bouton Steam, réglages de la manette du jeu,
+choisir la disposition « Manette » (Gamepad).

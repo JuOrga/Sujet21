@@ -1,0 +1,1032 @@
+{
+  "name": "Le cerveau",
+  "code": "102",
+  "journal": "Quelqu’un a gravé la salle d’après un scanner. Le mien, d’après la date : la semaine où l’on m’a versé dans la cuve. Les sillons retiennent d’un côté et repoussent de l’autre, comme les souvenirs. Aucun courant ne passe ici. Si l’on ne fait rien, on n’arrive nulle part. — Laboratoire",
+  "par": 3,
+  "ambiante": 0.35,
+  "bounds": {
+    "minX": -1750,
+    "minY": -1250,
+    "maxX": 1750,
+    "maxY": 1450
+  },
+  "spawn": {
+    "x": 324,
+    "y": -820,
+    "n": 900
+  },
+  "exit": {
+    "minX": -1410,
+    "minY": 120,
+    "maxX": -1250,
+    "maxY": 280
+  },
+  "boxes": [
+    {
+      "minX": 700,
+      "minY": -1250,
+      "maxX": 1750,
+      "maxY": -400,
+      "material": 0
+    },
+    {
+      "minX": -1750,
+      "minY": -1250,
+      "maxX": 0,
+      "maxY": -900,
+      "material": 0
+    },
+    {
+      "minX": -1750,
+      "minY": 1300,
+      "maxX": 1750,
+      "maxY": 1450,
+      "material": 0
+    },
+    {
+      "minX": -1750,
+      "minY": -900,
+      "maxX": -1550,
+      "maxY": 1300,
+      "material": 0
+    },
+    {
+      "minX": 1550,
+      "minY": -400,
+      "maxX": 1750,
+      "maxY": 1300,
+      "material": 0
+    },
+    {
+      "minX": -1550,
+      "minY": -900,
+      "maxX": -1150,
+      "maxY": -300,
+      "material": 0
+    },
+    {
+      "minX": 1050,
+      "minY": 1000,
+      "maxX": 1550,
+      "maxY": 1300,
+      "material": 0
+    },
+    {
+      "minX": -1550,
+      "minY": 1050,
+      "maxX": -1050,
+      "maxY": 1300,
+      "material": 0
+    },
+    {
+      "minX": 0,
+      "minY": -1250,
+      "maxX": 700,
+      "maxY": -1100,
+      "material": 0
+    },
+    {
+      "minX": 1350,
+      "minY": 700,
+      "maxX": 1550,
+      "maxY": 1000,
+      "material": 0
+    },
+    {
+      "minX": -1550,
+      "minY": 800,
+      "maxX": -1350,
+      "maxY": 1050,
+      "material": 0
+    },
+    {
+      "minX": -1050,
+      "minY": 1200,
+      "maxX": -600,
+      "maxY": 1300,
+      "material": 0
+    },
+    {
+      "minX": 650,
+      "minY": 1200,
+      "maxX": 1050,
+      "maxY": 1300,
+      "material": 0
+    },
+    {
+      "minX": 1200,
+      "minY": -400,
+      "maxX": 1550,
+      "maxY": -300,
+      "material": 0
+    },
+    {
+      "minX": 650,
+      "minY": -1100,
+      "maxX": 700,
+      "maxY": -450,
+      "material": 0
+    },
+    {
+      "minX": -1150,
+      "minY": -900,
+      "maxX": -850,
+      "maxY": -800,
+      "material": 0
+    },
+    {
+      "minX": -1550,
+      "minY": -300,
+      "maxX": -1400,
+      "maxY": -100,
+      "material": 0
+    },
+    {
+      "minX": 1450,
+      "minY": 500,
+      "maxX": 1550,
+      "maxY": 700,
+      "material": 0
+    },
+    {
+      "minX": 1400,
+      "minY": -300,
+      "maxX": 1550,
+      "maxY": -200,
+      "material": 0
+    },
+    {
+      "minX": -1550,
+      "minY": 650,
+      "maxX": -1450,
+      "maxY": 800,
+      "material": 0
+    },
+    {
+      "minX": 1200,
+      "minY": 900,
+      "maxX": 1350,
+      "maxY": 1000,
+      "material": 0
+    },
+    {
+      "minX": -1350,
+      "minY": 900,
+      "maxX": -1250,
+      "maxY": 1050,
+      "material": 0
+    },
+    {
+      "minX": 900,
+      "minY": 1100,
+      "maxX": 1050,
+      "maxY": 1200,
+      "material": 0
+    },
+    {
+      "minX": 600,
+      "minY": -850,
+      "maxX": 650,
+      "maxY": -600,
+      "material": 0
+    },
+    {
+      "minX": -1050,
+      "minY": 1150,
+      "maxX": -800,
+      "maxY": 1200,
+      "material": 0
+    },
+    {
+      "minX": -600,
+      "minY": 1250,
+      "maxX": -350,
+      "maxY": 1300,
+      "material": 0
+    },
+    {
+      "minX": 400,
+      "minY": 1250,
+      "maxX": 650,
+      "maxY": 1300,
+      "material": 0
+    },
+    {
+      "minX": -1150,
+      "minY": -800,
+      "maxX": -950,
+      "maxY": -750,
+      "material": 0
+    },
+    {
+      "minX": 1500,
+      "minY": -200,
+      "maxX": 1550,
+      "maxY": 0,
+      "material": 0
+    },
+    {
+      "minX": -850,
+      "minY": -900,
+      "maxX": -700,
+      "maxY": -850,
+      "material": 0
+    },
+    {
+      "minX": -1150,
+      "minY": -750,
+      "maxX": -1100,
+      "maxY": -600,
+      "material": 0
+    },
+    {
+      "minX": 1050,
+      "minY": -400,
+      "maxX": 1200,
+      "maxY": -350,
+      "material": 0
+    },
+    {
+      "minX": -1400,
+      "minY": -300,
+      "maxX": -1250,
+      "maxY": -250,
+      "material": 0
+    },
+    {
+      "minX": -1550,
+      "minY": -100,
+      "maxX": -1500,
+      "maxY": 50,
+      "material": 0
+    },
+    {
+      "minX": 1500,
+      "minY": 350,
+      "maxX": 1550,
+      "maxY": 500,
+      "material": 0
+    },
+    {
+      "minX": -1550,
+      "minY": 550,
+      "maxX": -1500,
+      "maxY": 650,
+      "material": 0
+    },
+    {
+      "minX": 1250,
+      "minY": 850,
+      "maxX": 1350,
+      "maxY": 900,
+      "material": 0
+    },
+    {
+      "minX": -1250,
+      "minY": 950,
+      "maxX": -1200,
+      "maxY": 1050,
+      "material": 0
+    },
+    {
+      "minX": -1050,
+      "minY": 1100,
+      "maxX": -950,
+      "maxY": 1150,
+      "material": 0
+    },
+    {
+      "minX": 800,
+      "minY": 1150,
+      "maxX": 900,
+      "maxY": 1200,
+      "material": 0
+    },
+    {
+      "minX": 600,
+      "minY": -1100,
+      "maxX": 650,
+      "maxY": -1050,
+      "material": 0
+    },
+    {
+      "minX": 0,
+      "minY": -1000,
+      "maxX": 50,
+      "maxY": -950,
+      "material": 0
+    },
+    {
+      "minX": -1100,
+      "minY": -750,
+      "maxX": -1050,
+      "maxY": -700,
+      "material": 0
+    },
+    {
+      "minX": 800,
+      "minY": -400,
+      "maxX": 850,
+      "maxY": -350,
+      "material": 0
+    },
+    {
+      "minX": 1350,
+      "minY": -300,
+      "maxX": 1400,
+      "maxY": -250,
+      "material": 0
+    },
+    {
+      "minX": -1400,
+      "minY": -250,
+      "maxX": -1350,
+      "maxY": -200,
+      "material": 0
+    },
+    {
+      "minX": 1450,
+      "minY": -200,
+      "maxX": 1500,
+      "maxY": -150,
+      "material": 0
+    },
+    {
+      "minX": -1500,
+      "minY": -100,
+      "maxX": -1450,
+      "maxY": -50,
+      "material": 0
+    },
+    {
+      "minX": 1400,
+      "minY": 650,
+      "maxX": 1450,
+      "maxY": 700,
+      "material": 0
+    },
+    {
+      "minX": -1450,
+      "minY": 750,
+      "maxX": -1400,
+      "maxY": 800,
+      "material": 0
+    },
+    {
+      "minX": 1300,
+      "minY": 800,
+      "maxX": 1350,
+      "maxY": 850,
+      "material": 0
+    },
+    {
+      "minX": -1350,
+      "minY": 850,
+      "maxX": -1300,
+      "maxY": 900,
+      "material": 0
+    },
+    {
+      "minX": 1150,
+      "minY": 950,
+      "maxX": 1200,
+      "maxY": 1000,
+      "material": 0
+    },
+    {
+      "minX": -1200,
+      "minY": 1000,
+      "maxX": -1150,
+      "maxY": 1050,
+      "material": 0
+    },
+    {
+      "minX": 1000,
+      "minY": 1050,
+      "maxX": 1050,
+      "maxY": 1100,
+      "material": 0
+    },
+    {
+      "minX": -1485.8,
+      "minY": 38.8,
+      "maxX": -1173.6,
+      "maxY": 1349.4,
+      "angle": 146.2,
+      "forme": 4,
+      "p0": 0.09053373782891656,
+      "p1": 40.02,
+      "material": 0
+    },
+    {
+      "minX": -182.8,
+      "minY": 206.5,
+      "maxX": 183.6,
+      "maxY": 2157.2,
+      "angle": 90,
+      "forme": 4,
+      "p0": 0.08,
+      "p1": 22.37,
+      "material": 0
+    },
+    {
+      "minX": 1165.2,
+      "minY": -20.3,
+      "maxX": 1451.1,
+      "maxY": 1321,
+      "angle": 32.2,
+      "forme": 4,
+      "p0": 0.08,
+      "p1": 34.5,
+      "material": 0
+    },
+    {
+      "minX": 1303.4,
+      "minY": -498.5,
+      "maxX": 1500.1,
+      "maxY": 151.6,
+      "angle": -41.9,
+      "forme": 4,
+      "p0": 0.19322870803442677,
+      "p1": 41.73,
+      "material": 0
+    },
+    {
+      "minX": 914.3,
+      "minY": -417.8,
+      "maxX": 1222.6,
+      "maxY": -327.8,
+      "angle": 11.5,
+      "forme": 2,
+      "material": 0
+    },
+    {
+      "minX": 779.9,
+      "minY": -566.2,
+      "maxX": 887.6,
+      "maxY": -223.5,
+      "angle": 91.9,
+      "forme": 4,
+      "p0": 0.17796650196832167,
+      "p1": 15.92,
+      "material": 0
+    },
+    {
+      "minX": 582.3,
+      "minY": -998.9,
+      "maxX": 724.8,
+      "maxY": -358.8,
+      "angle": 175.2,
+      "forme": 4,
+      "p0": 0.11365682615291912,
+      "p1": 21.61,
+      "material": 0
+    },
+    {
+      "minX": 509.8,
+      "minY": -1231.9,
+      "maxX": 661.9,
+      "maxY": -895.9,
+      "angle": -46.2,
+      "forme": 4,
+      "p0": 0.45496243181043744,
+      "p1": 53.61,
+      "material": 0
+    },
+    {
+      "minX": 116.4,
+      "minY": -1169.5,
+      "maxX": 520.2,
+      "maxY": -1079.5,
+      "angle": -1.7,
+      "forme": 2,
+      "material": 0
+    },
+    {
+      "minX": 6,
+      "minY": -1228.6,
+      "maxX": 132.1,
+      "maxY": -953.6,
+      "angle": -115.9,
+      "forme": 4,
+      "p0": 0.49574755648127516,
+      "p1": 42.64,
+      "material": 0
+    },
+    {
+      "minX": -77.7,
+      "minY": -1032.3,
+      "maxX": 116.2,
+      "maxY": -942.3,
+      "angle": 63,
+      "forme": 2,
+      "material": 0
+    },
+    {
+      "minX": -388.4,
+      "minY": -965.3,
+      "maxX": 88.9,
+      "maxY": -875.3,
+      "angle": -6.1,
+      "forme": 2,
+      "material": 0
+    },
+    {
+      "minX": -785.7,
+      "minY": -1251.5,
+      "maxX": -621,
+      "maxY": -440.5,
+      "angle": -103.1,
+      "forme": 4,
+      "p0": 0.09449298865688394,
+      "p1": 23.41,
+      "material": 0
+    },
+    {
+      "minX": -1196.7,
+      "minY": -788.5,
+      "maxX": -1056.6,
+      "maxY": -325.1,
+      "angle": -162.1,
+      "forme": 4,
+      "p0": 0.21544352101528433,
+      "p1": 30.06,
+      "material": 0
+    },
+    {
+      "minX": -1270.9,
+      "minY": -426,
+      "maxX": -1144.8,
+      "maxY": -200.4,
+      "angle": 50.9,
+      "forme": 4,
+      "p0": 0.7101650730667562,
+      "p1": 56.07,
+      "material": 0
+    },
+    {
+      "minX": -1501.1,
+      "minY": -384,
+      "maxX": -1374.3,
+      "maxY": 207.5,
+      "angle": -143.9,
+      "forme": 4,
+      "p0": 0.0980960651024132,
+      "p1": 16.7,
+      "material": 0
+    },
+    {
+      "minX": -667.8,
+      "minY": -91,
+      "maxX": -304.2,
+      "maxY": -35,
+      "angle": 20.6,
+      "forme": 2,
+      "material": 2
+    },
+    {
+      "minX": -372.1,
+      "minY": -14.5,
+      "maxX": -77.9,
+      "maxY": 41.5,
+      "angle": 10.9,
+      "forme": 2,
+      "material": 2
+    },
+    {
+      "minX": -145.6,
+      "minY": 48.5,
+      "maxX": 91.6,
+      "maxY": 104.5,
+      "angle": 26.6,
+      "forme": 2,
+      "material": 2
+    },
+    {
+      "minX": 69,
+      "minY": 1050.7,
+      "maxX": 147.3,
+      "maxY": 1325.3,
+      "angle": 10.7,
+      "forme": 4,
+      "p0": 0.18248286610718126,
+      "p1": 23.07,
+      "material": 2
+    },
+    {
+      "minX": 31.4,
+      "minY": 911.1,
+      "maxX": 98.2,
+      "maxY": 1123.5,
+      "angle": 140.9,
+      "forme": 4,
+      "p0": 0.1766413232557965,
+      "p1": 15.69,
+      "material": 2
+    },
+    {
+      "minX": 1.6,
+      "minY": 795.1,
+      "maxX": 69.4,
+      "maxY": 984.3,
+      "angle": -159.1,
+      "forme": 4,
+      "p0": 0.25226459414816677,
+      "p1": 20.08,
+      "material": 2
+    },
+    {
+      "minX": -407.3,
+      "minY": -18.8,
+      "maxX": -333.9,
+      "maxY": 269.8,
+      "angle": -5.7,
+      "forme": 4,
+      "p0": 0.1315049878958366,
+      "p1": 17,
+      "material": 2
+    },
+    {
+      "minX": -445,
+      "minY": 200.1,
+      "maxX": -378.4,
+      "maxY": 382.1,
+      "angle": -139.8,
+      "forme": 4,
+      "p0": 0.25518776581129843,
+      "p1": 19.21,
+      "material": 2
+    },
+    {
+      "minX": -464.6,
+      "minY": 311.5,
+      "maxX": -398.7,
+      "maxY": 500.8,
+      "angle": 159.2,
+      "forme": 4,
+      "p0": 0.21703470343086362,
+      "p1": 16.85,
+      "material": 2
+    },
+    {
+      "minX": -983.3,
+      "minY": 827.6,
+      "maxX": -907.5,
+      "maxY": 1138.6,
+      "angle": 165.9,
+      "forme": 4,
+      "p0": 0.12454734688218498,
+      "p1": 17.6,
+      "material": 1
+    },
+    {
+      "minX": -1009.7,
+      "minY": 787.6,
+      "maxX": -836.6,
+      "maxY": 843.6,
+      "angle": -45.3,
+      "forme": 2,
+      "material": 1
+    },
+    {
+      "minX": -933.3,
+      "minY": 632.4,
+      "maxX": -867.6,
+      "maxY": 805,
+      "angle": -23.9,
+      "forme": 4,
+      "p0": 0.2697826875711659,
+      "p1": 18.94,
+      "material": 1
+    },
+    {
+      "minX": 497.2,
+      "minY": 28.7,
+      "maxX": 588.9,
+      "maxY": 249.5,
+      "angle": 179.7,
+      "forme": 4,
+      "p0": 0.3969714324059258,
+      "p1": 46.81,
+      "material": 2
+    },
+    {
+      "minX": 483.9,
+      "minY": 233,
+      "maxX": 614.1,
+      "maxY": 289,
+      "angle": -76,
+      "forme": 2,
+      "material": 2
+    },
+    {
+      "minX": 1029.5,
+      "minY": -41.1,
+      "maxX": 1139.6,
+      "maxY": 221,
+      "angle": 179.2,
+      "forme": 4,
+      "p0": 0.3653221916145738,
+      "p1": 55.36,
+      "material": 2
+    },
+    {
+      "minX": 1062.3,
+      "minY": 167.5,
+      "maxX": 1134.2,
+      "maxY": 344.1,
+      "angle": 19.9,
+      "forme": 4,
+      "p0": 0.3726751038576964,
+      "p1": 29.55,
+      "material": 2
+    },
+    {
+      "minX": 1061.6,
+      "minY": 281.5,
+      "maxX": 1132.7,
+      "maxY": 486.1,
+      "angle": 154.3,
+      "forme": 4,
+      "p0": 0.25678836106055103,
+      "p1": 23.01,
+      "material": 2
+    },
+    {
+      "minX": 1402.5,
+      "minY": 179.7,
+      "maxX": 1484.4,
+      "maxY": 409.1,
+      "angle": -111.3,
+      "forme": 4,
+      "p0": 0.3010636660977122,
+      "p1": 33.28,
+      "material": 1
+    },
+    {
+      "minX": 1309.9,
+      "minY": 330.6,
+      "maxX": 1409.2,
+      "maxY": 386.6,
+      "angle": -63.8,
+      "forme": 2,
+      "material": 1
+    },
+    {
+      "minX": 1051,
+      "minY": 768,
+      "maxX": 1127.2,
+      "maxY": 973.9,
+      "angle": 140.3,
+      "forme": 4,
+      "p0": 0.31616058131919794,
+      "p1": 30.19,
+      "material": 1
+    },
+    {
+      "minX": 1006.4,
+      "minY": 753.2,
+      "maxX": 1116.3,
+      "maxY": 809.2,
+      "angle": -69,
+      "forme": 2,
+      "material": 1
+    },
+    {
+      "minX": 1136.2,
+      "minY": -319.6,
+      "maxX": 1236.1,
+      "maxY": -106.9,
+      "angle": 173.9,
+      "forme": 4,
+      "p0": 0.46737209097892335,
+      "p1": 58.56,
+      "material": 1
+    },
+    {
+      "minX": 388.5,
+      "minY": 1123.5,
+      "maxX": 470.4,
+      "maxY": 1285.7,
+      "angle": -170.1,
+      "forme": 4,
+      "p0": 0.5870305173361404,
+      "p1": 51.98,
+      "material": 1
+    },
+    {
+      "minX": -304,
+      "minY": 1125.1,
+      "maxX": -217.6,
+      "maxY": 1303.5,
+      "angle": -4.3,
+      "forme": 4,
+      "p0": 0.5346523820018223,
+      "p1": 52.88,
+      "material": 1
+    },
+    {
+      "minX": -1325.1,
+      "minY": 594.7,
+      "maxX": -1227.2,
+      "maxY": 831.1,
+      "angle": 39.8,
+      "forme": 4,
+      "p0": 0.3833220413618996,
+      "p1": 49.8,
+      "material": 1
+    },
+    {
+      "minX": -438.8,
+      "minY": -886.6,
+      "maxX": -338.9,
+      "maxY": -673.9,
+      "angle": 173.9,
+      "forme": 4,
+      "p0": 0.4673720909789232,
+      "p1": 58.56,
+      "material": 2
+    },
+    {
+      "minX": -934.4,
+      "minY": -773.3,
+      "maxX": -839.3,
+      "maxY": -560.1,
+      "angle": -3.3,
+      "forme": 4,
+      "p0": 0.4428524990128044,
+      "p1": 52.96,
+      "material": 1
+    },
+    {
+      "minX": -1086.1,
+      "minY": -554.9,
+      "maxX": -1006.4,
+      "maxY": -366.5,
+      "angle": 89.8,
+      "forme": 4,
+      "p0": 0.42395097727286246,
+      "p1": 39.49,
+      "material": 1
+    },
+    {
+      "minX": -1012.3,
+      "minY": -508.3,
+      "maxX": -941.4,
+      "maxY": -452.3,
+      "angle": -49.5,
+      "forme": 2,
+      "material": 1
+    },
+    {
+      "minX": 720,
+      "minY": -528,
+      "maxX": 1278,
+      "maxY": -480,
+      "forme": 2,
+      "material": 12
+    },
+    {
+      "minX": 720,
+      "minY": -672,
+      "maxX": 1332,
+      "maxY": -624,
+      "forme": 2,
+      "material": 12
+    },
+    {
+      "minX": 720,
+      "minY": -816,
+      "maxX": 1296,
+      "maxY": -768,
+      "forme": 2,
+      "material": 12
+    },
+    {
+      "minX": 720,
+      "minY": -960,
+      "maxX": 1197,
+      "maxY": -912,
+      "forme": 2,
+      "material": 12
+    },
+    {
+      "minX": 738,
+      "minY": -1104,
+      "maxX": 1008,
+      "maxY": -1056,
+      "forme": 2,
+      "material": 12
+    }
+  ],
+  "sponges": [],
+  "labels": [
+    {
+      "x": -1330,
+      "y": 350,
+      "text": "SAS",
+      "tone": "sas"
+    }
+  ],
+  "condensats": [
+    {
+      "x": 306,
+      "y": -450,
+      "cl": 6
+    },
+    {
+      "x": 378,
+      "y": 216,
+      "cl": 6
+    },
+    {
+      "x": 153,
+      "y": 531,
+      "cl": 6
+    },
+    {
+      "x": -387,
+      "y": 702,
+      "cl": 6
+    },
+    {
+      "x": -702,
+      "y": 495,
+      "cl": 6
+    },
+    {
+      "x": -972,
+      "y": 378,
+      "cl": 6
+    },
+    {
+      "x": 729,
+      "y": -117,
+      "cl": 6
+    },
+    {
+      "x": 765,
+      "y": 297,
+      "cl": 6
+    },
+    {
+      "x": 504,
+      "y": 603,
+      "cl": 6
+    },
+    {
+      "x": 774,
+      "y": 900,
+      "cl": 6
+    },
+    {
+      "x": -162,
+      "y": -351,
+      "cl": 6
+    },
+    {
+      "x": -558,
+      "y": -396,
+      "cl": 6
+    },
+    {
+      "x": -891,
+      "y": -180,
+      "cl": 6
+    }
+  ],
+  "lumieres": [
+    {
+      "x": 312,
+      "y": -820,
+      "h": 260,
+      "portee": 1200,
+      "intensite": 1.7,
+      "couleur": "#7fb4ff"
+    },
+    {
+      "x": -246,
+      "y": 886,
+      "h": 300,
+      "portee": 1700,
+      "intensite": 1.9,
+      "couleur": "#ff8fb0"
+    },
+    {
+      "x": 927,
+      "y": 459,
+      "h": 300,
+      "portee": 1500,
+      "intensite": 1.8,
+      "couleur": "#c08aff"
+    },
+    {
+      "x": -902,
+      "y": -148,
+      "h": 280,
+      "portee": 1500,
+      "intensite": 1.7,
+      "couleur": "#ffb47a"
+    }
+  ]
+}

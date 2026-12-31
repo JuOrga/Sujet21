@@ -1,0 +1,106 @@
+{
+  "name": "La chambre froide",
+  "code": "21-B",
+  "journal": "Pose de plaques [cryogéniques] à la demande du contrôle, pour pénaliser les trajectoires trop directes. Résultat : l’échantillon s’y fige et s’arrête juste avant la sortie. Le froid n’est donc pas une contrainte pour ce lot. Note : [reprendre le cahier des charges]. — Quart d’observation",
+  "bounds": {
+    "minX": -1200,
+    "minY": -750,
+    "maxX": 1200,
+    "maxY": 750
+  },
+  "spawn": {
+    "x": -950,
+    "y": 0,
+    "n": 900
+  },
+  "exit": {
+    "minX": 1040,
+    "minY": -120,
+    "maxX": 1180,
+    "maxY": 120
+  },
+  "boxes": [
+    {
+      "minX": -500,
+      "minY": -750,
+      "maxX": -440,
+      "maxY": -150,
+      "material": 4
+    },
+    {
+      "minX": -500,
+      "minY": 150,
+      "maxX": -440,
+      "maxY": 750,
+      "material": 4
+    },
+    {
+      "minX": -100,
+      "minY": -420,
+      "maxX": -20,
+      "maxY": -240,
+      "material": 2
+    },
+    {
+      "minX": 60,
+      "minY": 240,
+      "maxX": 140,
+      "maxY": 420,
+      "material": 2
+    },
+    {
+      "minX": 180,
+      "minY": -50,
+      "maxX": 260,
+      "maxY": 50,
+      "material": 4
+    },
+    {
+      "minX": 700,
+      "minY": -750,
+      "maxX": 760,
+      "maxY": -80,
+      "material": 4
+    },
+    {
+      "minX": 700,
+      "minY": 180,
+      "maxX": 760,
+      "maxY": 750,
+      "material": 4
+    }
+  ],
+  "sponges": [],
+  "labels": [
+    {
+      "x": -470,
+      "y": 430,
+      "text": "PLAQUE FROIDE",
+      "tone": "froid"
+    },
+    {
+      "x": -60,
+      "y": -330,
+      "text": "HYDROPHOBE",
+      "tone": "phobe"
+    },
+    {
+      "x": 220,
+      "y": 110,
+      "text": "PLOT FROID",
+      "tone": "froid"
+    },
+    {
+      "x": 730,
+      "y": 440,
+      "text": "PLAQUE FROIDE",
+      "tone": "froid"
+    },
+    {
+      "x": 1110,
+      "y": 0,
+      "text": "SAS",
+      "tone": "sas"
+    }
+  ]
+}

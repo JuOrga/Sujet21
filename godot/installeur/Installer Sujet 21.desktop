@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Installer Sujet 21
+Comment=Copie le jeu, pose l'icône sur le Bureau et l'ajoute à Steam
+Exec=sh -c "d=\\"\\$(dirname \\"\\$1\\")\\"; if [ -f \\"\\$d/donnees/installe.sh\\" ]; then exec bash \\"\\$d/donnees/installe.sh\\"; else kdialog --title \\"Sujet 21\\" --error \\"Le jeu est encore dans le zip. Clic droit sur le zip, Extraire, puis double-clic sur Installer dans le dossier extrait.\\"; fi" sh %k
+Icon=system-software-install
+Terminal=false
+Categories=Game;

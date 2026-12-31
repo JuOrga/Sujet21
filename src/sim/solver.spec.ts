@@ -80,6 +80,62 @@ describe('FluidSim — invariants physiques', () => {
     expect(nearVx / nearN).toBeLessThan((farVx / Math.max(1, farN)) - 10)
   })
 
+  it('par billes : les gouttes partent ensemble, au même débit', () => {
+    const sim = makeSim({ ejectBille: 5 })
+    sim.spawnDisc(0, 0, 300, KIND_PLAYER)
+    const parties: number[] = []
+    let avant = 0
+    for (let i = 0; i < 120; i++) {
+      sim.eject(500, 0, sim.params.dt)
+      let n = 0
+      for (let k = 0; k < sim.count; k++) if (sim.kind[k] !== KIND_PLAYER) n++
+      if (n !== avant) parties.push(n - avant)
+      avant = n
+    }
+    expect(parties.length).toBeGreaterThan(3)
+    expect(parties.every((n) => n === 5)).toBe(true)
+    expect(Math.abs(avant - sim.params.ejectRate)).toBeLessThanOrEqual(5)
+  })
+
+  /** Un C : trois quarts d'anneau, l'ouverture vers +x. */
+  function posteC(sim: FluidSim): void {
+    for (let y = -160; y <= 160; y += 5.7)
+      for (let x = -160; x <= 160; x += 6.6) {
+        const r = Math.hypot(x, y)
+        if (r > 85 && r < 140 && Math.abs(Math.atan2(y, x)) > 0.75) sim.addParticle(x, y, KIND_PLAYER)
+      }
+    sim.relabel()
+  }
+  /** L'étalement : 1 pour un disque, davantage pour tout le reste. */
+  function etalement(sim: FluidSim): { x: number; r: number } {
+    let x = 0
+    let y = 0
+    let r = 0
+    for (let i = 0; i < sim.count; i++) {
+      x += sim.posX[i] / sim.count
+      y += sim.posY[i] / sim.count
+    }
+    for (let i = 0; i < sim.count; i++) r += ((sim.posX[i] - x) ** 2 + (sim.posY[i] - y) ** 2) / sim.count
+    return { x, r: Math.sqrt(r) / (sim.rayonCompact() * Math.SQRT1_2) }
+  }
+
+  it('la tension ramasse un C en boule sans le déplacer ; sans elle il reste un C', () => {
+    const libre = makeSim({ tensionForce: 0 })
+    const tendu = makeSim({ tensionForce: 2200 })
+    posteC(libre)
+    posteC(tendu)
+    const depart = etalement(tendu)
+    for (let i = 0; i < 240; i++) {
+      libre.step(libre.params.dt)
+      tendu.step(tendu.params.dt)
+    }
+    expect(etalement(libre).r).toBeGreaterThan(depart.r * 0.9)
+    const fin = etalement(tendu)
+    expect(fin.r).toBeLessThan(depart.r * 0.85) // elle oscille encore, comme une vraie goutte
+    // interne : elle déforme, elle ne propulse pas
+    expect(Math.abs(fin.x - depart.x)).toBeLessThan(3)
+  })
+
   it('éjecter coûte du volume : se déplacer, c’est rétrécir (§1)', () => {
     const sim = makeSim()
     sim.spawnDisc(0, 0, 300, KIND_PLAYER)

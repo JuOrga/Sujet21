@@ -1,0 +1,158 @@
+{
+  "name": "Le premier souffle",
+  "code": "21-05",
+  "journal": "Cellule 5, conduite d’[air]. Au contact de la chaudière, le fluide passe en vapeur et franchit l’évent. Ce que le souffle disperse se condense sur le dépôt froid, où le volume se [reforme]. Bilan de masse : [rien ne se perd]. Le lot est conforme. — Contrôle de production",
+  "par": 7,
+  "ambiante": 0.42,
+  "brume": 0.14,
+  "bounds": {
+    "minX": -1200,
+    "minY": -750,
+    "maxX": 1200,
+    "maxY": 750
+  },
+  "spawn": {
+    "x": -950,
+    "y": 0,
+    "n": 900
+  },
+  "exit": {
+    "minX": 1040,
+    "minY": -120,
+    "maxX": 1180,
+    "maxY": 120
+  },
+  "boxes": [
+    {
+      "minX": -660,
+      "minY": -520,
+      "maxX": -420,
+      "maxY": -440,
+      "material": 6
+    },
+    {
+      "minX": 60,
+      "minY": -750,
+      "maxX": 100,
+      "maxY": 220,
+      "material": 5
+    },
+    {
+      "minX": 620,
+      "minY": -750,
+      "maxX": 660,
+      "maxY": 750,
+      "material": 5
+    },
+    {
+      "minX": 760,
+      "minY": -360,
+      "maxX": 900,
+      "maxY": -300,
+      "material": 4
+    }
+  ],
+  "sponges": [],
+  "labels": [
+    {
+      "x": 1110,
+      "y": 180,
+      "text": "SAS",
+      "tone": "sas"
+    }
+  ],
+  "lumieres": [
+    {
+      "x": -540,
+      "y": -570,
+      "forme": "bandeau",
+      "longueur": 520,
+      "angle": 0,
+      "h": 160,
+      "portee": 820,
+      "intensite": 1.1,
+      "couleur": "#e8a05a",
+      "taille": 1,
+      "corps": false
+    },
+    {
+      "x": 20,
+      "y": -80,
+      "forme": "bandeau",
+      "longueur": 900,
+      "angle": 90,
+      "h": 170,
+      "portee": 760,
+      "intensite": 1.05,
+      "taille": 1,
+      "corps": false
+    },
+    {
+      "x": 830,
+      "y": -240,
+      "forme": "bandeau",
+      "longueur": 300,
+      "angle": 0,
+      "h": 150,
+      "portee": 520,
+      "intensite": 0.9,
+      "couleur": "#8fc8ee",
+      "taille": 1,
+      "corps": false
+    },
+    {
+      "x": 1110,
+      "y": 0,
+      "h": 300,
+      "portee": 480,
+      "intensite": 1,
+      "couleur": "#3fd69b",
+      "taille": 1
+    }
+  ],
+  "decals": [
+    {
+      "x": -1080,
+      "y": -560,
+      "w": 150,
+      "h": 225,
+      "kind": "vanne",
+      "fade": 0.42
+    },
+    {
+      "x": 400,
+      "y": 640,
+      "w": 160,
+      "h": 160,
+      "kind": "tuyaux",
+      "fade": 0.4
+    }
+  ],
+  "condensats": [
+    {
+      "x": -300,
+      "y": 0,
+      "cl": 6
+    },
+    {
+      "x": 80,
+      "y": 0,
+      "cl": 6
+    },
+    {
+      "x": 420,
+      "y": 0,
+      "cl": 6
+    },
+    {
+      "x": 640,
+      "y": 0,
+      "cl": 6
+    },
+    {
+      "x": 860,
+      "y": 0,
+      "cl": 6
+    }
+  ]
+}

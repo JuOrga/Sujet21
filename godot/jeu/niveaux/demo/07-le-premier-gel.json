@@ -1,0 +1,151 @@
+{
+  "name": "Le premier gel",
+  "code": "21-04",
+  "journal": "Cellule 4, plaques [cryogéniques]. Prévue comme zone de pénalité : ce qui s’attarde gèle, ce qui gèle s’amarre. Relevé inverse : l’échantillon arrive à pleine vitesse, se fige net [sans perte], repart dégelé vers la fenêtre. Le froid lui sert de frein. Reclasser la cellule en [poste d’arrêt]. — Contrôle de production",
+  "par": 6,
+  "ambiante": 0.42,
+  "bounds": {
+    "minX": -1200,
+    "minY": -750,
+    "maxX": 1200,
+    "maxY": 750
+  },
+  "spawn": {
+    "x": -950,
+    "y": 0,
+    "n": 900
+  },
+  "exit": {
+    "minX": 1040,
+    "minY": -120,
+    "maxX": 1180,
+    "maxY": 120
+  },
+  "boxes": [
+    {
+      "minX": -620,
+      "minY": -360,
+      "maxX": -520,
+      "maxY": -260,
+      "material": 4
+    },
+    {
+      "minX": -140,
+      "minY": -750,
+      "maxX": -60,
+      "maxY": -220,
+      "material": 4
+    },
+    {
+      "minX": -140,
+      "minY": 220,
+      "maxX": -60,
+      "maxY": 750,
+      "material": 4
+    },
+    {
+      "minX": 540,
+      "minY": -70,
+      "maxX": 680,
+      "maxY": 70,
+      "material": 4
+    },
+    {
+      "minX": 780,
+      "minY": -750,
+      "maxX": 860,
+      "maxY": -100,
+      "material": 0
+    },
+    {
+      "minX": 780,
+      "minY": 100,
+      "maxX": 860,
+      "maxY": 750,
+      "material": 0
+    }
+  ],
+  "sponges": [],
+  "labels": [
+    {
+      "x": 1110,
+      "y": 180,
+      "text": "SAS",
+      "tone": "sas"
+    }
+  ],
+  "lumieres": [
+    {
+      "x": -190,
+      "y": 0,
+      "forme": "bandeau",
+      "longueur": 820,
+      "angle": 90,
+      "h": 150,
+      "portee": 880,
+      "intensite": 1.15,
+      "couleur": "#bfe0ff",
+      "taille": 1,
+      "corps": false
+    },
+    {
+      "x": 740,
+      "y": 0,
+      "forme": "bandeau",
+      "longueur": 560,
+      "angle": 90,
+      "h": 150,
+      "portee": 620,
+      "intensite": 0.95,
+      "couleur": "#8fc8ee",
+      "taille": 1,
+      "corps": false
+    },
+    {
+      "x": 1110,
+      "y": 0,
+      "h": 300,
+      "portee": 500,
+      "intensite": 1,
+      "couleur": "#3fd69b",
+      "taille": 1
+    }
+  ],
+  "decals": [
+    {
+      "x": -1080,
+      "y": 560,
+      "w": 190,
+      "h": 285,
+      "kind": "vanne",
+      "fade": 0.42
+    }
+  ],
+  "condensats": [
+    {
+      "x": -520,
+      "y": 60,
+      "cl": 6
+    },
+    {
+      "x": -100,
+      "y": 0,
+      "cl": 6
+    },
+    {
+      "x": 360,
+      "y": 150,
+      "cl": 6
+    },
+    {
+      "x": 660,
+      "y": 180,
+      "cl": 6
+    },
+    {
+      "x": 820,
+      "y": 30,
+      "cl": 6
+    }
+  ]
+}
