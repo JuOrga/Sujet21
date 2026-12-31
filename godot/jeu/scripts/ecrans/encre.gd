@@ -15,6 +15,7 @@ func titre(t: String, ou: Vector2, corps := 34, col := Plateau.CLAIR, sens := 0,
 func bloc(t: String, ou: Vector2, large: float, corps := 25, col := Plateau.CLAIR, f: Font = null, sens := HORIZONTAL_ALIGNMENT_LEFT) -> float:
 	if f == null: f = p.texte
 	draw_multiline_string(f, ou, t, sens, large, corps, -1, col); return f.get_multiline_string_size(t, sens, large, corps).y
+func haut(h := 190.0) -> void: draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(p.taille.x, 0), Vector2(p.taille.x, h), Vector2(0, h)]), PackedColorArray([Color(0, 0.005, 0.01, 0.8), Color(0, 0.005, 0.01, 0.8), Color(0, 0.005, 0.01, 0), Color(0, 0.005, 0.01, 0)])) ## un fond aux titres
 func touche(t: String, ou: Vector2, col := Plateau.CLAIR) -> float: ## le dessin d'un bouton, dans une ligne d'aide
 	var l := maxf(34.0, p.gras.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x + 18.0); draw_style_box(Ui.boite(Color(0.03, 0.05, 0.07, 0.9), Color(col, 0.8), 2, 9 if t.length() > 1 else 17, 0), Rect2(ou.x, ou.y - 25, l, 34)); draw_string(p.gras, Vector2(ou.x, ou.y), t, HORIZONTAL_ALIGNMENT_CENTER, l, 21, col); return l
 func aide(lignes: Array, y: float, x := 60.0) -> void: ## [[touche manette, touche clavier, texte], …]

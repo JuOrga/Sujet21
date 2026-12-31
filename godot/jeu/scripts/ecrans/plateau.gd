@@ -23,7 +23,7 @@ func _init() -> void:
 	env.background_mode = Environment.BG_COLOR; env.background_color = Color(0.006, 0.010, 0.017); env.sky = s; env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; env.ambient_light_energy = 0.8; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES; env.tonemap_white = 6.0; env.tonemap_exposure = 1.15; env.glow_enabled = true; env.glow_intensity = 0.5; env.glow_bloom = 0.02; env.glow_hdr_threshold = 1.0; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
 	for k in 7: env.set_glow_level(k, [0.0, 0.6, 0.8, 0.8, 0.5, 0.25, 0.0][k])
-	cam.environment = env; cam.near = 0.05; cam.far = 400.0; cam.fov = 30.0; position = LOIN
+	cam.environment = env; cam.near = 0.05; cam.far = 400.0; cam.fov = 30.0; cam.position = Vector3(0, 8, 14); position = LOIN
 
 func _ready() -> void:
 	add_child(cam); cam.add_child(pupitre); add_child(calque); calque.layer = 3; calque.add_child(encre); encre.p = self; encre.set_anchors_preset(Control.PRESET_FULL_RECT); encre.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -112,6 +112,7 @@ func _input(ev: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _process(dt: float) -> void:
+	if pret and temps == 0.0: temps = 0.001; vit(0.0) # une caméra jamais posée ne sait pas projeter
 	if not pret or not is_visible_in_tree(): return
 	temps += dt; var t := get_viewport().get_visible_rect().size
 	if t != taille: taille = t; pupitre.vide(); pupitre.cale(cam, t); met_en_page(); range_couches(pupitre)
