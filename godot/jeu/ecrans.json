@@ -1,0 +1,1408 @@
+{
+ "arbre": {
+  "noeuds": [
+   {
+    "id": "regroupement",
+    "nom": "REGROUPEMENT",
+    "territoire": "liquide",
+    "x": 592,
+    "y": 428,
+    "r": 38,
+    "parents": [],
+    "icone": "regroupement",
+    "source": {
+     "sorte": "origine"
+    },
+    "prix": null,
+    "acte": "TOUCHER LE CORPS",
+    "dit": "Tout ce qui est à vous revient à l’endroit que vous touchez.",
+    "plus": "Vous le savez depuis la cuve. Tout le reste part de là."
+   },
+   {
+    "territoire": "liquide",
+    "r": 27,
+    "parents": [
+     "regroupement"
+    ],
+    "source": {
+     "sorte": "geste"
+    },
+    "prix": 60,
+    "id": "ancrage",
+    "nom": "ANCRAGE",
+    "x": 520,
+    "y": 296,
+    "icone": "ancre",
+    "acte": "TOUCHER UN BOUT DU CORPS",
+    "dit": "Touchez l’extrémité de votre corps : elle reste clouée, et c’est tout le reste qui vient à elle.",
+    "plus": "On s’étire vers un endroit, puis on se ramasse au bout."
+   },
+   {
+    "territoire": "liquide",
+    "r": 34,
+    "parents": [
+     "regroupement"
+    ],
+    "source": {
+     "sorte": "geste"
+    },
+    "prix": 40,
+    "geste": "dash",
+    "id": "dash",
+    "nom": "DASH D’EAU",
+    "x": 585,
+    "y": 158,
+    "icone": "jet",
+    "acte": "SECOND GESTE, EN EAU",
+    "dit": "Un gros paquet d’eau part d’un seul coup, et vous filez à l’opposé.",
+    "plus": "Coûte 15 % du corps. Bien plus vif qu’un jet tenu."
+   },
+   {
+    "territoire": "liquide",
+    "r": 27,
+    "parents": [
+     "dash"
+    ],
+    "source": {
+     "sorte": "geste"
+    },
+    "prix": 60,
+    "id": "boulet",
+    "nom": "BOULET",
+    "x": 722,
+    "y": 92,
+    "icone": "boulet",
+    "acte": "S’AJOUTE AU DASH D’EAU",
+    "dit": "Le paquet éjecté reste d’un bloc et arrive où vous visez.",
+    "plus": "Il remplit une coupelle de loin, ou gorge une éponge à votre place."
+   },
+   {
+    "territoire": "liquide",
+    "r": 34,
+    "parents": [
+     "regroupement"
+    ],
+    "source": {
+     "sorte": "geste"
+    },
+    "prix": 40,
+    "geste": "filament",
+    "id": "filament",
+    "nom": "FILAMENT",
+    "x": 735,
+    "y": 268,
+    "icone": "filament",
+    "acte": "SECOND GESTE TENU, EN EAU",
+    "dit": "Un bras de vous s’étire là où vous visez, sans se détacher, puis revient.",
+    "plus": "Il atteint un contact derrière une fente où le corps ne passe pas."
+   },
+   {
+    "territoire": "liquide",
+    "r": 27,
+    "parents": [
+     "filament"
+    ],
+    "source": {
+     "sorte": "geste"
+    },
+    "prix": 60,
+    "id": "grappin",
+    "nom": "GRAPPIN",
+    "x": 846,
+    "y": 168,
+    "icone": "grappin",
+    "acte": "S’AJOUTE AU FILAMENT",
+    "dit": "La pointe colle à la paroi, et tout le corps s’y hale.",
+    "plus": "On passe au-dessus du vide. La pointe reste collée derrière : environ 3 % du corps."
+   },
+   {
+    "territoire": "liquide",
+    "r": 34,
+    "parents": [
+     "regroupement"
+    ],
+    "source": {
+     "sorte": "geste"
+    },
+    "prix": 40,
+    "geste": "part",
+    "id": "part",
+    "nom": "PART LAISSÉE",
+    "x": 846,
+    "y": 308,
+    "icone": "scission",
+    "acte": "SECOND GESTE, EN EAU",
+    "dit": "Vous laissez une part de vous derrière. Elle attend, et revient quand vous l’appelez.",
+    "plus": "Elle tient une plaque ou une coupelle pendant que vous passez la porte."
+   },
+   {
+    "territoire": "liquide",
+    "r": 27,
+    "parents": [
+     "part"
+    ],
+    "source": {
+     "sorte": "geste"
+    },
+    "prix": 60,
+    "id": "reveil",
+    "nom": "RÉVEIL",
+    "x": 985,
+    "y": 166,
+    "icone": "reveil",
+    "acte": "SECOND GESTE, UNE PART LAISSÉE",
+    "dit": "Votre conscience saute dans la part laissée. Vous la jouez, et le reste vous attend.",
+    "plus": "Un appui saute d’un corps à l’autre. Tenir le bouton rappelle la part."
+   },
+   {
+    "territoire": "glace",
+    "r": 34,
+    "parents": [
+     "solidification"
+    ],
+    "source": {
+     "sorte": "geste"
+    },
+    "prix": 40,
+    "geste": "fissure",
+    "id": "fissure",
+    "nom": "FISSURE",
+    "x": 262,
+    "y": 226,
+    "icone": "fissure",
+    "acte": "SECOND GESTE, EN GLACE",
+    "dit": "La glace se fend, un souffle de gaz en sort, et votre trajectoire tourne vers le point visé.",
+    "plus": "Une correction par gel. Le gaz est perdu."
+   },
+   {
+    "territoire": "glace",
+    "r": 27,
+    "parents": [
+     "fissure"
+    ],
+    "source": {
+     "sorte": "geste"
+    },
+    "prix": 60,
+    "id": "fissure2",
+    "nom": "DOUBLE FISSURE",
+    "x": 142,
+    "y": 134,
+    "icone": "fissure2",
+    "acte": "S’AJOUTE À LA FISSURE",
+    "dit": "Une deuxième correction avant de fondre.",
+    "plus": "De quoi slalomer d’un seul élan."
+   },
+   {
+    "territoire": "glace",
+    "r": 34,
+    "parents": [
+     "solidification"
+    ],
+    "source": {
+     "sorte": "geste"
+    },
+    "prix": 40,
+    "geste": "crampon",
+    "id": "crampon",
+    "nom": "CRAMPON",
+    "x": 280,
+    "y": 398,
+    "icone": "crampon",
+    "acte": "SECOND GESTE TENU, EN GLACE",
+    "dit": "Le bloc plante ses crochets dans la paroi qu’il touche, et ne bouge plus.",
+    "plus": "Il tient contre un courant, ou au plafond le temps de réfléchir."
+   },
+   {
+    "territoire": "glace",
+    "r": 27,
+    "parents": [
+     "crampon"
+    ],
+    "source": {
+     "sorte": "geste"
+    },
+    "prix": 60,
+    "id": "detente",
+    "nom": "DÉTENTE",
+    "x": 138,
+    "y": 326,
+    "icone": "detente",
+    "acte": "S’AJOUTE AU CRAMPON",
+    "dit": "Relâchez : vous repartez où vous visez, avec la vitesse de votre arrivée.",
+    "plus": "Un rebond que l’on choisit. Les murs s’enchaînent sans perdre d’élan."
+   },
+   {
+    "territoire": "glace",
+    "r": 34,
+    "parents": [
+     "solidification"
+    ],
+    "source": {
+     "sorte": "geste"
+    },
+    "prix": 40,
+    "geste": "eclat",
+    "id": "eclat",
+    "nom": "ÉCLAT",
+    "x": 280,
+    "y": 566,
+    "icone": "eclat",
+    "acte": "SECOND GESTE, EN GLACE",
+    "dit": "Vous tirez un morceau de vous, dur et précis.",
+    "plus": "Il brise une vitre, frappe un contact."
+   },
+   {
+    "territoire": "glace",
+    "r": 27,
+    "parents": [
+     "eclat"
+    ],
+    "source": {
+     "sorte": "geste"
+    },
+    "prix": 60,
+    "id": "cale",
+    "nom": "CALE",
+    "x": 136,
+    "y": 520,
+    "icone": "cale",
+    "acte": "S’AJOUTE À L’ÉCLAT",
+    "dit": "L’éclat se fige où il touche, et devient un bloc de la salle.",
+    "plus": "Il cale une porte qui se ferme, coupe un laser, sert de marche."
+   },
+   {
+    "territoire": "vapeur",
+    "r": 34,
+    "parents": [
+     "vaporisation"
+    ],
+    "source": {
+     "sorte": "geste"
+    },
+    "prix": 40,
+    "geste": "virage",
+    "id": "virage",
+    "nom": "VIRAGE",
+    "x": 640,
+    "y": 728,
+    "icone": "virage",
+    "acte": "SECOND GESTE, PENDANT UN DASH",
+    "dit": "Un angle net au milieu du dash, sans en payer un second.",
+    "plus": "Une fois par dash. Un couloir coudé devient un seul mouvement."
+   },
+   {
+    "territoire": "vapeur",
+    "r": 27,
+    "parents": [
+     "virage"
+    ],
+    "source": {
+     "sorte": "geste"
+    },
+    "prix": 60,
+    "id": "lacet",
+    "nom": "LACET",
+    "x": 540,
+    "y": 858,
+    "icone": "lacet",
+    "acte": "LE VIRAGE, TENU",
+    "dit": "Vous pilotez le dash du début à la fin.",
+    "plus": "La courbe que vous dessinez est celle que suit le nuage."
+   },
+   {
+    "territoire": "vapeur",
+    "r": 34,
+    "parents": [
+     "vaporisation"
+    ],
+    "source": {
+     "sorte": "geste"
+    },
+    "prix": 40,
+    "geste": "souffle",
+    "id": "souffle",
+    "nom": "SOUFFLE",
+    "x": 838,
+    "y": 676,
+    "icone": "souffle",
+    "acte": "SECOND GESTE, EN VAPEUR",
+    "dit": "Le nuage souffle et pousse ce qui est libre devant lui.",
+    "plus": "Gouttes, glaçons, morceaux de vous. Coûte un dash."
+   },
+   {
+    "territoire": "vapeur",
+    "r": 27,
+    "parents": [
+     "souffle"
+    ],
+    "source": {
+     "sorte": "geste"
+    },
+    "prix": 60,
+    "id": "courant",
+    "nom": "COURANT D’AIR",
+    "x": 790,
+    "y": 846,
+    "icone": "courant",
+    "acte": "S’AJOUTE AU SOUFFLE",
+    "dit": "Le souffle reste en place quatre secondes, comme un courant.",
+    "plus": "Il porte aussi votre propre corps, redevenu glace ou eau."
+   },
+   {
+    "territoire": "vapeur",
+    "r": 34,
+    "parents": [
+     "vaporisation"
+    ],
+    "source": {
+     "sorte": "geste"
+    },
+    "prix": 40,
+    "geste": "aspiration",
+    "id": "aspiration",
+    "nom": "ASPIRATION",
+    "x": 1020,
+    "y": 560,
+    "icone": "aspiration",
+    "acte": "SECOND GESTE TENU, EN VAPEUR",
+    "dit": "Le nuage boit les gouttes autour de lui et regrossit.",
+    "plus": "Il reprend aussi ce que vous avez perdu en vous vaporisant."
+   },
+   {
+    "territoire": "vapeur",
+    "r": 27,
+    "parents": [
+     "aspiration"
+    ],
+    "source": {
+     "sorte": "geste"
+    },
+    "prix": 60,
+    "id": "charge",
+    "nom": "CHARGE",
+    "x": 1044,
+    "y": 742,
+    "icone": "charge",
+    "acte": "S’AJOUTE À L’ASPIRATION",
+    "dit": "Assez de gouttes bues rallument un dash.",
+    "plus": "Un nuage qui trouve à boire n’est jamais à court."
+   },
+   {
+    "territoire": "frontiere",
+    "r": 34,
+    "parents": [
+     "regroupement"
+    ],
+    "source": {
+     "sorte": "transfo",
+     "id": "solidification"
+    },
+    "prix": null,
+    "id": "solidification",
+    "nom": "SOLIDIFICATION",
+    "x": 431,
+    "y": 418,
+    "icone": "flocon",
+    "acte": "BOUTON GLACE",
+    "dit": "L’eau devient glace, et garde son élan.",
+    "plus": "Elle ouvre tout le territoire de gauche.",
+    "gagne": "AU NŒUD DES COURSIVES"
+   },
+   {
+    "territoire": "frontiere",
+    "r": 34,
+    "parents": [
+     "solidification"
+    ],
+    "source": {
+     "sorte": "geste"
+    },
+    "prix": 70,
+    "id": "coque",
+    "nom": "COQUE",
+    "x": 410,
+    "y": 262,
+    "icone": "coque",
+    "acte": "BOUTON GLACE, TENU",
+    "dit": "Seule la surface gèle : un bloc dehors, de l’eau dedans.",
+    "plus": "Elle traverse une éponge ou un vide sans rien perdre, et se fend au premier gros choc."
+   },
+   {
+    "territoire": "frontiere",
+    "r": 34,
+    "parents": [
+     "solidification"
+    ],
+    "source": {
+     "sorte": "amelioration",
+     "id": "froid-interieur"
+    },
+    "prix": 60,
+    "id": "glace-six",
+    "nom": "GLACE VI",
+    "x": 387,
+    "y": 112,
+    "icone": "froid",
+    "acte": "BOUTON GLACE, SANS INTERDIT",
+    "dit": "Votre glace prend et tient partout, même là où le décor impose l’eau ou la vapeur.",
+    "plus": "La vraie glace VI tient à température ambiante, sous une pression énorme. D’où sa place, tout en haut."
+   },
+   {
+    "territoire": "frontiere",
+    "r": 34,
+    "parents": [
+     "regroupement"
+    ],
+    "source": {
+     "sorte": "transfo",
+     "id": "vaporisation"
+    },
+    "prix": null,
+    "id": "vaporisation",
+    "nom": "VAPORISATION",
+    "x": 662,
+    "y": 556,
+    "icone": "vapeur",
+    "acte": "BOUTON VAPEUR",
+    "dit": "L’eau devient nuage et passe les grilles.",
+    "plus": "Elle ouvre tout le territoire du bas.",
+    "gagne": "AU SECOND NŒUD DES COURSIVES"
+   },
+   {
+    "territoire": "frontiere",
+    "r": 34,
+    "parents": [
+     "vaporisation"
+    ],
+    "source": {
+     "sorte": "geste"
+    },
+    "prix": 70,
+    "id": "precipitation",
+    "nom": "PRÉCIPITATION",
+    "x": 836,
+    "y": 442,
+    "icone": "rosee",
+    "acte": "BOUTON EAU, EN VISANT",
+    "dit": "Le nuage retombe en eau d’un seul tenant, au point visé.",
+    "plus": "Finie la bruine éparpillée quand on redevient liquide."
+   },
+   {
+    "territoire": "frontiere",
+    "r": 34,
+    "parents": [
+     "solidification",
+     "vaporisation"
+    ],
+    "source": {
+     "sorte": "transfo",
+     "id": "sublimation"
+    },
+    "prix": 60,
+    "id": "sublimation",
+    "nom": "SUBLIMATION",
+    "x": 358,
+    "y": 716,
+    "icone": "subli",
+    "acte": "BOUTON VAPEUR, DEPUIS LA GLACE",
+    "dit": "De la glace au nuage, sans repasser par l’eau.",
+    "plus": "Un bloc lancé contre une grille la traverse sans s’arrêter."
+   },
+   {
+    "territoire": "frontiere",
+    "r": 34,
+    "parents": [
+     "solidification",
+     "vaporisation"
+    ],
+    "source": {
+     "sorte": "transfo",
+     "id": "condensation"
+    },
+    "prix": 60,
+    "id": "condensation",
+    "nom": "CONDENSATION",
+    "x": 238,
+    "y": 806,
+    "icone": "conden",
+    "acte": "BOUTON GLACE, DEPUIS LE NUAGE",
+    "dit": "Du nuage à la glace d’un coup, avec la vitesse du dash.",
+    "plus": "Le nuage devient un bélier."
+   },
+   {
+    "territoire": "frontiere",
+    "r": 28,
+    "parents": [
+     "sublimation"
+    ],
+    "source": {
+     "sorte": "geste"
+    },
+    "prix": 70,
+    "id": "mue",
+    "nom": "MUE",
+    "x": 128,
+    "y": 852,
+    "icone": "mue",
+    "acte": "S’AJOUTE À LA SUBLIMATION",
+    "dit": "Vous vous évaporez de votre glace, et la coque vide reste en place.",
+    "plus": "Elle cale ce que vous caliez. Elle remplace la part perdue en gouttes au passage."
+   },
+   {
+    "id": "capsule",
+    "nom": "LA CAPSULE",
+    "territoire": "sommet",
+    "x": 455,
+    "y": 600,
+    "r": 40,
+    "parents": [
+     "solidification",
+     "vaporisation"
+    ],
+    "icone": "capsule",
+    "source": {
+     "sorte": "geste"
+    },
+    "prix": 150,
+    "fin": "liberte",
+    "acte": "BOUTONS GLACE ET VAPEUR ENSEMBLE",
+    "dit": "Les trois états en même temps : une coque de glace, du gaz dedans, de l’eau qui pousse.",
+    "plus": "Au point triple, là où les trois existent ensemble. Chaque jet y porte plus loin."
+   },
+   {
+    "id": "miroir",
+    "nom": "LE MIROIR",
+    "territoire": "sommet",
+    "x": 1088,
+    "y": 118,
+    "r": 40,
+    "parents": [
+     "reveil"
+    ],
+    "icone": "miroir",
+    "source": {
+     "sorte": "geste"
+    },
+    "prix": 150,
+    "fin": "devoir",
+    "geste": "miroir",
+    "acte": "SECOND GESTE TENU, EN EAU",
+    "dit": "Un faisceau vous touche, et repart où vous visez.",
+    "plus": "Ce que le volume était destiné à devenir."
+   },
+   {
+    "id": "plasma",
+    "nom": "???",
+    "territoire": "sommet",
+    "x": 965,
+    "y": 300,
+    "r": 32,
+    "parents": [],
+    "icone": "mystere",
+    "source": {
+     "sorte": "scelle"
+    },
+    "prix": null,
+    "acte": "",
+    "dit": "Au-delà du point critique, il n’y a plus ni eau ni vapeur.",
+    "plus": "Le lien se devine ; rien ne s’y tisse encore."
+   }
+  ],
+  "liens": [
+   {
+    "de": "regroupement",
+    "vers": "ancrage"
+   },
+   {
+    "de": "regroupement",
+    "vers": "dash"
+   },
+   {
+    "de": "dash",
+    "vers": "boulet"
+   },
+   {
+    "de": "regroupement",
+    "vers": "filament"
+   },
+   {
+    "de": "filament",
+    "vers": "grappin"
+   },
+   {
+    "de": "regroupement",
+    "vers": "part"
+   },
+   {
+    "de": "part",
+    "vers": "reveil"
+   },
+   {
+    "de": "solidification",
+    "vers": "fissure"
+   },
+   {
+    "de": "fissure",
+    "vers": "fissure2"
+   },
+   {
+    "de": "solidification",
+    "vers": "crampon"
+   },
+   {
+    "de": "crampon",
+    "vers": "detente"
+   },
+   {
+    "de": "solidification",
+    "vers": "eclat"
+   },
+   {
+    "de": "eclat",
+    "vers": "cale"
+   },
+   {
+    "de": "vaporisation",
+    "vers": "virage"
+   },
+   {
+    "de": "virage",
+    "vers": "lacet"
+   },
+   {
+    "de": "vaporisation",
+    "vers": "souffle"
+   },
+   {
+    "de": "souffle",
+    "vers": "courant"
+   },
+   {
+    "de": "vaporisation",
+    "vers": "aspiration"
+   },
+   {
+    "de": "aspiration",
+    "vers": "charge"
+   },
+   {
+    "de": "regroupement",
+    "vers": "solidification"
+   },
+   {
+    "de": "regroupement",
+    "vers": "vaporisation"
+   },
+   {
+    "de": "reveil",
+    "vers": "miroir"
+   }
+  ],
+  "territoires": [
+   {
+    "id": "glace",
+    "nom": "GLACE"
+   },
+   {
+    "id": "frontiere",
+    "nom": "FRONTIÈRE"
+   },
+   {
+    "id": "liquide",
+    "nom": "LIQUIDE"
+   },
+   {
+    "id": "sommet",
+    "nom": "SOMMET"
+   },
+   {
+    "id": "vapeur",
+    "nom": "VAPEUR"
+   }
+  ],
+  "allume": {
+   "fusion": [
+    "solidification"
+   ],
+   "vapo": [
+    "vaporisation"
+   ],
+   "subli": [
+    "sublimation",
+    "condensation"
+   ]
+  },
+  "glyphes": {
+   "regroupement": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2.6v3.6M10.4 4.8 12 6.4l1.6-1.6M12 21.4v-3.6M10.4 19.2 12 17.6l1.6 1.6M2.6 12h3.6M4.8 10.4 6.4 12l-1.6 1.6M21.4 12h-3.6M19.2 10.4 17.6 12l1.6 1.6\"/>",
+   "ancre": "<circle cx=\"12\" cy=\"5.4\" r=\"2.3\"/><path d=\"M12 7.7V21M7.6 11.6h8.8M4.4 14.2c.5 3.8 3.6 6.6 7.6 6.8 4-.2 7.1-3 7.6-6.8\"/>",
+   "jet": "<circle cx=\"16\" cy=\"12\" r=\"5\"/><circle cx=\"4.6\" cy=\"12\" r=\"2.2\"/><path d=\"M8.6 12h.6M8.2 8.6l1.6.8M8.2 15.4l1.6-.8\"/>",
+   "boulet": "<circle cx=\"8\" cy=\"8\" r=\"4.2\"/><path d=\"M12 15a4.5 4.5 0 0 0 9 0M11.2 11.2l2 2\"/>",
+   "filament": "<circle cx=\"7.6\" cy=\"15.6\" r=\"4.6\"/><path d=\"M10.8 12.2c2.2-1.2 2.5-3.5 4.5-4.5 1-.5 1.8-.8 2.6-1.5\"/><circle cx=\"19.2\" cy=\"4.9\" r=\"1.5\"/>",
+   "grappin": "<path d=\"M4 3.5h16M16 3.5v3.2c0 2.5-3 3-4.6 4.8\"/><circle cx=\"8.6\" cy=\"15.6\" r=\"4.8\"/>",
+   "scission": "<path d=\"M8.3 4.5c-2.2 3-4.3 5.4-4.3 8.2a4.3 4.3 0 0 0 8.6 0c0-2.8-2.1-5.2-4.3-8.2Z\"/><path d=\"M18 12.5c-1.3 1.8-2.5 3.2-2.5 4.9a2.5 2.5 0 0 0 5 0c0-1.7-1.2-3.1-2.5-4.9Z\" stroke-dasharray=\"2 1.6\"/>",
+   "reveil": "<path d=\"M12 6.5c-2 2.8-4 5-4 7.5a4 4 0 0 0 8 0c0-2.5-2-4.7-4-7.5Z\"/><circle cx=\"12\" cy=\"13.8\" r=\"1.2\" fill=\"currentColor\"/><path d=\"M12 1.8v2M4.6 5.2l1.5 1.5M19.4 5.2l-1.5 1.5M2.4 13h2M19.6 13h2\"/>",
+   "fissure": "<path d=\"M10.2 6.6l6 3.5v7l-6 3.5-6-3.5v-7Z\"/><path d=\"M10.2 13.6l2.1-1.3-.7-2 2.6-1.9\"/><path d=\"M17.3 7.2l3-2.6M18.8 10.4h3M15.2 5l1-2.6\"/>",
+   "fissure2": "<path d=\"M12 5.5l5.6 3.2v6.6L12 18.5l-5.6-3.2V8.7Z\"/><path d=\"M12 12l2-1.2-.4-2 2-1.2M12 12l-2 1.2.4 2-2 1.2M19 5.5l2.2-1.7M5 18.5l-2.2 1.7M20 8.6h2M4 15.4H2\"/>",
+   "crampon": "<path d=\"M19 2.8v18.4M19 6.4l2.6-1.6M19 11.4l2.6-1.6M19 16.4l2.6-1.6\"/><path d=\"M19 12l-5.6-4.6H4.6v9.2h8.8Z\"/>",
+   "detente": "<path d=\"M4 3v18M4 8 1.8 9.6M4 14l-2.2 1.6\"/><path d=\"M8.5 15.5l3-5.2h4l1.5 4-3.2 4.4H9.6Z\"/><path d=\"M17 8l3.8-3.8M17.4 4h3.6v3.6\"/>",
+   "eclat": "<path d=\"M8.2 20.5 13.6 3.5l5.2 6.3-5 10.7Z\"/><path d=\"M13.6 3.5l-.6 9.2 5.8-2.9M13 12.7l.8 7.8\"/><path d=\"M3 8.6l3 1.2M2.6 13.4h3.2M3.6 18l2.6-1\"/>",
+   "cale": "<path d=\"M4 21h16M6.5 3v5.5h11V3M12 9.5l4 3.6-1.6 6.4H9.6L8 13.1Z\"/>",
+   "virage": "<circle cx=\"4.6\" cy=\"19\" r=\"1.5\"/><path d=\"M7.5 19H14V6\"/><path d=\"M10.6 9.2 14 5.6l3.4 3.6\"/>",
+   "lacet": "<circle cx=\"4\" cy=\"17\" r=\"1.5\"/><path d=\"M5.5 15.5C8 6 11 6 12.5 12s4 6 6.5-3.5\"/><path d=\"M15.8 9.4l3.6-1.6 1.4 3.6\"/>",
+   "souffle": "<path d=\"M3 11.4h9.6a3 3 0 1 0-3-3M3 15.6h13.2a2.7 2.7 0 1 1-2.7 2.7M3 7.4h3.2\"/>",
+   "courant": "<path d=\"M2.5 7.5c3-2.4 5.5 2.4 9 0s6-2.4 10 0M2.5 17.5c3-2.4 5.5 2.4 9 0s6-2.4 10 0\"/><path d=\"M8 12.5h8M13.4 10l2.6 2.5-2.6 2.5\"/>",
+   "aspiration": "<path d=\"M8 12.6a3.3 3.3 0 0 1-.5-6.6 4.3 4.3 0 0 1 8.2-1 3.9 3.9 0 0 1 .2 7.6Z\"/><circle cx=\"7.6\" cy=\"18.2\" r=\"1.2\"/><circle cx=\"16.4\" cy=\"18.2\" r=\"1.2\"/><circle cx=\"12\" cy=\"20.4\" r=\"1.2\"/><path d=\"M10.4 17l1.6-1.7 1.6 1.7\"/>",
+   "charge": "<path d=\"M7.4 17a4 4 0 0 1-.5-8 5.2 5.2 0 0 1 10-1.2A4.7 4.7 0 0 1 17 17\"/><path d=\"M12.8 9.5 9.6 15h4.8l-3.2 5.5\"/>",
+   "flocon": "<path d=\"M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9\"/><path d=\"M9.7 4.9 12 7.1l2.3-2.2M9.7 19.1 12 16.9l2.3 2.2M4.4 10.5l3-.8-.8-3M19.6 13.5l-3 .8.8 3M4.4 13.5l3 .8-.8 3M19.6 10.5l-3-.8.8-3\"/>",
+   "coque": "<path d=\"M12 2.8l8 4.6v9.2l-8 4.6-8-4.6V7.4Z\"/><path d=\"M12 8.2c-1.5 2.2-2.9 3.7-2.9 5.5a2.9 2.9 0 0 0 5.8 0c0-1.8-1.4-3.3-2.9-5.5Z\"/>",
+   "froid": "<path d=\"M12 3.2C9.4 7 6 10.9 6 14.6a6 6 0 0 0 12 0C18 10.9 14.6 7 12 3.2Z\"/><path d=\"M12 9.8v8M8.5 11.8l7 4M8.5 15.8l7-4\"/>",
+   "vapeur": "<path d=\"M7 20.5c-2.2-2.6 2.2-4.6 0-7.2s2.2-4.6 0-7.2M12 20.5c-2.2-2.6 2.2-4.6 0-7.2s2.2-4.6 0-7.2M17 20.5c-2.2-2.6 2.2-4.6 0-7.2s2.2-4.6 0-7.2\"/>",
+   "rosee": "<path d=\"M8 10.4a3 3 0 0 1-.4-6 4 4 0 0 1 7.7-.9 3.5 3.5 0 0 1 .2 6.9Z\"/><path d=\"M12 12.5c-1.5 2-2.7 3.5-2.7 5.2a2.7 2.7 0 0 0 5.4 0c0-1.7-1.2-3.2-2.7-5.2Z\"/>",
+   "subli": "<path d=\"M7.5 11.5l4.3 2.5v5l-4.3 2.5L3.2 19v-5Z\"/><path d=\"M14 12c-1.5-1.8 1.5-3.2 0-5s1.5-3.2 0-5M19 14c-1.5-1.8 1.5-3.2 0-5s1.5-3.2 0-5\"/>",
+   "conden": "<path d=\"M7 11.5a3 3 0 0 1-.4-6 4 4 0 0 1 7.7-.9 3.5 3.5 0 0 1 .2 6.9Z\"/><path d=\"M16.5 12.5l4 2.3v4.7l-4 2.3-4-2.3v-4.7Z\"/><path d=\"M5 15l3.5 3M8.6 15v3H5.5\"/>",
+   "mue": "<path d=\"M9 7l6 3.5v7L9 21l-6-3.5v-7Z\" stroke-dasharray=\"2.4 2\"/><path d=\"M14.5 7.5c-1.3-1.5 1.3-2.7 0-4.3M18.5 9.5c-1.3-1.5 1.3-2.7 0-4.3\"/>",
+   "capsule": "<path d=\"M12 2.5l8.2 4.7v9.6L12 21.5l-8.2-4.7V7.2Z\"/><path d=\"M9.2 13.8a2.3 2.3 0 0 1-.3-4.6 3.1 3.1 0 0 1 6-.7 2.8 2.8 0 0 1 0 5.3Z\"/><path d=\"M9 17h6\"/>",
+   "miroir": "<path d=\"M3.6 19c4.8-3.2 12-3.2 16.8 0\"/><path d=\"M5.2 4.4l6.8 12.2 6.8-12.2\"/><path d=\"M15.8 4.2l3-.1-.3 3\"/>",
+   "mystere": "<path d=\"M8.6 9.2a3.4 3.4 0 1 1 5.5 2.7c-1.2.9-2.1 1.7-2.1 3.3\"/><circle cx=\"12\" cy=\"18.7\" r=\".9\" fill=\"currentColor\" stroke=\"none\"/>"
+  },
+  "etats": {
+   "dash": "eau",
+   "filament": "eau",
+   "part": "eau",
+   "miroir": "eau",
+   "fissure": "glace",
+   "crampon": "glace",
+   "eclat": "glace",
+   "virage": "vapeur",
+   "souffle": "vapeur",
+   "aspiration": "vapeur"
+  }
+ },
+ "station": {
+  "modules": [
+   {
+    "id": "HUB",
+    "nom": "HUB",
+    "type": "sas",
+    "zone": 0,
+    "x": 263,
+    "y": 402,
+    "w": 112,
+    "h": 292,
+    "temp": 15,
+    "forme": "octogone",
+    "niveaux": 0,
+    "biome": "",
+    "desc": "Cœur de la station, amarré à l’arc de coque. On en part, on n’y revient qu’à la fin."
+   },
+   {
+    "id": "T1",
+    "nom": "BAIE DES ÉCHANGEURS",
+    "type": "enigme",
+    "zone": 1,
+    "x": 500,
+    "y": 210,
+    "w": 128,
+    "h": 128,
+    "temp": -25,
+    "forme": "octogone",
+    "niveaux": 6,
+    "biome": "cryo",
+    "desc": "Ne s’ouvre qu’avec l’orbe de solidification. Les échangeurs ont cessé de rendre la chaleur : tout y gèle au contact des plaques. La première leçon de la glace."
+   },
+   {
+    "id": "T2",
+    "nom": "SERRE",
+    "type": "combat",
+    "zone": 1,
+    "x": 500,
+    "y": 402,
+    "w": 128,
+    "h": 128,
+    "temp": 18,
+    "forme": "octogone",
+    "niveaux": 6,
+    "biome": "tempere",
+    "desc": "La rangée du liquide : tout s’y résout sans changer d’état. La culture pousse encore dans son cylindre — l’eau s’y accroche ou y perle."
+   },
+   {
+    "id": "T3",
+    "nom": "CHAUFFERIE",
+    "type": "combat",
+    "zone": 1,
+    "x": 500,
+    "y": 594,
+    "w": 128,
+    "h": 128,
+    "temp": 58,
+    "forme": "octogone",
+    "niveaux": 6,
+    "biome": "chaud",
+    "desc": "Ne s’ouvre qu’avec l’orbe de vaporisation. Les chaudières de la station : la première leçon du gaz, entre évents et surchauffeurs."
+   },
+   {
+    "id": "C1",
+    "nom": "CRYOSTAT",
+    "type": "combat",
+    "zone": 2,
+    "x": 800,
+    "y": 210,
+    "w": 112,
+    "h": 112,
+    "temp": -10,
+    "forme": "octogone",
+    "niveaux": 6,
+    "biome": "cryo",
+    "orbe": "sublimation",
+    "cran": 1,
+    "desc": "Confinement supérieur : plus dur d’un cran, la mémoire y vaut double. Il faut geler pour y entrer, et une cache y dort — la voie froide paie tôt."
+   },
+   {
+    "id": "C2",
+    "nom": "STATION DE POMPAGE",
+    "type": "enigme",
+    "zone": 2,
+    "x": 800,
+    "y": 402,
+    "w": 112,
+    "h": 112,
+    "temp": 26,
+    "forme": "octogone",
+    "niveaux": 6,
+    "biome": "tempere",
+    "desc": "La voie sûre : ni prime, ni piège. Tout s’y résout en liquide, à travers les pompes et leurs bassins."
+   },
+   {
+    "id": "C3",
+    "nom": "SALLE DES TURBINES",
+    "type": "combat",
+    "zone": 2,
+    "x": 800,
+    "y": 594,
+    "w": 112,
+    "h": 112,
+    "temp": 72,
+    "forme": "octogone",
+    "niveaux": 6,
+    "biome": "chaud",
+    "desc": "Il faut savoir s’évaporer pour y entrer. La vapeur des chaudières y fait tourner les turbines ; la voie chaude ne se paie pas ici — elle se paie au tokamak, et cher."
+   },
+   {
+    "id": "P1",
+    "nom": "PUITS FROID",
+    "type": "combat",
+    "zone": 3,
+    "x": 1100,
+    "y": 210,
+    "w": 112,
+    "h": 112,
+    "temp": -40,
+    "forme": "octogone",
+    "niveaux": 6,
+    "biome": "cryo",
+    "desc": "Le plus froid de la station : la coque n’y est plus chauffée depuis onze ans. Il faut geler pour y descendre."
+   },
+   {
+    "id": "P2",
+    "nom": "LABORATOIRE",
+    "type": "combat",
+    "zone": 3,
+    "x": 1100,
+    "y": 402,
+    "w": 112,
+    "h": 112,
+    "temp": 12,
+    "forme": "octogone",
+    "niveaux": 6,
+    "biome": "tempere",
+    "desc": "La dernière rangée du liquide avant l’antichambre : six salles, la voie sûre jusqu’au bout."
+   },
+   {
+    "id": "P3",
+    "nom": "TOKAMAK",
+    "type": "enigme",
+    "zone": 3,
+    "x": 1100,
+    "y": 594,
+    "w": 112,
+    "h": 112,
+    "temp": 80,
+    "forme": "octogone",
+    "niveaux": 6,
+    "biome": "chaud",
+    "orbe": "condensation",
+    "cran": 2,
+    "desc": "Confinement supérieur ×2 : deux crans de plus, la mémoire y vaut triple. Le réacteur à fusion de la station, qui impose ses états ; une cache dort derrière — la voie chaude paie tard, et gros."
+   },
+   {
+    "id": "ANTI",
+    "nom": "ANTICHAMBRE",
+    "type": "enigme",
+    "zone": 4,
+    "x": 1400,
+    "y": 402,
+    "w": 120,
+    "h": 120,
+    "temp": 5,
+    "forme": "octogone",
+    "niveaux": 6,
+    "biome": "antichambre",
+    "desc": "L’approche de l’observatoire, traversée par tous : elle regroupe toutes les mécaniques que la station a montrées. L’examen général — sans confinement, pour compenser."
+   },
+   {
+    "id": "OBS",
+    "nom": "OBSERVATOIRE",
+    "type": "boss",
+    "zone": 4,
+    "x": 1660,
+    "y": 402,
+    "w": 166,
+    "h": 166,
+    "temp": 40,
+    "forme": "octogone-dome",
+    "niveaux": 6,
+    "biome": "observatoire",
+    "cran": 1,
+    "desc": "Module terminal, sous confinement supérieur : plus dur d’un cran, la mémoire y vaut double — pour tout le monde. Un télescope spatial y est amarré, et le sas du dehors est derrière."
+   },
+   {
+    "id": "N1",
+    "nom": "NŒUD DES COURSIVES",
+    "type": "jonction",
+    "zone": 2,
+    "x": 650,
+    "y": 402,
+    "w": 56,
+    "h": 56,
+    "temp": 15,
+    "forme": "rond",
+    "niveaux": 1,
+    "biome": "tempere",
+    "depart": {
+     "fins": 1,
+     "retenue": 0.25
+    },
+    "desc": "Nœud entre les transformateurs et les coursives : toute la colonne y converge. Un tableau, puis les coursives. Vanne d’injection : après une vraie fin, on peut y partir directement, avec moins de ressources."
+   },
+   {
+    "id": "N2",
+    "nom": "NŒUD DES PROFONDEURS",
+    "type": "jonction",
+    "zone": 3,
+    "x": 950,
+    "y": 402,
+    "w": 56,
+    "h": 56,
+    "temp": 15,
+    "forme": "rond",
+    "niveaux": 1,
+    "biome": "tempere",
+    "depart": {
+     "fins": 2,
+     "retenue": 0.5
+    },
+    "desc": "Nœud entre les coursives et les profondeurs : toute la colonne y converge. Un tableau, puis les profondeurs. Vanne d’injection : après deux vraies fins, on peut y partir directement, avec moins de ressources."
+   },
+   {
+    "id": "N3",
+    "nom": "NŒUD DE L’ANTICHAMBRE",
+    "type": "jonction",
+    "zone": 4,
+    "x": 1250,
+    "y": 402,
+    "w": 56,
+    "h": 56,
+    "temp": 15,
+    "forme": "rond",
+    "niveaux": 1,
+    "biome": "tempere",
+    "depart": {
+     "fins": 3,
+     "retenue": 0.75
+    },
+    "desc": "Nœud entre les profondeurs et l’antichambre : toute la colonne y converge. Un tableau, puis l’antichambre. Vanne d’injection : après trois vraies fins, on peut y partir directement, avec bien moins de ressources."
+   }
+  ],
+  "liens": [
+   {
+    "de": "HUB",
+    "vers": "T1",
+    "type": "glace"
+   },
+   {
+    "de": "HUB",
+    "vers": "T2",
+    "type": "main"
+   },
+   {
+    "de": "HUB",
+    "vers": "T3",
+    "type": "vapeur"
+   },
+   {
+    "de": "T1",
+    "vers": "N1",
+    "type": "alt"
+   },
+   {
+    "de": "T2",
+    "vers": "N1",
+    "type": "main"
+   },
+   {
+    "de": "T3",
+    "vers": "N1",
+    "type": "alt"
+   },
+   {
+    "de": "N1",
+    "vers": "C1",
+    "type": "glace"
+   },
+   {
+    "de": "N1",
+    "vers": "C2",
+    "type": "main"
+   },
+   {
+    "de": "N1",
+    "vers": "C3",
+    "type": "vapeur"
+   },
+   {
+    "de": "C1",
+    "vers": "N2",
+    "type": "alt"
+   },
+   {
+    "de": "C2",
+    "vers": "N2",
+    "type": "main"
+   },
+   {
+    "de": "C3",
+    "vers": "N2",
+    "type": "alt"
+   },
+   {
+    "de": "N2",
+    "vers": "P1",
+    "type": "glace"
+   },
+   {
+    "de": "N2",
+    "vers": "P2",
+    "type": "main"
+   },
+   {
+    "de": "N2",
+    "vers": "P3",
+    "type": "vapeur"
+   },
+   {
+    "de": "P1",
+    "vers": "N3",
+    "type": "alt"
+   },
+   {
+    "de": "P2",
+    "vers": "N3",
+    "type": "main"
+   },
+   {
+    "de": "P3",
+    "vers": "N3",
+    "type": "alt"
+   },
+   {
+    "de": "N3",
+    "vers": "ANTI",
+    "type": "main"
+   },
+   {
+    "de": "ANTI",
+    "vers": "OBS",
+    "type": "main"
+   }
+  ],
+  "zones": [
+   {
+    "id": 0,
+    "code": "Z-01",
+    "nom": "Hub",
+    "couleur": "#63b7e6"
+   },
+   {
+    "id": 1,
+    "code": "Z-02",
+    "nom": "Transformateurs",
+    "couleur": "#3fd69b"
+   },
+   {
+    "id": 2,
+    "code": "Z-03",
+    "nom": "Coursives",
+    "couleur": "#a7ddf5"
+   },
+   {
+    "id": 3,
+    "code": "Z-04",
+    "nom": "Profondeurs",
+    "couleur": "#8fb4ff"
+   },
+   {
+    "id": 4,
+    "code": "Z-05",
+    "nom": "Observatoire",
+    "couleur": "#c99aff"
+   }
+  ]
+ },
+ "mecaniques": [
+  {
+   "id": "aura-froide",
+   "nom": "Aura froide",
+   "picto": "box:4",
+   "famille": "glace",
+   "dit": "gèle le liquide qui s’y attarde"
+  },
+  {
+   "id": "rideau",
+   "nom": "Rideau lamellaire",
+   "picto": "box:8",
+   "famille": "glace",
+   "dit": "seule la glace l’écarte"
+  },
+  {
+   "id": "zone-glace",
+   "nom": "Zone glace",
+   "picto": "zone:glace",
+   "famille": "glace",
+   "dit": "force la glace tant qu’on y reste"
+  },
+  {
+   "id": "event",
+   "nom": "Évent",
+   "picto": "box:5",
+   "famille": "gaz",
+   "dit": "arrête liquide et glace, laisse passer le gaz"
+  },
+  {
+   "id": "chaudiere",
+   "nom": "Chaudière",
+   "picto": "box:6",
+   "famille": "gaz",
+   "dit": "vaporise ce qui s’y baigne"
+  },
+  {
+   "id": "surchauffeur",
+   "nom": "Surchauffeur",
+   "picto": "box:9",
+   "famille": "gaz",
+   "dit": "frôlé en gaz, il rend un élan"
+  },
+  {
+   "id": "zone-gaz",
+   "nom": "Zone gaz",
+   "picto": "zone:vapeur",
+   "famille": "gaz",
+   "dit": "force le gaz tant qu’on y reste"
+  },
+  {
+   "id": "membrane",
+   "nom": "Membrane",
+   "picto": "box:7",
+   "famille": "commune",
+   "dit": "seul le liquide la traverse"
+  },
+  {
+   "id": "zone-eau",
+   "nom": "Zone liquide",
+   "picto": "zone:eau",
+   "famille": "commune",
+   "dit": "rend liquide tant qu’on y reste"
+  },
+  {
+   "id": "hydrophobe",
+   "nom": "Hydrophobe",
+   "picto": "box:2",
+   "famille": "commune",
+   "dit": "le liquide y glisse et rebondit"
+  },
+  {
+   "id": "hydrophile",
+   "nom": "Hydrophile",
+   "picto": "box:1",
+   "famille": "commune",
+   "dit": "le liquide s’y accroche"
+  },
+  {
+   "id": "laser",
+   "nom": "Laser",
+   "picto": "laser",
+   "famille": "commune",
+   "dit": "un faisceau qui ronge le volume"
+  },
+  {
+   "id": "eponge",
+   "nom": "Éponge",
+   "picto": "sponge",
+   "famille": "commune",
+   "dit": "boit le liquide, le rend pressée"
+  },
+  {
+   "id": "vide",
+   "nom": "Vide",
+   "picto": "box:11",
+   "famille": "commune",
+   "dit": "le plancher manque : le dehors"
+  },
+  {
+   "id": "puits",
+   "nom": "Puits de gravité",
+   "picto": "puits",
+   "famille": "commune",
+   "dit": "attire tout ce qui passe"
+  },
+  {
+   "id": "courant",
+   "nom": "Courant",
+   "picto": "chasse",
+   "famille": "commune",
+   "dit": "pousse dans un sens"
+  }
+ ],
+ "colonne1": {
+  "haut": [
+   "rideau",
+   "hydrophobe"
+  ],
+  "milieu": [
+   "hydrophile",
+   "hydrophobe"
+  ],
+  "bas": [
+   "event",
+   "surchauffeur"
+  ]
+ },
+ "economat": [
+  {
+   "id": "gouttes",
+   "nom": "FIOLE DE GOUTTES",
+   "detail": "+0,8 L versés à la bonbonne",
+   "icone": "🧪",
+   "prix": 60
+  },
+  {
+   "id": "dashs",
+   "nom": "RECHARGE DES DASHS",
+   "detail": "la réserve d’impulsions refaite",
+   "icone": "💨",
+   "prix": 50
+  },
+  {
+   "id": "clef",
+   "nom": "CLEF DE CACHETTE",
+   "detail": "les voiles du prochain tableau tombent",
+   "icone": "🗝️",
+   "prix": 90
+  },
+  {
+   "id": "secours",
+   "nom": "ÉCHANTILLON DE SECOURS",
+   "detail": "+1 vie pour la descente",
+   "icone": "💠",
+   "prix": 150
+  },
+  {
+   "id": "sac",
+   "nom": "SAC SURPRISE",
+   "detail": "l’automate ne dit pas ce qu’il y a dedans",
+   "icone": "🎴",
+   "prix": 40
+  }
+ ],
+ "aine": {
+  "ameliorations": [
+   {
+    "id": "reserve",
+    "nom": "RÉSERVE ÉLARGIE",
+    "detail": "+0,5 L à la bonbonne au départ de CHAQUE descente, pour toujours",
+    "icone": "🫙",
+    "prix": 12
+   },
+   {
+    "id": "souffle",
+    "nom": "SECOND ÉCHANTILLON",
+    "detail": "+1 vie au départ de chaque descente, pour toujours",
+    "icone": "💠",
+    "prix": 20
+   },
+   {
+    "id": "secours",
+    "nom": "SOUPAPE DE SECOURS",
+    "detail": "à la dernière impulsion, la bonbonne se verse TOUTE SEULE dans le corps — à chaque descente, pour toujours",
+    "icone": "🛟",
+    "prix": 25
+   },
+   {
+    "id": "flair",
+    "nom": "FLAIR DE CACHETTE",
+    "detail": "les voiles du premier tableau tombent d’emblée, à chaque descente",
+    "icone": "🗝️",
+    "prix": 15
+   },
+   {
+    "id": "froid-interieur",
+    "nom": "GLACE VI",
+    "detail": "la glace prend et tient partout : zones d’eau ou de vapeur imposées, chaudières",
+    "icone": "❄️",
+    "prix": 60,
+    "exige": "solidification"
+   }
+  ],
+  "orbes": [
+   {
+    "id": "fusion",
+    "nom": "fusion",
+    "prix": 5,
+    "desc": "la glace redevient liquide — offert, sauf verrou du scénario"
+   },
+   {
+    "id": "liquefaction",
+    "nom": "liquéfaction",
+    "prix": 5,
+    "desc": "la vapeur se recondense en liquide — offerte, sauf verrou du scénario"
+   },
+   {
+    "id": "sublimation",
+    "nom": "sublimation",
+    "prix": 60,
+    "desc": "glace → vapeur d’un souffle, sans repasser par le liquide"
+   },
+   {
+    "id": "condensation",
+    "nom": "condensation",
+    "prix": 60,
+    "desc": "vapeur → glace d’un claquement, sans repasser par le liquide"
+   }
+  ]
+ },
+ "rebours": {
+  "1": 24364800,
+  "2": 10627200,
+  "3": 1641600,
+  "4": 0
+ },
+ "observations": [
+  "Observation : le fluide a [contourné] l’obstacle avant de céder. Effet des pressions, sans doute.",
+  "Observation : trajet plus [direct] qu’à la fuite précédente. À recouper.",
+  "Observation : regroupement spontané près des [sas]. Capillarité, probablement.",
+  "Observation : le volume [ralentit] devant les vitres. Gradient thermique ?",
+  "Observation : constance [inhabituelle] du trajet d’une fuite à l’autre. Hypothèse notée en marge, non retenue.",
+  "Observation : rien à signaler. Le fluide s’est comporté comme un [fluide].",
+  "Observation : le niveau de la cuve [remonte] avant même la fin du pompage. Capteur à recalibrer."
+ ]
+}
