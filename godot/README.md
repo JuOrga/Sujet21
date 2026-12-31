@@ -32,6 +32,12 @@ godot --headless --path jeu --import
 godot --headless --path jeu --export-release Windows ../export/windows/Sujet21-3D.exe
 ```
 
+**L'installeur Steam Deck** : `installeur/construit.sh DOSSIER SORTIE.zip`, où DOSSIER tient
+l'export Linux, `LISEZ-MOI.txt` et `niveaux/`. Sur le Deck : extraire, double-clic sur
+« Installer Sujet 21 ». Il copie le jeu dans `~/Games/Sujet21-3D`, pose l'icône, l'ajoute à
+Steam par l'outil de SteamOS et range les images de la bibliothèque. Relancé, il met à jour
+sans toucher aux niveaux déjà là.
+
 Rien de tout cela ne part de GitHub : aucun workflow, donc aucune minute d'Actions.
 
 ## Essayer sans mains
