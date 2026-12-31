@@ -12,7 +12,7 @@ func prepare(sujet: Sujet21, ou: Salle) -> void:
 	if part: return
 	part = _anneau(0.42, 0.018, Matieres.lueur("part", Color(0.35, 0.9, 1.0), 1.6, 0.6, 2.2)); croc = _anneau(0.13, 0.03, Matieres.lueur("croc", Color(0.5, 1.0, 0.9), 2.2))
 	lampe.light_color = Color(0.35, 0.85, 1.0); lampe.omni_range = 2.4; add_child(lampe)
-	var f := Forge.new(); f.pave(Transform3D(Basis(), Vector3(0, 0.10, 0)), Vector3(0.07, 0.95, 1.0), 0.02); miroir = f.pose(self, Matieres.shader("miroir", "metal", {"teinte": Color(0.86, 0.90, 0.93), "rugueux": 0.10, "usure": 0.0, "metal": 1.0, "t_n": Matieres.tex("givre_n")}), false)
+	var f := Forge.new(); f.leve = false; f.pave(Transform3D(Basis(), Vector3(0, 0.10, 0)), Vector3(0.07, 0.95, 1.0), 0.02); miroir = f.pose(self, Matieres.shader("miroir", "metal", {"teinte": Color(0.86, 0.90, 0.93), "rugueux": 0.10, "usure": 0.0, "metal": 1.0, "t_n": Matieres.tex("givre_n")}), false)
 	gerbe = _gerbe(Color(0.45, 0.80, 1.0), 0.030); givre = _gerbe(Color(0.85, 0.96, 1.0), 0.045)
 
 func _anneau(r: float, ep: float, m: Material) -> MeshInstance3D:
@@ -22,16 +22,16 @@ func _gerbe(col: Color, t: float) -> GPUParticles3D:
 	var c := Curve.new(); c.add_point(Vector2(0, 1)); c.add_point(Vector2(1, 0)); var ct := CurveTexture.new(); ct.curve = c; m.scale_curve = ct; p.process_material = m; var q := SphereMesh.new(); q.radius = t; q.height = t * 2.0; q.radial_segments = 8; q.rings = 4; q.material = Matieres.metal("goutte%d" % int(t * 1000), col, 0.08, 0.0, 0.1); p.draw_pass_1 = q; p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(p); return p
 
 func maj(e: Dictionary, neuf: bool, dt: float) -> void:
-	var t := Time.get_ticks_msec() * 0.001; var ici := Salle.m3(e.x, e.y, 0.44)
+	var t := Time.get_ticks_msec() * 0.001; var ici := Salle.m3(e.x, e.y, Salle.MILIEU)
 	part.visible = e.has("part"); lampe.visible = part.visible
 	if part.visible: var p: Dictionary = e.part; var r: float = maxf(0.3, p.rayon * 0.0125) * (1.0 + 0.05 * sin(t * 3.0)) * (0.8 if p.rappel else 1.0); part.position = Salle.m3(p.x, p.y, 0.1); part.scale = Vector3(r / 0.42, 1, r / 0.42); lampe.position = Salle.m3(p.x, p.y, 1.1); lampe.light_energy = 0.8
-	croc.visible = e.has("bras") and e.bras.accroche; if croc.visible: croc.position = Salle.m3(e.bras.ax, e.bras.ay, 0.44); croc.rotation.y = t * 2.0
-	miroir.visible = e.has("miroir"); if miroir.visible: var r: float = maxf(0.3, e.rayon * 0.01); miroir.transform = Transform3D(Basis(Vector3.UP, atan2(e.miroir.dy, e.miroir.dx)).scaled_local(Vector3(1, 1, r * 1.7)), Salle.m3(e.x, e.y))
+	croc.visible = e.has("bras") and e.bras.accroche; if croc.visible: croc.position = Salle.m3(e.bras.ax, e.bras.ay, Salle.MILIEU); croc.rotation.y = t * 2.0
+	miroir.visible = e.has("miroir"); if miroir.visible: var r: float = maxf(0.3, e.rayon * 0.01); miroir.transform = Transform3D(Basis(Vector3.UP, atan2(e.miroir.dy, e.miroir.dx)).scaled_local(Vector3(1, 1, r * 1.7)), Salle.m3(e.x, e.y, 0.5))
 	var l: Array = e.get("courants", [])
 	while airs.size() < l.size(): var x := MeshInstance3D.new(); x.mesh = PlaneMesh.new(); x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; x.material_override = Matieres.nappe(Color(1.0, 0.86, 0.70), 1, Vector2.ONE, 0.7, 1.6); add_child(x); airs.append(x)
 	for k in airs.size():
 		airs[k].visible = k < l.size(); if not airs[k].visible: continue
-		var c: Dictionary = l[k]; var d := Vector2(c.dx, c.dy); var m: Vector2 = Vector2(c.x, c.y) + d * float(c.long) * 0.5; airs[k].position = Salle.m3(m.x, m.y, 0.62); airs[k].rotation.y = d.angle(); (airs[k].mesh as PlaneMesh).size = Vector2(c.long, c.large * 2.0) * 0.01; airs[k].material_override.set_shader_parameter("taille", (airs[k].mesh as PlaneMesh).size); airs[k].material_override.set_shader_parameter("actif", clampf(c.reste * 2.0, 0.0, 1.0))
+		var c: Dictionary = l[k]; var d := Vector2(c.dx, c.dy); var m: Vector2 = Vector2(c.x, c.y) + d * float(c.long) * 0.5; airs[k].position = Salle.m3(m.x, m.y, Salle.MILIEU + 0.18); airs[k].rotation.y = d.angle(); (airs[k].mesh as PlaneMesh).size = Vector2(c.long, c.large * 2.0) * 0.01; airs[k].material_override.set_shader_parameter("taille", (airs[k].mesh as PlaneMesh).size); airs[k].material_override.set_shader_parameter("actif", clampf(c.reste * 2.0, 0.0, 1.0))
 	var b: Array = e.get("blocs", [])
 	if b.size() != n_cales:
 		n_cales = b.size(); if cales: cales.queue_free(); cales = null

@@ -6,7 +6,7 @@
 set -e
 ICI=$(cd "$(dirname "$0")" && pwd); export IMAGES=${1:-600}; D=$(cd "${2:-$ICI/../jeu/niveaux}" && pwd); T=$(mktemp -d); N=${COEURS:-$(nproc)}
 node "$ICI/traduit.cjs"; "$ICI/web.sh" godot/pont/parite.ts "$T/web.cjs"
-g++ -std=c++20 -O2 -march=x86-64-v2 -ffp-contract=off -DPARITE -w "$ICI/parite.cpp" -o "$T/natif"
+g++ -std=c++20 -O2 -fno-math-errno -fno-trapping-math -march=x86-64-v2 -ffp-contract=off -DPARITE -w "$ICI/parite.cpp" -o "$T/natif"
 find "$D" -name '*.json' | sort > "$T/tous"; split -n "l/$N" -d "$T/tous" "$T/lot"
 for l in "$T"/lot??; do
 	# sa sortie est notée même si un autre lot échoue
