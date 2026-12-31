@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cp8j2dhc3xexu"
 path.bptc="res://.godot/imported/givre_o.webp-0d74129d1924d05d44cfab96bc35329a.bptc.ctex"
+path.astc="res://.godot/imported/givre_o.webp-0d74129d1924d05d44cfab96bc35329a.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://textures/givre_o.webp"
-dest_files=["res://.godot/imported/givre_o.webp-0d74129d1924d05d44cfab96bc35329a.bptc.ctex"]
+dest_files=["res://.godot/imported/givre_o.webp-0d74129d1924d05d44cfab96bc35329a.bptc.ctex", "res://.godot/imported/givre_o.webp-0d74129d1924d05d44cfab96bc35329a.astc.ctex"]
 
 [params]
 

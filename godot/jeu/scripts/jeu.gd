@@ -15,7 +15,10 @@ var avant_ecran := ""; var zoom := 1.0; var e := {}; var visee: MeshInstance3D; 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args(): if "=" in a: essai[a.get_slice("=", 0)] = a.substr(a.find("=") + 1)
 	if not essai.is_empty(): var b := Essai.new(); b.jeu = self; b.process_priority = -1; add_child(b)
-	hors.jeu = self; _lit(); catalogue = s.cartes(); add_child(monde); add_child(corps); add_child(signes); add_child(regard); add_child(sons); add_child(ui); ui.ordre.connect(_ordre); add_child(hors); _applique()
+	hors.jeu = self; _lit(); catalogue = s.cartes(); add_child(monde); add_child(corps); add_child(signes); add_child(regard); add_child(sons); add_child(ui); ui.ordre.connect(_ordre); add_child(hors)
+	mains.doigts = ui.doigts; ui.doigts.pause.connect(_pause); ui.doigts.continue_.connect(func() -> void: mains.continuer = true); ui.doigts.zoome.connect(func(k: float) -> void: zoom = clampf(zoom * k, 0.6, 3.0))
+	if OS.has_feature("mobile") or essai.has("tactile"): ui.doigts.actif = true; get_window().content_scale_factor = 1.25; get_tree().quit_on_go_back = false # un écran tient dans la main : tout y est plus gros
+	_applique()
 	visee = MeshInstance3D.new(); visee.mesh = ImmediateMesh.new(); visee.material_override = Matieres.shader("visee", "visee"); visee.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; visee.custom_aabb = AABB(Vector3(-200, -5, -200), Vector3(400, 10, 400)); add_child(visee)
 	parcours = _dossier("res://niveaux/parcours"); get_window().files_dropped.connect(_depose); DirAccess.make_dir_recursive_absolute(_mes_niveaux())
 	if essai.has("salle"): _ouvre({chemin = essai.salle}); hors.en_salle = true; return
@@ -60,8 +63,17 @@ func _process(dt: float) -> void:
 	else: t_titre += dt; var b := salle.bornes; regard.cible = b.get_center() + Vector2(cos(t_titre * 0.05) * b.size.x * 0.22, sin(t_titre * 0.07) * b.size.y * 0.16); regard.champ_but = b.size.y * 0.55
 	if e.choc > 140.0: regard.secousse = maxf(regard.secousse, minf(0.8, e.choc / 700.0))
 	regard.plan = corps.milieu; regard.maj(dt); corps.maj(e, regard.vue(), dt); _choc(); signes.maj(e, e.choc > choc_avant + 40.0, dt); choc_avant = e.choc; _vise(c if actif else {})
-	if joue: ui.maj(e, mains.manette, _conseil())
+	if joue: ui.maj(e, mains.manette, _conseil()); _allege(dt)
 	ui.h.ips.text = "%d images/s · physique %.1f ms" % [Engine.get_frames_per_second(), ms] if reglages.compteur else ""
+
+## Sur un téléphone, on ne sait pas d'avance ce que la puce tient : si les
+## premières secondes d'une salle traînent, la finesse baisse d'un cran. Jamais
+## après un choix fait dans les réglages.
+var lent_auto := 0.0; var cadence := 60.0
+func _allege(dt: float) -> void:
+	if not OS.has_feature("mobile") or lent_auto < 0.0 or reglages.echelle < 0.61: return
+	cadence = lerpf(cadence, 1.0 / maxf(dt, 0.005), 0.03); lent_auto += dt
+	if lent_auto > 4.0 and cadence < 46.0: reglages.echelle = 0.6; _applique(); _garde()
 
 ## La bibliothèque ne mesure le choc que pour la glace ; en eau, c'est la
 ## vitesse perdue d'une image à l'autre qui le dit.
@@ -82,7 +94,7 @@ func _suit_fin(dt: float) -> void:
 func _conseil() -> String:
 	if hors.en_run: return hors.conseil(e)
 	if e.temps > 9.0 or rang != 0: return ""
-	return "STICK : où aller   ·   A : pousser" if mains.manette else "MAINTENEZ LE CLIC : l’eau part vers le pointeur, vous reculez" if e.temps < 5.0 else "REJOIGNEZ LE SAS VERT AVEC LE PLUS D’EAU POSSIBLE"
+	return "TOUCHEZ L’ÉCRAN : l’eau part vers votre doigt, vous reculez" if ui.doigts.actif and e.temps < 5.0 else "REJOIGNEZ LE SAS VERT AVEC LE PLUS D’EAU POSSIBLE" if ui.doigts.actif else "STICK : où aller   ·   A : pousser" if mains.manette else "MAINTENEZ LE CLIC : l’eau part vers le pointeur, vous reculez" if e.temps < 5.0 else "REJOIGNEZ LE SAS VERT AVEC LE PLUS D’EAU POSSIBLE"
 
 # ---- la visée ---------------------------------------------------------------------
 func _vise(c: Dictionary) -> void:
@@ -115,7 +127,7 @@ func _accueil() -> void:
 	joue = false; sons.met("sauve-la-terre"); var r := rang if rang > 0 else -1; hors.accueil(parcours[r].nom if r > 0 and r < parcours.size() else "")
 func _salles(message := "") -> void:
 	for p in parcours: p.faite = faites.has(p.nom)
-	hors.salles([{nom = "LE PARCOURS", salles = parcours, vide = ""}, {nom = "VOS NIVEAUX", salles = _dossier(_mes_niveaux()), vide = "Aucun pour l’instant : déposez un fichier sur la fenêtre."}, {nom = "LES SALLES DE LA STATION", salles = _dossier("res://niveaux/station"), vide = ""}], message)
+	hors.salles([{nom = "LE PARCOURS", salles = parcours, vide = ""}, {nom = "VOS NIVEAUX", salles = _dossier(_mes_niveaux()), vide = "Aucun pour l’instant : copiez le texte d’un niveau, puis COLLER UN NIVEAU." if OS.has_feature("mobile") else "Aucun pour l’instant : déposez un fichier sur la fenêtre."}, {nom = "LES NIVEAUX DE L’ÉDITEUR", salles = _dossier("res://niveaux/editeur"), vide = ""}, {nom = "LES SALLES DE LA STATION", salles = _dossier("res://niveaux/station"), vide = ""}], message)
 func _descend(i: int) -> void: rang = i; _garde(); _ouvre(parcours[i])
 func _ordre(quoi: String, x: Variant) -> void:
 	if hors.ordre(quoi, x): return
@@ -145,7 +157,7 @@ func _ordre(quoi: String, x: Variant) -> void:
 				if x[2] == "geste": equipe.erase(x[0]); if x[1]: equipe.append(x[0])
 			s.tient(PackedStringArray(gestes), PackedStringArray(equipe)); _garde()
 		"tous": gestes = ui.donnees.gestes.map(func(g: Dictionary) -> String: return g.id) if x else []; equipe = []; gel = x; cartes = [] if not x else cartes; choisies = cartes.duplicate(); s.tient(PackedStringArray(gestes), PackedStringArray(equipe)); _garde(); (hors.plateau as Liste).remplace(hors._outils())
-		"regle": reglages[x[0]] = x[1]; _applique(); _garde()
+		"regle": reglages[x[0]] = x[1]; lent_auto = -1.0; _applique(); _garde()
 		"prend":
 			if hors.en_run: hors.prend(x); return
 			if x != null: cartes.append(x.carte.id); bourse -= x.prix; sons.joue("sting-record", -6.0)
@@ -165,19 +177,29 @@ func _depose(fs: PackedStringArray) -> void: joue = false; for f in fs: _importe
 
 func _input(ev: InputEvent) -> void:
 	mains.evenement(ev)
+	if ev is InputEventMouseButton and ev.device == InputEvent.DEVICE_ID_EMULATION and joue: return
 	if ev is InputEventMouseButton and ev.pressed and joue and ev.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]: zoom = clampf(zoom * (0.9 if ev.button_index == MOUSE_BUTTON_WHEEL_UP else 1.1), 0.6, 3.0)
 	if ev.is_action_pressed("ui_cancel") and not (ev is InputEventJoypadButton and joue) or (ev is InputEventJoypadButton and ev.pressed and ev.button_index == JOY_BUTTON_START):
-		if joue and fin == "": joue = false; hors.pause()
+		_recule()
 	if ev is InputEventKey and ev.pressed and not ev.echo:
 		if ev.physical_keycode == KEY_R and joue and not hors.en_run: _recommence()
 		if ev.physical_keycode == KEY_F11: _ordre_plein()
+func _pause() -> void: if joue and fin == "": joue = false; hors.pause()
+func _recule() -> void:
+	if joue: _pause()
+	elif hors.plateau: hors.plateau.retour()
+func _notification(quoi: int) -> void:
+	if quoi == NOTIFICATION_WM_GO_BACK_REQUEST: # le retour du téléphone : un écran en arrière, et la sortie depuis l'accueil
+		if ui.nom == "accueil": _garde(); get_tree().quit()
+		else: _recule()
+	elif quoi == NOTIFICATION_APPLICATION_PAUSED: _pause(); _garde()
 func _ordre_plein() -> void: reglages.plein = not reglages.plein; _applique(); _garde()
 
 # ---- l'image et la mémoire --------------------------------------------------------------
 func _applique() -> void:
-	monde.qualite(reglages.qualite, get_viewport()); get_viewport().scaling_3d_scale = reglages.echelle; get_viewport().scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2 if reglages.echelle < 0.99 and reglages.qualite > 0 else Viewport.SCALING_3D_MODE_FSR if reglages.echelle < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR
+	monde.qualite(reglages.qualite, get_viewport()); get_viewport().scaling_3d_scale = reglages.echelle; get_viewport().scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if RenderingServer.get_current_rendering_method() != "forward_plus" else Viewport.SCALING_3D_MODE_FSR2 if reglages.echelle < 0.99 and reglages.qualite > 0 else Viewport.SCALING_3D_MODE_FSR if reglages.echelle < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR
 	corps.finesse = [256, 384, 512][reglages.qualite]; for n in ["liquide", "vapeur"]: Matieres.shader(n, n).set_shader_parameter("pas", {"liquide": [12, 18, 24], "vapeur": [9, 14, 22]}[n][reglages.qualite])
-	sons.volumes(reglages.son, reglages.musique); if DisplayServer.get_name() != "headless" and essai.is_empty(): DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if reglages.plein else DisplayServer.WINDOW_MODE_WINDOWED)
+	sons.volumes(reglages.son, reglages.musique); if DisplayServer.get_name() != "headless" and essai.is_empty() and not OS.has_feature("mobile"): DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if reglages.plein else DisplayServer.WINDOW_MODE_WINDOWED)
 	_qualite_salle()
 func _qualite_salle() -> void:
 	if salle: for l in salle.lampes: if l.has_meta("ombre"): l.shadow_enabled = l.get_meta("ombre") and (reglages.qualite > 0 or l == salle.lampes.filter(func(x: Light3D) -> bool: return x.has_meta("ombre"))[0])
@@ -188,6 +210,7 @@ func _lit() -> void:
 	if essai.size() > 0 or not FileAccess.file_exists("user://partie.json"):
 		# premier lancement : le Steam Deck part sur l'image légère
 		if OS.get_environment("SteamDeck") == "1": reglages.qualite = 0; reglages.plein = true
+		if OS.has_feature("mobile") or essai.has("tactile"): reglages.qualite = 0; reglages.echelle = 0.77
 		if essai.has("q"): reglages.qualite = int(essai.q)
 		if essai.has("gestes"): gestes = Array(str(essai.gestes).split(",", false))
 		if essai.has("cartes"): cartes = Array(str(essai.cartes).split(",", false)); choisies = cartes.duplicate()

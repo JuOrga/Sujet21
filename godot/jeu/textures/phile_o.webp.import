@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c1jvrftmvna1r"
 path.bptc="res://.godot/imported/phile_o.webp-e98574c1fd94672e9a1de57892d4a903.bptc.ctex"
+path.astc="res://.godot/imported/phile_o.webp-e98574c1fd94672e9a1de57892d4a903.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://textures/phile_o.webp"
-dest_files=["res://.godot/imported/phile_o.webp-e98574c1fd94672e9a1de57892d4a903.bptc.ctex"]
+dest_files=["res://.godot/imported/phile_o.webp-e98574c1fd94672e9a1de57892d4a903.bptc.ctex", "res://.godot/imported/phile_o.webp-e98574c1fd94672e9a1de57892d4a903.astc.ctex"]
 
 [params]
 

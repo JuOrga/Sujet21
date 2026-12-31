@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://clfc7y45y8h3u"
 path.bptc="res://.godot/imported/nebuleuse-1.webp-94ca5b8ef45a23d3612064505d922bc0.bptc.ctex"
+path.astc="res://.godot/imported/nebuleuse-1.webp-94ca5b8ef45a23d3612064505d922bc0.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://textures/nebuleuse-1.webp"
-dest_files=["res://.godot/imported/nebuleuse-1.webp-94ca5b8ef45a23d3612064505d922bc0.bptc.ctex"]
+dest_files=["res://.godot/imported/nebuleuse-1.webp-94ca5b8ef45a23d3612064505d922bc0.bptc.ctex", "res://.godot/imported/nebuleuse-1.webp-94ca5b8ef45a23d3612064505d922bc0.astc.ctex"]
 
 [params]
 

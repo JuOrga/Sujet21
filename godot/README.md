@@ -57,7 +57,29 @@ godot --headless --path jeu --fixed-fps 60 res://jeu.tscn -- \
   salle=res://niveaux/parcours/1-le-cerveau.json trajet=$PWD/outils/trajets/1-le-cerveau.json
 ```
 
+Une descente entière, du hub à l'Observatoire, par les vrais ordres du jeu (seule la
+fin de chaque salle est décrétée) ; `tours=3` va jusqu'aux crédits, `perd=1` meurt en route :
+
+```bash
+godot --headless --path jeu --fixed-fps 60 res://essai_descente.tscn -- essai=1 tours=3
+```
+
+Un écran seul, sans le jeu, avec une image à la clé : voir l'en-tête de
+`jeu/scripts/ecrans/banc_ecrans.gd` (`res://ecrans.tscn -- ecran=hub sortie=/tmp/hub.png`).
+
+## Les écrans
+
+Chaque écran est un `Plateau` (`jeu/scripts/ecrans/plateau.gd`) : un décor, sa caméra,
+des cibles que la croix parcourt, et le texte par-dessus. `expedition.gd` les enchaîne ;
+`descente.gd` et `memoires.gd` tiennent les règles, sans une ligne d'écran.
+
+- `jeu/ecrans.json` (arbre, carte, marchands) sort de `src/` : `pont/web.sh
+  godot/pont/ecrans.ts /tmp/ecrans.cjs && node /tmp/ecrans.cjs jeu/ecrans.json`.
+- Les modules (`jeu/modules/*.res`) sortent des coques Blender du site :
+  `outils/module_scene.py`, `module_cuit.py`, `modules_faits.py`, puis `modules.gd`.
+- L'arbre a trois décors, à changer en haut de l'écran : la cuve, la goutte, la verrerie.
+- `ui.gd` garde l'affichage en salle ; ses anciens menus ne servent plus qu'à la démo.
+
 ## Ce qui n'y est pas encore
 
-Le hub, la carte de la station, les marchands, l'arbre de compétences (ses
-gestes sont là, son écran non), les mini-jeux, l'éditeur.
+Les mini-jeux, l'éditeur, la bonbonne et ce qui s'y rapporte (dashs et clef de l'Économat).

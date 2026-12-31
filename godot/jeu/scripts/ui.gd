@@ -7,7 +7,7 @@ signal ordre(quoi: String, quoi2: Variant)
 var titres: Font = load("res://polices/michroma-400-latin.ttf"); var texte: Font = load("res://polices/plex-mono-400-latin.ttf"); var gras: Font = load("res://polices/plex-mono-600-latin.ttf")
 const CLAIR := Color(0.88, 0.95, 1.0); const PALE := Color(0.62, 0.72, 0.80); const CYAN := Color(0.40, 0.85, 1.0); const VERT := Color(0.40, 1.0, 0.75); const ROUGE := Color(1.0, 0.45, 0.35); const OR := Color(1.0, 0.78, 0.40)
 var ecran: Control; var hud: Control; var voile: ColorRect; var nom := ""; var icones: Texture2D = load("res://textures/instruments-icones.webp"); var cycle: Texture2D = load("res://textures/cycle-icones.webp"); var donnees := {}
-var jauge: Control; var h := {}; var etat := {}; var annonce: Label; var manette := false
+var doigts := Doigts.new(); var jauge: Control; var h := {}; var etat := {}; var annonce: Label; var manette := false
 
 func _ready() -> void:
 	donnees = JSON.parse_string(FileAccess.get_file_as_string("res://donnees.json"))
@@ -22,7 +22,7 @@ static func boite(fond: Color, bord: Color, ep := 1, ray := 3, marge := 14) -> S
 func bouton(t: String, fait: Callable, taille := 20, large := 0) -> Button:
 	taille = taille + 2 if taille < 19 else taille; var b := Button.new(); b.text = t; b.add_theme_font_override("font", titres); b.add_theme_font_size_override("font_size", taille); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.custom_minimum_size = Vector2(large, 0); if large > 0: b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	b.add_theme_stylebox_override("normal", boite(Color(0.03, 0.06, 0.09, 0.55), Color(0.35, 0.6, 0.75, 0.25))); b.add_theme_stylebox_override("hover", boite(Color(0.06, 0.18, 0.26, 0.85), CYAN)); b.add_theme_stylebox_override("focus", boite(Color(0.06, 0.18, 0.26, 0.35), CYAN, 2)); b.add_theme_stylebox_override("pressed", boite(Color(0.10, 0.30, 0.42, 0.9), CLAIR)); b.add_theme_stylebox_override("disabled", boite(Color(0.02, 0.03, 0.05, 0.5), Color(0.2, 0.3, 0.4, 0.2)))
-	b.add_theme_color_override("font_color", CLAIR); b.add_theme_color_override("font_hover_color", Color.WHITE); b.add_theme_color_override("font_focus_color", Color.WHITE); b.add_theme_color_override("font_disabled_color", Color(PALE, 0.4)); b.pressed.connect(fait); b.mouse_entered.connect(func() -> void: if not b.disabled: b.grab_focus()); return b
+	b.add_theme_color_override("font_color", CLAIR); b.add_theme_color_override("font_hover_color", Color.WHITE); b.add_theme_color_override("font_focus_color", Color.WHITE); b.add_theme_color_override("font_disabled_color", Color(PALE, 0.4)); b.mouse_filter = Control.MOUSE_FILTER_PASS; b.pressed.connect(fait); b.mouse_entered.connect(func() -> void: if not b.disabled: b.grab_focus()); return b
 func pile(sep := 10, horiz := false) -> BoxContainer: var v: BoxContainer = HBoxContainer.new() if horiz else VBoxContainer.new(); v.add_theme_constant_override("separation", sep); v.mouse_filter = Control.MOUSE_FILTER_IGNORE; return v
 func _neuf(n: String, sombre := 0.72) -> Control:
 	ferme(); nom = n; ecran = Control.new(); ecran.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(ecran); hud.visible = false; create_tween().tween_property(voile, "color:a", sombre, 0.25); ecran.modulate.a = 0.0; create_tween().tween_property(ecran, "modulate:a", 1.0, 0.25); return ecran
@@ -49,13 +49,15 @@ func accueil(reprise: String) -> void:
 func salles(groupes: Array, message := "") -> void:
 	var e := _neuf("salles"); var v := _cadre(e, "CHOISIR UNE SALLE", "Les niveaux faits avec l’éditeur du site s’ouvrent ici tels quels : déposez leurs fichiers sur la fenêtre, ou collez leur texte."); var li := pile(26, true); li.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(li)
 	var ap := Apercu.new(); ap.custom_minimum_size = Vector2(620, 0); ap.size_flags_horizontal = Control.SIZE_EXPAND_FILL; var det := mot("", 18, PALE); det.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; det.custom_minimum_size.y = 90
-	var df := ScrollContainer.new(); df.custom_minimum_size.x = 760; df.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; df.follow_focus = true; li.add_child(df); var l := pile(8); l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; df.add_child(l); var un := false
+	var df := ScrollContainer.new(); df.custom_minimum_size.x = 760; df.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; df.follow_focus = true; df.scroll_deadzone = 14; li.add_child(df); var l := pile(8); l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; df.add_child(l); var un := false
 	for g: Dictionary in groupes:
+		if g.salles.is_empty() and g.vide == "": continue
 		l.add_child(mot(g.nom, 18, CYAN, titres)); if g.salles.is_empty(): l.add_child(mot(g.vide, 16, PALE))
 		for s: Dictionary in g.salles:
 			var b := bouton(("%s   %s" % [s.code, s.nom]).strip_edges(), func() -> void: ordre.emit("joue", s), 17); b.focus_entered.connect(func() -> void: ap.montre(s.chemin); det.text = ap.resume); b.modulate = Color.WHITE if not s.get("faite", false) else Color(0.75, 1.0, 0.9); l.add_child(b); if not un: un = true; _premier(b)
 	var dr := pile(14); dr.size_flags_horizontal = Control.SIZE_EXPAND_FILL; li.add_child(dr); ap.size_flags_vertical = Control.SIZE_EXPAND_FILL; dr.add_child(ap); dr.add_child(det)
-	var bas := pile(12, true); v.add_child(bas); bas.add_child(bouton("RETOUR", func() -> void: ordre.emit("accueil", null), 18)); bas.add_child(bouton("COLLER UN NIVEAU", func() -> void: ordre.emit("colle", null), 18)); bas.add_child(bouton("OUVRIR LE DOSSIER", func() -> void: ordre.emit("dossier", null), 18)); bas.add_child(mot(message, 18, OR))
+	var bas := pile(12, true); v.add_child(bas); bas.add_child(bouton("RETOUR", func() -> void: ordre.emit("accueil", null), 18)); bas.add_child(bouton("COLLER UN NIVEAU", func() -> void: ordre.emit("colle", null), 18)); if not OS.has_feature("mobile"): bas.add_child(bouton("OUVRIR LE DOSSIER", func() -> void: ordre.emit("dossier", null), 18))
+	bas.add_child(mot(message, 18, OR))
 
 func _icone(id: String, cote: float) -> Control:
 	var i: int = donnees.icones.find(id); var t := TextureRect.new(); t.custom_minimum_size = Vector2(cote, cote); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; t.mouse_filter = Control.MOUSE_FILTER_IGNORE; t.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -63,7 +65,7 @@ func _icone(id: String, cote: float) -> Control:
 	return t
 
 func atelier(cartes: Array, tenues: Array, tenus: Array, gel: bool, actives: Callable) -> void:
-	var e := _neuf("atelier", 0.85); var v := _cadre(e, "CARTES ET GESTES", "Tout ce qui change la physique, à essayer librement. Les cartes comptent dès la prochaine salle."); var c := ScrollContainer.new(); c.size_flags_vertical = Control.SIZE_EXPAND_FILL; c.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; c.follow_focus = true; v.add_child(c); var l := pile(14); l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; c.add_child(l)
+	var e := _neuf("atelier", 0.85); var v := _cadre(e, "CARTES ET GESTES", "Tout ce qui change la physique, à essayer librement. Les cartes comptent dès la prochaine salle."); var c := ScrollContainer.new(); c.size_flags_vertical = Control.SIZE_EXPAND_FILL; c.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; c.follow_focus = true; c.scroll_deadzone = 14; v.add_child(c); var l := pile(14); l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; c.add_child(l)
 	var aide := mot("", 18, CLAIR); aide.custom_minimum_size.y = 30; var un := false
 	var rang := func(titre: String, col: Color, lot: Array) -> void:
 		l.add_child(mot(titre, 17, col, titres)); var g := GridContainer.new(); g.columns = 4; for k in ["h_separation", "v_separation"]: g.add_theme_constant_override(k, 10)
@@ -79,12 +81,13 @@ func atelier(cartes: Array, tenues: Array, tenus: Array, gel: bool, actives: Cal
 
 func reglages(r: Dictionary) -> void:
 	var e := _neuf("reglages"); var v := _cadre(e, "RÉGLAGES"); var un := false
-	for q in [["qualite", "IMAGE", ["LÉGÈRE (Steam Deck)", "BELLE", "TOUT ALLUMÉ"]], ["echelle", "FINESSE DE RENDU", [0.6, 0.77, 1.0]], ["plein", "PLEIN ÉCRAN", [false, true]], ["son", "SONS", [0.0, 0.25, 0.5, 0.8, 1.0]], ["musique", "MUSIQUE", [0.0, 0.25, 0.55, 0.8, 1.0]], ["compteur", "IMAGES PAR SECONDE", [false, true]]]:
+	for q: Array in [["qualite", "IMAGE", ["LÉGÈRE (Deck, téléphone)", "BELLE", "TOUT ALLUMÉ"]], ["echelle", "FINESSE DE RENDU", [0.6, 0.77, 1.0]], ["plein", "PLEIN ÉCRAN", [false, true]], ["son", "SONS", [0.0, 0.25, 0.5, 0.8, 1.0]], ["musique", "MUSIQUE", [0.0, 0.25, 0.55, 0.8, 1.0]], ["compteur", "IMAGES PAR SECONDE", [false, true]]]:
+		if q[0] == "plein" and OS.has_feature("mobile"): continue
 		var ligne := pile(14, true); v.add_child(ligne); var n := mot(q[1], 20, CLAIR, titres); n.custom_minimum_size.x = 420; ligne.add_child(n); var i := 0
 		for x in q[2]:
 			var val: Variant = i if q[0] == "qualite" else x; var t: String = x if x is String else ("OUI" if x else "NON") if x is bool else "%d %%" % roundi(x * 100); var b := bouton(t, func() -> void: ordre.emit("regle", [q[0], val]), 16); if r[q[0]] == val: b.add_theme_stylebox_override("normal", boite(Color(CYAN, 0.25), CYAN, 2)); if not un: un = true; _premier(b)
 			ligne.add_child(b); i += 1
-	v.add_child(mot("Souris : maintenir le clic gauche pousse l’eau vers le pointeur, et vous recule. Sur le corps, il se rassemble.\nF glace   G vapeur   clic droit ou D : second geste   ESPACE se rassembler   R recommencer   molette : zoom\nManette : stick où aller, A ou RT pousser, X glace, B vapeur, LB ou RB second geste, Y continuer", 17, PALE)); v.add_child(bouton("RETOUR", func() -> void: ordre.emit("retour", null), 18, 260))
+	v.add_child(mot("Doigt : toucher la salle pousse l’eau vers le doigt, et vous recule. Sur le corps, il se rassemble. Deux doigts : zoom.\nLes ronds de droite : glace, vapeur, et le second geste, qui s’arme puis se fait au doigt suivant." if doigts.actif else "Souris : maintenir le clic gauche pousse l’eau vers le pointeur, et vous recule. Sur le corps, il se rassemble.\nF glace   G vapeur   clic droit ou D : second geste   ESPACE se rassembler   R recommencer   molette : zoom\nManette : stick où aller, A ou RT pousser, X glace, B vapeur, LB ou RB second geste, Y continuer", 17, PALE)); v.add_child(bouton("RETOUR", func() -> void: ordre.emit("retour", null), 18, 260))
 
 func pause() -> void:
 	var e := _neuf("pause", 0.6); var v := _cadre(e, "PAUSE"); var b := bouton("CONTINUER", func() -> void: ordre.emit("reprise", null), 22, 460); v.add_child(b); _premier(b)
@@ -115,11 +118,12 @@ func _fait_hud() -> void:
 	h.condensat = mot("", 20, CLAIR, gras); h.condensat.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT); h.condensat.offset_left = -420; h.condensat.offset_right = -48; h.condensat.offset_top = 40; h.condensat.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; hud.add_child(h.condensat)
 	jauge = Jauge.new(); jauge.ui = self; jauge.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT); jauge.offset_left = 40; jauge.offset_top = -210; jauge.offset_right = 760; jauge.offset_bottom = -30; jauge.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child(jauge)
 	annonce = mot("", 26, CLAIR, gras); annonce.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM); annonce.offset_left = -800; annonce.offset_right = 800; annonce.offset_top = -170; annonce.offset_bottom = -110; annonce.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; hud.add_child(annonce); h.ips = mot("", 15, PALE); h.ips.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT); h.ips.offset_left = -520; h.ips.offset_right = -30; h.ips.offset_top = -46; h.ips.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; hud.add_child(h.ips)
+	doigts.ui = self; hud.add_child(doigts)
 	h.menace = ColorRect.new(); h.menace.set_anchors_preset(Control.PRESET_FULL_RECT); h.menace.mouse_filter = Control.MOUSE_FILTER_IGNORE; var m := ShaderMaterial.new(); m.shader = Shader.new(); m.shader.code = "shader_type canvas_item; uniform float f = 0.0; uniform vec4 c : source_color = vec4(1.0, 0.2, 0.1, 1.0); void fragment() { vec2 p = UV - 0.5; float d = dot(p, p) * 2.0; COLOR = vec4(mix(vec3(0.0), c.rgb, f), smoothstep(0.25, 1.05, d) * (0.42 + 0.5 * f)); }"; h.menace.material = m; hud.add_child(h.menace); hud.move_child(h.menace, 0)
 
 func maj(e: Dictionary, manette_: bool, aide: String) -> void:
-	etat = e; manette = manette_; h.condensat.text = "CONDENSAT  %d cL" % int(e.condensat) if e.pastilles.size() > 0 else ""; jauge.queue_redraw(); h.menace.material.set_shader_parameter("f", clampf(e.menace, 0.0, 1.0)); h.menace.material.set_shader_parameter("c", Color(1.0, 0.25, 0.12)); var t := aide; var col := CLAIR
-	if e.assez and not e.gagne: t = ("Y" if manette else "ENTRÉE") + "  ·  CONTINUER SANS ATTENDRE LE RESTE"; col = VERT
+	etat = e; manette = manette_; h.condensat.offset_right = -150 if doigts.actif else -48; h.condensat.text = "CONDENSAT  %d cL" % int(e.condensat) if e.pastilles.size() > 0 else ""; jauge.queue_redraw(); h.menace.material.set_shader_parameter("f", clampf(e.menace, 0.0, 1.0)); h.menace.material.set_shader_parameter("c", Color(1.0, 0.25, 0.12)); var t := aide; var col := CLAIR
+	if e.assez and not e.gagne: t = "" if doigts.actif else ("Y" if manette else "ENTRÉE") + "  ·  CONTINUER SANS ATTENDRE LE RESTE"; col = VERT
 	elif e.menace > 0.05: t = "LE VIDE VOUS PREND"; col = ROUGE
 	elif e.derniere and not e.fini: t = "DERNIÈRE IMPULSION"; col = ROUGE
 	annonce.text = t; annonce.add_theme_color_override("font_color", col)
@@ -131,13 +135,13 @@ class Jauge extends Control:
 		var base: float = maxf(0.01, e.base); vu = lerpf(vu, e.litres, 0.2); var r := Rect2(0, 118, 420, 14); var col: Color = {"eau": Ui.CYAN, "glace": Color(0.78, 0.94, 1.0), "vapeur": Ui.OR}[e.etat]
 		draw_rect(r.grow(3), Color(0, 0, 0, 0.45)); draw_rect(r, Color(0.10, 0.16, 0.20, 0.8)); draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(vu / base, 0, 1), r.size.y)), col); var s := r.size.x * float(e.seuil) / base; draw_line(r.position + Vector2(s, -5), r.position + Vector2(s, r.size.y + 5), Ui.ROUGE, 2.0)
 		draw_string(ui.gras, Vector2(0, 104), "%.2f L" % vu, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Ui.CLAIR); draw_string(ui.texte, Vector2(136, 104), "sur %.2f" % base, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Ui.PALE)
-		var x := 0.0; var touches: Array = [["eau", 1, "—" if not ui.manette else ""], ["glace", 0, "F" if not ui.manette else "X"], ["vapeur", 2, "G" if not ui.manette else "B"]]
+		var x := 0.0; var doigt := ui.doigts.actif; var touches: Array = [["eau", 1, "" if doigt or ui.manette else "—"], ["glace", 0, "" if doigt else "F" if not ui.manette else "X"], ["vapeur", 2, "" if doigt else "G" if not ui.manette else "B"]]
 		for q in touches:
 			var on: bool = e.etat == q[0]; var bloque: bool = e.zone != "libre" and e.zone != q[0]; var a := 1.0 if on else 0.18 if bloque else 0.5; var c := 62.0 if on else 48.0; draw_texture_rect_region(ui.cycle, Rect2(x, 34 - c * 0.5, c, c), Rect2(int(q[1]) * 256, 0, 256, 256), Color(1, 1, 1, a)); draw_string(ui.gras, Vector2(x + c * 0.5 - 5, 78), q[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(Ui.PALE, a)); x += c + 14
 		if e.etat == "vapeur":
 			for i in int(e.dashsMax): var p := Vector2(x + 18 + i * 24, 34); draw_circle(p, 8, Color(Ui.OR, 0.25)); if i < int(e.dashs): draw_circle(p, 6, Ui.OR)
 			x += 24.0 * float(e.dashsMax) + 24.0
-		if e.gesteNom != "": draw_string(ui.titres, Vector2(x + 14, 40), str(e.gesteNom).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Ui.ROUGE if e.refus else Ui.CLAIR); draw_string(ui.texte, Vector2(x + 14, 60), "RB" if ui.manette else "clic droit", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Ui.PALE)
+		if e.gesteNom != "" and not doigt: draw_string(ui.titres, Vector2(x + 14, 40), str(e.gesteNom).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Ui.ROUGE if e.refus else Ui.CLAIR); draw_string(ui.texte, Vector2(x + 14, 60), "RB" if ui.manette else "clic droit", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Ui.PALE)
 
 class Apercu extends Control:
 	## Le plan d'une salle avant de l'ouvrir, lu par la même bibliothèque que le jeu.

@@ -24,9 +24,17 @@ func _scene() -> void:
 	rend(proche)
 
 func rend(oui: bool) -> void: RenderingServer.render_loop_enabled = oui; get_viewport().disable_3d = not oui # l'un sans l'autre dessinait quand même
-func souris(p: Vector2) -> void: jeu.essai.souris = p; var ev := InputEventMouseMotion.new(); ev.position = get_viewport().get_screen_transform() * p; ev.global_position = ev.position; Input.parse_input_event(ev)
-func clic(b: int, bas: bool) -> void: var ev := InputEventMouseButton.new(); ev.button_index = b as MouseButton; ev.pressed = bas; ev.position = get_viewport().get_screen_transform() * (jeu.essai.get("souris", Vector2.ZERO) as Vector2); ev.global_position = ev.position; Input.parse_input_event(ev)
-func touche(k: String, bas: bool) -> void: var ev := InputEventKey.new(); ev.physical_keycode = OS.find_keycode_from_string(k); ev.keycode = ev.physical_keycode; ev.pressed = bas; Input.parse_input_event(ev)
+func doigt(k: int, p: Vector2, bas: bool) -> void: var ev := InputEventScreenTouch.new(); ev.index = k; ev.position = get_viewport().get_screen_transform() * p; ev.pressed = bas; Input.parse_input_event(ev)
+func souris(p: Vector2) -> void:
+	jeu.essai.souris = p; if jeu.essai.has("tactile"): return
+	var ev := InputEventMouseMotion.new(); ev.position = get_viewport().get_screen_transform() * p; ev.global_position = ev.position; Input.parse_input_event(ev)
+func clic(b: int, bas: bool) -> void:
+	if jeu.essai.has("tactile"): doigt(0, jeu.essai.get("souris", Vector2.ZERO), bas); return
+	var ev := InputEventMouseButton.new(); ev.button_index = b as MouseButton; ev.pressed = bas; ev.position = get_viewport().get_screen_transform() * (jeu.essai.get("souris", Vector2.ZERO) as Vector2); ev.global_position = ev.position; Input.parse_input_event(ev)
+func touche(k: String, bas: bool) -> void:
+	if jeu.essai.has("tactile"): var b: Dictionary = jeu.ui.doigts.boutons(); var q: String = {"F": "glace", "G": "vapeur", "D": "geste"}.get(k, "pause"); if b.has(q): doigt(1, b[q][0], bas)
+	if jeu.essai.has("tactile"): return
+	var ev := InputEventKey.new(); ev.physical_keycode = OS.find_keycode_from_string(k); ev.keycode = ev.physical_keycode; ev.pressed = bas; Input.parse_input_event(ev)
 func bouton(b: int, bas: bool) -> void: var ev := InputEventJoypadButton.new(); ev.button_index = b as JoyButton; ev.pressed = bas; Input.parse_input_event(ev)
 func axe(a: int, v: float) -> void: var ev := InputEventJoypadMotion.new(); ev.axis = a as JoyAxis; ev.axis_value = v; Input.parse_input_event(ev)
 func vers(x: float, y: float) -> void: souris(jeu.regard.unproject_position(Salle.m3(x, y, jeu.regard.plan)))

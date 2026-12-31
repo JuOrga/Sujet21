@@ -15,12 +15,12 @@ func fondu(t := 0.35) -> void: voile.modulate.a = 1.0; create_tween().tween_prop
 
 ## Monter un lieu : la salle se tait et se cache dessous, elle ne coûte plus rien.
 func montre(p: Plateau, nom: String) -> void:
-	_range(); plateau = p; p.modeste = jeu.reglages.qualite == 0; if "etape" in p: p.etape = etape()
+	_range(); get_window().content_scale_factor = 1.0; plateau = p; p.modeste = jeu.reglages.qualite == 0; if "etape" in p: p.etape = etape()
 	if "mem" in p: p.mem = mem
 	if "run" in p and p is not Recolte: p.run = run
 	p.ordre.connect(jeu._ordre); p.son.connect(_son); jeu.joue = false; jeu.ui.ferme(); jeu.ui.nom = nom; jeu.ui.hud.visible = false; jeu.ui.voile.color.a = 0.0; _cache(true); p.manette = jeu.mains.manette; add_child(p); fondu()
 func ferme() -> void:
-	if plateau: _range(); _cache(false); jeu.regard.make_current(); jeu.mains.demande = ""; jeu.mains.continuer = false; fondu()
+	if plateau: _range(); get_window().content_scale_factor = 1.25 if jeu.ui.doigts.actif else 1.0; _cache(false); jeu.regard.make_current(); jeu.mains.demande = ""; jeu.mains.continuer = false; fondu()
 func _range() -> void: ## il finit son image avant de partir : c'est souvent lui qui vient de donner l'ordre
 	if plateau: plateau.pret = false; plateau.visible = false; plateau.calque.visible = false; plateau.queue_free(); plateau = null
 func _cache(oui: bool) -> void: for n: Node3D in [jeu.salle, jeu.corps, jeu.signes, jeu.monde, jeu.visee]: if n: n.visible = not oui
@@ -98,7 +98,7 @@ func conseil(e: Dictionary) -> String:
 	if not en_run or e.temps > 9.0: return ""
 	if annonce != "": return annonce + "  ·  " + (("X" if jeu.mains.manette else "F") if annonce.ends_with("GELER") else ("B" if jeu.mains.manette else "G"))
 	if mem.acquise > 0 or run.franchies > 0: return ""
-	return "STICK : où aller   ·   A : pousser" if jeu.mains.manette else "MAINTENEZ LE CLIC : l’eau part vers le pointeur, vous reculez"
+	return "TOUCHEZ L’ÉCRAN : l’eau part vers votre doigt, vous reculez" if jeu.ui.doigts.actif else "STICK : où aller   ·   A : pousser" if jeu.mains.manette else "MAINTENEZ LE CLIC : l’eau part vers le pointeur, vous reculez"
 
 func gagnee(e: Dictionary) -> void:
 	en_salle = false; var nom := str(jeu.salle.niv.get("name", "")); var premiere: bool = not records.has(nom); var record: bool = not premiere and float(e.surplus) > float(records[nom]) + 0.005; records[nom] = maxf(float(e.surplus), float(records.get(nom, 0.0))); jeu.faites[nom] = true
@@ -121,7 +121,7 @@ func perdue(vide: bool) -> void:
 	montre(f, "fuite"); jeu._garde()
 func _finit() -> void: var d := run.depot; run = Descente.new(); run.orbes = mem.sait; run.depot = d; run.salles = bibli; en_run = false; jeu.cartes = jeu.choisies.duplicate()
 func _bibliotheque() -> Array:
-	if bibli.is_empty(): bibli = Descente.lis_salles(jeu.parcours + jeu._dossier("res://niveaux/station"))
+	if bibli.is_empty(): bibli = Descente.lis_salles(jeu.parcours + jeu._dossier("res://niveaux/station") + jeu._dossier("res://niveaux/editeur") + jeu._dossier(jeu._mes_niveaux()))
 	return bibli
 func _libre() -> void: if en_run: en_run = false; jeu.cartes = jeu.choisies.duplicate(); jeu.bannies = []; jeu.bans = 2; jeu.relances = 2; jeu.bourse = 0.0
 

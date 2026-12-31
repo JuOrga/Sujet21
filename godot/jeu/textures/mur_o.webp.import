@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://r55b2uo31ohw"
 path.bptc="res://.godot/imported/mur_o.webp-8d69fbde824ca56182be825c25225bf5.bptc.ctex"
+path.astc="res://.godot/imported/mur_o.webp-8d69fbde824ca56182be825c25225bf5.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://textures/mur_o.webp"
-dest_files=["res://.godot/imported/mur_o.webp-8d69fbde824ca56182be825c25225bf5.bptc.ctex"]
+dest_files=["res://.godot/imported/mur_o.webp-8d69fbde824ca56182be825c25225bf5.bptc.ctex", "res://.godot/imported/mur_o.webp-8d69fbde824ca56182be825c25225bf5.astc.ctex"]
 
 [params]
 
