@@ -12,11 +12,7 @@ var sorte := "economat"; var mem: Memoires; var run: Descente; var offres: Array
 
 func batit() -> void:
 	cam.fov = 32.0; var c: Color = QUI[sorte][1]; parole = QUI[sorte][2]; ciel.set_shader_parameter("fond", Color(0.03, 0.04, 0.06)); ciel.set_shader_parameter("force", 1.1); scene_ = Pieces.neuf(self)
-	var ms := StandardMaterial3D.new(); ms.albedo_texture = load("res://textures/sol_c.webp"); ms.albedo_color = Color(0.5, 0.55, 0.62); ms.normal_enabled = true; ms.normal_texture = load("res://textures/sol_n.webp"); ms.metallic = 0.7; ms.roughness = 0.38; ms.uv1_triplanar = true; ms.uv1_scale = Vector3.ONE * 0.3; var pl := PlaneMesh.new(); pl.size = Vector2(26, 14); Moule.pose(self, pl, ms)
-	for k in 9: # le mur du fond : des tôles, deux conduites, une rampe de lumière
-		var x := -8.0 + k * 2.1; Pieces.tole(self, Vector3(x, 2.6, -2.6), Vector2(2.04, 5.2), 0.2, Pieces.acier(), 0.12); Pieces.tole(self, Vector3(x, 2.9, -2.48), Vector2(1.5, 2.6), 0.1, Pieces.noir(), 0.16); Pieces.tole(self, Vector3(x, 0.8, -2.46), Vector2(1.5, 0.8), 0.12, Pieces.acier("clair", Color(0.30, 0.34, 0.38), 0.3, 0.3), 0.08)
-	for y in [5.25, 5.55]: Pieces.tuyau(self, [Vector3(-9, y, -2.1), Vector3(0, y, -2.1), Vector3(9, y, -2.1)], 0.10, Pieces.laiton() if y < 5.4 else Pieces.acier())
-	Pieces.tole(self, Vector3(0, 0.12, -2.30), Vector2(18, 0.06), 0.06, Pieces.lueur(c.lerp(Color.WHITE, 0.4), 1.4), 0.01)
+	Pieces.mur(self, c)
 	match sorte:
 		"economat": yeux = Pieces.automate(scene_)
 		"aine": Pieces.aine(scene_)

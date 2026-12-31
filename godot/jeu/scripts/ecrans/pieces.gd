@@ -69,3 +69,12 @@ static func table(p: Node3D) -> void: ## la table de contrôle, son écran incli
 	tole(p, Vector3(0, 0.45, 0), Vector2(2.2, 0.9), 0.6, acier(), 0.12); var h := neuf(p, Vector3(0, 1.0, 0.15)); h.rotation.x = -PI / 2 + 0.55; tole(h, Vector3.ZERO, Vector2(2.4, 1.1), 0.12, noir(), 0.14); tole(h, Vector3(0, 0, 0.07), Vector2(2.1, 0.85), 0.02, lueur(Color(0.16, 0.55, 0.85), 0.55), 0.10)
 	for k in 5: tole(h, Vector3(-0.8 + k * 0.4, -0.25, 0.09), Vector2(0.28, 0.10), 0.03, lueur([Color(0.3, 1.0, 0.7), Color(1.0, 0.7, 0.3), Color(0.4, 0.8, 1.0)][k % 3], 1.4), 0.02)
 	for k in 4: tole(h, Vector3(-0.72 + k * 0.48, 0.14, 0.085), Vector2(0.38, 0.32), 0.01, lueur(Color(0.45, 0.85, 1.0), 0.9), 0.04)
+## LA PIÈCE commune des écrans posés contre un mur : sol, tôles, conduites, plinthe allumée.
+static func mur(p: Node3D, c: Color, z := -2.6) -> void:
+	var ms := StandardMaterial3D.new(); ms.albedo_texture = load("res://textures/sol_c.webp"); ms.albedo_color = Color(0.5, 0.55, 0.62); ms.normal_enabled = true; ms.normal_texture = load("res://textures/sol_n.webp"); ms.metallic = 0.7; ms.roughness = 0.38; ms.uv1_triplanar = true; ms.uv1_scale = Vector3.ONE * 0.3; var pl := PlaneMesh.new(); pl.size = Vector2(30, 14); Moule.pose(p, pl, ms)
+	for k in 11: var x := -10.5 + k * 2.1; tole(p, Vector3(x, 2.9, z), Vector2(2.04, 5.8), 0.2, acier(), 0.12); tole(p, Vector3(x, 3.1, z + 0.12), Vector2(1.5, 3.0), 0.1, noir(), 0.16); tole(p, Vector3(x, 0.8, z + 0.14), Vector2(1.5, 0.8), 0.12, acier("clair", Color(0.30, 0.34, 0.38), 0.3, 0.3), 0.08)
+	for y in [5.25, 5.55]: tuyau(p, [Vector3(-11, y, z + 0.5), Vector3(0, y, z + 0.5), Vector3(11, y, z + 0.5)], 0.10, laiton() if y < 5.4 else acier())
+	tole(p, Vector3(0, 0.12, z + 0.3), Vector2(22, 0.06), 0.06, lueur(c.lerp(Color.WHITE, 0.4), 1.4), 0.01)
+## Une image d'un atlas, rétroéclairée, sur une plaque.
+static func vignette(p: Node3D, atlas: Texture2D, r: Rect2, t: Vector2, ou: Vector3) -> MeshInstance3D:
+	var q := QuadMesh.new(); q.size = t; var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_texture = atlas; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; var s := atlas.get_size(); m.uv1_scale = Vector3(r.size.x / s.x, r.size.y / s.y, 1); m.uv1_offset = Vector3(r.position.x / s.x, r.position.y / s.y, 0); m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC; var x := Moule.pose(p, q, m, false); x.position = ou; return x

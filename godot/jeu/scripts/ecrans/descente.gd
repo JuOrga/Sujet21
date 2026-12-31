@@ -33,11 +33,12 @@ func commence(d: int, m: Memoires) -> void:
 
 ## Ce qui s'ouvre depuis le module fini : {id, manque: l'orbe qui manque ou "", injecte: un nœud de départ}
 func choix() -> Array:
-	if not module_fini(): return []
+	if not module_fini(): return [{id = module, manque = "", injecte = false}] # y retourner
 	var r: Array = []; for l: Dictionary in Memoires.donnees().station.liens: if l.de == module: var o: String = {"glace": "solidification", "vapeur": "vaporisation"}.get(l.type, ""); r.append({id = l.vers, manque = "" if o == "" or orbes.call(o) else o, injecte = false})
 	if module == "HUB": for m: Dictionary in Memoires.donnees().station.modules: if m.has("depart") and fins >= int(m.depart.fins): r.append({id = m.id, manque = "", injecte = true})
 	return r
 func entre(id: String) -> bool:
+	if id == module and not module_fini(): return true
 	var c := choix().filter(func(q: Dictionary) -> bool: return q.id == id and q.manque == ""); if c.is_empty(): return false
 	if c[0].injecte: var g: float = 1.0 - float(module_de(id).depart.retenue); vies = vies if vies <= 1 else 1 + roundi((vies - 1) * g); condensat = int(condensat * g)
 	visites.append(module); module = id; rang = 0; trace = []; noeud = {}; return true

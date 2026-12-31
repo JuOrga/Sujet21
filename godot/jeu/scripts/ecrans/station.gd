@@ -45,7 +45,7 @@ func special() -> void: ordre.emit("arbre", null)
 func voisin(d: Vector2) -> String: var v := super(d); return v
 
 func vit(dt: float) -> void:
-	var h := (taille.y - 372 - 150) / taille.y; var large := 17.4; var u := maxf(large / (taille.x - 60.0), 6.35 / (taille.y * h)); var but := Vector3(0.35, -0.34 - (taille.y * 0.5 - (150 + taille.y * h * 0.5)) * u, 0); var d := taille.y * u / (2.0 * tan(deg_to_rad(cam.fov * 0.5)))
+	var h := (taille.y - 372 - 150) / taille.y; var large := 17.4; var u := maxf(large / (taille.x - 60.0), 6.75 / (taille.y * h)); var but := Vector3(0.35, -0.42 - (taille.y * 0.5 - (150 + taille.y * h * 0.5)) * u, 0); var d := taille.y * u / (2.0 * tan(deg_to_rad(cam.fov * 0.5)))
 	if corps_.has(vise): but += corps_[vise].noeud.position * Vector3(0.03, 0.04, 0)
 	var o := Vector3(0.10 + regard_doux.x * 0.05, 0.13 - regard_doux.y * 0.05, 1.0).normalized() * d
 	if part != "":
