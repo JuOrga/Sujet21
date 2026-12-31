@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://48tv3ka3e3xm"
 path.bptc="res://.godot/imported/eponge_c.webp-debe9af630244840d6791c873a88521b.bptc.ctex"
+path.astc="res://.godot/imported/eponge_c.webp-debe9af630244840d6791c873a88521b.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://textures/eponge_c.webp"
-dest_files=["res://.godot/imported/eponge_c.webp-debe9af630244840d6791c873a88521b.bptc.ctex"]
+dest_files=["res://.godot/imported/eponge_c.webp-debe9af630244840d6791c873a88521b.bptc.ctex", "res://.godot/imported/eponge_c.webp-debe9af630244840d6791c873a88521b.astc.ctex"]
 
 [params]
 

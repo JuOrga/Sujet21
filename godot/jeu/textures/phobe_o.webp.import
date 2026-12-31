@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://61olg8sxul4r"
 path.bptc="res://.godot/imported/phobe_o.webp-81c29653ed53dbcde9ad7cc2d6279498.bptc.ctex"
+path.astc="res://.godot/imported/phobe_o.webp-81c29653ed53dbcde9ad7cc2d6279498.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://textures/phobe_o.webp"
-dest_files=["res://.godot/imported/phobe_o.webp-81c29653ed53dbcde9ad7cc2d6279498.bptc.ctex"]
+dest_files=["res://.godot/imported/phobe_o.webp-81c29653ed53dbcde9ad7cc2d6279498.bptc.ctex", "res://.godot/imported/phobe_o.webp-81c29653ed53dbcde9ad7cc2d6279498.astc.ctex"]
 
 [params]
 

@@ -7,3 +7,4 @@ compatibility_minimum = "4.5"
 
 linux.x86_64 = "libsujet21.so"
 windows.x86_64 = "sujet21.dll"
+android.arm64 = "libsujet21.android.arm64.so"

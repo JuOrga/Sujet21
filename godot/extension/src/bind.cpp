@@ -37,13 +37,21 @@ class Sujet21 : public gd::RefCounted {
 	P<jeu::O_LevelDef> niveau, joue;
 	P<jeu::Partie> p;
 	P<jeu::O_Commandes> cmd;
-	std::vector<float> A, B, masque, tmp, plein_, rond_; 
+	std::vector<float> A, B, masque, tmp, plein_, rond_, rond2_; 
 	std::vector<uint8_t> film; int filmL = 0, filmH = 0; double filmX = 0, filmY = 0; float filmReste = 0;
 	static constexpr double FILM = 10, MARGE = 130; // une trace d'eau n'a pas besoin de mieux ; la marge couvre la coque
 
+	/** En demi-flottants : une puce de téléphone ne sait pas lisser une texture
+	 *  en flottants entiers, et partout ailleurs c'est moitié moins à envoyer. */
+	static void demis(uint16_t *o, const float *f, size_t n) {
+		for (size_t i = 0; i < n; i++) {
+			uint32_t b; memcpy(&b, f + i, 4); uint32_t a = b & 0x7fffffffu, h = (a - 0x38000000u + 0x1000u) >> 13;
+			h = a < 0x38800000u ? 0u : a > 0x477fe000u ? 0x7bffu : h; o[i] = (uint16_t)(h | ((b >> 16) & 0x8000u));
+		}
+	}
 	static gd::Ref<gd::Image> image4(const std::vector<float> &v, int w, int h) {
-		gd::PackedByteArray o; o.resize((int64_t)v.size() * 4); memcpy(o.ptrw(), v.data(), v.size() * 4);
-		return gd::Image::create_from_data(w, h, false, gd::Image::FORMAT_RGBAF, o);
+		gd::PackedByteArray o; o.resize((int64_t)v.size() * 2); demis((uint16_t *)o.ptrw(), v.data(), v.size());
+		return gd::Image::create_from_data(w, h, false, gd::Image::FORMAT_RGBAH, o);
 	}
 	static gd::Array contours(const geo::Chemins &cs) {
 		gd::Array r;
@@ -189,7 +197,7 @@ public:
 		// calée sur le monde, sinon le relief frémit quand la caméra glisse
 		auto cale = [&](double v) { int m = (int)std::lround(v / cell) % k; return m < 0 ? m + k : m; };
 		const int ox = cale(x0), oy = cale(y0), W = (w + ox + k - 1) / k + 2, H = (h + oy + k - 1) / k + 2; size_t n = (size_t)W * H;
-		plein_.assign(n, 0.f); const float un = 1.f / (k * k);
+		plein_.assign(n, 0.f); rond2_.resize(n); const float un = 1.f / (k * k);
 		for (int b = 0; b < h; b++) for (int a = 0; a < w; a++) {
 			const float *q = &A[((size_t)b * w + a) * 4]; float d = q[0] + q[1]; if (d < 0.08f) continue;
 			d = std::min(1.f, (d - 0.08f) / 0.22f); plein_[(size_t)((b + oy) / k + 1) * W + (a + ox) / k + 1] += d * un;
@@ -201,9 +209,10 @@ public:
 		for (int t = 0; t < 44; t++) for (int i : dedans) {
 			float v = 1 - plein_[i], u = (rond_[i - 1] + rond_[i + 1] + rond_[i - W] + rond_[i + W] + plein_[i]) / (4 + 24 * v * v); rond_[i] += om * (u - rond_[i]);
 		}
-		float haut = 0; gd::PackedByteArray o; o.resize((int64_t)n * 4); float *f = (float *)o.ptrw(); const float m2 = (float)(4 * c * c * 1e-4);
+		float haut = 0; gd::PackedByteArray o; o.resize((int64_t)n * 2); float *f = rond2_.data(); const float m2 = (float)(4 * c * c * 1e-4);
 		for (size_t i = 0; i < n; i++) { f[i] = std::max(0.f, rond_[i]) * m2; haut = std::max(haut, f[i]); }
-		r.push_back(gd::Image::create_from_data(W, H, false, gd::Image::FORMAT_RF, o));
+		demis((uint16_t *)o.ptrw(), f, n);
+		r.push_back(gd::Image::create_from_data(W, H, false, gd::Image::FORMAT_RH, o));
 		r.push_back(gd::Rect2((float)(x0 - (ox + k) * cell), (float)(y0 - (oy + k) * cell), (float)(W * c), (float)(H * c))); r.push_back(std::sqrt(haut));
 	}
 	/** Ce que le corps a laissé : R l'eau au sol, G le givre, B l'eau bue par

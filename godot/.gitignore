@@ -5,3 +5,5 @@ jeu/natif/*.so
 jeu/natif/*.dll
 export/
 *.uid.tmp
+# les niveaux de l'éditeur : ils ne vont que dans l'APK, le dépôt est public
+jeu/niveaux/editeur/
