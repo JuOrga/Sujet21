@@ -122,7 +122,7 @@ func _fait_hud() -> void:
 	h.menace = ColorRect.new(); h.menace.set_anchors_preset(Control.PRESET_FULL_RECT); h.menace.mouse_filter = Control.MOUSE_FILTER_IGNORE; var m := ShaderMaterial.new(); m.shader = Shader.new(); m.shader.code = "shader_type canvas_item; uniform float f = 0.0; uniform vec4 c : source_color = vec4(1.0, 0.2, 0.1, 1.0); void fragment() { vec2 p = UV - 0.5; float d = dot(p, p) * 2.0; COLOR = vec4(mix(vec3(0.0), c.rgb, f), smoothstep(0.25, 1.05, d) * (0.42 + 0.5 * f)); }"; h.menace.material = m; hud.add_child(h.menace); hud.move_child(h.menace, 0)
 
 func maj(e: Dictionary, manette_: bool, aide: String) -> void:
-	etat = e; manette = manette_; h.condensat.offset_right = -150 if doigts.actif else -48; h.condensat.text = "CONDENSAT  %d cL" % int(e.condensat) if e.pastilles.size() > 0 else ""; jauge.queue_redraw(); h.menace.material.set_shader_parameter("f", clampf(e.menace, 0.0, 1.0)); h.menace.material.set_shader_parameter("c", Color(1.0, 0.25, 0.12)); var t := aide; var col := CLAIR
+	etat = e; manette = manette_; h.condensat.offset_right = -250 if doigts.actif else -48; h.condensat.text = "CONDENSAT  %d cL" % int(e.condensat) if e.pastilles.size() > 0 else ""; jauge.queue_redraw(); h.menace.material.set_shader_parameter("f", clampf(e.menace, 0.0, 1.0)); h.menace.material.set_shader_parameter("c", Color(1.0, 0.25, 0.12)); var t := aide; var col := CLAIR
 	if e.assez and not e.gagne: t = "" if doigts.actif else ("Y" if manette else "ENTRÉE") + "  ·  CONTINUER SANS ATTENDRE LE RESTE"; col = VERT
 	elif e.menace > 0.05: t = "LE VIDE VOUS PREND"; col = ROUGE
 	elif e.derniere and not e.fini: t = "DERNIÈRE IMPULSION"; col = ROUGE
