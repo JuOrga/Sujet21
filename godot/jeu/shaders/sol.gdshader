@@ -24,7 +24,9 @@ void fragment() {
 	float ru = max(o.g, 0.42), me = o.b * 0.45; // poli, il renvoyait le ciel en éclats de verre
 	vec2 tr = texture(trace, us).rg * hors(us); float mouille = smoothstep(0.02, 0.35, tr.r + (g2 - 0.5) * 0.18 * step(0.02, tr.r));
 	c *= 1.0 - 0.12 * mouille; ru = mix(ru, 0.16, mouille); n = mix(n, vec3(0.5, 0.5, 1.0), mouille * 0.35);
-	float givre = smoothstep(0.05, 0.5, tr.g * (0.5 + g2)); c = mix(c, vec3(0.34, 0.46, 0.56), givre * 0.42); ru = mix(ru, 0.75, givre);
+	// le givre vient d'une grille grossière : on la floute et on la tord, sinon il se pose en escalier
+	vec2 pg = wp.xz + (texture(bruits, wp.xz * 0.45).rg - 0.5) * 0.45; float gv = 0.0; for (int i = 0; i < 6; i++) { float an = float(i) * 1.0472; gv += texture(trace, uv_salle(pg + vec2(cos(an), sin(an)) * 0.17)).g; }
+	float givre = smoothstep(0.25, 1.15, gv / 6.0 * hors(us) * (0.45 + 1.1 * g2)); c = mix(c, vec3(0.34, 0.46, 0.56), givre * 0.42); ru = mix(ru, 0.75, givre);
 	vec3 lueur = vec3(0.0); if (!chant) sous_le_corps(wp.xz, TIME, c, lueur);
 	ALBEDO = c * mix(1.0, creux, 0.65); METALLIC = me * (1.0 - givre) * 0.75; ROUGHNESS = ru; NORMAL_MAP = n; NORMAL_MAP_DEPTH = 0.85; AO = o.r * creux; AO_LIGHT_AFFECT = 0.55; SPECULAR = 0.5; EMISSION = lueur * (0.35 + c * 4.0);
 	if (chant) ALBEDO *= smoothstep(-0.9, 0.1, wp.y);
