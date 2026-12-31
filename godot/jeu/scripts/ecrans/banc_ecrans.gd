@@ -23,7 +23,7 @@ func _ready() -> void:
 			elif o.ecran == "marchand": p = Marchand.new(); p.sorte = o.get("sorte", "economat"); p.offres = Marchand.offres_de(p.sorte, r, m)
 			else: r.entre(o.get("module", "T2")); p = Chemin.new(); for k in int(o.get("rang", "0")): r.portes(); r.ouvre(r.portes()[0]); r.franchit()
 			if "run" in p: p.run = r; p.mem = m
-		"accueil", "pause": p = Menu.new(); p.sorte = o.ecran; p.sous = "Station en mode survie"; p.lignes = [["ENTRER DANS LA STATION", "", "", Plateau.VERT], ["LA DÉMO", "", "", Plateau.EAU], ["CHOISIR UNE SALLE", "", "", Plateau.EAU], ["CARTES ET GESTES", "", "", Plateau.EAU], ["RÉGLAGES", "", "", Plateau.EAU], ["QUITTER", "", "", Plateau.EAU]]
+		"accueil", "pause": p = Menu.new(); p.sorte = o.ecran; p.sous = "Station en mode survie"; p.lignes = [["ENTRER DANS LA STATION", "", "", Plateau.VERT], ["LE PARCOURS", "", "six salles", Plateau.EAU], ["CHOISIR UNE SALLE", "", "", Plateau.EAU], ["CARTES ET GESTES", "", "", Plateau.EAU], ["RÉGLAGES", "", "", Plateau.EAU], ["QUITTER", "", "", Plateau.EAU]]
 		"liste": p = Liste.new(); p.titre_ = "CHOISIR UNE SALLE"; p.aide_ = "jouer"; p.groupes = [{nom = "LA STATION", lignes = _salles().map(func(q: Dictionary) -> Dictionary: return {nom = q.nom, detail = "", chemin = q.chemin, fait = func() -> void: pass})}, {nom = "VOS NIVEAUX", lignes = [], vide = "Aucun pour l’instant."}]; p.pied = [["COLLER UN NIVEAU", ""], ["OUVRIR LE DOSSIER", ""]]
 	p.modeste = o.has("modeste"); add_child(p); if o.has("vise"): p.va(o.vise, false)
 	if o.has("manette"): p.manette = true

@@ -58,7 +58,7 @@ func ecrit(e: Encre) -> void:
 	if not table.is_empty(): e.mot("UN INSTRUMENT POUR LA SUITE" + (" · ENCORE %d TIRAGES" % tirages if tirages > 1 else ""), ecran_de(Vector3(2.1, 4.02, 0.0)), 23, CLAIR, gras, 1)
 	for i in pods.size():
 		if fini >= 0.0 or temps - depuis < 0.7 + i * 0.14: continue
-		var k: Dictionary = table[i].carte; var c := ecran_de(_place(i) + Vector3(0, -2.12, 0.5)); var on := vise == "c%d" % i; var prix := int(table[i].prix); e.titre(str(k.nom).to_upper(), c + Vector2(0, 4), 21, CLAIR if on else PALE, 1, 330); e.mot("OFFERT" if prix == 0 else "%d cL" % prix, c + Vector2(0, 36), 22, VERT if prix == 0 else ROUGE if prix > bourse else Color(1.0, 0.8, 0.45), gras, 1)
+		var k: Dictionary = table[i].carte; var c := ecran_de(_place(i) + Vector3(0, -2.46, 0.5)); var on := vise == "c%d" % i; var prix := int(table[i].prix); e.titre(str(k.nom).to_upper(), c + Vector2(0, 4), 21, CLAIR if on else PALE, 1, 330); e.mot("OFFERT" if prix == 0 else "%d cL" % prix, c + Vector2(0, 36), 22, VERT if prix == 0 else ROUGE if prix > bourse else Color(1.0, 0.8, 0.45), gras, 1)
 		if on and jauge > 0.0: e.draw_rect(Rect2(c + Vector2(-130, 48), Vector2(260 * jauge, 8)), VERT)
 	if vise.begins_with("c") and fini < 0.0 and not table.is_empty(): e.bloc(str(table[vise.trim_prefix("c").to_int()].carte.desc), Vector2(80, taille.y - 158), taille.x - 1080, 25, CLAIR)
 	e.titre("PASSER" if not table.is_empty() else suite, _bouton(0).get_center() + Vector2(0, 8), 22, CLAIR, 1, 380); if not table.is_empty(): e.titre("RELANCER · %d" % relances, _bouton(1).get_center() + Vector2(0, 8), 22, CLAIR if relances > 0 else Color(PALE, 0.5), 1, 380)
