@@ -65,7 +65,8 @@ cartes) ; les salles sont des copies retouchées, dans `jeu/niveaux/demo/`.
 
 - **Dans le jeu complet** : bouton « LA DÉMO » de l'accueil. Les cartes et les gestes de la
   partie sont mis de côté pendant la démo, puis rendus.
-- **Toute seule** : exports « Démo Windows » et « Démo Linux » (option `demo`, accueil réduit).
+- **Toute seule** : exports « Démo Windows », « Démo Linux » et « Démo Android »
+  (option `demo`, accueil réduit ; sur Android, une application à part, `fr.sujet21.demo3d`).
   Installeur : `DEMO=1 installeur/construit.sh DOSSIER SORTIE.zip`.
 - **Après tout changement de la physique** : `GODOT=… outils/demo.sh` rejoue les quatorze
   salles sans mains ; toutes doivent finir « gagne ».

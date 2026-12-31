@@ -194,7 +194,7 @@ func accueil() -> void:
 	ui._premier(premier)
 
 func pause() -> void:
-	var e := ui._neuf("pause", 0.6); var v := ui._cadre(e, "PAUSE", {souris = "Caméra : C change de vue, le bouton du milieu la tourne.", manette = "Caméra : croix gauche ou droite change de vue, stick droit la tourne.", doigt = "Caméra : deux doigts la tournent."}[main()]); var b := ui.bouton("CONTINUER", func() -> void: ui.ordre.emit("reprise", null), 22, 520); v.add_child(b); ui._premier(b)
+	var e := ui._neuf("pause", 0.6); var v := ui._cadre(e, "PAUSE", {souris = "Caméra : C change de vue, le bouton du milieu la tourne.", manette = "Caméra : croix gauche ou droite change de vue, stick droit la tourne.", doigt = "Caméra : le rond du haut change de vue, deux doigts la tournent."}[main()]); var b := ui.bouton("CONTINUER", func() -> void: ui.ordre.emit("reprise", null), 22, 520); v.add_child(b); ui._premier(b)
 	for q in [["RECOMMENCER LA SALLE", "recommence"], ["MONTRER LE CHEMIN", "demo-chemin"], ["PASSER CETTE SALLE", "demo-passe"], ["CARNET DES SURFACES", "carnet"], ["RÉGLAGES", "reglages"], ["ACCUEIL", "accueil"]]: v.add_child(ui.bouton(q[0], func() -> void: ui.ordre.emit(q[1], null), 18, 520))
 
 func carnet() -> void:
@@ -204,9 +204,9 @@ func _sus(s: String) -> Array: # une surface se remplit à mesure qu'on apprend 
 	var c := 0; for k in rang_max + 1: c = maxi(c, int(Lecons.TOUT[k].chapitre))
 	return ["eau", "glace", "vapeur"].slice(0, c + 1)
 func _grille(v: Control) -> void:
-	var g := GridContainer.new(); g.columns = 3; g.size_flags_vertical = Control.SIZE_EXPAND_FILL; g.add_theme_constant_override("h_separation", 34); g.add_theme_constant_override("v_separation", 18); v.add_child(g)
+	var g := GridContainer.new(); g.columns = 3; g.size_flags_vertical = Control.SIZE_EXPAND_FILL; g.add_theme_constant_override("h_separation", 34); g.add_theme_constant_override("v_separation", 8 if ui.doigts.actif else 18); v.add_child(g) # au téléphone tout est grossi : à la taille normale, les boutons sortaient de l’écran
 	for s in Lecons.CARNET:
-		var su: bool = s in vus; var b := ui.pile(4); g.add_child(b); b.add_child(ui.mot(Vignette.NOMS[s] if su else "—", 21, Vignette.COULEURS[s] if su else Color(Ui.PALE, 0.4), ui.titres)); var h := _vignettes(s, Vector2(168, 116), _sus(s)); h.add_theme_constant_override("separation", 8); for x: Vignette in h.get_children(): x.taille = 16
+		var su: bool = s in vus; var b := ui.pile(4); g.add_child(b); b.add_child(ui.mot(Vignette.NOMS[s] if su else "—", 21, Vignette.COULEURS[s] if su else Color(Ui.PALE, 0.4), ui.titres)); var h := _vignettes(s, Vector2(168, 88 if ui.doigts.actif else 116), _sus(s)); h.add_theme_constant_override("separation", 8); for x: Vignette in h.get_children(): x.taille = 16
 		b.add_child(h)
 
 func gagne(e: Dictionary) -> void:
