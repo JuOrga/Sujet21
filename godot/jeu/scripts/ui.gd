@@ -44,7 +44,7 @@ func accueil(reprise: String) -> void:
 	var t := mot("SUJET 21", 96, CLAIR, titres); v.add_child(t); v.add_child(mot("Première descente en trois dimensions", 22, PALE)); var sp := Control.new(); sp.custom_minimum_size.y = 36; v.add_child(sp)
 	var b := bouton("DESCENDRE", func() -> void: ordre.emit("descend", null), 26, 520); v.add_child(b); _premier(b)
 	if reprise != "": v.add_child(bouton("REPRENDRE  ·  " + reprise, func() -> void: ordre.emit("reprend", null), 20, 520))
-	v.add_child(bouton("CHOISIR UNE SALLE", func() -> void: ordre.emit("salles", null), 20, 520)); v.add_child(bouton("CARTES ET GESTES", func() -> void: ordre.emit("atelier", null), 20, 520)); v.add_child(bouton("RÉGLAGES", func() -> void: ordre.emit("reglages", null), 20, 520)); v.add_child(bouton("QUITTER", func() -> void: ordre.emit("quitte", null), 20, 520))
+	v.add_child(bouton("LA DÉMO  ·  APPRENDRE LES SURFACES", func() -> void: ordre.emit("demo", null), 20, 620)); v.add_child(bouton("CHOISIR UNE SALLE", func() -> void: ordre.emit("salles", null), 20, 520)); v.add_child(bouton("CARTES ET GESTES", func() -> void: ordre.emit("atelier", null), 20, 520)); v.add_child(bouton("RÉGLAGES", func() -> void: ordre.emit("reglages", null), 20, 520)); v.add_child(bouton("QUITTER", func() -> void: ordre.emit("quitte", null), 20, 520))
 
 func salles(groupes: Array, message := "") -> void:
 	var e := _neuf("salles"); var v := _cadre(e, "CHOISIR UNE SALLE", "Les niveaux faits avec l’éditeur du site s’ouvrent ici tels quels : déposez leurs fichiers sur la fenêtre, ou collez leur texte."); var li := pile(26, true); li.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(li)
@@ -137,6 +137,7 @@ class Jauge extends Control:
 		draw_string(ui.gras, Vector2(0, 104), "%.2f L" % vu, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Ui.CLAIR); draw_string(ui.texte, Vector2(136, 104), "sur %.2f" % base, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Ui.PALE)
 		var x := 0.0; var doigt := ui.doigts.actif; var touches: Array = [["eau", 1, "" if doigt or ui.manette else "—"], ["glace", 0, "" if doigt else "F" if not ui.manette else "X"], ["vapeur", 2, "" if doigt else "G" if not ui.manette else "B"]]
 		for q in touches:
+			if e.has("appris") and q[0] not in e.appris: continue # la démo : un état pas encore appris
 			var on: bool = e.etat == q[0]; var bloque: bool = e.zone != "libre" and e.zone != q[0]; var a := 1.0 if on else 0.18 if bloque else 0.5; var c := 62.0 if on else 48.0; draw_texture_rect_region(ui.cycle, Rect2(x, 34 - c * 0.5, c, c), Rect2(int(q[1]) * 256, 0, 256, 256), Color(1, 1, 1, a)); draw_string(ui.gras, Vector2(x + c * 0.5 - 5, 78), q[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(Ui.PALE, a)); x += c + 14
 		if e.etat == "vapeur":
 			for i in int(e.dashsMax): var p := Vector2(x + 18 + i * 24, 34); draw_circle(p, 8, Color(Ui.OR, 0.25)); if i < int(e.dashs): draw_circle(p, 6, Ui.OR)

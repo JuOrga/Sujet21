@@ -1,0 +1,152 @@
+{
+  "name": "Le rideau",
+  "code": "21-08",
+  "journal": "Cellule 8, [rideau lamellaire]. L’eau s’y écrase, la vapeur s’y émiette ; seul un bloc de [glace] lancé écarte les lames. Le claquement s’entend jusqu’à la salle d’observation. Prévoir des [bouchons d’oreille] pour le quart de nuit. — Quart d’observation",
+  "par": 6,
+  "ambiante": 0.42,
+  "bounds": {
+    "minX": -1200,
+    "minY": -750,
+    "maxX": 1200,
+    "maxY": 750
+  },
+  "spawn": {
+    "x": -950,
+    "y": 0,
+    "n": 900
+  },
+  "exit": {
+    "minX": 1040,
+    "minY": -120,
+    "maxX": 1180,
+    "maxY": 120
+  },
+  "boxes": [
+    {
+      "minX": -620,
+      "minY": -520,
+      "maxX": -580,
+      "maxY": -280,
+      "material": 8
+    },
+    {
+      "minX": -720,
+      "minY": -160,
+      "maxX": -620,
+      "maxY": -60,
+      "material": 4
+    },
+    {
+      "minX": 0,
+      "minY": -750,
+      "maxX": 40,
+      "maxY": 750,
+      "material": 8
+    },
+    {
+      "minX": 360,
+      "minY": -120,
+      "maxX": 520,
+      "maxY": -40,
+      "material": 4
+    },
+    {
+      "minX": 700,
+      "minY": -750,
+      "maxX": 740,
+      "maxY": -200,
+      "material": 0
+    },
+    {
+      "minX": 700,
+      "minY": -200,
+      "maxX": 740,
+      "maxY": 240,
+      "material": 8
+    },
+    {
+      "minX": 700,
+      "minY": 240,
+      "maxX": 740,
+      "maxY": 750,
+      "material": 0
+    }
+  ],
+  "sponges": [],
+  "labels": [
+    {
+      "x": 1110,
+      "y": 180,
+      "text": "SAS",
+      "tone": "sas"
+    }
+  ],
+  "lumieres": [
+    {
+      "x": -70,
+      "y": 0,
+      "forme": "bandeau",
+      "longueur": 940,
+      "angle": 90,
+      "h": 160,
+      "portee": 900,
+      "intensite": 1.1,
+      "couleur": "#8fb4d8",
+      "taille": 1,
+      "corps": false
+    },
+    {
+      "x": 560,
+      "y": 200,
+      "forme": "bandeau",
+      "longueur": 520,
+      "angle": 0,
+      "h": 140,
+      "portee": 620,
+      "intensite": 1,
+      "taille": 1,
+      "corps": false
+    },
+    {
+      "x": 1110,
+      "y": 0,
+      "h": 300,
+      "portee": 500,
+      "intensite": 1,
+      "couleur": "#3fd69b",
+      "taille": 1
+    }
+  ],
+  "decals": [
+    {
+      "x": -1080,
+      "y": 520,
+      "w": 190,
+      "h": 285,
+      "kind": "vanne",
+      "fade": 0.4
+    }
+  ],
+  "condensats": [
+    {
+      "x": -500,
+      "y": 90,
+      "cl": 6
+    },
+    {
+      "x": 20,
+      "y": 90,
+      "cl": 6
+    },
+    {
+      "x": 300,
+      "y": 90,
+      "cl": 6
+    },
+    {
+      "x": 720,
+      "y": 40,
+      "cl": 6
+    }
+  ]
+}

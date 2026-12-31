@@ -50,6 +50,8 @@ func _evenement(q: Dictionary) -> void:
 	if q.has("bouton"): bouton(int(q.bouton), q.get("bas", true))
 	if q.has("axe"): axe(int(q.axe), q.val)
 	if q.has("dit"): dis("")
+	if q.has("ordre"): jeu._ordre(q.ordre, null)
+	if q.has("ecran"): jeu.demo.call(q.ecran, jeu.e) # les écrans de fin, sans jouer la salle
 	if q.has("vue"): photo(str(q.vue))
 	if q.has("fin"): get_tree().quit()
 func dis(m: String) -> void: var e: Dictionary = jeu.e; print("dessinées %d, %.1f s %s image %d écran=%s t=%.2f (%.0f, %.0f) v=(%.0f,%.0f) %.2f/%.2f L %s geste=%s dashs=%d fin=%s physique %.2f ms" % [Engine.get_frames_drawn(), Time.get_ticks_msec() * 0.001, m, n, jeu.ui.nom, e.temps, e.x, e.y, e.vx, e.vy, e.litres, e.base, e.etat, e.gesteNom, e.dashs, jeu.fin, jeu.ms])
@@ -66,7 +68,7 @@ func _joueur() -> void:
 		if fini == 24 and o.has("ecran"): photo(o.ecran)
 		if fini > 30: get_tree().quit()
 		return
-	if e.temps - dit > 4.0: dit = e.temps; dis("  point %d" % i)
+	if e.temps - dit > float(o.get("dit", 4.0)): dit = e.temps; dis("  point %d" % i)
 	if jeu.fin != "" or e.temps < 0.4 or e.temps < pause_: return
 	var q: Array = points[i]; var ici := Vector2(e.x, e.y); var v := Vector2(e.vx, e.vy); var r: float = o.get("r", 170.0)
 	while i < points.size() - 1 and ici.distance_to(Vector2(q[0], q[1])) < r: i += 1; q = points[i]

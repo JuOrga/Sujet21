@@ -1,0 +1,155 @@
+{
+  "name": "Les régimes",
+  "code": "21-09",
+  "journal": "Cellule 9, [régimes imposés]. Un hublot fendu glace tout ce qui passe, une conduite rompue vaporise. Depuis le [mode survie], ces avaries ne sont plus réparées : elles font partie du parcours. Le fluide les traverse dans [l’état qu’elles imposent], sans dommage. — Maintenance, mode survie",
+  "par": 7,
+  "ambiante": 0.42,
+  "bounds": {
+    "minX": -1200,
+    "minY": -750,
+    "maxX": 1200,
+    "maxY": 750
+  },
+  "spawn": {
+    "x": -950,
+    "y": 0,
+    "n": 900
+  },
+  "exit": {
+    "minX": 1040,
+    "minY": -120,
+    "maxX": 1180,
+    "maxY": 120
+  },
+  "boxes": [
+    {
+      "minX": 100,
+      "minY": -750,
+      "maxX": 140,
+      "maxY": 750,
+      "material": 5
+    },
+    {
+      "minX": 740,
+      "minY": 140,
+      "maxX": 980,
+      "maxY": 200,
+      "material": 0
+    },
+    {
+      "minX": 740,
+      "minY": -200,
+      "maxX": 980,
+      "maxY": -140,
+      "material": 0
+    }
+  ],
+  "sponges": [],
+  "labels": [
+    {
+      "x": 1110,
+      "y": 180,
+      "text": "SAS",
+      "tone": "sas"
+    }
+  ],
+  "zones": [
+    {
+      "minX": -700,
+      "minY": 300,
+      "maxX": -380,
+      "maxY": 700,
+      "force": "glace"
+    },
+    {
+      "minX": -80,
+      "minY": -750,
+      "maxX": 320,
+      "maxY": 750,
+      "force": "vapeur"
+    },
+    {
+      "minX": 440,
+      "minY": -160,
+      "maxX": 720,
+      "maxY": 160,
+      "force": "glace"
+    }
+  ],
+  "lumieres": [
+    {
+      "x": -700,
+      "y": 60,
+      "forme": "bandeau",
+      "longueur": 680,
+      "angle": 90,
+      "h": 170,
+      "portee": 720,
+      "intensite": 1.05,
+      "taille": 1,
+      "corps": false
+    },
+    {
+      "x": 200,
+      "y": 0,
+      "forme": "bandeau",
+      "longueur": 1000,
+      "angle": 90,
+      "h": 190,
+      "portee": 720,
+      "intensite": 1.05,
+      "couleur": "#e8a05a",
+      "taille": 1,
+      "corps": false
+    },
+    {
+      "x": 580,
+      "y": 220,
+      "forme": "bandeau",
+      "longueur": 300,
+      "angle": 0,
+      "h": 160,
+      "portee": 480,
+      "intensite": 0.9,
+      "couleur": "#8fc8ee",
+      "taille": 1,
+      "corps": false
+    },
+    {
+      "x": 1110,
+      "y": 0,
+      "h": 300,
+      "portee": 480,
+      "intensite": 1,
+      "couleur": "#3fd69b",
+      "taille": 1
+    }
+  ],
+  "decals": [
+    {
+      "x": -1080,
+      "y": -540,
+      "w": 160,
+      "h": 160,
+      "kind": "tuyaux",
+      "fade": 0.4
+    }
+  ],
+  "condensats": [
+    {
+      "x": -500,
+      "y": 0,
+      "cl": 6
+    },
+    {
+      "x": 120,
+      "y": 0,
+      "cl": 6
+    },
+    {
+      "x": 560,
+      "y": 0,
+      "cl": 6
+    }
+  ]
+}

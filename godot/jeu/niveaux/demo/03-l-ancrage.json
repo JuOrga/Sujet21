@@ -1,0 +1,153 @@
+{
+  "name": "L’ancrage",
+  "code": "21-03",
+  "journal": "Cellule 3, revêtement [mouillant]. La surface retient le fluide : il s’y étale, y glisse, s’y immobilise. S’en détacher coûte une impulsion. Les décollements surviennent presque toujours [dans l’axe de la sortie]. Biais du montage, à vérifier. — Quart d’observation",
+  "par": 6,
+  "ambiante": 0.42,
+  "reglages": {
+    "hydrophilePull": 450
+  },
+  "bounds": {
+    "minX": -1200,
+    "minY": -750,
+    "maxX": 1200,
+    "maxY": 750
+  },
+  "spawn": {
+    "x": -950,
+    "y": 0,
+    "n": 900
+  },
+  "exit": {
+    "minX": 1040,
+    "minY": -120,
+    "maxX": 1180,
+    "maxY": 120
+  },
+  "boxes": [
+    {
+      "minX": -660,
+      "minY": -80,
+      "maxX": -460,
+      "maxY": 40,
+      "material": 1
+    },
+    {
+      "minX": -160,
+      "minY": -750,
+      "maxX": -80,
+      "maxY": 240,
+      "material": 0
+    },
+    {
+      "minX": -180,
+      "minY": 240,
+      "maxX": -60,
+      "maxY": 320,
+      "material": 1
+    },
+    {
+      "minX": 480,
+      "minY": -60,
+      "maxX": 660,
+      "maxY": 40,
+      "material": 1
+    },
+    {
+      "minX": 760,
+      "minY": -750,
+      "maxX": 840,
+      "maxY": -80,
+      "material": 0
+    },
+    {
+      "minX": 760,
+      "minY": 160,
+      "maxX": 840,
+      "maxY": 750,
+      "material": 0
+    }
+  ],
+  "sponges": [],
+  "labels": [
+    {
+      "x": 1110,
+      "y": 180,
+      "text": "SAS",
+      "tone": "sas"
+    }
+  ],
+  "lumieres": [
+    {
+      "x": -220,
+      "y": -160,
+      "forme": "bandeau",
+      "longueur": 760,
+      "angle": 90,
+      "h": 160,
+      "portee": 850,
+      "intensite": 1.15,
+      "couleur": "#63b7e6",
+      "taille": 1,
+      "corps": false
+    },
+    {
+      "x": 730,
+      "y": 30,
+      "forme": "bandeau",
+      "longueur": 520,
+      "angle": 90,
+      "h": 150,
+      "portee": 640,
+      "intensite": 1,
+      "taille": 1,
+      "corps": false
+    },
+    {
+      "x": 1110,
+      "y": 0,
+      "h": 300,
+      "portee": 500,
+      "intensite": 1,
+      "couleur": "#3fd69b",
+      "taille": 1
+    }
+  ],
+  "decals": [
+    {
+      "x": 1080,
+      "y": 560,
+      "w": 165,
+      "h": 165,
+      "kind": "tuyaux",
+      "fade": 0.45
+    }
+  ],
+  "condensats": [
+    {
+      "x": -560,
+      "y": 220,
+      "cl": 6
+    },
+    {
+      "x": -120,
+      "y": 480,
+      "cl": 6
+    },
+    {
+      "x": 300,
+      "y": 260,
+      "cl": 6
+    },
+    {
+      "x": 640,
+      "y": 130,
+      "cl": 6
+    },
+    {
+      "x": 800,
+      "y": 50,
+      "cl": 6
+    }
+  ]
+}

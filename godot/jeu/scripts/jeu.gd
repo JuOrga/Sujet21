@@ -4,7 +4,7 @@ extends Node3D
 ## du joueur et raconter ce qui arrive.
 
 const LEVIERS := ["glaceTir", "glaceTirVitesse", "dashs", "rosee", "sasPortee", "reabsorption", "peageVapeur", "rebondGlace", "priseEponge", "seuilDispersion", "bascule", "perteVapeur", "perteGrille", "priseSasGlace", "glisseGlace", "vitesseJet", "debitJet", "visee", "froid", "primeGlace"]
-var s := Sujet21.new(); var salle: Salle; var corps := Corps.new(); var signes := Signes.new(); var choc_avant := 0.0; var v_avant := Vector2.ZERO; var regard := Regard.new(); var monde := Monde.new(); var ui := Ui.new(); var mains := Mains.new(); var sons := Sons.new()
+var s := Sujet21.new(); var salle: Salle; var corps := Corps.new(); var signes := Signes.new(); var choc_avant := 0.0; var v_avant := Vector2.ZERO; var regard := Regard.new(); var monde := Monde.new(); var ui := Ui.new(); var demo := Demo.new(); var mains := Mains.new(); var sons := Sons.new()
 var reglages := {qualite = 1, echelle = 1.0, plein = false, son = 0.8, musique = 0.55, compteur = false}
 var catalogue: Array = []; var parcours: Array = []; var rang := -1; var courante := {}; var joue := false; var fini := 0.0; var fin := ""; var fuites := 0; var faites := {}; var froid := 0.0
 var cartes: Array = []; var choisies: Array = [] ## celles de l'atelier, gardées d'une descente à l'autre
@@ -14,13 +14,14 @@ var avant_ecran := ""; var zoom := 1.0; var e := {}; var visee: MeshInstance3D; 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args(): if "=" in a: essai[a.get_slice("=", 0)] = a.substr(a.find("=") + 1)
 	if not essai.is_empty(): var b := Essai.new(); b.jeu = self; b.process_priority = -1; add_child(b)
-	_lit(); catalogue = s.cartes(); add_child(monde); add_child(corps); add_child(signes); add_child(regard); add_child(sons); add_child(ui); ui.ordre.connect(_ordre)
+	_lit(); catalogue = s.cartes(); add_child(monde); add_child(corps); add_child(signes); add_child(regard); add_child(sons); add_child(ui); ui.ordre.connect(_ordre); demo.jeu = self; add_child(demo)
 	mains.doigts = ui.doigts; ui.doigts.pause.connect(_pause); ui.doigts.continue_.connect(func() -> void: mains.continuer = true); ui.doigts.zoome.connect(func(k: float) -> void: zoom = clampf(zoom * k, 0.6, 3.0))
 	if OS.has_feature("mobile") or essai.has("tactile"): ui.doigts.actif = true; get_window().content_scale_factor = 1.25; get_tree().quit_on_go_back = false # un écran tient dans la main : tout y est plus gros
 	_applique()
 	visee = MeshInstance3D.new(); visee.mesh = ImmediateMesh.new(); visee.material_override = Matieres.shader("visee", "visee"); visee.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; visee.custom_aabb = AABB(Vector3(-200, -5, -200), Vector3(400, 10, 400)); add_child(visee)
 	parcours = _dossier("res://niveaux/parcours"); get_window().files_dropped.connect(_depose); DirAccess.make_dir_recursive_absolute(_mes_niveaux())
 	if essai.has("salle"): _ouvre({chemin = essai.salle}); return
+	if essai.has("demo"): demo.commence(); demo.ouvre(int(essai.demo)); return
 	_ouvre(parcours[0], true); _accueil()
 
 func _mes_niveaux() -> String: return ProjectSettings.globalize_path("user://niveaux") if OS.has_feature("editor") else OS.get_executable_path().get_base_dir().path_join("niveaux") if DirAccess.open(OS.get_executable_path().get_base_dir().path_join("niveaux")) else ProjectSettings.globalize_path("user://niveaux")
@@ -40,6 +41,7 @@ func _ouvre(q: Dictionary, decor := false) -> bool:
 	courante = q; salle = Salle.new(); add_child(salle); salle.monte(s, r.niveau); monde.ambiance(r.niveau.get("ambiante", 0.52)); regard.cadre(salle.bornes); _qualite_salle(); _pose()
 	regard.saute(salle.bornes.get_center(), minf(salle.bornes.size.y * 0.9, 2600.0)); joue = not decor
 	if not decor: ui.joue(str(r.niveau.get("name", "")), str(r.niveau.get("code", ""))); sons.met("cuve-glaciale-v2" if not salle.liste("boxes").filter(func(b: Dictionary) -> bool: return int(b.material) == 4).is_empty() else "cuve-tiede-v2"); if r.rejets.size() > 0: print("rejets : ", r.rejets)
+	if demo.en and not decor: demo.entre()
 	return true
 func _pose() -> void:
 	s.demarre(PackedStringArray(cartes), PackedStringArray(gestes), PackedStringArray(equipe), 1.0, gel); s.refroidit(froid); corps.prepare(s); signes.prepare(s, salle); salle.cedees = -1; salle.maj_eponges(true); fini = 0.0; fin = ""; e = s.etat(); sons.coupe(); lent = 1.0
@@ -49,16 +51,17 @@ func _recommence() -> void:
 
 func _process(dt: float) -> void:
 	dt = minf(dt, 0.05); mains.jeu = self; if salle == null: return
-	var c := {}; var actif := joue and ui.nom == ""
+	var c := {}; var actif := joue and ui.nom == "" and not demo.tient(dt)
 	if actif or not joue:
-		if actif: c = mains.lit(regard, e, essai.get("souris", get_viewport().get_mouse_position()))
+		if actif: c = mains.lit(regard, e, essai.get("souris", get_viewport().get_mouse_position())); demo.filtre(c)
 		if mains.continuer: mains.continuer = false; if actif and e.assez: s.conclut()
 		var t0 := Time.get_ticks_usec(); s.image(dt, c); ms = lerpf(ms, (Time.get_ticks_usec() - t0) / 1000.0, 0.05); e = s.etat()
 		salle.maj(e, dt)
 		if joue: sons.suit(e, actif and c.get("appuie", false) and e.etat == "eau", dt)
 		if actif: _suit_fin(dt)
 	if joue: regard.cible = Vector2(e.x, e.y) + Vector2(e.vx, e.vy).limit_length(400.0) * 0.45; regard.champ_but = clampf((820.0 + e.rayon * 2.2 + Vector2(e.vx, e.vy).length() * 0.5) * zoom, 500.0, 3200.0)
-	else: t_titre += dt; var b := salle.bornes; regard.cible = b.get_center() + Vector2(cos(t_titre * 0.05) * b.size.x * 0.22, sin(t_titre * 0.07) * b.size.y * 0.16); regard.champ_but = b.size.y * 0.55
+	demo.suit(e, c, dt); demo.regarde(regard)
+	if not joue: t_titre += dt; var b := salle.bornes; regard.cible = b.get_center() + Vector2(cos(t_titre * 0.05) * b.size.x * 0.22, sin(t_titre * 0.07) * b.size.y * 0.16); regard.champ_but = b.size.y * 0.55
 	if e.choc > 140.0: regard.secousse = maxf(regard.secousse, minf(0.8, e.choc / 700.0))
 	regard.plan = corps.milieu; regard.maj(dt); corps.maj(e, regard.vue(), dt); _choc(); signes.maj(e, e.choc > choc_avant + 40.0, dt); choc_avant = e.choc; _vise(c if actif else {})
 	if joue: ui.maj(e, mains.manette, _conseil()); _allege(dt)
@@ -85,12 +88,13 @@ func _suit_fin(dt: float) -> void:
 	if fin == "": return
 	fini += dt; if fini < 1.5: return
 	joue = false; froid += e.temps
+	if demo.en: demo.gagne(e) if fin == "gagne" else demo.perdu(e); return
 	if fin == "gagne":
 		bourse += e.condensat; faites[str(salle.niv.get("name", ""))] = true; _garde(); table = _tirage([]); _gagne()
 	else: fuites += 1; _garde(); ui.perdu(fuites, "Le vide vous a emporté." if e.prise else "Le corps s’est dispersé. On vous repompe dans la cuve.")
 
 func _conseil() -> String:
-	if e.temps > 9.0 or rang != 0: return ""
+	if e.temps > 9.0 or rang != 0 or demo.en: return ""
 	return "TOUCHEZ L’ÉCRAN : l’eau part vers votre doigt, vous reculez" if ui.doigts.actif and e.temps < 5.0 else "REJOIGNEZ LE SAS VERT AVEC LE PLUS D’EAU POSSIBLE" if ui.doigts.actif else "STICK : où aller   ·   A : pousser" if mains.manette else "MAINTENEZ LE CLIC : l’eau part vers le pointeur, vous reculez" if e.temps < 5.0 else "REJOIGNEZ LE SAS VERT AVEC LE PLUS D’EAU POSSIBLE"
 
 # ---- la visée ---------------------------------------------------------------------
@@ -122,12 +126,14 @@ func _gagne() -> void: ui.gagne({surplus = e.surplus, base = e.base, temps = e.t
 
 # ---- les écrans ---------------------------------------------------------------------
 func _accueil() -> void:
-	joue = false; sons.met("sauve-la-terre"); var r := rang if rang > 0 else -1; ui.accueil(parcours[r].nom if r > 0 and r < parcours.size() else "")
+	joue = false; sons.met("sauve-la-terre"); if Demo.autonome() or essai.has("demo"): demo.accueil(); return
+	var r := rang if rang > 0 else -1; ui.accueil(parcours[r].nom if r > 0 and r < parcours.size() else "")
 func _salles(message := "") -> void:
 	for p in parcours: p.faite = faites.has(p.nom)
 	ui.salles([{nom = "LA DESCENTE", salles = parcours, vide = ""}, {nom = "VOS NIVEAUX", salles = _dossier(_mes_niveaux()), vide = "Aucun pour l’instant : copiez le texte d’un niveau, puis COLLER UN NIVEAU." if OS.has_feature("mobile") else "Aucun pour l’instant : déposez un fichier sur la fenêtre."}, {nom = "LES NIVEAUX DE L’ÉDITEUR", salles = _dossier("res://niveaux/editeur"), vide = ""}, {nom = "LES SALLES DE LA STATION", salles = _dossier("res://niveaux/station"), vide = ""}], message)
 func _descend(i: int) -> void: rang = i; _garde(); _ouvre(parcours[i])
 func _ordre(quoi: String, x: Variant) -> void:
+	if demo.ordre(quoi, x): return
 	match quoi:
 		"descend": cartes = choisies.duplicate(); bannies = []; bans = 2; relances = 2; bourse = 0.0; froid = 0.0; _descend(0)
 		"reprend": _descend(clampi(rang, 0, parcours.size() - 1))
@@ -168,7 +174,7 @@ func _importe(t: String, nom_f: String) -> void:
 func _depose(fs: PackedStringArray) -> void: joue = false; for f in fs: _importe(FileAccess.get_file_as_string(f), f.get_file())
 
 func _input(ev: InputEvent) -> void:
-	mains.evenement(ev)
+	mains.evenement(ev); demo.evenement(ev)
 	if ev is InputEventMouseButton and ev.device == InputEvent.DEVICE_ID_EMULATION and joue: return
 	if ui.nom == "gagne" and ((ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_RIGHT) or (ev is InputEventJoypadButton and ev.pressed and ev.button_index == JOY_BUTTON_RIGHT_SHOULDER)):
 		var i := ui.carte_visee(table); if i >= 0 and bans > 0: bans -= 1; bannies.append(table[i].carte.id); var neuve := _tirage(table.map(func(q: Dictionary) -> String: return q.carte.id)); table.remove_at(i); if not neuve.is_empty(): table.insert(i, neuve[0])
@@ -179,11 +185,13 @@ func _input(ev: InputEvent) -> void:
 	if ev is InputEventKey and ev.pressed and not ev.echo:
 		if ev.physical_keycode == KEY_R and joue: _recommence()
 		if ev.physical_keycode == KEY_F11: _ordre_plein()
-func _pause() -> void: if joue and fin == "": joue = false; ui.pause()
+func _pause() -> void:
+	if not joue or fin != "": return
+	joue = false; (demo.pause if demo.en else ui.pause).call()
 func _recule() -> void:
 	if joue: _pause()
 	elif ui.nom == "pause": _ordre("reprise", null)
-	elif ui.nom in ["atelier", "reglages"]: _ordre("retour", null)
+	elif ui.nom in ["atelier", "reglages", "carnet"]: _ordre("retour", null)
 	elif ui.nom == "salles": _accueil()
 func _notification(quoi: int) -> void:
 	if quoi == NOTIFICATION_WM_GO_BACK_REQUEST: # le retour du téléphone : un écran en arrière, et la sortie depuis l'accueil
@@ -202,7 +210,7 @@ func _qualite_salle() -> void:
 	if salle: for l in salle.lampes: if l.has_meta("ombre"): l.shadow_enabled = l.get_meta("ombre") and (reglages.qualite > 0 or l == salle.lampes.filter(func(x: Light3D) -> bool: return x.has_meta("ombre"))[0])
 func _garde() -> void:
 	if essai.size() > 0: return
-	var f := FileAccess.open("user://partie.json", FileAccess.WRITE); if f: f.store_string(JSON.stringify({reglages = reglages, faites = faites, fuites = fuites, cartes = cartes, choisies = choisies, gestes = gestes, equipe = equipe, gel = gel, rang = rang, bourse = bourse}))
+	var f := FileAccess.open("user://partie.json", FileAccess.WRITE); if f: f.store_string(JSON.stringify({demo = demo.garde(), reglages = reglages, faites = faites, fuites = fuites, cartes = cartes, choisies = choisies, gestes = gestes, equipe = equipe, gel = gel, rang = rang, bourse = bourse}.merged(demo.reserve if demo.en else {}, true)))
 func _lit() -> void:
 	if essai.size() > 0 or not FileAccess.file_exists("user://partie.json"):
 		# premier lancement : le Steam Deck part sur l'image légère
@@ -214,4 +222,4 @@ func _lit() -> void:
 		return
 	var j: Variant = JSON.parse_string(FileAccess.get_file_as_string("user://partie.json")); if not j is Dictionary: return
 	for k in reglages: if j.get("reglages", {}).has(k): reglages[k] = type_convert(j.reglages[k], typeof(reglages[k]))
-	faites = j.get("faites", {}); fuites = int(j.get("fuites", 0)); cartes = j.get("cartes", []); choisies = j.get("choisies", []); gestes = j.get("gestes", []); equipe = j.get("equipe", []); gel = j.get("gel", false); rang = int(j.get("rang", -1)); bourse = j.get("bourse", 0.0)
+	demo.lit(j.get("demo", {})); faites = j.get("faites", {}); fuites = int(j.get("fuites", 0)); cartes = j.get("cartes", []); choisies = j.get("choisies", []); gestes = j.get("gestes", []); equipe = j.get("equipe", []); gel = j.get("gel", false); rang = int(j.get("rang", -1)); bourse = j.get("bourse", 0.0)

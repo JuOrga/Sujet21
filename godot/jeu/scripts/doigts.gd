@@ -16,6 +16,7 @@ func tient(b: String) -> bool: return b in tenus.values()
 func boutons() -> Dictionary:
 	var e := ui.etat; var s := size; var r := {pause = [Vector2(s.x - 76, 70), 44.0]}; if e.is_empty(): return r
 	for q in [["glace", Vector2(s.x - 276, s.y - 112)], ["vapeur", Vector2(s.x - 112, s.y - 112)]]:
+		if e.has("appris") and q[0] not in e.appris: continue
 		if e.zone == "libre" or e.zone == q[0] or e.etat == q[0]: r[q[0]] = [q[1], 70.0]
 	if e.gesteNom != "": r.geste = [Vector2(s.x - 112, s.y - 280), 64.0]
 	if e.assez and not e.gagne: r.continuer = [Vector2(s.x * 0.5, s.y - 92), 74.0]

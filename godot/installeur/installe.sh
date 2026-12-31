@@ -25,7 +25,7 @@ for f in sujet21-3d.x86_64 libsujet21.so icone.png LISEZ-MOI.txt desinstalle.sh;
 done
 chmod +x "$cible/sujet21-3d.x86_64" "$cible/desinstalle.sh"
 # un niveau retouché sur place garde sa version : on n'ajoute que les absents
-for f in "$ici"/niveaux/*; do [ -e "$cible/niveaux/$(basename "$f")" ] || cp "$f" "$cible/niveaux/"; done
+for f in "$ici"/niveaux/*; do [ -e "$f" ] || continue; [ -e "$cible/niveaux/$(basename "$f")" ] || cp "$f" "$cible/niveaux/"; done
 
 raccourci="$menu/sujet21-3d.desktop"
 cat > "$raccourci" <<FIN

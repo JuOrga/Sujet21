@@ -1,0 +1,142 @@
+{
+  "name": "Le berceau",
+  "code": "21-01",
+  "journal": "[Étalonnage], cellule 1. Première dérive libre du lot. Chaque impulsion [éjecte] une part du volume ; dès le deuxième essai, les pertes chutent de moitié. « Effet d’apprentissage » ? Le terme est impropre pour un fluide. Noter seulement : [consommation en baisse]. — Contrôle de production",
+  "par": 5,
+  "ambiante": 0.42,
+  "bounds": {
+    "minX": -1200,
+    "minY": -750,
+    "maxX": 1200,
+    "maxY": 750
+  },
+  "spawn": {
+    "x": -950,
+    "y": 0,
+    "n": 900
+  },
+  "exit": {
+    "minX": 1040,
+    "minY": -120,
+    "maxX": 1180,
+    "maxY": 120
+  },
+  "boxes": [
+    {
+      "minX": -560,
+      "minY": -750,
+      "maxX": -480,
+      "maxY": -320,
+      "material": 0
+    },
+    {
+      "minX": -560,
+      "minY": 320,
+      "maxX": -480,
+      "maxY": 750,
+      "material": 0
+    },
+    {
+      "minX": -40,
+      "minY": -140,
+      "maxX": 240,
+      "maxY": 140,
+      "material": 0,
+      "forme": 1
+    },
+    {
+      "minX": 760,
+      "minY": -750,
+      "maxX": 840,
+      "maxY": -340,
+      "material": 0
+    },
+    {
+      "minX": 760,
+      "minY": 340,
+      "maxX": 840,
+      "maxY": 750,
+      "material": 0
+    }
+  ],
+  "sponges": [],
+  "labels": [
+    {
+      "x": 1110,
+      "y": 180,
+      "text": "SAS",
+      "tone": "sas"
+    }
+  ],
+  "lumieres": [
+    {
+      "x": -450,
+      "y": 0,
+      "forme": "bandeau",
+      "longueur": 620,
+      "angle": 90,
+      "h": 170,
+      "portee": 850,
+      "intensite": 1.15,
+      "taille": 1,
+      "corps": false
+    },
+    {
+      "x": 700,
+      "y": 0,
+      "forme": "bandeau",
+      "longueur": 520,
+      "angle": 90,
+      "h": 150,
+      "portee": 700,
+      "intensite": 1,
+      "couleur": "#dfe8f2",
+      "taille": 1,
+      "corps": false
+    },
+    {
+      "x": 1110,
+      "y": 0,
+      "h": 300,
+      "portee": 520,
+      "intensite": 1,
+      "couleur": "#3fd69b",
+      "taille": 1
+    }
+  ],
+  "decals": [
+    {
+      "x": -1080,
+      "y": 420,
+      "w": 160,
+      "h": 160,
+      "kind": "tuyaux",
+      "fade": 0.45
+    },
+    {
+      "x": 460,
+      "y": -640,
+      "w": 150,
+      "h": 225,
+      "kind": "vanne",
+      "fade": 0.4
+    }
+  ],
+  "condensats": [
+    {
+      "x": -520,
+      "y": 200,
+      "cl": 6
+    },
+    {
+      "x": 100,
+      "y": 260,
+      "cl": 6
+    },
+    {
+      "x": 700,
+      "y": 90,
+      "cl": 6
+    }
+  ]
+}

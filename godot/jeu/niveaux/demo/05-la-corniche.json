@@ -1,0 +1,94 @@
+{
+  "name": "La corniche",
+  "code": "201",
+  "journal": "Un lac de vide au milieu de la salle. La ligne droite y passe sept secondes, quatre de trop. L’échantillon prend le bord, en deux poussées. — Quart d’observation",
+  "par": 1,
+  "bounds": {
+    "minX": -1500,
+    "minY": -750,
+    "maxX": 1500,
+    "maxY": 750
+  },
+  "spawn": {
+    "x": -1250,
+    "y": 0,
+    "n": 900
+  },
+  "exit": {
+    "minX": 1180,
+    "minY": -120,
+    "maxX": 1420,
+    "maxY": 120
+  },
+  "boxes": [
+    {
+      "minX": -560,
+      "minY": -740,
+      "maxX": 560,
+      "maxY": 380,
+      "forme": 1,
+      "material": 11
+    },
+    {
+      "minX": -60,
+      "minY": -750,
+      "maxX": 60,
+      "maxY": -700,
+      "material": 0
+    }
+  ],
+  "sponges": [],
+  "labels": [
+    {
+      "x": 1300,
+      "y": 170,
+      "text": "SAS",
+      "tone": "sas"
+    }
+  ],
+  "condensats": [
+    {
+      "x": -700,
+      "y": 250,
+      "cl": 2
+    },
+    {
+      "x": -350,
+      "y": 520,
+      "cl": 2
+    },
+    {
+      "x": 0,
+      "y": 600,
+      "cl": 2
+    },
+    {
+      "x": 350,
+      "y": 520,
+      "cl": 2
+    },
+    {
+      "x": 700,
+      "y": 250,
+      "cl": 2
+    }
+  ],
+  "lumieres": [
+    {
+      "x": -1200,
+      "y": 600,
+      "direction": 300
+    },
+    {
+      "x": 0,
+      "y": 700,
+      "direction": 270
+    },
+    {
+      "x": 1200,
+      "y": 600,
+      "couleur": "#c9ffe9",
+      "direction": 240
+    }
+  ]
+}

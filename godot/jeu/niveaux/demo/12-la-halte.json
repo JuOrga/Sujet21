@@ -1,0 +1,166 @@
+{
+  "name": "La halte",
+  "code": "21-10",
+  "journal": "Cellule 10, bornes de [surchauffe]. Chaque borne frôlée en vapeur rend une poussée, une seule, puis s’éteint. La trajectoire relevée passe de borne en borne et arrive au dépôt [avec de la réserve]. Nous appelions ce poste une halte. Le tableau de bord dit [ravitaillement]. — Maintenance",
+  "par": 8,
+  "ambiante": 0.42,
+  "brume": 0.1,
+  "bounds": {
+    "minX": -1200,
+    "minY": -750,
+    "maxX": 1200,
+    "maxY": 750
+  },
+  "spawn": {
+    "x": -950,
+    "y": 0,
+    "n": 900
+  },
+  "exit": {
+    "minX": 1040,
+    "minY": -120,
+    "maxX": 1180,
+    "maxY": 120
+  },
+  "boxes": [
+    {
+      "minX": -700,
+      "minY": -500,
+      "maxX": -500,
+      "maxY": -420,
+      "material": 6
+    },
+    {
+      "minX": -660,
+      "minY": 120,
+      "maxX": -600,
+      "maxY": 320,
+      "material": 9
+    },
+    {
+      "minX": -80,
+      "minY": -260,
+      "maxX": -20,
+      "maxY": -60,
+      "material": 9
+    },
+    {
+      "minX": 320,
+      "minY": 60,
+      "maxX": 380,
+      "maxY": 260,
+      "material": 9
+    },
+    {
+      "minX": 640,
+      "minY": -750,
+      "maxX": 700,
+      "maxY": 230,
+      "material": 0
+    },
+    {
+      "minX": 560,
+      "minY": 540,
+      "maxX": 620,
+      "maxY": 750,
+      "material": 9
+    },
+    {
+      "minX": 760,
+      "minY": -200,
+      "maxX": 900,
+      "maxY": -140,
+      "material": 4
+    }
+  ],
+  "sponges": [],
+  "labels": [
+    {
+      "x": 1110,
+      "y": 180,
+      "text": "SAS",
+      "tone": "sas"
+    }
+  ],
+  "lumieres": [
+    {
+      "x": -600,
+      "y": -560,
+      "forme": "bandeau",
+      "longueur": 420,
+      "angle": 0,
+      "h": 160,
+      "portee": 780,
+      "intensite": 1.05,
+      "couleur": "#e8a05a",
+      "taille": 1,
+      "corps": false
+    },
+    {
+      "x": 150,
+      "y": 0,
+      "forme": "bandeau",
+      "longueur": 920,
+      "angle": 90,
+      "h": 190,
+      "portee": 820,
+      "intensite": 1.1,
+      "taille": 1,
+      "corps": false
+    },
+    {
+      "x": 830,
+      "y": -240,
+      "forme": "bandeau",
+      "longueur": 280,
+      "angle": 0,
+      "h": 150,
+      "portee": 480,
+      "intensite": 0.9,
+      "couleur": "#8fc8ee",
+      "taille": 1,
+      "corps": false
+    },
+    {
+      "x": 1110,
+      "y": 0,
+      "h": 300,
+      "portee": 480,
+      "intensite": 1,
+      "couleur": "#3fd69b",
+      "taille": 1
+    }
+  ],
+  "decals": [
+    {
+      "x": 1090,
+      "y": 560,
+      "w": 165,
+      "h": 165,
+      "kind": "tuyaux",
+      "fade": 0.42
+    }
+  ],
+  "condensats": [
+    {
+      "x": -450,
+      "y": 60,
+      "cl": 6
+    },
+    {
+      "x": 80,
+      "y": 340,
+      "cl": 6
+    },
+    {
+      "x": 590,
+      "y": 420,
+      "cl": 6
+    },
+    {
+      "x": 860,
+      "y": 330,
+      "cl": 6
+    }
+  ]
+}

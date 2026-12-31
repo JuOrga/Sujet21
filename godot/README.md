@@ -47,6 +47,21 @@ sans toucher aux niveaux déjà là.
 
 Rien de tout cela ne part de GitHub : aucun workflow, donc aucune minute d'Actions.
 
+## La démo : apprendre les surfaces
+
+Quatorze salles de la bibliothèque, dans un ordre choisi, en trois chapitres (l'eau, la
+glace, la vapeur). Chaque salle présente UNE surface, puis demande de s'en servir. Tout est
+dans `jeu/scripts/demo.gd` (la conduite) et `jeu/scripts/lecons.gd` (les textes, l'ordre, les
+cartes) ; les salles sont des copies retouchées, dans `jeu/niveaux/demo/`.
+
+- **Dans le jeu complet** : bouton « LA DÉMO » de l'accueil. Les cartes et les gestes de la
+  partie sont mis de côté pendant la démo, puis rendus.
+- **Toute seule** : exports « Démo Windows » et « Démo Linux » (option `demo`, accueil réduit).
+  Installeur : `DEMO=1 installeur/construit.sh DOSSIER SORTIE.zip`.
+- **Après tout changement de la physique** : `GODOT=… outils/demo.sh` rejoue les quatorze
+  salles sans mains ; toutes doivent finir « gagne ».
+- `demo=6` après `--` ouvre directement la septième salle.
+
 ## Essayer sans mains
 
 `jeu/scripts/essai.gd` lance le vrai jeu avec de vrais événements de souris, de
