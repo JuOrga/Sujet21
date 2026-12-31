@@ -1,0 +1,284 @@
+{
+ "gestes": [
+  {
+   "id": "ancrage",
+   "nom": "ANCRAGE",
+   "territoire": "liquide",
+   "acte": "TOUCHER UN BOUT DU CORPS",
+   "dit": "Touchez l’extrémité de votre corps : elle reste clouée, et c’est tout le reste qui vient à elle.",
+   "plus": "On s’étire vers un endroit, puis on se ramasse au bout."
+  },
+  {
+   "id": "dash",
+   "nom": "DASH D’EAU",
+   "territoire": "liquide",
+   "acte": "SECOND GESTE, EN EAU",
+   "dit": "Un gros paquet d’eau part d’un seul coup, et vous filez à l’opposé.",
+   "plus": "Coûte 15 % du corps. Bien plus vif qu’un jet tenu."
+  },
+  {
+   "id": "boulet",
+   "nom": "BOULET",
+   "territoire": "liquide",
+   "acte": "S’AJOUTE AU DASH D’EAU",
+   "dit": "Le paquet éjecté reste d’un bloc et arrive où vous visez.",
+   "plus": "Il remplit une coupelle de loin, ou gorge une éponge à votre place."
+  },
+  {
+   "id": "filament",
+   "nom": "FILAMENT",
+   "territoire": "liquide",
+   "acte": "SECOND GESTE TENU, EN EAU",
+   "dit": "Un bras de vous s’étire là où vous visez, sans se détacher, puis revient.",
+   "plus": "Il atteint un contact derrière une fente où le corps ne passe pas."
+  },
+  {
+   "id": "grappin",
+   "nom": "GRAPPIN",
+   "territoire": "liquide",
+   "acte": "S’AJOUTE AU FILAMENT",
+   "dit": "La pointe colle à la paroi, et tout le corps s’y hale.",
+   "plus": "On passe au-dessus du vide. La pointe reste collée derrière : environ 3 % du corps."
+  },
+  {
+   "id": "part",
+   "nom": "PART LAISSÉE",
+   "territoire": "liquide",
+   "acte": "SECOND GESTE, EN EAU",
+   "dit": "Vous laissez une part de vous derrière. Elle attend, et revient quand vous l’appelez.",
+   "plus": "Elle tient une plaque ou une coupelle pendant que vous passez la porte."
+  },
+  {
+   "id": "reveil",
+   "nom": "RÉVEIL",
+   "territoire": "liquide",
+   "acte": "SECOND GESTE, UNE PART LAISSÉE",
+   "dit": "Votre conscience saute dans la part laissée. Vous la jouez, et le reste vous attend.",
+   "plus": "Un appui saute d’un corps à l’autre. Tenir le bouton rappelle la part."
+  },
+  {
+   "id": "fissure",
+   "nom": "FISSURE",
+   "territoire": "glace",
+   "acte": "SECOND GESTE, EN GLACE",
+   "dit": "La glace se fend, un souffle de gaz en sort, et votre trajectoire tourne vers le point visé.",
+   "plus": "Une correction par gel. Le gaz est perdu."
+  },
+  {
+   "id": "fissure2",
+   "nom": "DOUBLE FISSURE",
+   "territoire": "glace",
+   "acte": "S’AJOUTE À LA FISSURE",
+   "dit": "Une deuxième correction avant de fondre.",
+   "plus": "De quoi slalomer d’un seul élan."
+  },
+  {
+   "id": "crampon",
+   "nom": "CRAMPON",
+   "territoire": "glace",
+   "acte": "SECOND GESTE TENU, EN GLACE",
+   "dit": "Le bloc plante ses crochets dans la paroi qu’il touche, et ne bouge plus.",
+   "plus": "Il tient contre un courant, ou au plafond le temps de réfléchir."
+  },
+  {
+   "id": "detente",
+   "nom": "DÉTENTE",
+   "territoire": "glace",
+   "acte": "S’AJOUTE AU CRAMPON",
+   "dit": "Relâchez : vous repartez où vous visez, avec la vitesse de votre arrivée.",
+   "plus": "Un rebond que l’on choisit. Les murs s’enchaînent sans perdre d’élan."
+  },
+  {
+   "id": "eclat",
+   "nom": "ÉCLAT",
+   "territoire": "glace",
+   "acte": "SECOND GESTE, EN GLACE",
+   "dit": "Vous tirez un morceau de vous, dur et précis.",
+   "plus": "Il brise une vitre, frappe un contact."
+  },
+  {
+   "id": "cale",
+   "nom": "CALE",
+   "territoire": "glace",
+   "acte": "S’AJOUTE À L’ÉCLAT",
+   "dit": "L’éclat se fige où il touche, et devient un bloc de la salle.",
+   "plus": "Il cale une porte qui se ferme, coupe un laser, sert de marche."
+  },
+  {
+   "id": "virage",
+   "nom": "VIRAGE",
+   "territoire": "vapeur",
+   "acte": "SECOND GESTE, PENDANT UN DASH",
+   "dit": "Un angle net au milieu du dash, sans en payer un second.",
+   "plus": "Une fois par dash. Un couloir coudé devient un seul mouvement."
+  },
+  {
+   "id": "lacet",
+   "nom": "LACET",
+   "territoire": "vapeur",
+   "acte": "LE VIRAGE, TENU",
+   "dit": "Vous pilotez le dash du début à la fin.",
+   "plus": "La courbe que vous dessinez est celle que suit le nuage."
+  },
+  {
+   "id": "souffle",
+   "nom": "SOUFFLE",
+   "territoire": "vapeur",
+   "acte": "SECOND GESTE, EN VAPEUR",
+   "dit": "Le nuage souffle et pousse ce qui est libre devant lui.",
+   "plus": "Gouttes, glaçons, morceaux de vous. Coûte un dash."
+  },
+  {
+   "id": "courant",
+   "nom": "COURANT D’AIR",
+   "territoire": "vapeur",
+   "acte": "S’AJOUTE AU SOUFFLE",
+   "dit": "Le souffle reste en place quatre secondes, comme un courant.",
+   "plus": "Il porte aussi votre propre corps, redevenu glace ou eau."
+  },
+  {
+   "id": "aspiration",
+   "nom": "ASPIRATION",
+   "territoire": "vapeur",
+   "acte": "SECOND GESTE TENU, EN VAPEUR",
+   "dit": "Le nuage boit les gouttes autour de lui et regrossit.",
+   "plus": "Il reprend aussi ce que vous avez perdu en vous vaporisant."
+  },
+  {
+   "id": "charge",
+   "nom": "CHARGE",
+   "territoire": "vapeur",
+   "acte": "S’AJOUTE À L’ASPIRATION",
+   "dit": "Assez de gouttes bues rallument un dash.",
+   "plus": "Un nuage qui trouve à boire n’est jamais à court."
+  },
+  {
+   "id": "coque",
+   "nom": "COQUE",
+   "territoire": "frontiere",
+   "acte": "BOUTON GLACE, TENU",
+   "dit": "Seule la surface gèle : un bloc dehors, de l’eau dedans.",
+   "plus": "Elle traverse une éponge ou un vide sans rien perdre, et se fend au premier gros choc."
+  },
+  {
+   "id": "precipitation",
+   "nom": "PRÉCIPITATION",
+   "territoire": "frontiere",
+   "acte": "BOUTON EAU, EN VISANT",
+   "dit": "Le nuage retombe en eau d’un seul tenant, au point visé.",
+   "plus": "Finie la bruine éparpillée quand on redevient liquide."
+  },
+  {
+   "id": "mue",
+   "nom": "MUE",
+   "territoire": "frontiere",
+   "acte": "S’AJOUTE À LA SUBLIMATION",
+   "dit": "Vous vous évaporez de votre glace, et la coque vide reste en place.",
+   "plus": "Elle cale ce que vous caliez. Elle remplace la part perdue en gouttes au passage."
+  },
+  {
+   "id": "capsule",
+   "nom": "LA CAPSULE",
+   "territoire": "sommet",
+   "acte": "BOUTONS GLACE ET VAPEUR ENSEMBLE",
+   "dit": "Les trois états en même temps : une coque de glace, du gaz dedans, de l’eau qui pousse.",
+   "plus": "Au point triple, là où les trois existent ensemble. Chaque jet y porte plus loin."
+  },
+  {
+   "id": "miroir",
+   "nom": "LE MIROIR",
+   "territoire": "sommet",
+   "acte": "SECOND GESTE TENU, EN EAU",
+   "dit": "Un faisceau vous touche, et repart où vous visez.",
+   "plus": "Ce que le volume était destiné à devenir."
+  }
+ ],
+ "icones": [
+  "echantillon-secours",
+  "gaine-isolante",
+  "buse-calibree",
+  "aimant-rosee",
+  "chambre-froide",
+  "peau-tendue",
+  "vanne-de-secours",
+  "plastron",
+  "detendeur",
+  "patins-de-givre",
+  "lentille-de-visee",
+  "gueule-ouverte",
+  "filtre-a-condensat",
+  "ballast",
+  "bascule-rapide",
+  "chambre-etanche",
+  "tamis-fin",
+  "semelles-polies",
+  "eclateur",
+  "croc-du-sas",
+  "sur-regime",
+  "ration-de-survie",
+  "oeilleres",
+  "carnet-du-semblable",
+  "fuite-lente",
+  "residu-collant",
+  "gaine-fendue",
+  "buse-encrassee",
+  "bonbonne-percee",
+  "fuite-prioritaire",
+  "vapeur-eventee",
+  "tuyere",
+  "surpresseur"
+ ],
+ "etats": {
+  "vies": [],
+  "seuilDispersion": [],
+  "reabsorption": [],
+  "priseEponge": [],
+  "vitesseJet": [],
+  "debitJet": [],
+  "dashs": [
+   "vapeur"
+  ],
+  "peageVapeur": [
+   "vapeur"
+  ],
+  "bascule": [
+   "glace",
+   "vapeur"
+  ],
+  "perteVapeur": [
+   "vapeur"
+  ],
+  "perteGrille": [
+   "vapeur"
+  ],
+  "rebondGlace": [
+   "glace"
+  ],
+  "glisseGlace": [
+   "glace"
+  ],
+  "visee": [
+   "vapeur"
+  ],
+  "froid": [],
+  "rosee": [
+   "vapeur"
+  ],
+  "glaceTir": [
+   "glace"
+  ],
+  "glaceTirVitesse": [
+   "glace"
+  ],
+  "sasPortee": [],
+  "priseSasGlace": [
+   "glace"
+  ],
+  "primeGlace": [
+   "glace"
+  ],
+  "condensat": [],
+  "bonbonne": [],
+  "cartes": []
+ }
+}

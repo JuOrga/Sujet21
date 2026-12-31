@@ -1,0 +1,94 @@
+{
+  "name": "La serre",
+  "code": "21-E",
+  "journal": "Les parois [mouillantes] devaient immobiliser le fluide. Il s’y colle, s’en détache, s’y recolle plus loin : la progression ressemble à une [escalade]. Image de quart, sans valeur au rapport. Temps de traversée [en baisse] à chaque essai. — Quart d’observation",
+  "bounds": {
+    "minX": -1200,
+    "minY": -750,
+    "maxX": 1200,
+    "maxY": 750
+  },
+  "spawn": {
+    "x": -950,
+    "y": 0,
+    "n": 900
+  },
+  "exit": {
+    "minX": 1040,
+    "minY": -320,
+    "maxX": 1180,
+    "maxY": -80
+  },
+  "boxes": [
+    {
+      "minX": -560,
+      "minY": 80,
+      "maxX": -240,
+      "maxY": 200,
+      "material": 1
+    },
+    {
+      "minX": -80,
+      "minY": -420,
+      "maxX": 240,
+      "maxY": -300,
+      "material": 1
+    },
+    {
+      "minX": 120,
+      "minY": 520,
+      "maxX": 520,
+      "maxY": 640,
+      "material": 6
+    },
+    {
+      "minX": 560,
+      "minY": 300,
+      "maxX": 640,
+      "maxY": 750,
+      "material": 0
+    }
+  ],
+  "sponges": [
+    {
+      "minX": 560,
+      "minY": -750,
+      "cols": 2,
+      "rows": 35,
+      "cellSize": 24,
+      "capacityPerCell": 5
+    }
+  ],
+  "labels": [
+    {
+      "x": -400,
+      "y": 140,
+      "text": "HYDROPHILE",
+      "tone": "phile"
+    },
+    {
+      "x": 80,
+      "y": -360,
+      "text": "HYDROPHILE",
+      "tone": "phile"
+    },
+    {
+      "x": 320,
+      "y": 580,
+      "text": "CHAUDIÈRE",
+      "tone": "chaud"
+    },
+    {
+      "x": 584,
+      "y": -200,
+      "text": "ÉPONGE",
+      "tone": "eponge"
+    },
+    {
+      "x": 1110,
+      "y": -360,
+      "text": "SAS",
+      "tone": "sas"
+    }
+  ]
+}

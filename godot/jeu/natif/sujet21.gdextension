@@ -1,0 +1,9 @@
+[configuration]
+
+entry_symbol = "sujet21_init"
+compatibility_minimum = "4.5"
+
+[libraries]
+
+linux.x86_64 = "libsujet21.so"
+windows.x86_64 = "sujet21.dll"

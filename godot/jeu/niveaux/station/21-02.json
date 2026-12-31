@@ -1,0 +1,148 @@
+{
+  "name": "Le rebond",
+  "code": "21-02",
+  "journal": "Cellule 2, revêtement [hydrophobe]. Le fluide touche la paroi et repart sans perte mesurable. Au troisième passage, les trajectoires enchaînent les rebonds comme une bille sur un billard. Le revêtement s’use plus vite que l’échantillon : [commander des plaques]. — Maintenance",
+  "par": 6,
+  "ambiante": 0,
+  "bounds": {
+    "minX": -1200,
+    "minY": -750,
+    "maxX": 1200,
+    "maxY": 750
+  },
+  "spawn": {
+    "x": -950,
+    "y": 0,
+    "n": 900
+  },
+  "exit": {
+    "minX": 1040,
+    "minY": 260,
+    "maxX": 1180,
+    "maxY": 500
+  },
+  "boxes": [
+    {
+      "minX": -700,
+      "minY": -420,
+      "maxX": -560,
+      "maxY": -280,
+      "material": 2
+    },
+    {
+      "minX": -180,
+      "minY": -750,
+      "maxX": -100,
+      "maxY": 120,
+      "material": 2
+    },
+    {
+      "minX": 220,
+      "minY": -120,
+      "maxX": 300,
+      "maxY": 750,
+      "material": 2
+    },
+    {
+      "minX": 640,
+      "minY": 420,
+      "maxX": 860,
+      "maxY": 540,
+      "material": 2
+    },
+    {
+      "minX": 880,
+      "minY": -750,
+      "maxX": 960,
+      "maxY": 60,
+      "material": 0
+    }
+  ],
+  "sponges": [],
+  "labels": [
+    {
+      "x": -630,
+      "y": -200,
+      "text": "HYDROPHOBE — REPOUSSE",
+      "tone": "phobe",
+      "picto": {
+        "couleur": "#9e6bc7",
+        "eau": 2,
+        "glace": 1,
+        "vapeur": 1
+      }
+    },
+    {
+      "x": 60,
+      "y": 400,
+      "text": "LA CHICANE",
+      "tone": "phobe",
+      "rang": "secteur"
+    },
+    {
+      "x": 750,
+      "y": 600,
+      "text": "BANDE DE BILLARD",
+      "tone": "phobe"
+    },
+    {
+      "x": 1110,
+      "y": 560,
+      "text": "SAS",
+      "tone": "sas"
+    }
+  ],
+  "lumieres": [
+    {
+      "x": -100,
+      "y": -680,
+      "forme": "bandeau",
+      "longueur": 1200,
+      "angle": 0,
+      "h": 180,
+      "portee": 820,
+      "intensite": 1.15,
+      "taille": 1
+    },
+    {
+      "x": -740,
+      "y": -350,
+      "forme": "bandeau",
+      "longueur": 380,
+      "angle": 90,
+      "h": 140,
+      "portee": 520,
+      "intensite": 0.95,
+      "couleur": "#9e6bc7",
+      "taille": 1
+    },
+    {
+      "x": 750,
+      "y": 600,
+      "h": 240,
+      "portee": 460,
+      "intensite": 0.95,
+      "couleur": "#cfd8e6",
+      "taille": 1
+    },
+    {
+      "x": 1110,
+      "y": 380,
+      "h": 300,
+      "portee": 500,
+      "intensite": 1,
+      "couleur": "#3fd69b",
+      "taille": 1
+    }
+  ],
+  "decals": [
+    {
+      "x": -1080,
+      "y": -500,
+      "w": 150,
+      "h": 150,
+      "kind": "tuyaux",
+      "fade": 0.4
+    }
+  ]
+}

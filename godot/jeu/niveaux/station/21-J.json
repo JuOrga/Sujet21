@@ -1,0 +1,146 @@
+{
+  "name": "La voie de plasma",
+  "code": "21-J",
+  "journal": "En vapeur, le faisceau [ionise] le fluide, et l’arc suit les rails de champ comme un courant. Le nuage voyage sur la ligne, [par-dessus le mur]. Usage imprévu : les rails servaient aux essais de [fusion], pas au transport du lot. — Maintenance",
+  "bounds": {
+    "minX": -1200,
+    "minY": -750,
+    "maxX": 1200,
+    "maxY": 750
+  },
+  "spawn": {
+    "x": -950,
+    "y": 0,
+    "n": 900
+  },
+  "exit": {
+    "minX": 1040,
+    "minY": -120,
+    "maxX": 1180,
+    "maxY": 120
+  },
+  "boxes": [
+    {
+      "minX": 160,
+      "minY": -750,
+      "maxX": 240,
+      "maxY": 520,
+      "material": 0
+    },
+    {
+      "minX": 700,
+      "minY": -480,
+      "maxX": 820,
+      "maxY": -420,
+      "material": 4
+    },
+    {
+      "minX": 900,
+      "minY": -750,
+      "maxX": 940,
+      "maxY": -160,
+      "material": 0
+    },
+    {
+      "minX": 900,
+      "minY": 160,
+      "maxX": 940,
+      "maxY": 750,
+      "material": 0
+    }
+  ],
+  "sponges": [],
+  "labels": [
+    {
+      "x": -700,
+      "y": 60,
+      "text": "ÉMETTEUR",
+      "tone": "chaud"
+    },
+    {
+      "x": -240,
+      "y": -60,
+      "text": "PIED DU RAIL",
+      "tone": "phobe"
+    },
+    {
+      "x": 200,
+      "y": 700,
+      "text": "PASSAGE",
+      "tone": "mur"
+    },
+    {
+      "x": 620,
+      "y": -60,
+      "text": "RÉCEPTEUR",
+      "tone": "sas"
+    },
+    {
+      "x": 760,
+      "y": -540,
+      "text": "DÉPÔT FROID",
+      "tone": "froid"
+    },
+    {
+      "x": 920,
+      "y": -60,
+      "text": "PORTE",
+      "tone": "chaud"
+    },
+    {
+      "x": 1110,
+      "y": 160,
+      "text": "SAS",
+      "tone": "sas"
+    }
+  ],
+  "lasers": [
+    {
+      "x": -700,
+      "y": 140,
+      "angle": 0
+    }
+  ],
+  "cibles": [
+    {
+      "x": 620,
+      "y": 20,
+      "r": 46
+    }
+  ],
+  "portes": [
+    {
+      "minX": 900,
+      "minY": -160,
+      "maxX": 940,
+      "maxY": 160,
+      "canal": 1
+    }
+  ],
+  "rails": [
+    {
+      "points": [
+        {
+          "x": -240,
+          "y": 140
+        },
+        {
+          "x": -240,
+          "y": 560
+        },
+        {
+          "x": 200,
+          "y": 640
+        },
+        {
+          "x": 620,
+          "y": 560
+        },
+        {
+          "x": 620,
+          "y": 60
+        }
+      ]
+    }
+  ]
+}

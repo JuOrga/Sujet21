@@ -1,0 +1,7 @@
+# ce que Godot et le compilateur refont : le cache, et la bibliothèque
+# (extension/compile.sh linux | windows)
+jeu/.godot/
+jeu/natif/*.so
+jeu/natif/*.dll
+export/
+*.uid.tmp

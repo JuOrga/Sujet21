@@ -1,0 +1,95 @@
+{
+  "name": "Le sas",
+  "code": "21-A",
+  "journal": "[Cohésion nominale]. L’échantillon dérive vers le [collecteur] avec une constance… inhabituelle. Sept essais, [sept trajectoires] identiques. Vérifier les ventilateurs du sas. — Quart d’observation",
+  "bounds": {
+    "minX": -1200,
+    "minY": -750,
+    "maxX": 1200,
+    "maxY": 750
+  },
+  "spawn": {
+    "x": -950,
+    "y": 0,
+    "n": 900
+  },
+  "exit": {
+    "minX": 1040,
+    "minY": -420,
+    "maxX": 1180,
+    "maxY": -180
+  },
+  "boxes": [
+    {
+      "minX": -420,
+      "minY": -750,
+      "maxX": -360,
+      "maxY": -380,
+      "material": 2
+    },
+    {
+      "minX": -420,
+      "minY": -180,
+      "maxX": -360,
+      "maxY": 180,
+      "material": 2
+    },
+    {
+      "minX": -420,
+      "minY": 380,
+      "maxX": -360,
+      "maxY": 750,
+      "material": 2
+    },
+    {
+      "minX": -80,
+      "minY": -160,
+      "maxX": 240,
+      "maxY": -40,
+      "material": 1
+    },
+    {
+      "minX": 560,
+      "minY": 240,
+      "maxX": 640,
+      "maxY": 750,
+      "material": 0
+    }
+  ],
+  "sponges": [
+    {
+      "minX": 560,
+      "minY": -750,
+      "cols": 2,
+      "rows": 33,
+      "cellSize": 24,
+      "capacityPerCell": 5
+    }
+  ],
+  "labels": [
+    {
+      "x": -390,
+      "y": 0,
+      "text": "HYDROPHOBE",
+      "tone": "phobe"
+    },
+    {
+      "x": 80,
+      "y": -100,
+      "text": "HYDROPHILE",
+      "tone": "phile"
+    },
+    {
+      "x": 584,
+      "y": -60,
+      "text": "ÉPONGE",
+      "tone": "eponge"
+    },
+    {
+      "x": 1110,
+      "y": -300,
+      "text": "SAS",
+      "tone": "sas"
+    }
+  ]
+}

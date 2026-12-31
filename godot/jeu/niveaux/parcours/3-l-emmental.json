@@ -1,0 +1,2009 @@
+{
+  "name": "L’emmental",
+  "code": "213",
+  "journal": "Le dernier fromage du cryostat. Il a séché, et la mie boit maintenant tout ce qui la touche. Un glaçon, lui, y rebondit. Alors on pousse, on gèle, on passe le trou, on fond, on pousse encore. Les techniciens disaient : une souris y arriverait. Il n’y a plus de souris. — Réserve du cryostat",
+  "par": 3,
+  "ambiante": 0.6,
+  "bounds": {
+    "minX": -2500,
+    "minY": -1350,
+    "maxX": 2150,
+    "maxY": 1500
+  },
+  "spawn": {
+    "x": -1880,
+    "y": -800,
+    "n": 900
+  },
+  "exit": {
+    "minX": 1630,
+    "minY": -555,
+    "maxX": 1780,
+    "maxY": -405
+  },
+  "boxes": [
+    {
+      "minX": -2500,
+      "minY": 500,
+      "maxX": -200,
+      "maxY": 1500,
+      "material": 0
+    },
+    {
+      "minX": -2500,
+      "minY": -1350,
+      "maxX": 2150,
+      "maxY": -1200,
+      "material": 0
+    },
+    {
+      "minX": -200,
+      "minY": 950,
+      "maxX": 850,
+      "maxY": 1500,
+      "material": 0
+    },
+    {
+      "minX": -2500,
+      "minY": -50,
+      "maxX": -1500,
+      "maxY": 500,
+      "material": 0
+    },
+    {
+      "minX": 1950,
+      "minY": -1200,
+      "maxX": 2150,
+      "maxY": 1500,
+      "material": 0
+    },
+    {
+      "minX": -2500,
+      "minY": -1200,
+      "maxX": -2300,
+      "maxY": -50,
+      "material": 0
+    },
+    {
+      "minX": 850,
+      "minY": 1200,
+      "maxX": 1450,
+      "maxY": 1500,
+      "material": 0
+    },
+    {
+      "minX": -1500,
+      "minY": 250,
+      "maxX": -800,
+      "maxY": 500,
+      "material": 0
+    },
+    {
+      "minX": -200,
+      "minY": 700,
+      "maxX": 250,
+      "maxY": 950,
+      "material": 0
+    },
+    {
+      "minX": -2300,
+      "minY": -200,
+      "maxX": -1850,
+      "maxY": -50,
+      "material": 0
+    },
+    {
+      "minX": -1500,
+      "minY": 100,
+      "maxX": -1150,
+      "maxY": 250,
+      "material": 0
+    },
+    {
+      "minX": 1450,
+      "minY": 1350,
+      "maxX": 1800,
+      "maxY": 1500,
+      "material": 0
+    },
+    {
+      "minX": 250,
+      "minY": 800,
+      "maxX": 500,
+      "maxY": 950,
+      "material": 0
+    },
+    {
+      "minX": -800,
+      "minY": 400,
+      "maxX": -450,
+      "maxY": 500,
+      "material": 0
+    },
+    {
+      "minX": 850,
+      "minY": 1100,
+      "maxX": 1200,
+      "maxY": 1200,
+      "material": 0
+    },
+    {
+      "minX": -2300,
+      "minY": -300,
+      "maxX": -2100,
+      "maxY": -200,
+      "material": 0
+    },
+    {
+      "minX": -200,
+      "minY": 600,
+      "maxX": 0,
+      "maxY": 700,
+      "material": 0
+    },
+    {
+      "minX": 1800,
+      "minY": 1400,
+      "maxX": 1950,
+      "maxY": 1500,
+      "material": 0
+    },
+    {
+      "minX": -1850,
+      "minY": -150,
+      "maxX": -1750,
+      "maxY": -50,
+      "material": 0
+    },
+    {
+      "minX": -1500,
+      "minY": 0,
+      "maxX": -1400,
+      "maxY": 100,
+      "material": 0
+    },
+    {
+      "minX": -1150,
+      "minY": 150,
+      "maxX": -1050,
+      "maxY": 250,
+      "material": 0
+    },
+    {
+      "minX": -800,
+      "minY": 300,
+      "maxX": -700,
+      "maxY": 400,
+      "material": 0
+    },
+    {
+      "minX": 500,
+      "minY": 850,
+      "maxX": 600,
+      "maxY": 950,
+      "material": 0
+    },
+    {
+      "minX": 850,
+      "minY": 1000,
+      "maxX": 950,
+      "maxY": 1100,
+      "material": 0
+    },
+    {
+      "minX": 1450,
+      "minY": 1250,
+      "maxX": 1550,
+      "maxY": 1350,
+      "material": 0
+    },
+    {
+      "minX": 0,
+      "minY": 650,
+      "maxX": 150,
+      "maxY": 700,
+      "material": 0
+    },
+    {
+      "minX": -2100,
+      "minY": -250,
+      "maxX": -2000,
+      "maxY": -200,
+      "material": 0
+    },
+    {
+      "minX": -1750,
+      "minY": -100,
+      "maxX": -1650,
+      "maxY": -50,
+      "material": 0
+    },
+    {
+      "minX": -1400,
+      "minY": 50,
+      "maxX": -1300,
+      "maxY": 100,
+      "material": 0
+    },
+    {
+      "minX": -1050,
+      "minY": 200,
+      "maxX": -950,
+      "maxY": 250,
+      "material": 0
+    },
+    {
+      "minX": -700,
+      "minY": 350,
+      "maxX": -600,
+      "maxY": 400,
+      "material": 0
+    },
+    {
+      "minX": -450,
+      "minY": 450,
+      "maxX": -350,
+      "maxY": 500,
+      "material": 0
+    },
+    {
+      "minX": -200,
+      "minY": 550,
+      "maxX": -100,
+      "maxY": 600,
+      "material": 0
+    },
+    {
+      "minX": 250,
+      "minY": 750,
+      "maxX": 350,
+      "maxY": 800,
+      "material": 0
+    },
+    {
+      "minX": 600,
+      "minY": 900,
+      "maxX": 700,
+      "maxY": 950,
+      "material": 0
+    },
+    {
+      "minX": 950,
+      "minY": 1050,
+      "maxX": 1050,
+      "maxY": 1100,
+      "material": 0
+    },
+    {
+      "minX": 1200,
+      "minY": 1150,
+      "maxX": 1300,
+      "maxY": 1200,
+      "material": 0
+    },
+    {
+      "minX": 1550,
+      "minY": 1300,
+      "maxX": 1650,
+      "maxY": 1350,
+      "material": 0
+    },
+    {
+      "minX": -2300,
+      "minY": -350,
+      "maxX": -2250,
+      "maxY": -300,
+      "material": 0
+    },
+    {
+      "minX": -2521.8,
+      "minY": 455.5,
+      "maxX": 2071.8,
+      "maxY": 535.5,
+      "angle": 22.9,
+      "material": 0
+    },
+    {
+      "minX": -2350,
+      "minY": -1250,
+      "maxX": 2010,
+      "maxY": -1180,
+      "material": 0
+    },
+    {
+      "minX": 1930,
+      "minY": -1250,
+      "maxX": 2010,
+      "maxY": 1420,
+      "material": 0
+    },
+    {
+      "minX": -2350,
+      "minY": -1250,
+      "maxX": -2270,
+      "maxY": -380,
+      "material": 0
+    },
+    {
+      "minX": -1391.1565465808426,
+      "minY": -1035.40010175542,
+      "maxX": -1251.1565465808426,
+      "maxY": -895.4001017554201,
+      "forme": 1,
+      "material": 4
+    },
+    {
+      "minX": 40.09137870490905,
+      "minY": -200.24132521078826,
+      "maxX": 180.09137870490906,
+      "maxY": -60.24132521078826,
+      "forme": 1,
+      "material": 4
+    },
+    {
+      "minX": 1344.1939541711383,
+      "minY": -12.003050552644297,
+      "maxX": 1484.1939541711383,
+      "maxY": 127.9969494473557,
+      "forme": 1,
+      "material": 4
+    },
+    {
+      "minX": -600,
+      "minY": -1225,
+      "maxX": -460,
+      "maxY": -1085,
+      "forme": 1,
+      "material": 4
+    }
+  ],
+  "sponges": [
+    {
+      "minX": 1628,
+      "minY": 474,
+      "cols": 10,
+      "rows": 25,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -2276,
+      "minY": -1190,
+      "cols": 40,
+      "rows": 4,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1436,
+      "minY": -166,
+      "cols": 16,
+      "rows": 9,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1212,
+      "minY": -1190,
+      "cols": 12,
+      "rows": 11,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1212,
+      "minY": 218,
+      "cols": 8,
+      "rows": 16,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -260,
+      "minY": -1190,
+      "cols": 12,
+      "rows": 10,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -1380,
+      "minY": -262,
+      "cols": 13,
+      "rows": 8,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -2148,
+      "minY": -518,
+      "cols": 17,
+      "rows": 6,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 348,
+      "minY": -1190,
+      "cols": 9,
+      "rows": 10,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -2276,
+      "minY": -1062,
+      "cols": 4,
+      "rows": 21,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -4,
+      "minY": -166,
+      "cols": 14,
+      "rows": 6,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -1636,
+      "minY": -1062,
+      "cols": 20,
+      "rows": 4,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 700,
+      "minY": -582,
+      "cols": 13,
+      "rows": 6,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1820,
+      "minY": -1190,
+      "cols": 4,
+      "rows": 17,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -676,
+      "minY": -582,
+      "cols": 11,
+      "rows": 6,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 604,
+      "minY": -38,
+      "cols": 6,
+      "rows": 11,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1180,
+      "minY": 730,
+      "cols": 5,
+      "rows": 11,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -100,
+      "minY": -870,
+      "cols": 17,
+      "rows": 3,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1820,
+      "minY": 122,
+      "cols": 4,
+      "rows": 11,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1468,
+      "minY": 474,
+      "cols": 5,
+      "rows": 8,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 636,
+      "minY": -1190,
+      "cols": 18,
+      "rows": 2,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -708,
+      "minY": 186,
+      "cols": 12,
+      "rows": 3,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1340,
+      "minY": 1018,
+      "cols": 9,
+      "rows": 4,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1596,
+      "minY": -934,
+      "cols": 7,
+      "rows": 5,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -484,
+      "minY": 282,
+      "cols": 11,
+      "rows": 3,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -772,
+      "minY": -1190,
+      "cols": 16,
+      "rows": 2,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -1380,
+      "minY": -390,
+      "cols": 8,
+      "rows": 4,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -1092,
+      "minY": -6,
+      "cols": 8,
+      "rows": 4,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1884,
+      "minY": -646,
+      "cols": 2,
+      "rows": 15,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -1924,
+      "minY": -326,
+      "cols": 9,
+      "rows": 3,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -260,
+      "minY": 378,
+      "cols": 8,
+      "rows": 3,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 284,
+      "minY": 602,
+      "cols": 8,
+      "rows": 3,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 956,
+      "minY": 890,
+      "cols": 7,
+      "rows": 3,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 508,
+      "minY": -6,
+      "cols": 3,
+      "rows": 6,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1340,
+      "minY": -838,
+      "cols": 8,
+      "rows": 2,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -804,
+      "minY": -614,
+      "cols": 4,
+      "rows": 4,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -1604,
+      "minY": -550,
+      "cols": 4,
+      "rows": 4,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -964,
+      "minY": -134,
+      "cols": 4,
+      "rows": 4,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1116,
+      "minY": -486,
+      "cols": 5,
+      "rows": 3,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -1540,
+      "minY": -166,
+      "cols": 5,
+      "rows": 3,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1340,
+      "minY": 122,
+      "cols": 5,
+      "rows": 3,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 124,
+      "minY": -934,
+      "cols": 7,
+      "rows": 2,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 764,
+      "minY": -390,
+      "cols": 14,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1116,
+      "minY": -1126,
+      "cols": 3,
+      "rows": 4,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1500,
+      "minY": -198,
+      "cols": 12,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -132,
+      "minY": -134,
+      "cols": 4,
+      "rows": 3,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1148,
+      "minY": 250,
+      "cols": 2,
+      "rows": 6,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -1540,
+      "minY": -934,
+      "cols": 5,
+      "rows": 2,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -1764,
+      "minY": -230,
+      "cols": 5,
+      "rows": 2,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -100,
+      "minY": 474,
+      "cols": 5,
+      "rows": 2,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1788,
+      "minY": 1274,
+      "cols": 5,
+      "rows": 2,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -356,
+      "minY": -1126,
+      "cols": 3,
+      "rows": 3,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -324,
+      "minY": -518,
+      "cols": 3,
+      "rows": 3,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -996,
+      "minY": -966,
+      "cols": 4,
+      "rows": 2,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -1732,
+      "minY": -582,
+      "cols": 4,
+      "rows": 2,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 572,
+      "minY": -518,
+      "cols": 4,
+      "rows": 2,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -1220,
+      "minY": -6,
+      "cols": 4,
+      "rows": 2,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1404,
+      "minY": -134,
+      "cols": 1,
+      "rows": 8,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 796,
+      "minY": 122,
+      "cols": 2,
+      "rows": 4,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1500,
+      "minY": 1146,
+      "cols": 4,
+      "rows": 2,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1596,
+      "minY": -1190,
+      "cols": 7,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -772,
+      "minY": -1126,
+      "cols": 3,
+      "rows": 2,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 636,
+      "minY": -1126,
+      "cols": 3,
+      "rows": 2,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -2148,
+      "minY": -1062,
+      "cols": 3,
+      "rows": 2,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -2148,
+      "minY": -614,
+      "cols": 2,
+      "rows": 3,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1788,
+      "minY": -262,
+      "cols": 3,
+      "rows": 2,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 316,
+      "minY": 26,
+      "cols": 6,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 188,
+      "minY": 602,
+      "cols": 3,
+      "rows": 2,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -516,
+      "minY": -390,
+      "cols": 5,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 284,
+      "minY": -198,
+      "cols": 5,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 60,
+      "minY": 26,
+      "cols": 5,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -36,
+      "minY": 538,
+      "cols": 5,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 348,
+      "minY": 698,
+      "cols": 5,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1020,
+      "minY": 986,
+      "cols": 5,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 988,
+      "minY": -1126,
+      "cols": 4,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -1700,
+      "minY": -1062,
+      "cols": 2,
+      "rows": 2,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -836,
+      "minY": -998,
+      "cols": 2,
+      "rows": 2,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1148,
+      "minY": -998,
+      "cols": 2,
+      "rows": 2,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 444,
+      "minY": -870,
+      "cols": 4,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -164,
+      "minY": -870,
+      "cols": 2,
+      "rows": 2,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1404,
+      "minY": -774,
+      "cols": 4,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1692,
+      "minY": -774,
+      "cols": 4,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -868,
+      "minY": -614,
+      "cols": 2,
+      "rows": 2,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -2084,
+      "minY": -550,
+      "cols": 4,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1116,
+      "minY": -550,
+      "cols": 2,
+      "rows": 2,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 828,
+      "minY": -358,
+      "cols": 4,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -2052,
+      "minY": -326,
+      "cols": 4,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -1124,
+      "minY": -326,
+      "cols": 2,
+      "rows": 2,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -1668,
+      "minY": -166,
+      "cols": 4,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -964,
+      "minY": -198,
+      "cols": 2,
+      "rows": 2,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1756,
+      "minY": 122,
+      "cols": 2,
+      "rows": 2,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 540,
+      "minY": 186,
+      "cols": 2,
+      "rows": 2,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -324,
+      "minY": 218,
+      "cols": 2,
+      "rows": 2,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -612,
+      "minY": 282,
+      "cols": 4,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -132,
+      "minY": 314,
+      "cols": 2,
+      "rows": 2,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -388,
+      "minY": 378,
+      "cols": 4,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1756,
+      "minY": 410,
+      "cols": 2,
+      "rows": 2,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 60,
+      "minY": 570,
+      "cols": 4,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1500,
+      "minY": 730,
+      "cols": 4,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1052,
+      "minY": 858,
+      "cols": 4,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 252,
+      "minY": -1190,
+      "cols": 3,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1724,
+      "minY": -1158,
+      "cols": 3,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -452,
+      "minY": -1126,
+      "cols": 3,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 636,
+      "minY": -1062,
+      "cols": 1,
+      "rows": 3,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -292,
+      "minY": -1030,
+      "cols": 1,
+      "rows": 3,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -1636,
+      "minY": -934,
+      "cols": 3,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -1092,
+      "minY": -934,
+      "cols": 3,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -36,
+      "minY": -774,
+      "cols": 3,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 284,
+      "minY": -774,
+      "cols": 3,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -1604,
+      "minY": -582,
+      "cols": 3,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -1476,
+      "minY": -518,
+      "cols": 1,
+      "rows": 3,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -1444,
+      "minY": -422,
+      "cols": 3,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1852,
+      "minY": -358,
+      "cols": 1,
+      "rows": 3,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -36,
+      "minY": -198,
+      "cols": 3,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -100,
+      "minY": -166,
+      "cols": 3,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 636,
+      "minY": -70,
+      "cols": 3,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -1316,
+      "minY": -6,
+      "cols": 3,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 412,
+      "minY": 58,
+      "cols": 3,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -836,
+      "minY": 26,
+      "cols": 1,
+      "rows": 3,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1372,
+      "minY": 26,
+      "cols": 1,
+      "rows": 3,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -996,
+      "minY": 122,
+      "cols": 3,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -772,
+      "minY": 154,
+      "cols": 3,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1244,
+      "minY": 186,
+      "cols": 3,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 668,
+      "minY": 314,
+      "cols": 3,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1468,
+      "minY": 378,
+      "cols": 1,
+      "rows": 3,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1180,
+      "minY": 442,
+      "cols": 1,
+      "rows": 3,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 380,
+      "minY": 570,
+      "cols": 3,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1340,
+      "minY": 730,
+      "cols": 3,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1148,
+      "minY": 762,
+      "cols": 1,
+      "rows": 3,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1596,
+      "minY": 922,
+      "cols": 1,
+      "rows": 3,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1404,
+      "minY": 1146,
+      "cols": 3,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1852,
+      "minY": 1338,
+      "cols": 3,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -996,
+      "minY": -1190,
+      "cols": 2,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -836,
+      "minY": -1190,
+      "cols": 2,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 124,
+      "minY": -1190,
+      "cols": 2,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1596,
+      "minY": -1158,
+      "cols": 2,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -676,
+      "minY": -1126,
+      "cols": 2,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 732,
+      "minY": -1126,
+      "cols": 2,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1052,
+      "minY": -1094,
+      "cols": 2,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1788,
+      "minY": -1126,
+      "cols": 1,
+      "rows": 2,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -772,
+      "minY": -1062,
+      "cols": 2,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -804,
+      "minY": -1030,
+      "cols": 2,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -2148,
+      "minY": -998,
+      "cols": 2,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -996,
+      "minY": -1030,
+      "cols": 1,
+      "rows": 2,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 124,
+      "minY": -966,
+      "cols": 2,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 284,
+      "minY": -966,
+      "cols": 2,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1756,
+      "minY": -966,
+      "cols": 2,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -1028,
+      "minY": -902,
+      "cols": 2,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1180,
+      "minY": -934,
+      "cols": 1,
+      "rows": 2,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 444,
+      "minY": -838,
+      "cols": 2,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1276,
+      "minY": -838,
+      "cols": 2,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1756,
+      "minY": -742,
+      "cols": 2,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -2148,
+      "minY": -678,
+      "cols": 1,
+      "rows": 2,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -740,
+      "minY": -646,
+      "cols": 2,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -676,
+      "minY": -614,
+      "cols": 2,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1852,
+      "minY": -646,
+      "cols": 1,
+      "rows": 2,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -1796,
+      "minY": -550,
+      "cols": 2,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -324,
+      "minY": -550,
+      "cols": 2,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 636,
+      "minY": -550,
+      "cols": 2,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -740,
+      "minY": -486,
+      "cols": 2,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -228,
+      "minY": -486,
+      "cols": 2,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 636,
+      "minY": -454,
+      "cols": 2,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -2212,
+      "minY": -390,
+      "cols": 2,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -1988,
+      "minY": -294,
+      "cols": 2,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -1828,
+      "minY": -230,
+      "cols": 2,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1724,
+      "minY": -230,
+      "cols": 2,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -1604,
+      "minY": -134,
+      "cols": 2,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -196,
+      "minY": -102,
+      "cols": 2,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -1444,
+      "minY": -70,
+      "cols": 2,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -68,
+      "minY": -38,
+      "cols": 2,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 444,
+      "minY": -38,
+      "cols": 1,
+      "rows": 2,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -1156,
+      "minY": 58,
+      "cols": 2,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -804,
+      "minY": 90,
+      "cols": 1,
+      "rows": 2,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1500,
+      "minY": 122,
+      "cols": 2,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -740,
+      "minY": 186,
+      "cols": 1,
+      "rows": 2,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -260,
+      "minY": 250,
+      "cols": 2,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 796,
+      "minY": 250,
+      "cols": 1,
+      "rows": 2,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -548,
+      "minY": 314,
+      "cols": 2,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -68,
+      "minY": 346,
+      "cols": 2,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1116,
+      "minY": 346,
+      "cols": 1,
+      "rows": 2,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -324,
+      "minY": 410,
+      "cols": 2,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -4,
+      "minY": 410,
+      "cols": 1,
+      "rows": 2,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1500,
+      "minY": 442,
+      "cols": 2,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": -164,
+      "minY": 474,
+      "cols": 2,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 124,
+      "minY": 602,
+      "cols": 2,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1180,
+      "minY": 666,
+      "cols": 1,
+      "rows": 2,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 444,
+      "minY": 730,
+      "cols": 2,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1564,
+      "minY": 762,
+      "cols": 2,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1340,
+      "minY": 762,
+      "cols": 1,
+      "rows": 2,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 892,
+      "minY": 922,
+      "cols": 2,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1340,
+      "minY": 954,
+      "cols": 1,
+      "rows": 2,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1116,
+      "minY": 1018,
+      "cols": 2,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1276,
+      "minY": 1082,
+      "cols": 2,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1564,
+      "minY": 1210,
+      "cols": 2,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 1724,
+      "minY": 1274,
+      "cols": 2,
+      "rows": 1,
+      "cellSize": 32,
+      "capacityPerCell": 5
+    }
+  ],
+  "labels": [
+    {
+      "x": 1705,
+      "y": -340,
+      "text": "SAS",
+      "tone": "sas"
+    }
+  ],
+  "condensats": [
+    {
+      "x": -1210,
+      "y": -660,
+      "cl": 8
+    },
+    {
+      "x": -530,
+      "y": -850,
+      "cl": 8
+    },
+    {
+      "x": -560,
+      "y": -90,
+      "cl": 8
+    },
+    {
+      "x": 170,
+      "y": -470,
+      "cl": 8
+    },
+    {
+      "x": 280,
+      "y": 320,
+      "cl": 8
+    },
+    {
+      "x": 900,
+      "y": -850,
+      "cl": 8
+    },
+    {
+      "x": 1090,
+      "y": -60,
+      "cl": 8
+    },
+    {
+      "x": 900,
+      "y": 610,
+      "cl": 8
+    }
+  ],
+  "lumieres": [
+    {
+      "x": -1400,
+      "y": -420,
+      "h": 260,
+      "portee": 1300,
+      "intensite": 2,
+      "couleur": "#ffcf3a"
+    },
+    {
+      "x": -200,
+      "y": -50,
+      "h": 260,
+      "portee": 1300,
+      "intensite": 2,
+      "couleur": "#ffc82a"
+    },
+    {
+      "x": 700,
+      "y": 300,
+      "h": 260,
+      "portee": 1300,
+      "intensite": 2,
+      "couleur": "#ffcf3a"
+    },
+    {
+      "x": 1550,
+      "y": -250,
+      "h": 260,
+      "portee": 1200,
+      "intensite": 2,
+      "couleur": "#ffd86a"
+    }
+  ],
+  "exige": [
+    "glace"
+  ]
+}

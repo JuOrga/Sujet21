@@ -1,0 +1,93 @@
+{
+  "name": "Le conduit",
+  "code": "21-C",
+  "journal": "Les évents retiennent l’eau et la glace. Ce matin, l’échantillon a franchi le premier à l’état de [vapeur], hors de toute consigne. Demande de passage en [confinement de niveau 3] déposée. Réponse du poste central : pas de personnel disponible, [mode survie]. — Quart d’observation",
+  "bounds": {
+    "minX": -1200,
+    "minY": -750,
+    "maxX": 1200,
+    "maxY": 750
+  },
+  "spawn": {
+    "x": -950,
+    "y": 0,
+    "n": 900
+  },
+  "exit": {
+    "minX": 1040,
+    "minY": -120,
+    "maxX": 1180,
+    "maxY": 120
+  },
+  "boxes": [
+    {
+      "minX": -500,
+      "minY": -750,
+      "maxX": -460,
+      "maxY": 750,
+      "material": 5
+    },
+    {
+      "minX": -80,
+      "minY": -750,
+      "maxX": 0,
+      "maxY": -100,
+      "material": 0
+    },
+    {
+      "minX": -80,
+      "minY": 100,
+      "maxX": 0,
+      "maxY": 750,
+      "material": 0
+    },
+    {
+      "minX": 400,
+      "minY": -750,
+      "maxX": 440,
+      "maxY": 750,
+      "material": 5
+    },
+    {
+      "minX": 520,
+      "minY": -750,
+      "maxX": 580,
+      "maxY": -180,
+      "material": 4
+    },
+    {
+      "minX": 520,
+      "minY": 180,
+      "maxX": 580,
+      "maxY": 750,
+      "material": 4
+    }
+  ],
+  "sponges": [],
+  "labels": [
+    {
+      "x": -480,
+      "y": 320,
+      "text": "ÉVENT",
+      "tone": "grille"
+    },
+    {
+      "x": 420,
+      "y": 320,
+      "text": "ÉVENT",
+      "tone": "grille"
+    },
+    {
+      "x": 550,
+      "y": 440,
+      "text": "PLAQUE FROIDE",
+      "tone": "froid"
+    },
+    {
+      "x": 1110,
+      "y": 0,
+      "text": "SAS",
+      "tone": "sas"
+    }
+  ]
+}

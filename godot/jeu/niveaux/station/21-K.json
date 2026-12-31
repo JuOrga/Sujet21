@@ -1,0 +1,177 @@
+{
+  "name": "Les deux verrous",
+  "code": "21-K",
+  "journal": "Deux verrous, [deux états]. Figé pour renvoyer le premier faisceau, répandu pour plier le second, sans pause entre les deux. Le banc devait mesurer la [mémoire de forme] du fluide. Résultat hors grille ; le banc est [à recalibrer]. — Contrôle optique",
+  "bounds": {
+    "minX": -1200,
+    "minY": -750,
+    "maxX": 1200,
+    "maxY": 750
+  },
+  "spawn": {
+    "x": -950,
+    "y": 0,
+    "n": 900
+  },
+  "exit": {
+    "minX": 1040,
+    "minY": -120,
+    "maxX": 1180,
+    "maxY": 120
+  },
+  "boxes": [
+    {
+      "minX": 520,
+      "minY": -300,
+      "maxX": 580,
+      "maxY": 100,
+      "material": 0
+    },
+    {
+      "minX": -160,
+      "minY": -280,
+      "maxX": 200,
+      "maxY": -220,
+      "material": 4
+    },
+    {
+      "minX": 40,
+      "minY": 260,
+      "maxX": 400,
+      "maxY": 330,
+      "material": 1
+    },
+    {
+      "minX": 860,
+      "minY": -750,
+      "maxX": 900,
+      "maxY": -170,
+      "material": 0
+    },
+    {
+      "minX": 860,
+      "minY": 170,
+      "maxX": 900,
+      "maxY": 750,
+      "material": 0
+    },
+    {
+      "minX": 950,
+      "minY": -750,
+      "maxX": 990,
+      "maxY": -160,
+      "material": 0
+    },
+    {
+      "minX": 950,
+      "minY": 160,
+      "maxX": 990,
+      "maxY": 750,
+      "material": 0
+    },
+    {
+      "minX": -600,
+      "minY": 660,
+      "maxX": -380,
+      "maxY": 750,
+      "material": 0
+    }
+  ],
+  "sponges": [],
+  "labels": [
+    {
+      "x": -700,
+      "y": -160,
+      "text": "ÉMETTEUR I",
+      "tone": "chaud"
+    },
+    {
+      "x": -900,
+      "y": 420,
+      "text": "ÉMETTEUR II",
+      "tone": "chaud"
+    },
+    {
+      "x": 20,
+      "y": -330,
+      "text": "BERCEAU FROID",
+      "tone": "froid"
+    },
+    {
+      "x": 220,
+      "y": 210,
+      "text": "HYDROPHILE",
+      "tone": "phile"
+    },
+    {
+      "x": -440,
+      "y": 350,
+      "text": "RÉCEPTEUR I",
+      "tone": "sas"
+    },
+    {
+      "x": 660,
+      "y": 380,
+      "text": "RÉCEPTEUR II",
+      "tone": "sas"
+    },
+    {
+      "x": 880,
+      "y": -80,
+      "text": "PORTE I",
+      "tone": "chaud"
+    },
+    {
+      "x": 970,
+      "y": 220,
+      "text": "PORTE II",
+      "tone": "chaud"
+    },
+    {
+      "x": 1110,
+      "y": 160,
+      "text": "SAS",
+      "tone": "sas"
+    }
+  ],
+  "lasers": [
+    {
+      "x": -700,
+      "y": -80,
+      "angle": 0
+    },
+    {
+      "x": -900,
+      "y": 500,
+      "angle": 0
+    }
+  ],
+  "cibles": [
+    {
+      "x": -440,
+      "y": 260,
+      "r": 46
+    },
+    {
+      "x": 660,
+      "y": 280,
+      "r": 52
+    }
+  ],
+  "portes": [
+    {
+      "minX": 860,
+      "minY": -170,
+      "maxX": 900,
+      "maxY": 170,
+      "canal": 1
+    },
+    {
+      "minX": 950,
+      "minY": -160,
+      "maxX": 990,
+      "maxY": 160,
+      "canal": 2
+    }
+  ]
+}
