@@ -1,0 +1,161 @@
+{
+  "name": "La buveuse",
+  "code": "21-06",
+  "journal": "Cellule 6, mousse [absorbante]. L’éponge boit le fluide jusqu’à saturation, puis durcit. Relevé : une seule paroi saturée, la plus mince, et le passage reste ouvert pour la suite. Coût en volume minimal. [Hasard] ou géométrie favorable : l’essai sera [répété]. — Quart d’observation",
+  "par": 6,
+  "ambiante": 0,
+  "bounds": {
+    "minX": -1200,
+    "minY": -750,
+    "maxX": 1200,
+    "maxY": 750
+  },
+  "spawn": {
+    "x": -950,
+    "y": 0,
+    "n": 900
+  },
+  "exit": {
+    "minX": 1040,
+    "minY": -120,
+    "maxX": 1180,
+    "maxY": 120
+  },
+  "boxes": [
+    {
+      "minX": -20,
+      "minY": 240,
+      "maxX": 28,
+      "maxY": 750,
+      "material": 0
+    },
+    {
+      "minX": 680,
+      "minY": -750,
+      "maxX": 750,
+      "maxY": -180,
+      "material": 0
+    },
+    {
+      "minX": 680,
+      "minY": 156,
+      "maxX": 750,
+      "maxY": 750,
+      "material": 0
+    }
+  ],
+  "sponges": [
+    {
+      "minX": -660,
+      "minY": 320,
+      "cols": 3,
+      "rows": 3,
+      "cellSize": 24,
+      "capacityPerCell": 4
+    },
+    {
+      "minX": -20,
+      "minY": -750,
+      "cols": 2,
+      "rows": 33,
+      "cellSize": 24,
+      "capacityPerCell": 5
+    },
+    {
+      "minX": 700,
+      "minY": -180,
+      "cols": 1,
+      "rows": 14,
+      "cellSize": 24,
+      "capacityPerCell": 2
+    }
+  ],
+  "labels": [
+    {
+      "x": -600,
+      "y": 240,
+      "text": "ÉPONGE — BOIT",
+      "tone": "eponge",
+      "picto": {
+        "couleur": "#d9a441",
+        "eau": 3,
+        "glace": 1,
+        "vapeur": 1
+      }
+    },
+    {
+      "x": 4,
+      "y": -60,
+      "text": "LE PÉAGE",
+      "tone": "eponge",
+      "rang": "secteur"
+    },
+    {
+      "x": 715,
+      "y": 240,
+      "text": "LA FINE — SATURER, PASSER",
+      "tone": "eponge"
+    },
+    {
+      "x": 1110,
+      "y": 180,
+      "text": "SAS",
+      "tone": "sas"
+    }
+  ],
+  "lumieres": [
+    {
+      "x": -120,
+      "y": 140,
+      "forme": "bandeau",
+      "longueur": 700,
+      "angle": 90,
+      "h": 170,
+      "portee": 900,
+      "intensite": 1.15,
+      "taille": 1
+    },
+    {
+      "x": -624,
+      "y": 470,
+      "forme": "bandeau",
+      "longueur": 300,
+      "angle": 0,
+      "h": 200,
+      "portee": 420,
+      "intensite": 0.7,
+      "couleur": "#e6c08a",
+      "taille": 1
+    },
+    {
+      "x": 660,
+      "y": -12,
+      "forme": "bandeau",
+      "longueur": 420,
+      "angle": 90,
+      "h": 150,
+      "portee": 560,
+      "intensite": 1,
+      "taille": 1
+    },
+    {
+      "x": 1110,
+      "y": 0,
+      "h": 300,
+      "portee": 480,
+      "intensite": 1,
+      "couleur": "#3fd69b",
+      "taille": 1
+    }
+  ],
+  "decals": [
+    {
+      "x": -1080,
+      "y": -520,
+      "w": 160,
+      "h": 160,
+      "kind": "tuyaux",
+      "fade": 0.42
+    }
+  ]
+}

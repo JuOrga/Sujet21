@@ -1,0 +1,106 @@
+{
+  "name": "La dérive",
+  "code": "21-G",
+  "journal": "Cloisons du secteur retirées : sans appui, le fluide doit dépenser du volume. Il gèle, ricoche deux fois, traverse [sans perte]. Le protocole d’étalonnage est terminé, le lot est [conforme]. Il ne reste qu’à amarrer le [télescope]. — Contrôle de production",
+  "bounds": {
+    "minX": -1200,
+    "minY": -750,
+    "maxX": 1200,
+    "maxY": 750
+  },
+  "spawn": {
+    "x": -980,
+    "y": 0,
+    "n": 900
+  },
+  "exit": {
+    "minX": 1040,
+    "minY": 380,
+    "maxX": 1180,
+    "maxY": 620
+  },
+  "boxes": [
+    {
+      "minX": -520,
+      "minY": -260,
+      "maxX": -400,
+      "maxY": -140,
+      "material": 2
+    },
+    {
+      "minX": -160,
+      "minY": 260,
+      "maxX": -40,
+      "maxY": 380,
+      "material": 2
+    },
+    {
+      "minX": 240,
+      "minY": -380,
+      "maxX": 360,
+      "maxY": -260,
+      "material": 2
+    },
+    {
+      "minX": 560,
+      "minY": 60,
+      "maxX": 680,
+      "maxY": 180,
+      "material": 2
+    },
+    {
+      "minX": -360,
+      "minY": 420,
+      "maxX": -240,
+      "maxY": 520,
+      "material": 4
+    },
+    {
+      "minX": 300,
+      "minY": -700,
+      "maxX": 420,
+      "maxY": -600,
+      "material": 4
+    },
+    {
+      "minX": -1060,
+      "minY": -640,
+      "maxX": -860,
+      "maxY": -560,
+      "material": 6
+    }
+  ],
+  "sponges": [],
+  "labels": [
+    {
+      "x": -460,
+      "y": -100,
+      "text": "HYDROPHOBE",
+      "tone": "phobe"
+    },
+    {
+      "x": -300,
+      "y": 560,
+      "text": "MOUILLAGE FROID",
+      "tone": "froid"
+    },
+    {
+      "x": 360,
+      "y": -560,
+      "text": "MOUILLAGE FROID",
+      "tone": "froid"
+    },
+    {
+      "x": -960,
+      "y": -520,
+      "text": "CHAUDIÈRE",
+      "tone": "chaud"
+    },
+    {
+      "x": 1110,
+      "y": 340,
+      "text": "SAS",
+      "tone": "sas"
+    }
+  ]
+}

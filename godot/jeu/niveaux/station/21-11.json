@@ -1,0 +1,131 @@
+{
+  "name": "La voie lumineuse",
+  "code": "21-11",
+  "journal": "Cellule 11, [éclairage réduit]. Salle éteinte pour mesurer la dépendance du fluide au rayonnement. Il progresse de flaque de lumière en flaque de lumière, sans écart dans le noir. Hypothèse retenue : [sensibilité thermique] des zones éclairées. L’autre hypothèse n’est pas [consignée]. — Contrôle optique",
+  "par": 6,
+  "ambiante": 0,
+  "brume": 0.1,
+  "bounds": {
+    "minX": -1200,
+    "minY": -750,
+    "maxX": 1200,
+    "maxY": 750
+  },
+  "spawn": {
+    "x": -950,
+    "y": 0,
+    "n": 900
+  },
+  "exit": {
+    "minX": 1040,
+    "minY": -120,
+    "maxX": 1180,
+    "maxY": 120
+  },
+  "boxes": [
+    {
+      "minX": -400,
+      "minY": -300,
+      "maxX": -280,
+      "maxY": -120,
+      "material": 0
+    },
+    {
+      "minX": -100,
+      "minY": 200,
+      "maxX": 60,
+      "maxY": 340,
+      "material": 0
+    },
+    {
+      "minX": 400,
+      "minY": -350,
+      "maxX": 520,
+      "maxY": -200,
+      "material": 0
+    },
+    {
+      "minX": 660,
+      "minY": 300,
+      "maxX": 780,
+      "maxY": 460,
+      "material": 0
+    },
+    {
+      "minX": -160,
+      "minY": -120,
+      "maxX": 0,
+      "maxY": -60,
+      "material": 1
+    },
+    {
+      "minX": 340,
+      "minY": 80,
+      "maxX": 500,
+      "maxY": 160,
+      "material": 1
+    }
+  ],
+  "sponges": [],
+  "labels": [
+    {
+      "x": -800,
+      "y": 200,
+      "text": "SUIVRE LA LUMIÈRE",
+      "tone": "mur",
+      "rang": "secteur"
+    },
+    {
+      "x": -80,
+      "y": -200,
+      "text": "HYDROPHILE — SE POSER DANS LA LUMIÈRE",
+      "tone": "phile"
+    },
+    {
+      "x": 1110,
+      "y": 180,
+      "text": "SAS",
+      "tone": "sas"
+    }
+  ],
+  "lumieres": [
+    {
+      "x": -840,
+      "y": 0,
+      "forme": "bandeau",
+      "longueur": 480,
+      "angle": 90,
+      "h": 180,
+      "portee": 620,
+      "intensite": 1.1,
+      "taille": 1
+    },
+    {
+      "x": -80,
+      "y": -40,
+      "h": 240,
+      "portee": 480,
+      "intensite": 1.05,
+      "couleur": "#63b7e6",
+      "taille": 1
+    },
+    {
+      "x": 420,
+      "y": 160,
+      "h": 240,
+      "portee": 480,
+      "intensite": 1.05,
+      "couleur": "#63b7e6",
+      "taille": 1
+    },
+    {
+      "x": 1110,
+      "y": 0,
+      "h": 320,
+      "portee": 620,
+      "intensite": 1.15,
+      "couleur": "#3fd69b",
+      "taille": 1
+    }
+  ]
+}

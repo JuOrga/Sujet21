@@ -1,0 +1,242 @@
+{
+  "name": "La traversée des états",
+  "code": "21-M",
+  "journal": "Miroir, prisme, arc : trois salles, [trois verrous], un seul échantillon. Le fluide a changé d’état à chaque porte, [dans l’ordre] attendu par le protocole. Probabilité d’une telle séquence par simple dérive : faible. Une hypothèse est notée en marge, puis [rayée]. — Contrôle optique",
+  "bounds": {
+    "minX": -1200,
+    "minY": -750,
+    "maxX": 1200,
+    "maxY": 750
+  },
+  "spawn": {
+    "x": -950,
+    "y": 0,
+    "n": 900
+  },
+  "exit": {
+    "minX": 1040,
+    "minY": -120,
+    "maxX": 1180,
+    "maxY": 120
+  },
+  "boxes": [
+    {
+      "minX": -720,
+      "minY": -280,
+      "maxX": -440,
+      "maxY": -220,
+      "material": 4
+    },
+    {
+      "minX": -400,
+      "minY": -750,
+      "maxX": -360,
+      "maxY": -170,
+      "material": 0
+    },
+    {
+      "minX": -400,
+      "minY": 170,
+      "maxX": -360,
+      "maxY": 750,
+      "material": 0
+    },
+    {
+      "minX": -160,
+      "minY": 60,
+      "maxX": 120,
+      "maxY": 130,
+      "material": 1
+    },
+    {
+      "minX": 300,
+      "minY": -750,
+      "maxX": 340,
+      "maxY": -170,
+      "material": 0
+    },
+    {
+      "minX": 300,
+      "minY": 170,
+      "maxX": 340,
+      "maxY": 750,
+      "material": 0
+    },
+    {
+      "minX": 500,
+      "minY": -60,
+      "maxX": 660,
+      "maxY": 0,
+      "material": 6
+    },
+    {
+      "minX": 700,
+      "minY": -420,
+      "maxX": 860,
+      "maxY": -360,
+      "material": 4
+    },
+    {
+      "minX": 980,
+      "minY": -750,
+      "maxX": 1020,
+      "maxY": -160,
+      "material": 0
+    },
+    {
+      "minX": 980,
+      "minY": 160,
+      "maxX": 1020,
+      "maxY": 750,
+      "material": 0
+    }
+  ],
+  "sponges": [],
+  "labels": [
+    {
+      "x": -1100,
+      "y": -160,
+      "text": "ÉMETTEUR I",
+      "tone": "chaud"
+    },
+    {
+      "x": -580,
+      "y": -330,
+      "text": "BERCEAU FROID",
+      "tone": "froid"
+    },
+    {
+      "x": -380,
+      "y": 220,
+      "text": "PORTE I",
+      "tone": "chaud"
+    },
+    {
+      "x": -330,
+      "y": 240,
+      "text": "ÉMETTEUR II",
+      "tone": "chaud"
+    },
+    {
+      "x": -20,
+      "y": 10,
+      "text": "HYDROPHILE",
+      "tone": "phile"
+    },
+    {
+      "x": 320,
+      "y": 220,
+      "text": "PORTE II",
+      "tone": "chaud"
+    },
+    {
+      "x": 380,
+      "y": 80,
+      "text": "ÉMETTEUR III",
+      "tone": "chaud"
+    },
+    {
+      "x": 580,
+      "y": -110,
+      "text": "COLONNE CHAUDE",
+      "tone": "chaud"
+    },
+    {
+      "x": 780,
+      "y": -480,
+      "text": "DÉPÔT FROID",
+      "tone": "froid"
+    },
+    {
+      "x": 1000,
+      "y": 220,
+      "text": "PORTE III",
+      "tone": "chaud"
+    },
+    {
+      "x": 1110,
+      "y": 160,
+      "text": "SAS",
+      "tone": "sas"
+    }
+  ],
+  "lasers": [
+    {
+      "x": -1100,
+      "y": -80,
+      "angle": 0
+    },
+    {
+      "x": -330,
+      "y": 300,
+      "angle": 0
+    },
+    {
+      "x": 380,
+      "y": 140,
+      "angle": 0
+    }
+  ],
+  "cibles": [
+    {
+      "x": -960,
+      "y": 260,
+      "r": 46
+    },
+    {
+      "x": 285,
+      "y": 160,
+      "r": 46
+    },
+    {
+      "x": 900,
+      "y": 260,
+      "r": 46
+    }
+  ],
+  "portes": [
+    {
+      "minX": -400,
+      "minY": -170,
+      "maxX": -360,
+      "maxY": 170,
+      "canal": 1
+    },
+    {
+      "minX": 300,
+      "minY": -170,
+      "maxX": 340,
+      "maxY": 170,
+      "canal": 2
+    },
+    {
+      "minX": 980,
+      "minY": -160,
+      "maxX": 1020,
+      "maxY": 160,
+      "canal": 3
+    }
+  ],
+  "rails": [
+    {
+      "points": [
+        {
+          "x": 600,
+          "y": 140
+        },
+        {
+          "x": 600,
+          "y": 540
+        },
+        {
+          "x": 900,
+          "y": 540
+        },
+        {
+          "x": 900,
+          "y": 320
+        }
+      ]
+    }
+  ]
+}

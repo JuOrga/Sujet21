@@ -1,0 +1,5 @@
+/* Seule l'entrée de Godot sort de la bibliothèque. Sans ce fichier, notre
+   copie de la bibliothèque standard C++ était visible de tout le programme :
+   la première couche Vulkan venue (lsfg-vk sur un Steam Deck) mélangeait la
+   nôtre et celle du système, et le jeu plantait avant d'ouvrir sa fenêtre. */
+{ global: sujet21_init; local: *; };
