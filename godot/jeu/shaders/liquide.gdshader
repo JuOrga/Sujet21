@@ -29,16 +29,19 @@ void fragment() {
 	// une boule d'eau est une loupe très forte : le regard y plie vers son axe
 	vec2 dev = -NORMAL.xy * vec2(PROJECTION_MATRIX[0][0], -abs(PROJECTION_MATRIX[1][1])) * (0.02 + 0.24 * ep) / (2.0 * max(0.5, -VERTEX.z));
 	if (texture(prof, SCREEN_UV + dev).r > FRAGCOORD.z) dev = vec2(0.0); // devant l'eau : on ne le tire pas dedans
-	float flouf = mix(clamp(ep * 1.7, 0.0, 2.6), 2.6, gl); vec3 fond; // une loupe aussi forte ne fait le point sur rien : le sol s'y fond, sinon ses joints dessinent des veines
+	float flouf = mix(clamp(ep * 0.5, 0.0, 1.0), 2.6, gl); vec3 fond; // à peine adouci : noyé dans le flou, le sol disparaissait et l'eau passait pour de la gelée
 	fond.r = textureLod(ecran, SCREEN_UV + dev * 0.96, flouf).r; fond.g = textureLod(ecran, SCREEN_UV + dev, flouf).g; fond.b = textureLod(ecran, SCREEN_UV + dev * 1.04, flouf).b;
 	float ion = clamp(cb.a, 0.0, 1.0), givre = clamp(cb.b, 0.0, 1.0) * (1.0 - gl), bout = clamp(-cb.b, 0.0, 1.0);
-	vec3 absorbe = mix(vec3(4.6, 1.25, 0.55), vec3(2.0, 0.75, 0.42), gl), trans = exp(-absorbe * ep * 0.42);
+	vec3 absorbe = mix(vec3(1.25, 0.34, 0.16), vec3(2.0, 0.75, 0.42), gl), trans = exp(-absorbe * ep * 0.42);
 	float fr = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
-	vec3 coeur = corps_c.rgb * mix(vec3(0.004, 0.035, 0.085), vec3(0.08, 0.14, 0.18), gl) * (0.25 + 0.60 * ep);
+	vec3 coeur = corps_c.rgb * mix(vec3(0.0, 0.010, 0.022), vec3(0.08, 0.14, 0.18), gl) * (0.25 + 0.60 * ep);
 	// le côté tourné vers le soleil et l'autre ; en face, la lumière ressort concentrée
 	vec3 so = normalize(vec3(-0.50, 0.62, 0.62)); float jour = 0.5 + 0.5 * dot(dome, so); coeur *= 0.40 + 1.25 * jour * jour; trans *= 0.55 + 0.6 * jour;
 	float foyer = pow(max(0.0, dot(dome, normalize(vec3(-so.x, 0.25, -so.z)))), 5.0) * (1.0 - gl); coeur += corps_c.rgb * foyer * min(ep, 1.2) * 0.16;
-	coeur += corps_c.rgb * fr * 0.22; coeur += vec3(0.55, 0.8, 0.95) * crac * 0.20;
+	// une goutte n'a presque pas d'épaisseur pour se teinter : c'est son bord qui la montre, sombre puis clair, comme sur une vitre
+	float menu = (1.0 - smoothstep(0.15, 0.9, ep)) * (1.0 - gl), bord = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	trans *= 1.0 - menu * 0.55 * smoothstep(0.25, 0.75, bord); coeur += corps_c.rgb * menu * (0.05 + 0.26 * smoothstep(0.72, 0.95, bord));
+	coeur += corps_c.rgb * fr * 0.30; coeur += vec3(0.55, 0.8, 0.95) * crac * 0.20;
 	vec3 bl = vec3(0.70, 0.85, 0.95); coeur += vec3(1.0, 0.45, 0.16) * bout * 0.12;
 	coeur += vec3(0.65, 0.30, 1.0) * ion * (0.6 + 0.8 * caustique(q.xz * 1.4, TIME * 5.0));
 	float voile = clamp(givre * 0.75 + crac * 0.25 + gl * 0.10, 0.0, 0.9);

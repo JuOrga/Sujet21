@@ -25,6 +25,11 @@ une copie : elle est **traduite** du code du site, et vérifiée nombre par nomb
 - **La surface** est un vrai maillage, tendu à chaque image sur les particules
   (`extension/src/surface.hpp`). `shaders/liquide.gdshader` ne dit que la
   matière : une bosse à l'écran est une bosse de la simulation.
+- **L'eau pousse, elle ne tire pas** : dans le corps, `presse()` ne corrige que
+  les excès de densité. Corriger aussi les creux faisait bouillonner les grains ;
+  plus d'ondes (« un flan »), et des gouttes retenues à l'éjection.
+- **Les boutons à l'écran** sont dans `touches.gd` : une liste par état et par
+  commande (manette, clavier, doigt), coupée dans les réglages.
 - **La physique et le maillage tournent sur un autre fil** (`_calcule` dans
   `jeu.gd`) : appeler `_attend()` avant de toucher à `s` hors de `_process`.
 - **Les hauteurs du décor** ont été dessinées pour un corps à 0,44 m ; `Salle.haut()`

@@ -26,7 +26,7 @@ struct Peau {
 		float x0 = 1e9f, y0 = 1e9f, x1 = -1e9f, y1 = -1e9f;
 		for (int i = 0; i < n; i++) if (prend(i)) { qui.push_back(i); x0 = std::min(x0, X[i]); x1 = std::max(x1, X[i]); y0 = std::min(y0, Y[i]); y1 = std::max(y1, Y[i]); }
 		if (qui.empty() || !(x1 - x0 < 2e4f) || !(y1 - y0 < 2e4f)) return;
-		const float GR = s * 2.25f, PR = std::max(s * 1.3f, cell * 2.4f), B = cell * L; // le noyau d'un grain dans la masse, et seul
+		const float GR = s * 2.25f, PR = std::max(s * 1.45f, cell * 2.75f), B = cell * L; // le noyau d'un grain dans la masse, et seul
 		// la grille se cale sur le monde : sinon la surface frémit quand l'eau glisse
 		gx = std::floor((x0 - GR - cell * 2) / B) * B; gy = std::floor((y0 - GR - cell * 2) / B) * B; gz = -std::ceil((demi + GR) / cell) * cell;
 		bw = (int)((x1 + GR + cell * 2 - gx) / B) + 1; bh = (int)((y1 + GR + cell * 2 - gy) / B) + 1; nz = (int)(-2 * gz / cell) + 2; lot = L * L * nz;

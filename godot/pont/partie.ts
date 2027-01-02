@@ -699,17 +699,22 @@ export function reglages3D(base: SimParams, grains = 3): SimParams {
     grains,
     rayonBoule: 100,
     solverIterations: 2,
-    xsphC: 0.07,
+    xsphC: 0.03,
     sCorrK: 0.17,
     // un même jet doit rendre la même vitesse pour les mêmes litres qu'à plat (mesuré)
     ejectRate: base.ejectRate * 1.7,
     epsilonLambda: 3e-5,
-    // le jet : des gouttes de trois environ, arrachées en 7 centièmes de seconde
+    // l'eau ne retient plus ses gouttes : elles partent à la vitesse demandée, et
+    // ceci rend la vitesse qu'elles avaient vraiment, donc la même poussée
+    ejectSpeed: base.ejectSpeed * 0.75,
+    // le jet : des gouttes de trois environ, arrachées en un dixième de seconde
     ejectBille: 3 * grains,
-    ejectDuree: 0.07,
-    recoilRayon: 60,
-    tensionForce: 3000,
-    tensionPortee: 56,
+    ejectDuree: 0.09,
+    recoilRayon: 40,
+    // une tension courte et souple : elle laisse courir les petites ondes. Plus
+    // large, il ne restait qu'un lent balancement de tout le corps (« un flan »)
+    tensionForce: 2700,
+    tensionPortee: 40,
     // le nuage tient aussi en hauteur : les liens n'ont plus à porter si loin
     gasLinkFactor: 2.2,
     // l'hydrophile pose toujours le corps, mais une poussée franche l'en décolle

@@ -19,7 +19,7 @@ import { KIND_FREE, KIND_PLAYER, MARQUE_RIEN, type FluidSim } from './solver'
 
 const VOISINS = 26 // demi-liste : chaque paire n'est tenue que par un des deux
 const CASES = 12289 // premier : les colonnes voisines ne tombent pas ensemble
-const NAPPE = 30000 // cases de la grille de tension, au plus
+const NAPPE = 40000 // cases de la grille de tension, au plus
 const JETS_ESSAIS = 5 // endroits de la surface comparés avant une goutte
 
 /** Ce que les réglages à plat deviennent pour une eau en volume. `grains` :
@@ -63,12 +63,14 @@ export class Volume {
   posZ: Float32Array
   prdZ: Float32Array
   velZ: Float32Array
-  /** secondes d'élan qu'il reste à recevoir, et l'élan par seconde */
+  /** secondes d'élan qu'il reste à recevoir, sur combien, et la vitesse à gagner */
   elan: Float32Array
+  duree: Float32Array
   elanX: Float32Array
   elanY: Float32Array
   elanZ: Float32Array
   retard: Float32Array // s avant que son tour vienne : la queue part après la tête
+  goutte: Float32Array // la goutte dont il fait partie : chacune a son propre recul
   /** les gouttes parties depuis le début (les sons, les effets) */
   gouttes = 0
   /** où la dernière s'est arrachée */
@@ -118,6 +120,7 @@ export class Volume {
   private h = 0
   private s = 0
   private graine = 7
+  private readonly recul = new Float64Array(8 * 7) // par goutte en train de partir : combien, où, quel élan
   private reserve = 0
   private suivante = 1
   private dernier = -1000
@@ -131,6 +134,8 @@ export class Volume {
     this.prdZ = new Float32Array(c)
     this.velZ = new Float32Array(c)
     this.elan = new Float32Array(c)
+    this.duree = new Float32Array(c)
+    this.goutte = new Float32Array(c)
     this.elanX = new Float32Array(c)
     this.elanY = new Float32Array(c)
     this.elanZ = new Float32Array(c)
@@ -199,6 +204,8 @@ export class Volume {
     this.prdZ[i] = this.prdZ[j]
     this.velZ[i] = this.velZ[j]
     this.elan[i] = this.elan[j]
+    this.duree[i] = this.duree[j]
+    this.goutte[i] = this.goutte[j]
     this.elanX[i] = this.elanX[j]
     this.elanY[i] = this.elanY[j]
     this.elanZ[i] = this.elanZ[j]
@@ -207,7 +214,7 @@ export class Volume {
   permute(perm: Int32Array, n: number): void {
     this.listeBonne = false
     const f = this.somme
-    for (const a of [this.posZ, this.prdZ, this.velZ, this.elan, this.elanX, this.elanY, this.elanZ, this.retard]) {
+    for (const a of [this.posZ, this.prdZ, this.velZ, this.elan, this.duree, this.goutte, this.elanX, this.elanY, this.elanZ, this.retard]) {
       for (let i = 0; i < n; i++) f[i] = a[perm[i]]
       a.set(f.subarray(0, n))
     }
@@ -217,6 +224,8 @@ export class Volume {
     this.prdZ.set(v.prdZ.subarray(0, n))
     this.velZ.set(v.velZ.subarray(0, n))
     this.elan.set(v.elan.subarray(0, n))
+    this.duree.set(v.duree.subarray(0, n))
+    this.goutte.set(v.goutte.subarray(0, n))
     this.elanX.set(v.elanX.subarray(0, n))
     this.elanY.set(v.elanY.subarray(0, n))
     this.elanZ.set(v.elanZ.subarray(0, n))
@@ -380,8 +389,8 @@ export class Volume {
     const p = sim.params
     this.regle(p)
     const n = sim.count
-    const { prdX, prdY, gaseous, frozen, lambda, dpX, dpY, density } = sim
-    const { posZ, prdZ, velZ, dpZ, gX, gY, gZ, g2, nbStart, nbList, pX, pY, pZ, pW, pC, casier, debut, entree, tX, tY, tZ, tL } = this
+    const { prdX, prdY, gaseous, frozen, kind, lambda, dpX, dpY, density } = sim
+    const { posZ, prdZ, velZ, elan, dpZ, gX, gY, gZ, g2, nbStart, nbList, pX, pY, pZ, pW, pC, casier, debut, entree, tX, tY, tZ, tL } = this
     for (let i = 0; i < n; i++) prdZ[i] = posZ[i] + velZ[i] * dt
     const h = this.h
     const h2 = h * h
@@ -515,7 +524,15 @@ export class Volume {
           lambda[i] = 0
           continue
         }
-        const C = density[i] * inv0 - 1
+        // L'EAU POUSSE, ELLE NE TIRE PAS. Corriger aussi les creux de densité
+        // faisait trembler chaque grain de 190 unités par seconde au repos : ce
+        // bouillonnement invisible freinait tout, les ondes mouraient aussitôt
+        // (« on dirait un flan ») et les gouttes s'arrachaient comme d'une colle.
+        // Ce qui tient le corps ensemble est la tension, et elle seule. Une goutte
+        // partie n'a pas de nappe à elle : là, ses grains se retiennent encore,
+        // sinon elle s'effiloche en copeaux
+        const c = density[i] * inv0 - 1
+        const C = c > 0 || (kind[i] === KIND_FREE && elan[i] <= 0) ? c : 0
         lambda[i] = -C / (g2[i] + gX[i] * gX[i] + gY[i] * gY[i] + gZ[i] * gZ[i] + p.epsilonLambda)
       }
       for (let i = 0; i < n; i++) {
@@ -759,12 +776,12 @@ export class Volume {
     const zc = mz / m
     const vc = mvz / m
     const zz = Math.max(1, mzz / m - zc * zc)
-    const bon = (this.rayon(m, this.s) * 0.97) ** 2 / 5
+    const bon = this.rayon(m, this.s) ** 2 / 5
     const serre = zz > bon ? Math.min(0.6, zz / bon - 1) * dt : 0
-    const presse = serre > 0 ? serre * 45 + ((mzv / m - zc * vc) / zz) * 2 * dt : 0
+    const presse = serre > 0 ? serre * 25 + ((mzv / m - zc * vc) / zz) * 2 * dt : 0
     const L = p.tensionPortee
-    let cell = this.s * 1.7
-    const marge = L * 0.5 * 2 + cell * 3
+    let cell = L * 0.4 // étalée deux fois d'une case de chaque côté : elle porte à L environ
+    const marge = L + cell * 3
     x0 -= marge
     y0 -= marge
     z0 -= marge
@@ -814,8 +831,7 @@ export class Volume {
       a[k + wh + w] += c01 * q
       a[k + wh + w + 1] += c11 * q
     }
-    const r = Math.max(1, Math.round((L * 0.5) / cell))
-    for (let t = 0; t < 2; t++) this.etale(w, h, d, r)
+    for (let t = 0; t < 2; t++) this.etale(w, h, d, 1)
     const g = p.tensionForce * L * dt * inv
     let sx = 0
     let sy = 0
@@ -892,9 +908,12 @@ export class Volume {
    * Ici une goutte SE DÉTACHE. Plusieurs endroits de la face tournée vers la
    * visée sont comparés, et c'est là où l'eau bombe déjà que la suivante part,
    * donc jamais deux fois au même. Une poignée de grains, plus ou moins grosse,
-   * y prend de la vitesse en moins d'un dixième de seconde, la tête avant la
-   * queue : la surface gonfle, file, et le col casse. À chaque instant l'eau
-   * voisine encaisse exactement l'élan contraire (voir `lance`).
+   * y prend de la vitesse, lentement d'abord, la tête avant la queue : la surface
+   * gonfle, s'étire, et le col casse. À chaque instant l'eau juste derrière elle
+   * encaisse exactement l'élan contraire (voir `lance`).
+   *
+   * Les départs restent près de l'équateur : vues du dessus, celles qui partaient
+   * du haut ou du bas de la boule semblaient sortir de son milieu.
    */
   ejecte(sim: FluidSim, aimX: number, aimY: number, dt: number, pas: number): void {
     const p = sim.params
@@ -923,7 +942,7 @@ export class Volume {
     let mieux = -Infinity
     for (let e = 0; e < JETS_ESSAIS; e++) {
       const lacet = this.cloche() * 0.34
-      const site3 = this.cloche() * 0.36
+      const site3 = this.cloche() * 0.2
       const c = Math.cos(site3)
       const ux = (ax * Math.cos(lacet) - ay * Math.sin(lacet)) * c
       const uy = (ax * Math.sin(lacet) + ay * Math.cos(lacet)) * c
@@ -985,7 +1004,7 @@ export class Volume {
     const ln = Math.max(1, Math.hypot(sx - cx, sy - cy, sz))
     dx = dx / l + ((sx - cx) / ln) * 0.12
     dy = dy / l + ((sy - cy) / ln) * 0.12
-    const dz = (sz / ln) * 0.22
+    const dz = (sz / ln) * 0.12
     l = Math.hypot(dx, dy, dz)
     const v = p.ejectSpeed * sim.jetVitesseFactor * (0.86 + 0.28 * this.hasard())
     const duree = p.ejectDuree * (0.75 + 0.5 * this.hasard())
@@ -995,10 +1014,12 @@ export class Volume {
       const q = Math.max(0, Math.min(1, -avant / (this.s * 2.4))) // 0 : la tête, 1 : la queue
       const part = 1.1 - 0.3 * q
       this.elan[i] = duree
-      this.retard[i] = q * duree * 0.55
-      this.elanX[i] = ((dx / l) * v * part) / duree
-      this.elanY[i] = ((dy / l) * v * part) / duree
-      this.elanZ[i] = ((dz / l) * v * part) / duree
+      this.duree[i] = duree
+      this.goutte[i] = this.gouttes % 8
+      this.retard[i] = q * duree * 0.4
+      this.elanX[i] = (dx / l) * v * part
+      this.elanY[i] = (dy / l) * v * part
+      this.elanZ[i] = (dz / l) * v * part
       kind[i] = KIND_FREE
       sim.marque[i] = MARQUE_RIEN
       sim.cooldown[i] = p.reabsorbCooldown * sim.reabsorbFactor
@@ -1012,43 +1033,70 @@ export class Volume {
   /** L'élan des gouttes qui s'arrachent, et le recul de l'eau qui les pousse. */
   lance(sim: FluidSim, dt: number): void {
     const n = sim.count
-    const { posX, posY, velX, velY, kind, frozen, gaseous, dvX } = sim
-    const { posZ, velZ, elan, retard, elanX, elanY, elanZ } = this
-    let m = 0
-    let x = 0
-    let y = 0
-    let z = 0
-    let ix = 0
-    let iy = 0
-    let iz = 0
+    const { velX, velY, kind, frozen, gaseous } = sim
+    const { velZ, elan, duree, retard, goutte, elanX, elanY, elanZ, recul } = this
+    recul.fill(0)
+    let actif = false
     for (let i = 0; i < n; i++) {
       if (elan[i] <= 0) continue
       if (frozen[i] === 1 || gaseous[i] === 1) {
         elan[i] = 0
         continue
       }
-      m++
-      x += posX[i]
-      y += posY[i]
-      z += posZ[i]
+      actif = true
+      const o = goutte[i] * 7
+      recul[o]++
+      recul[o + 1] += sim.posX[i]
+      recul[o + 2] += sim.posY[i]
+      recul[o + 3] += this.posZ[i]
       if (retard[i] > 0) {
         retard[i] -= dt
         continue
       }
-      const t = Math.min(dt, elan[i])
+      // la poussée monte en ligne droite : la bosse d'abord, l'arrachement ensuite
+      const a = 1 - elan[i] / duree[i]
       elan[i] -= dt
-      velX[i] += elanX[i] * t
-      velY[i] += elanY[i] * t
-      velZ[i] += elanZ[i] * t
-      ix += elanX[i] * t
-      iy += elanY[i] * t
-      iz += elanZ[i] * t
+      const b = elan[i] > 0 ? 1 - elan[i] / duree[i] : 1
+      const t = b * b - a * a
+      const ux = elanX[i] * t
+      const uy = elanY[i] * t
+      const uz = elanZ[i] * t
+      velX[i] += ux
+      velY[i] += uy
+      velZ[i] += uz
+      recul[o + 4] += ux
+      recul[o + 5] += uy
+      recul[o + 6] += uz
+      if (elan[i] <= 0 && kind[i] === KIND_FREE) this.reprend(sim, i)
     }
-    if (m === 0 || sim.playerCount === 0) return
-    x /= m
-    y /= m
-    z /= m
-    // le recul creuse la surface d'où la goutte part ; la pression le porte au reste
+    if (!actif || sim.playerCount === 0) return
+    for (let o = 0; o < recul.length; o += 7) if (recul[o] > 0) this.encaisse(sim, o)
+  }
+
+  /** Un grain que l'eau a retenu n'est pas parti : il redevient du corps, au
+   *  lieu de flotter dedans sans en être jusqu'à la fin de son délai. */
+  private reprend(sim: FluidSim, i: number): void {
+    const { elanX, elanY, elanZ } = this
+    const v2 = elanX[i] * elanX[i] + elanY[i] * elanY[i] + elanZ[i] * elanZ[i]
+    const va = (sim.velX[i] - sim.stats.velX) * elanX[i] + (sim.velY[i] - sim.stats.velY) * elanY[i] + this.velZ[i] * elanZ[i]
+    if (va > v2 * 0.3) return
+    sim.kind[i] = KIND_PLAYER
+    sim.cooldown[i] = 0
+    if (sim.duCorps[i] === 2) sim.enPretCount = Math.max(0, sim.enPretCount - 1)
+    sim.duCorps[i] = 1
+    sim.playerCount++
+  }
+
+  /** Le recul d'une goutte : il creuse la surface d'où elle part, la pression le
+   *  porte au reste. Chacune le sien : pris ensemble, leur milieu tombait parfois
+   *  au cœur du corps, qui reculait en bloc comme un solide. */
+  private encaisse(sim: FluidSim, o: number): void {
+    const n = sim.count
+    const { posX, posY, velX, velY, kind, frozen, gaseous, dvX } = sim
+    const { posZ, velZ, recul } = this
+    const x = recul[o + 1] / recul[o]
+    const y = recul[o + 2] / recul[o]
+    const z = recul[o + 3] / recul[o]
     const R = sim.params.recoilRayon
     let s = 0
     let corps = 0
@@ -1067,15 +1115,16 @@ export class Volume {
     }
     if (corps === 0) return // le reste du corps est gelé : la glace encaisse
     if (s < 3) {
+      // la goutte est déjà loin : tout le corps encaisse la fin de sa poussée
       s = corps
       for (let i = 0; i < n; i++) if (kind[i] === KIND_PLAYER && frozen[i] === 0 && gaseous[i] === 0) dvX[i] = 1
     }
     for (let i = 0; i < n; i++) {
       const w = dvX[i]
       if (w === 0) continue
-      velX[i] -= (ix * w) / s
-      velY[i] -= (iy * w) / s
-      velZ[i] -= (iz * w) / s
+      velX[i] -= (recul[o + 4] * w) / s
+      velY[i] -= (recul[o + 5] * w) / s
+      velZ[i] -= (recul[o + 6] * w) / s
     }
   }
 }

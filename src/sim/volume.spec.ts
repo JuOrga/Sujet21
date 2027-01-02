@@ -15,12 +15,14 @@ function boule(plus: Partial<SimParams> = {}): FluidSim {
     relief: 108,
     grains: 2,
     solverIterations: 2,
-    xsphC: 0.07,
+    xsphC: 0.03,
     sCorrK: 0.17,
     epsilonLambda: 3e-5,
     ejectBille: 6,
-    tensionForce: 3000,
-    tensionPortee: 56,
+    ejectDuree: 0.09,
+    recoilRayon: 40,
+    tensionForce: 2700,
+    tensionPortee: 40,
     ...plus,
   })
   const sim = new FluidSim(p, OPEN, 4096)
@@ -106,6 +108,35 @@ describe('l’eau en volume', () => {
     expect(etendue(0)).toBeGreaterThan(20)
     expect(etendue(2)).toBeGreaterThan(20)
     for (const l of lieux) expect(l[1]).toBeLessThan(0) // mais toujours du côté visé
+  })
+
+  it('au repos elle se calme : le bouillonnement des grains éteignait les ondes, et faisait un flan', () => {
+    const sim = boule()
+    avance(sim, 1)
+    const v = mesure(sim).v
+    let e = 0
+    for (let i = 0; i < sim.count; i++) e += (sim.velX[i] - v[0]) ** 2 + (sim.velY[i] - v[1]) ** 2 + (sim.vol!.velZ[i] - v[2]) ** 2
+    expect(Math.sqrt(e / sim.count)).toBeLessThan(130)
+  })
+
+  it('bouton tenu, le corps ne retient pas ses gouttes : elles filent droit, et aucune ne reste prise dedans', () => {
+    const sim = boule()
+    avance(sim, 0.3)
+    avance(sim, 1.5, () => sim.eject(sim.stats.centroidX, sim.stats.centroidY - 400, sim.params.dt))
+    avance(sim, 0.15)
+    const c = mesure(sim, KIND_PLAYER)
+    let parties = 0
+    let prises = 0
+    let elan = 0
+    for (let i = 0; i < sim.count; i++) {
+      if (sim.kind[i] !== KIND_FREE) continue
+      parties++
+      if (Math.hypot(sim.posX[i] - c.c[0], sim.posY[i] - c.c[1], sim.vol!.posZ[i]) < 75) prises++
+      elan += c.v[1] - sim.velY[i]
+    }
+    expect(parties).toBeGreaterThan(40)
+    expect(prises).toBe(0)
+    expect(elan / parties).toBeGreaterThan(sim.params.ejectSpeed * 0.9)
   })
 
   it('elle ne sort ni du plancher ni du plafond', () => {

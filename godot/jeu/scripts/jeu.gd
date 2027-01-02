@@ -5,7 +5,7 @@ extends Node3D
 
 const LEVIERS := ["glaceTir", "glaceTirVitesse", "dashs", "rosee", "sasPortee", "reabsorption", "peageVapeur", "rebondGlace", "priseEponge", "seuilDispersion", "bascule", "perteVapeur", "perteGrille", "priseSasGlace", "glisseGlace", "vitesseJet", "debitJet", "visee", "froid", "primeGlace"]
 var s := Sujet21.new(); var salle: Salle; var corps := Corps.new(); var signes := Signes.new(); var choc_avant := 0.0; var v_avant := Vector2.ZERO; var regard := Regard.new(); var monde := Monde.new(); var ui := Ui.new(); var mains := Mains.new(); var sons := Sons.new()
-var reglages := {qualite = 1, echelle = 1.0, plein = false, son = 0.8, musique = 0.55, compteur = false, camera = 0}
+var reglages := {qualite = 1, echelle = 1.0, plein = false, son = 0.8, musique = 0.55, compteur = false, touches = true, camera = 0}
 var catalogue: Array = []; var parcours: Array = []; var rang := -1; var courante := {}; var joue := false; var fini := 0.0; var fin := ""; var fuites := 0; var faites := {}; var froid := 0.0
 var cartes: Array = []; var choisies: Array = [] ## celles de l'atelier, gardées d'une descente à l'autre
 var gestes: Array = []; var gel := false; var equipe: Array = []; var bannies: Array = []; var bans := 2; var relances := 2; var bourse := 0.0; var table: Array = []
@@ -215,7 +215,7 @@ func _applique() -> void:
 	_attend(); if not regard.libre and regard.rang != int(reglages.camera): regard.choisit(int(reglages.camera))
 	monde.qualite(reglages.qualite, get_viewport()); get_viewport().scaling_3d_scale = reglages.echelle; get_viewport().scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if RenderingServer.get_current_rendering_method() != "forward_plus" else Viewport.SCALING_3D_MODE_FSR2 if reglages.echelle < 0.99 and reglages.qualite > 0 else Viewport.SCALING_3D_MODE_FSR if reglages.echelle < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR
 	corps.finesse = [192, 256, 384][reglages.qualite]; corps.maille = [8.5, 7.5, 6.5][reglages.qualite]; Matieres.shader("vapeur", "vapeur").set_shader_parameter("pas", [9, 14, 22][reglages.qualite])
-	sons.volumes(reglages.son, reglages.musique); if DisplayServer.get_name() != "headless" and essai.is_empty() and not OS.has_feature("mobile"): DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if reglages.plein else DisplayServer.WINDOW_MODE_WINDOWED)
+	ui.touches.visible = reglages.touches; sons.volumes(reglages.son, reglages.musique); if DisplayServer.get_name() != "headless" and essai.is_empty() and not OS.has_feature("mobile"): DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if reglages.plein else DisplayServer.WINDOW_MODE_WINDOWED)
 	_qualite_salle()
 func _qualite_salle() -> void:
 	if salle: for l in salle.lampes: if l.has_meta("ombre"): l.shadow_enabled = l.get_meta("ombre") and (reglages.qualite > 0 or l == salle.lampes.filter(func(x: Light3D) -> bool: return x.has_meta("ombre"))[0])

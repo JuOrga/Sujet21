@@ -120,7 +120,7 @@ public:
 		r["bouchees"] = (int64_t)s->spongeBites; r["gouttes"] = (int64_t)s->coupelleBues;
 		r["menace"] = jeu::menaceVide(p->vide); r["prise"] = p->vide->prise; r["oeil"] = gd::Vector2((float)p->vide->oeilX, (float)p->vide->oeilY);
 		r["geste"] = p->gesteCourant ? versGodot(p->gesteCourant->id) : gd::String(); r["gesteNom"] = p->gesteCourant ? versGodot(p->gesteCourant->nom) : gd::String(); r["gesteStick"] = p->gesteCourant ? versGodot(p->gesteCourant->stick) : gd::String();
-		r["refus"] = p->secondRefus > p->horloge; r["impulsion"] = p->impulsionEnAttente;
+		r["tir"] = p->params->glaceTir > 0; r["refus"] = p->secondRefus > p->horloge; r["impulsion"] = p->impulsionEnAttente;
 		r["portes"] = enGodot(p->portesAvance); r["chasses"] = enGodot(p->chassesActives); r["pastilles"] = enGodot(p->pastillesPrises); r["eclats"] = enGodot(p->eclatsPris);
 		gd::Array cib; if (p->level->cibles) for (I i = 0; i < p->level->cibles->taille(); i++) cib.push_back(p->cibleAllumee((double)i)); r["cibles"] = cib;
 		gd::Array vues; for (auto &v : p->vues->v) { gd::PackedVector3Array t; for (auto &q : v->points->v) t.push_back(gd::Vector3((float)q->x, (float)q->y, q->plasma ? 2.f : q->eau ? 1.f : 0.f)); vues.push_back(t); } r["lasers"] = vues;

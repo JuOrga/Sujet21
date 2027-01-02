@@ -7,7 +7,7 @@ signal ordre(quoi: String, quoi2: Variant)
 var titres: Font = load("res://polices/michroma-400-latin.ttf"); var texte: Font = load("res://polices/plex-mono-400-latin.ttf"); var gras: Font = load("res://polices/plex-mono-600-latin.ttf")
 const CLAIR := Color(0.88, 0.95, 1.0); const PALE := Color(0.62, 0.72, 0.80); const CYAN := Color(0.40, 0.85, 1.0); const VERT := Color(0.40, 1.0, 0.75); const ROUGE := Color(1.0, 0.45, 0.35); const OR := Color(1.0, 0.78, 0.40)
 var ecran: Control; var hud: Control; var voile: ColorRect; var nom := ""; var icones: Texture2D = load("res://textures/instruments-icones.webp"); var cycle: Texture2D = load("res://textures/cycle-icones.webp"); var donnees := {}
-var doigts := Doigts.new(); var jauge: Control; var h := {}; var etat := {}; var annonce: Label; var manette := false
+var doigts := Doigts.new(); var touches := Touches.new(); var jauge: Control; var h := {}; var etat := {}; var annonce: Label; var manette := false
 
 func _ready() -> void:
 	donnees = JSON.parse_string(FileAccess.get_file_as_string("res://donnees.json"))
@@ -81,7 +81,7 @@ func atelier(cartes: Array, tenues: Array, tenus: Array, gel: bool, actives: Cal
 
 func reglages(r: Dictionary) -> void:
 	var e := _neuf("reglages"); var v := _cadre(e, "RÉGLAGES"); var un := false
-	for q: Array in [["qualite", "IMAGE", ["LÉGÈRE (Deck, téléphone)", "BELLE", "TOUT ALLUMÉ"]], ["echelle", "FINESSE DE RENDU", [0.6, 0.77, 1.0]], ["plein", "PLEIN ÉCRAN", [false, true]], ["son", "SONS", [0.0, 0.25, 0.5, 0.8, 1.0]], ["musique", "MUSIQUE", [0.0, 0.25, 0.55, 0.8, 1.0]], ["compteur", "IMAGES PAR SECONDE", [false, true]]]:
+	for q: Array in [["qualite", "IMAGE", ["LÉGÈRE (Deck, téléphone)", "BELLE", "TOUT ALLUMÉ"]], ["echelle", "FINESSE DE RENDU", [0.6, 0.77, 1.0]], ["plein", "PLEIN ÉCRAN", [false, true]], ["son", "SONS", [0.0, 0.25, 0.5, 0.8, 1.0]], ["musique", "MUSIQUE", [0.0, 0.25, 0.55, 0.8, 1.0]], ["touches", "BOUTONS À L’ÉCRAN", [false, true]], ["compteur", "IMAGES PAR SECONDE", [false, true]]]:
 		if q[0] == "plein" and OS.has_feature("mobile"): continue
 		var ligne := pile(14, true); v.add_child(ligne); var n := mot(q[1], 20, CLAIR, titres); n.custom_minimum_size.x = 420; ligne.add_child(n); var i := 0
 		for x in q[2]:
@@ -118,7 +118,7 @@ func _fait_hud() -> void:
 	h.condensat = mot("", 20, CLAIR, gras); h.condensat.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT); h.condensat.offset_left = -420; h.condensat.offset_right = -48; h.condensat.offset_top = 40; h.condensat.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; hud.add_child(h.condensat)
 	jauge = Jauge.new(); jauge.ui = self; jauge.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT); jauge.offset_left = 40; jauge.offset_top = -210; jauge.offset_right = 760; jauge.offset_bottom = -30; jauge.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child(jauge)
 	annonce = mot("", 26, CLAIR, gras); annonce.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM); annonce.offset_left = -800; annonce.offset_right = 800; annonce.offset_top = -170; annonce.offset_bottom = -110; annonce.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; hud.add_child(annonce); h.ips = mot("", 15, PALE); h.ips.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT); h.ips.offset_left = -520; h.ips.offset_right = -30; h.ips.offset_top = -46; h.ips.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; hud.add_child(h.ips)
-	doigts.ui = self; hud.add_child(doigts)
+	doigts.ui = self; hud.add_child(doigts); touches.ui = self; hud.add_child(touches)
 	h.menace = ColorRect.new(); h.menace.set_anchors_preset(Control.PRESET_FULL_RECT); h.menace.mouse_filter = Control.MOUSE_FILTER_IGNORE; var m := ShaderMaterial.new(); m.shader = Shader.new(); m.shader.code = "shader_type canvas_item; uniform float f = 0.0; uniform vec4 c : source_color = vec4(1.0, 0.2, 0.1, 1.0); void fragment() { vec2 p = UV - 0.5; float d = dot(p, p) * 2.0; COLOR = vec4(mix(vec3(0.0), c.rgb, f), smoothstep(0.25, 1.05, d) * (0.42 + 0.5 * f)); }"; h.menace.material = m; hud.add_child(h.menace); hud.move_child(h.menace, 0)
 
 func maj(e: Dictionary, manette_: bool, aide: String) -> void:
